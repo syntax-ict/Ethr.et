@@ -932,7 +932,7 @@ charter_races() {
 }
 
 charter_strength() {
-    local start=$SECONDS wf wfname ids id job sha created localsha errf err
+    local start=$SECONDS wf wfname ids id jobs job ran nran nfail nok npend sha created localsha errf err
     begin_charter strength 5
     part_reset
     wf="$(mutation_workflow)"; wfname="$(basename "$wf")"
@@ -965,22 +965,37 @@ charter_strength() {
     fi
     localsha="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null)"
     for id in $ids; do
-        # The job's displayed name ("Accuracy mutation (PCOV)"), not its key.
-        job="$("$TIMEOUT_CMD" -k 5 60 gh run view "$id" --json jobs \
-            --jq '[.jobs[] | select(.name | test("[Aa]ccuracy.mutation")) | .conclusion] | first // ""' 2>>"$CUR_LOG")"
-        printf 'run %s: job conclusion "%s"\n' "$id" "$job" >>"$CUR_LOG"
-        if [[ -n "$job" && "$job" != "skipped" ]]; then
+        # The jobs' displayed names ("Accuracy mutation (engine, accuracy)"), not
+        # their key. A run is a matrix of them, so every matching job is read:
+        # one conclusion per word, "pending" when a job has not finished.
+        jobs="$("$TIMEOUT_CMD" -k 5 60 gh run view "$id" --json jobs \
+            --jq '[.jobs[] | select(.name | test("[Aa]ccuracy.mutation")) | (.conclusion // "pending")] | join(" ")' 2>>"$CUR_LOG")"
+        printf 'run %s: job conclusions "%s"\n' "$id" "$jobs" >>"$CUR_LOG"
+        # A skipped job (a one-group run leaves the others skipped) is not a result.
+        ran="" nran=0 nfail=0 nok=0 npend=0
+        for job in $jobs; do
+            case "$job" in
+                skipped) ;;
+                pending) npend=$((npend + 1)) ;;
+                failure) nran=$((nran + 1)); nfail=$((nfail + 1)) ;;
+                success) nran=$((nran + 1)); nok=$((nok + 1)) ;;
+                *) nran=$((nran + 1)); ran="$job" ;;
+            esac
+        done
+        if [[ $npend -eq 0 && $nran -gt 0 ]]; then
             sha="$("$TIMEOUT_CMD" -k 5 60 gh run view "$id" --json headSha --jq '.headSha' 2>>"$CUR_LOG")"
             created="$("$TIMEOUT_CMD" -k 5 60 gh run view "$id" --json createdAt --jq '.createdAt' 2>>"$CUR_LOG")"
-            local note="run $id, $created, commit ${sha:0:10}, conclusion $job"
+            local note="run $id, $created, commit ${sha:0:10}, $nran job(s) ran: $nok succeeded, $nfail failed"
             [[ "$sha" != "$localsha" ]] && note="$note, not this checkout's commit"
             CH_DUR[strength]="$(fmt_dur $((SECONDS - start)))"
-            CH_NOTE[strength]="$note; the score is on the run's summary page, not in the conclusion"
-            case "$job" in
-                success) CH_STATUS[strength]="passed" ;;
-                failure) CH_STATUS[strength]="failed: the latest accuracy-mutation run $id concluded failure" ;;
-                *) CH_STATUS[strength]="not measured: the latest run concluded $job" ;;
-            esac
+            CH_NOTE[strength]="$note; the score is on each job's summary page, not in the conclusion"
+            if [[ $nfail -gt 0 ]]; then
+                CH_STATUS[strength]="failed: $nfail of $nran jobs in the latest accuracy-mutation run $id concluded failure"
+            elif [[ $nok -eq $nran ]]; then
+                CH_STATUS[strength]="passed"
+            else
+                CH_STATUS[strength]="not measured: the latest run had a job that concluded ${ran:-cancelled}"
+            fi
             return
         fi
     done

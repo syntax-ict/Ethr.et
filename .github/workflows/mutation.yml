@@ -1,35 +1,98 @@
 name: Accuracy mutation
 
-# Manual only. This is a separate workflow file so that nothing in gates.yml
-# changes: no existing job is renamed, retargeted or given a new trigger, and
-# the required checks (which are job names) are untouched. Start it with:
+# Mutation testing of the calculation core: do the tests notice a wrong engine?
+# Pest's mutation plugin (pestphp/pest-plugin-mutate) changes one operator or
+# value at a time in a class and reruns the tests that cover that line; a mutant
+# no test fails on "survived", and each survivor is a missing golden case
+# (docs/production testing/15-ACCURACY-SESSION.md, section 7).
 #
-#   gh workflow run mutation.yml
+# Manual only, never on a push or a pull request. A full run is 14 jobs of up to
+# a few hours each, so it spends Actions minutes: start it from the Actions tab
+# (Run workflow), or
 #
-# Restrict it to one class for a quick try:
+#   gh workflow run mutation.yml                          every group, both suites
+#   gh workflow run mutation.yml -f group=overtime        one group, both suites
+#   gh workflow run mutation.yml -f group=engine -f suite=accuracy
 #
-#   gh workflow run mutation.yml -f classes='App\Support\Cents'
+# This is a separate file so that nothing in gates.yml changes: no job there is
+# renamed, retargeted or given a new trigger, and the required checks (which are
+# job names) are untouched. It is not a pass or fail gate; read the score and the
+# survivors in each job summary and in the uploaded log.
 #
-# It is not a pass or fail gate. Read the score and the surviving mutants in the
-# job summary and the uploaded `accuracy-mutation` artifact; each survivor is a
-# missing golden case (docs/production testing/15-ACCURACY-SESSION.md, section 7).
+# Which classes are in a group lives in one place, scripts/gates.sh
+# (MUTATION_GROUP_*). This file passes only a group name and a suite name, so the
+# same command runs locally: MUTATION_GROUP=overtime MUTATION_SUITE=default
+# ./scripts/gates.sh mutation
+#
+# Two suites judge the mutants, measured separately because the question is what
+# each one catches:
+#   accuracy  api/phpunit.accuracy.xml: golden cases, the independent oracle,
+#             generated months and properties (12 and 4 months here, so a mutant
+#             stays affordable);
+#   default   api/phpunit.mutation.xml: the ordinary attendance and payroll
+#             feature tests plus Unit.
+# The default suite has no leave or calendar job: phpunit.mutation.xml collects
+# no leave or calendar tests, so every mutant there would be uncovered.
+#
+# Each job uploads its log; survivors are listed in it with an id, and
+# `--mutate --id=<id>` with the same options replays one mutant locally.
 on:
   workflow_dispatch:
     inputs:
-      classes:
-        description: "Comma separated classes, empty for the whole calculation core"
+      group:
+        description: "Which class group to mutate"
+        type: choice
         required: false
-        default: ""
+        default: all
+        options:
+          - all
+          - engine
+          - shifts
+          - overtime
+          - days
+          - payroll-engine
+          - payroll-parts
+          - leave
+          - calendar
+      suite:
+        description: "Which tests judge the mutants"
+        type: choice
+        required: false
+        default: both
+        options:
+          - both
+          - accuracy
+          - default
 
 concurrency:
-  group: accuracy-mutation
+  group: accuracy-mutation-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   accuracy-mutation:
-    name: Accuracy mutation (PCOV)
+    name: Accuracy mutation (${{ matrix.group }}, ${{ matrix.suite }})
+    if: (inputs.group == 'all' || inputs.group == matrix.group) && (inputs.suite == 'both' || inputs.suite == matrix.suite)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { group: engine, suite: accuracy }
+          - { group: engine, suite: default }
+          - { group: shifts, suite: accuracy }
+          - { group: shifts, suite: default }
+          - { group: overtime, suite: accuracy }
+          - { group: overtime, suite: default }
+          - { group: days, suite: accuracy }
+          - { group: days, suite: default }
+          - { group: payroll-engine, suite: accuracy }
+          - { group: payroll-engine, suite: default }
+          - { group: payroll-parts, suite: accuracy }
+          - { group: payroll-parts, suite: default }
+          # No default-suite job for leave or calendar, see the header.
+          - { group: leave, suite: accuracy }
+          - { group: calendar, suite: accuracy }
 
     steps:
       - uses: actions/checkout@v7
@@ -61,14 +124,15 @@ jobs:
 
       - name: Run mutation testing
         env:
-          MUTATION_CLASSES: ${{ inputs.classes }}
+          MUTATION_GROUP: ${{ matrix.group }}
+          MUTATION_SUITE: ${{ matrix.suite }}
           MUTATION_PARALLEL: "1"
         run: ./scripts/gates.sh mutation
 
-      - name: Upload the output
+      - name: Upload the log
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: accuracy-mutation
-          path: api/storage/logs/mutation.log
-          if-no-files-found: warn
+          name: mutation-${{ matrix.group }}-${{ matrix.suite }}
+          path: api/storage/logs/mutation-${{ matrix.group }}-${{ matrix.suite }}.log
+          if-no-files-found: ignore
