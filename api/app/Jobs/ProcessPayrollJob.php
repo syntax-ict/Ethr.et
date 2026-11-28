@@ -210,17 +210,41 @@ class ProcessPayrollJob implements ShouldQueue
         // A run that stops for good leaves no entries, as when it was one
         // transaction: a batch written before the failure is not a payslip, and
         // under a failed run it would read as one. Only a run still being
-        // computed reaches here (above), never an approved one, whose entries
-        // the database refuses to change. Through the query builder, which the
+        // computed reaches here, never an approved one, whose entries the
+        // database refuses to change. Through the query builder, which the
         // model's NeverDelete does not cover, and scoped to this run.
-        DB::transaction(function () use ($run): void {
+        //
+        // The order is lock, check, delete, update. A batch in
+        // PayrollEngine::computeEntries() locks the run row first and writes
+        // entries second; taking the entries first here would meet it from the
+        // other side and deadlock. Checking the status only after the lock is
+        // held means a handle that completed since the read above is seen as
+        // `completed` and left alone, instead of having its entries deleted and
+        // its status overwritten. tenant_id is stated on the lock query.
+        $marked = DB::transaction(function () use ($run): bool {
+            $status = DB::table('payroll_runs')
+                ->where('tenant_id', $this->tenantId)
+                ->where('id', $this->payrollRunId)
+                ->lockForUpdate()
+                ->value('status');
+
+            if ($status !== 'processing') {
+                return false;
+            }
+
             PayrollEntry::query()
                 ->where('tenant_id', $run->tenant_id)
                 ->where('payroll_run_id', $run->id)
                 ->delete();
 
             $run->update(['status' => 'failed']);
+
+            return true;
         });
+
+        if (! $marked) {
+            return;
+        }
 
         Log::error('Payroll run failed', [
             'payroll_run_id' => $run->id,
