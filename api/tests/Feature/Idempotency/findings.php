@@ -30,7 +30,7 @@ return [
         'where' => 'LeaveBalanceService::accrueMonthly (two runs for one tenant)',
         'what_happens' => 'Fixed. Two accrual runs released together over 30 people on a 24-day monthly type left entitled_days summing to more than one run credits (1232 against 660 in one run, 1144 and 1210 in others): each run read entitled_days, worked out the gap to the target and added it with increment(). accrueMonthly() now raises a balance to the target in one conditional update that can only raise entitled_days, so a second run in flight finds the target met and changes nothing.',
         'why_it_matters' => 'A person was credited twice the leave they had earned, and nothing corrected it later because the next run saw the target already exceeded. Sequential re-runs were always safe (LeaveBalanceJobsTest). Balances already over-credited before the fix are not corrected by it.',
-        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it credits the month once when two accrual runs for the same tenant reach the database together" (asserts the sum and the count the runs report) and "it carries the old year once when two carry-forward runs for the same tenant reach the database together"',
+        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it credits the month once when two accrual runs for the same tenant reach the database together" (asserts the sum and the count the runs report) and "it carries the old year once when two carry-forward runs for the same tenant reach the database together"; and, in one process, LeaveBalanceJobsTest "a second accrual run reports nothing credited, and the month is credited once"',
         'fixed' => '2026-11-29, branch fix/leave-accrual-race',
     ],
     [
