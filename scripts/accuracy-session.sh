@@ -971,7 +971,7 @@ charter_strength() {
         jobs="$("$TIMEOUT_CMD" -k 5 60 gh run view "$id" --json jobs \
             --jq '[.jobs[] | select(.name | test("[Aa]ccuracy.mutation")) | (.conclusion // "pending")] | join(" ")' 2>>"$CUR_LOG")"
         printf 'run %s: job conclusions "%s"\n' "$id" "$jobs" >>"$CUR_LOG"
-        # A skipped job (a one-group run leaves the others skipped) is not a result.
+        # A skipped job (a one-group run does not create the others) is not a result.
         ran="" nran=0 nfail=0 nok=0 npend=0
         for job in $jobs; do
             case "$job" in

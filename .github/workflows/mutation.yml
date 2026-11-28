@@ -69,30 +69,60 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A job-level `if` cannot read `matrix`, and the matrix is expanded after it is
+  # evaluated, so the jobs to run are chosen here and handed over as the matrix.
+  # An unselected job then does not exist, rather than starting and skipping.
+  plan:
+    name: Plan the mutation jobs
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        env:
+          GROUP: ${{ inputs.group }}
+          SUITE: ${{ inputs.suite }}
+        run: |
+          set -euo pipefail
+          # Every job there can be. leave and calendar have no default-suite
+          # entry: phpunit.mutation.xml collects no leave or calendar tests, so
+          # every mutant there would be uncovered.
+          all='[
+            {"group":"engine","suite":"accuracy"},
+            {"group":"engine","suite":"default"},
+            {"group":"shifts","suite":"accuracy"},
+            {"group":"shifts","suite":"default"},
+            {"group":"overtime","suite":"accuracy"},
+            {"group":"overtime","suite":"default"},
+            {"group":"days","suite":"accuracy"},
+            {"group":"days","suite":"default"},
+            {"group":"payroll-engine","suite":"accuracy"},
+            {"group":"payroll-engine","suite":"default"},
+            {"group":"payroll-parts","suite":"accuracy"},
+            {"group":"payroll-parts","suite":"default"},
+            {"group":"leave","suite":"accuracy"},
+            {"group":"calendar","suite":"accuracy"}
+          ]'
+          matrix="$(jq -c --arg group "$GROUP" --arg suite "$SUITE" '
+            {include: [.[]
+              | select($group == "all" or .group == $group)
+              | select($suite == "both" or .suite == $suite)]}' <<<"$all")"
+          count="$(jq '.include | length' <<<"$matrix")"
+          if [ "$count" -eq 0 ]; then
+            echo "No mutation job for group '$GROUP' with suite '$SUITE': leave and calendar run under the accuracy suite only." >&2
+            exit 1
+          fi
+          echo "Planned $count job(s): $matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   accuracy-mutation:
     name: Accuracy mutation (${{ matrix.group }}, ${{ matrix.suite }})
-    if: (inputs.group == 'all' || inputs.group == matrix.group) && (inputs.suite == 'both' || inputs.suite == matrix.suite)
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { group: engine, suite: accuracy }
-          - { group: engine, suite: default }
-          - { group: shifts, suite: accuracy }
-          - { group: shifts, suite: default }
-          - { group: overtime, suite: accuracy }
-          - { group: overtime, suite: default }
-          - { group: days, suite: accuracy }
-          - { group: days, suite: default }
-          - { group: payroll-engine, suite: accuracy }
-          - { group: payroll-engine, suite: default }
-          - { group: payroll-parts, suite: accuracy }
-          - { group: payroll-parts, suite: default }
-          # No default-suite job for leave or calendar, see the header.
-          - { group: leave, suite: accuracy }
-          - { group: calendar, suite: accuracy }
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     steps:
       - uses: actions/checkout@v7
