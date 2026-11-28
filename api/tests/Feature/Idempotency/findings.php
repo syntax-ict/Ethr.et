@@ -20,9 +20,9 @@ return [
         'id' => 'IDEM-01',
         'severity' => 'money-or-balance',
         'where' => 'ProcessPayrollJob::handle / PayrollEngine::runEntries (two handles of one run)',
-        'what_happens' => 'Two handles released together on one processing run, 40 employees: 80 payroll_entries (40 distinct employees, each twice), run status completed, employee_count 80, gross_total_cents 64,000,000 where one set is 32,000,000. The status check at ProcessPayrollJob.php line 120 passes for both and the done-list in runEntries is read before either has written.',
+        'what_happens' => 'FIXED on branch fix/payroll-job-race (BASELINE 25bx): each batch and the finish now lock the run row and write only while it is still processing, and only the call that completes the run announces it. As found: two handles released together on one processing run, 40 employees: 80 payroll_entries (40 distinct employees, each twice), run status completed, employee_count 80, gross_total_cents 64,000,000 where one set is 32,000,000. The status check at ProcessPayrollJob.php line 120 passes for both and the done-list in runEntries is read before either has written.',
         'why_it_matters' => 'The run totals, payslips and the loan and cost-sharing deductions drawn at approval all read the entries, so a doubled run pays twice. The job has one try, which makes two handles unlikely and not impossible: a continuation job dispatched at the deadline can overlap the original, and the cron queue endpoint can be hit twice. No unique index on (payroll_run_id, employee_id) stops the second row. Whether approving such a run draws the balances twice was not tested.',
-        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it writes one set of entries when two ProcessPayrollJob handles of the same run reach the database together" (incomplete, with the figures)',
+        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it writes one set of entries when two ProcessPayrollJob handles of the same run reach the database together" (passes, and fails with the run-row lock removed)',
     ],
     [
         'id' => 'IDEM-02',

@@ -173,6 +173,21 @@ final class PayrollEngine
      */
     public function runEntries(PayrollRun $run, ?float $deadline = null): PayrollRun
     {
+        return $this->computeEntries($run, $deadline)->run;
+    }
+
+    /**
+     * runEntries(), told whether this call is the one that finished the run.
+     *
+     * Two callers can work one run at the same time: a job whose worker lost
+     * its reservation and a second worker that took it. Each batch and the
+     * finish lock the run's own row first and write only while it is still
+     * `processing`, so the callers take turns, nobody is paid twice, and the
+     * totals are written by whoever flips the status. `completedHere` is true
+     * for that caller alone, which is the one that announces the run.
+     */
+    public function computeEntries(PayrollRun $run, ?float $deadline = null): PayrollEntriesResult
+    {
         $tenantId = $run->tenant_id;
 
         // PayrollRun casts both to `date`, so these are already Carbon at
@@ -201,6 +216,7 @@ final class PayrollEngine
             ->all();
         $visited = [];
         $paused = false;
+        $abandoned = false;
 
         $this->payableEmployees($tenantId, $periodStart, $periodEnd)
             ->when($done !== [], fn ($query) => $query->whereNotIn('employees.id', $done))
@@ -213,15 +229,34 @@ final class PayrollEngine
             ->chunkById(100, function ($employees) use (
                 $run, $periodStart, $periodEnd,
                 $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules,
-                $deadline, &$visited, &$paused,
+                $deadline, &$visited, &$paused, &$abandoned,
             ) {
                 // One batch, one transaction: a batch is whole or absent, so a
                 // call that is stopped in the middle of one resumes cleanly.
-                DB::transaction(function () use (
+                $stillProcessing = DB::transaction(function () use (
                     $employees, $run, $periodStart, $periodEnd,
                     $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules,
-                ): void {
+                ): bool {
+                    // The lock comes first and the read after it, so what the
+                    // other caller committed is visible below. A run that is
+                    // no longer processing (finished, failed, voided, gone)
+                    // takes nothing from this call.
+                    if ($this->lockRunStatus($run->tenant_id, $run->id) !== 'processing') {
+                        return false;
+                    }
+
+                    $already = PayrollEntry::query()
+                        ->where('tenant_id', $run->tenant_id)
+                        ->where('payroll_run_id', $run->id)
+                        ->whereIn('employee_id', $employees->modelKeys())
+                        ->pluck('employee_id')
+                        ->all();
+
                     foreach ($employees as $employee) {
+                        if (in_array($employee->id, $already, true)) {
+                            continue;
+                        }
+
                         $this->processEmployee(
                             $employee,
                             $run,
@@ -235,7 +270,15 @@ final class PayrollEngine
                             $rules,
                         );
                     }
+
+                    return true;
                 });
+
+                if (! $stillProcessing) {
+                    $abandoned = true;
+
+                    return false;
+                }
 
                 foreach ($employees as $employee) {
                     $visited[] = $employee->id;
@@ -252,6 +295,13 @@ final class PayrollEngine
                 return true;
             });
 
+        // Another caller finished, failed or voided the run while this one
+        // was working: nothing here is left to write or to announce. Read
+        // without the tenant scope, as a row that is gone must not throw.
+        if ($abandoned) {
+            return new PayrollEntriesResult($run->fresh() ?? $run);
+        }
+
         // Stopped at the deadline with people still to pay: the next call
         // carries on. Stopped on the very last batch, there is nothing left,
         // and the run is finished now rather than by a job that would find
@@ -259,13 +309,18 @@ final class PayrollEngine
         if ($paused && $this->payableEmployees($tenantId, $periodStart, $periodEnd)
             ->whereNotIn('employees.id', [...$done, ...$visited])
             ->exists()) {
-            return $run->refresh();
+            return new PayrollEntriesResult($run->refresh());
         }
 
         // The totals are what the entries say, written once, together with
         // the count of people skipped for having no salary: they are the
-        // payable people no entry exists for.
-        DB::transaction(function () use ($run, $tenantId, $periodStart, $periodEnd): void {
+        // payable people no entry exists for. The run's row is locked first
+        // and only the caller that finds it still `processing` writes them.
+        $completedHere = DB::transaction(function () use ($run, $tenantId, $periodStart, $periodEnd): bool {
+            if ($this->lockRunStatus($tenantId, $run->id) !== 'processing') {
+                return false;
+            }
+
             $totals = PayrollEntry::query()
                 ->where('tenant_id', $tenantId)
                 ->where('payroll_run_id', $run->id)
@@ -281,9 +336,29 @@ final class PayrollEngine
                 'net_total_cents' => (int) ($totals->net ?? 0),
                 'tax_total_cents' => (int) ($totals->tax ?? 0),
             ]);
+
+            return true;
         });
 
-        return $run->refresh();
+        return new PayrollEntriesResult($completedHere ? $run->refresh() : ($run->fresh() ?? $run), $completedHere);
+    }
+
+    /**
+     * Lock the run's own row and return its status, or null when it is gone.
+     *
+     * Through the query builder with `tenant_id` stated, so it does not lean on
+     * the ambient tenant scope and adds no scope bypass. On SQLite the lock is
+     * a no-op, as every write there is already serial.
+     */
+    private function lockRunStatus(int $tenantId, int $runId): ?string
+    {
+        $status = DB::table('payroll_runs')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $runId)
+            ->lockForUpdate()
+            ->value('status');
+
+        return $status === null ? null : (string) $status;
     }
 
     /**

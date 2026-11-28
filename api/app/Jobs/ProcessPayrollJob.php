@@ -128,7 +128,8 @@ class ProcessPayrollJob implements ShouldQueue
             return;
         }
 
-        $run = $engine->runEntries($run, $this->deadline());
+        $result = $engine->computeEntries($run, $this->deadline());
+        $run = $result->run;
 
         // Out of time with people still to pay: the rest goes to a new job,
         // which skips whoever has an entry. Delayed, so the worker that ran
@@ -137,6 +138,17 @@ class ProcessPayrollJob implements ShouldQueue
         // that finishes the run.
         if ($run->status === 'processing') {
             static::dispatch($this->payrollRunId, $this->tenantId)->delay(now()->addSeconds(5));
+
+            return;
+        }
+
+        // Another handle of this run finished it (or it was failed or voided)
+        // while this one was working. That caller announces it, not this one.
+        if (! $result->completedHere) {
+            Log::info('ProcessPayrollJob: run was finished by another caller, not announcing', [
+                'id' => $run->id,
+                'status' => $run->status,
+            ]);
 
             return;
         }
