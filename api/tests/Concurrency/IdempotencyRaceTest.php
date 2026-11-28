@@ -232,12 +232,16 @@ it('credits the month once when two accrual runs for the same tenant reach the d
 
     // A control tenant, accrued once and in one process, says what one run credits.
     [$control, $controlType] = $build();
-    app(LeaveBalanceService::class)->accrueMonthly($control->id);
+    $controlCredited = app(LeaveBalanceService::class)->accrueMonthly($control->id);
     $expected = (float) DB::table('leave_balances')->where('tenant_id', $control->id)->sum('entitled_days');
 
     [$tenant, $type] = $build();
     $results = Race::run(array_fill(0, 2, ['action' => 'accrue', 'tenant_id' => $tenant->id]));
     expect(Race::failures($results))->toBe([]);
+
+    // Each balance is credited by exactly one of the two runs, so the counts the runs
+    // report add up to what one run reports, not to twice that.
+    $reported = array_sum(array_map(fn (array $r) => (int) ($r['out']['accrued'] ?? 0), $results));
 
     $actual = (float) DB::table('leave_balances')->where('tenant_id', $tenant->id)->sum('entitled_days');
     $overCredited = DB::table('leave_balances')->where('tenant_id', $tenant->id)->where('entitled_days', '>', $expected / $people + 0.05)->count();
@@ -247,4 +251,5 @@ it('credits the month once when two accrual runs for the same tenant reach the d
         'two accrual runs raced: entitled_days sums to %s over %d balances where one run credits %s (%d balances over-credited)',
         $actual, $people, $expected, $overCredited,
     ));
+    expect($reported)->toBe($controlCredited, 'the two runs together reported crediting '.$reported.' balances where one run credits '.$controlCredited);
 });

@@ -11,6 +11,10 @@ declare(strict_types=1);
  * It does **not** claim these 158 bypasses are correct. Auditing each one is a
  * human job and this file is not the record of it.
  *
+ * (2026-11-29, monthly leave accrual: one more in `Services/Leave/LeaveBalanceService`,
+ * 206/80. `accrueMonthly()` raises a balance to the month's target in one
+ * conditional update, stating `tenant_id` and the balance's key on the same
+ * chain, so two runs in flight together credit the month once (IDEM-02).)
  * (2026-11-23, one lookup for "this organisation's users holding these roles":
  * the four listeners that each wrote it (`NotifyDeviceOffline`,
  * `NotifyDeviceSyncFailed`, `NotifyPayrollProcessed`, `NotifyPayrollRunFailed`)
@@ -411,7 +415,7 @@ return [
     'Services/Identity/EmployeeIntake.php' => 1,
     'Services/Identity/IdentityResolver.php' => 2,
     'Services/Import/EmployeeImporter.php' => 1,
-    'Services/Leave/LeaveBalanceService.php' => 5,
+    'Services/Leave/LeaveBalanceService.php' => 6,
     'Services/Leave/LeaveDayCalculator.php' => 1,
     'Services/Leave/SickLeaveTiers.php' => 2,
     'Services/Migration/WorkforceMigrationService.php' => 1,

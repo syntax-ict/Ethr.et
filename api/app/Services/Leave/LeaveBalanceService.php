@@ -134,10 +134,20 @@ final class LeaveBalanceService
                 $targetEntitled = round($this->yearlyEntitlement($employee, $leaveType, $asOf) * $months / 12, 1);
 
                 $balance = $this->getOrCreateBalance($employee, $leaveType, $year, $leaveYear);
-                $increment = round($targetEntitled - (float) $balance->entitled_days, 1);
 
-                if ($increment > 0) {
-                    $balance->increment('entitled_days', $increment);
+                // One statement, not a read and then an add: the database checks the
+                // condition under the row's lock, so a second run in flight at the same
+                // moment finds the target met and changes nothing. Two runs that both
+                // read before either wrote each added the whole gap (IDEM-02). The
+                // condition also keeps LVR-ACC-03: a balance above the target is left.
+                $credited = LeaveBalance::query()
+                    ->withoutGlobalScope('tenant')
+                    ->where('tenant_id', $tenantId)
+                    ->whereKey($balance->getKey())
+                    ->where('entitled_days', '<', $targetEntitled)
+                    ->update(['entitled_days' => $targetEntitled]);
+
+                if ($credited > 0) {
                     $accrued++;
                 }
             }
