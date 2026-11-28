@@ -253,3 +253,41 @@ it('credits the month once when two accrual runs for the same tenant reach the d
     ));
     expect($reported)->toBe($controlCredited, 'the two runs together reported crediting '.$reported.' balances where one run credits '.$controlCredited);
 });
+
+it('carries the old year once when two carry-forward runs for the same tenant reach the database together', function () {
+    $people = 30;
+    $build = function () use ($people): array {
+        $tenant = createTenant(['subdomain' => 'idem-'.strtolower(Str::random(10))]);
+        $type = LeaveType::factory()->create([
+            'tenant_id' => $tenant->id, 'default_days' => 20, 'carry_forward' => true, 'max_carry_days' => 5,
+        ]);
+        $to = LeaveYear::forTenantId($tenant->id)->yearOf(Carbon::now());
+        foreach (range(1, $people) as $i) {
+            $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'gender' => 'male', 'hire_date' => '2020-01-01']);
+            // Twenty entitled and twelve used leave eight, which the cap of five cuts to five.
+            LeaveBalance::query()->create([
+                'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'leave_type_id' => $type->id,
+                'year' => $to - 1, 'entitled_days' => 20, 'used_days' => 12, 'carried_days' => 0, 'pending_days' => 0,
+            ]);
+        }
+
+        return [$tenant, $to - 1, $to];
+    };
+
+    [$control, $controlFrom, $controlTo] = $build();
+    app(LeaveBalanceService::class)->carryForward($control->id, $controlFrom, $controlTo);
+    $expected = (float) DB::table('leave_balances')->where('tenant_id', $control->id)->where('year', $controlTo)->sum('carried_days');
+
+    [$tenant, $from, $to] = $build();
+    $results = Race::run(array_fill(0, 2, ['action' => 'carry_forward', 'tenant_id' => $tenant->id, 'from_year' => $from, 'to_year' => $to]));
+    expect(Race::failures($results))->toBe([]);
+
+    $rows = DB::table('leave_balances')->where('tenant_id', $tenant->id)->where('year', $to);
+    $actual = (float) (clone $rows)->sum('carried_days');
+    $wrong = (clone $rows)->where('carried_days', '!=', 5.0)->count();
+
+    expect($expected)->toBe(150.0)
+        ->and((clone $rows)->count())->toBe($people, 'to-year balances: one per person, a raced firstOrCreate must not double a row')
+        ->and($wrong)->toBe(0, 'to-year balances not holding 5.0 carried days')
+        ->and($actual)->toBe($expected);
+});
