@@ -112,16 +112,12 @@ it('writes one set of entries when two ProcessPayrollJob handles of the same run
     $distinct = DB::table('payroll_entries')->where('payroll_run_id', $run->id)->distinct()->count('employee_id');
     $row = DB::table('payroll_runs')->where('id', $run->id)->first();
 
-    if ($entries !== $people || $distinct !== $people) {
-        test()->markTestIncomplete(sprintf(
-            'FINDING: two ProcessPayrollJob handles raced on one run: %d entries for %d employees (%d distinct), run status %s, employee_count %d, gross_total_cents %d (one set is %d). The job is not unique and payroll_entries has no unique index on run and employee.',
-            $entries, $people, $distinct, $row->status, $row->employee_count, $row->gross_total_cents, $people * 800000,
-        ));
-    }
-
     expect($entries)->toBe($people)
+        ->and($distinct)->toBe($people)
+        ->and((int) $row->employee_count)->toBe($people)
         ->and((int) $row->gross_total_cents)->toBe($people * 800000)
-        ->and($row->status)->toBe('completed');
+        ->and($row->status)->toBe('completed')
+        ->and(idemRaceAuditCount($tenant->id, 'payroll.processed'))->toBe(1);
 });
 
 it('takes the days once when two decisions on the same leave request reach the server together', function () {
