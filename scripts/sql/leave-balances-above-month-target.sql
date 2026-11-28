@@ -12,6 +12,19 @@
 -- accrual ran (LVR-ACC-06), or a type whose days were lowered. A past double credit of one
 -- month's share is absorbed when the next month's target catches up, so only an excess that
 -- still stands is listed. "Today" is taken as Addis Ababa time (UTC+3) for every organisation.
+--
+-- Limits.
+-- (a) It reads each organisation's CURRENT leave year only. A double credit in a leave year that
+--     has since closed is not listed and may have been carried forward. That is enough today because
+--     accrual has only run in production inside the current leave years (live since 2026-10-10; the
+--     Gregorian year 2026 and the Ethiopian year 2019, which began on 11 September 2026); it stops
+--     being enough when a leave year closes. Balances left under Gregorian year numbers when an
+--     organisation moved to the Ethiopian year on 2026-11-02 are not read by the product and are not listed.
+-- (b) It does not leave out what accrual skips: a deleted employee, an inactive or deleted leave type,
+--     a type restricted to another gender, or a person hired after today. Those balances are not topped
+--     up, so they are rarely above target; one that is listed is still a candidate to read.
+-- (c) "Today" is Addis Ababa time for every organisation, which matters only on the first day of a
+--     month for an organisation in another zone.
 
 SELECT
     z.tenant_id,
