@@ -49,6 +49,23 @@ test('the accrual job tops up balances without an ambient tenant', function () {
     expect((float) $balance->entitled_days)->toBe(12.0);
 });
 
+test('a second accrual run reports nothing credited, and the month is credited once', function () {
+    Carbon::setTestNow(Carbon::create(2026, 6, 1));
+
+    $tenant = createTenant();
+    Employee::factory()->count(2)->create(['tenant_id' => $tenant->id, 'gender' => 'male']);
+    LeaveType::factory()->monthly()->create(['tenant_id' => $tenant->id, 'default_days' => 24]);
+
+    forgetAmbientTenant();
+    app(CurrentTenant::class)->set($tenant);
+
+    $service = app(LeaveBalanceService::class);
+
+    expect($service->accrueMonthly($tenant->id))->toBe(2)
+        ->and($service->accrueMonthly($tenant->id))->toBe(0)
+        ->and((float) LeaveBalance::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->sum('entitled_days'))->toBe(24.0);
+});
+
 test('the accrual job is safe to re-run in the same month', function () {
     Carbon::setTestNow(Carbon::create(2026, 6, 1));
 

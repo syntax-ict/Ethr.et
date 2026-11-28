@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 final class LeaveBalanceService
 {
@@ -140,12 +141,13 @@ final class LeaveBalanceService
                 // moment finds the target met and changes nothing. Two runs that both
                 // read before either wrote each added the whole gap (IDEM-02). The
                 // condition also keeps LVR-ACC-03: a balance above the target is left.
-                $credited = LeaveBalance::query()
-                    ->withoutGlobalScope('tenant')
+                // The query builder carries no tenant scope, so the statement names
+                // tenant_id itself (root CLAUDE.md section 4), and it needs no scope bypass.
+                $credited = DB::table('leave_balances')
                     ->where('tenant_id', $tenantId)
-                    ->whereKey($balance->getKey())
+                    ->where('id', $balance->getKey())
                     ->where('entitled_days', '<', $targetEntitled)
-                    ->update(['entitled_days' => $targetEntitled]);
+                    ->update(['entitled_days' => $targetEntitled, 'updated_at' => now()]);
 
                 if ($credited > 0) {
                     $accrued++;
