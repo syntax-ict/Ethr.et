@@ -26,9 +26,10 @@ use Tests\Support\IdempotencyRace as Race;
  *
  * Each case starts one PHP process per request or job (action-child.php), holds
  * them at a barrier and releases them together, then reads what the database
- * holds. A race that comes out wrong is a finding: the test is marked
- * incomplete with the figures it saw, so the gate stays green and the figures
- * are in the output. Where the guard holds, the case asserts it.
+ * holds. A race that comes out wrong and is not yet fixed is a finding: the
+ * test is marked incomplete with the figures it saw, so the gate stays green and
+ * the figures are in the output. Where the guard holds, or the defect is fixed,
+ * the case asserts it.
  *
  * Run with `./scripts/gates.sh concurrency`; phpunit.concurrency.xml says why
  * this cannot be a Feature test.
@@ -242,12 +243,8 @@ it('credits the month once when two accrual runs for the same tenant reach the d
     $overCredited = DB::table('leave_balances')->where('tenant_id', $tenant->id)->where('entitled_days', '>', $expected / $people + 0.05)->count();
 
     expect($expected)->toBeGreaterThan(0.0);
-    if (abs($actual - $expected) > 0.05) {
-        test()->markTestIncomplete(sprintf(
-            'FINDING: two accrual runs raced: entitled_days sums to %s over %d balances where one run credits %s (%d balances over-credited).',
-            $actual, $people, $expected, $overCredited,
-        ));
-    }
-
-    expect($actual)->toBe($expected);
+    expect($actual)->toBe($expected, sprintf(
+        'two accrual runs raced: entitled_days sums to %s over %d balances where one run credits %s (%d balances over-credited)',
+        $actual, $people, $expected, $overCredited,
+    ));
 });
