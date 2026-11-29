@@ -194,7 +194,7 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
         ),
         description: t(
           "admin_backups.drive_disconnect_confirm_description",
-          "Backups stop being copied to Google Drive until it is connected and tested again. Files already there stay in your Drive.",
+          "Backups stop going to Google Drive until it is connected and tested again. Files already in your Drive stay.",
         ),
         confirmLabel: t(
           "admin_backups.drive_disconnect_confirm",

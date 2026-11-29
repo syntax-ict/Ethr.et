@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
 import { ItemPicture } from "./item-picture";
 import { MarketingIconGlyph } from "./marketing-icon-glyph";
-import { ProblemStory } from "./problem-stories";
+import { LazyProblemStory } from "./lazy-problem-story";
 import { SectionIntro } from "./section-intro";
 
 /** Today, the story between them, and what ETHR does: one grid for the
@@ -134,7 +134,7 @@ function LedgerRow({ item, locale }: { item: MarketingItem; locale: string }) {
             className="rounded-2xl"
           />
         ) : (
-          <ProblemStory slug={item.slug} />
+          <LazyProblemStory slug={item.slug} />
         )}
       </div>
 

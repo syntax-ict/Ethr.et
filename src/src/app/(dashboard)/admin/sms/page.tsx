@@ -397,7 +397,7 @@ function GatewayCard({
         title: t("admin_sms.remove_confirm_title", "Remove this gateway?"),
         description: t(
           "admin_sms.remove_confirm_description",
-          "The stored credentials are deleted and text messages stop going through it. You would have to enter them again to bring it back.",
+          "The stored credentials are deleted and messages stop going through this gateway. Enter them again to bring it back.",
         ),
         confirmLabel: t("admin_sms.remove_confirm", "Remove gateway"),
         variant: "destructive",
