@@ -28,9 +28,10 @@ use Tests\Support\IdempotencyRace as Race;
  *
  * Each case starts one PHP process per request or job (action-child.php), holds
  * them at a barrier and releases them together, then reads what the database
- * holds. A race that comes out wrong is a finding: the test is marked
- * incomplete with the figures it saw, so the gate stays green and the figures
- * are in the output. Where the guard holds, the case asserts it.
+ * holds. A race that comes out wrong and is not yet fixed is a finding: the
+ * test is marked incomplete with the figures it saw, so the gate stays green and
+ * the figures are in the output. Where the guard holds, or the defect is fixed,
+ * the case asserts it.
  *
  * Run with `./scripts/gates.sh concurrency`; phpunit.concurrency.xml says why
  * this cannot be a Feature test.
@@ -314,23 +315,99 @@ it('credits the month once when two accrual runs for the same tenant reach the d
 
     // A control tenant, accrued once and in one process, says what one run credits.
     [$control, $controlType] = $build();
-    app(LeaveBalanceService::class)->accrueMonthly($control->id);
+    $controlCredited = app(LeaveBalanceService::class)->accrueMonthly($control->id);
     $expected = (float) DB::table('leave_balances')->where('tenant_id', $control->id)->sum('entitled_days');
 
     [$tenant, $type] = $build();
     $results = Race::run(array_fill(0, 2, ['action' => 'accrue', 'tenant_id' => $tenant->id]));
     expect(Race::failures($results))->toBe([]);
 
+    // Each balance is credited by exactly one of the two runs, so the counts the runs
+    // report add up to what one run reports, not to twice that.
+    $reported = array_sum(array_map(fn (array $r) => (int) ($r['out']['accrued'] ?? 0), $results));
+
     $actual = (float) DB::table('leave_balances')->where('tenant_id', $tenant->id)->sum('entitled_days');
     $overCredited = DB::table('leave_balances')->where('tenant_id', $tenant->id)->where('entitled_days', '>', $expected / $people + 0.05)->count();
 
     expect($expected)->toBeGreaterThan(0.0);
-    if (abs($actual - $expected) > 0.05) {
-        test()->markTestIncomplete(sprintf(
-            'FINDING: two accrual runs raced: entitled_days sums to %s over %d balances where one run credits %s (%d balances over-credited).',
-            $actual, $people, $expected, $overCredited,
-        ));
-    }
+    expect($actual)->toBe($expected, sprintf(
+        'two accrual runs raced: entitled_days sums to %s over %d balances where one run credits %s (%d balances over-credited)',
+        $actual, $people, $expected, $overCredited,
+    ));
+    expect($reported)->toBe($controlCredited, 'the two runs together reported crediting '.$reported.' balances where one run credits '.$controlCredited);
+});
 
-    expect($actual)->toBe($expected);
+it('keeps one balance per person and credits it once when two accrual runs create the balances together', function () {
+    $people = 30;
+    $build = function () use ($people): array {
+        $tenant = createTenant(['subdomain' => 'idem-'.strtolower(Str::random(10))]);
+        $type = LeaveType::factory()->monthly()->create(['tenant_id' => $tenant->id, 'default_days' => 24]);
+        foreach (range(1, $people) as $i) {
+            Employee::factory()->create(['tenant_id' => $tenant->id, 'gender' => 'male', 'hire_date' => '2020-01-01']);
+        }
+
+        // No balance exists yet, so both runs go through firstOrCreate on the unique key.
+        return [$tenant, $type];
+    };
+
+    // A control tenant, accrued once and in one process, says what one run credits.
+    [$control] = $build();
+    $controlCredited = app(LeaveBalanceService::class)->accrueMonthly($control->id);
+    $expected = (float) DB::table('leave_balances')->where('tenant_id', $control->id)->sum('entitled_days');
+
+    [$tenant] = $build();
+    $results = Race::run(array_fill(0, 2, ['action' => 'accrue', 'tenant_id' => $tenant->id]));
+    expect(Race::failures($results))->toBe([]);
+
+    $reported = array_sum(array_map(fn (array $r) => (int) ($r['out']['accrued'] ?? 0), $results));
+
+    $rows = DB::table('leave_balances')->where('tenant_id', $tenant->id);
+    $count = (clone $rows)->count();
+    $duplicates = (clone $rows)->select('employee_id', 'leave_type_id', 'year')
+        ->groupBy('employee_id', 'leave_type_id', 'year')->havingRaw('count(*) > 1')->get()->count();
+    $actual = (float) (clone $rows)->sum('entitled_days');
+
+    expect($expected)->toBeGreaterThan(0.0);
+    expect($count)->toBe($people, sprintf('leave_balances rows: %d where one per person is %d', $count, $people));
+    expect($duplicates)->toBe(0, sprintf('%d (employee, type, year) keys appear more than once', $duplicates));
+    expect($actual)->toBe($expected, sprintf('entitled_days sums to %s where one run credits %s', $actual, $expected));
+    expect($reported)->toBe($controlCredited, 'the two runs together reported crediting '.$reported.' balances where one run credits '.$controlCredited);
+});
+
+it('carries the old year once when two carry-forward runs for the same tenant reach the database together', function () {
+    $people = 30;
+    $build = function () use ($people): array {
+        $tenant = createTenant(['subdomain' => 'idem-'.strtolower(Str::random(10))]);
+        $type = LeaveType::factory()->create([
+            'tenant_id' => $tenant->id, 'default_days' => 20, 'carry_forward' => true, 'max_carry_days' => 5,
+        ]);
+        $to = LeaveYear::forTenantId($tenant->id)->yearOf(Carbon::now());
+        foreach (range(1, $people) as $i) {
+            $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'gender' => 'male', 'hire_date' => '2020-01-01']);
+            // Twenty entitled and twelve used leave eight, which the cap of five cuts to five.
+            LeaveBalance::query()->create([
+                'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'leave_type_id' => $type->id,
+                'year' => $to - 1, 'entitled_days' => 20, 'used_days' => 12, 'carried_days' => 0, 'pending_days' => 0,
+            ]);
+        }
+
+        return [$tenant, $to - 1, $to];
+    };
+
+    [$control, $controlFrom, $controlTo] = $build();
+    app(LeaveBalanceService::class)->carryForward($control->id, $controlFrom, $controlTo);
+    $expected = (float) DB::table('leave_balances')->where('tenant_id', $control->id)->where('year', $controlTo)->sum('carried_days');
+
+    [$tenant, $from, $to] = $build();
+    $results = Race::run(array_fill(0, 2, ['action' => 'carry_forward', 'tenant_id' => $tenant->id, 'from_year' => $from, 'to_year' => $to]));
+    expect(Race::failures($results))->toBe([]);
+
+    $rows = DB::table('leave_balances')->where('tenant_id', $tenant->id)->where('year', $to);
+    $actual = (float) (clone $rows)->sum('carried_days');
+    $wrong = (clone $rows)->where('carried_days', '!=', 5.0)->count();
+
+    expect($expected)->toBe(150.0)
+        ->and((clone $rows)->count())->toBe($people, 'to-year balances: one per person, a raced firstOrCreate must not double a row')
+        ->and($wrong)->toBe(0, 'to-year balances not holding 5.0 carried days')
+        ->and($actual)->toBe($expected);
 });

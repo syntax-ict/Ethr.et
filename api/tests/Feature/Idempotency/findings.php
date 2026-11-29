@@ -7,13 +7,13 @@ declare(strict_types=1);
  * found about what the product does today when the same thing is sent twice or
  * two things race (accuracy session, section 8). Data, not a test: Pest loads
  * only *Test.php files. Nothing here is fixed in the accuracy session; each
- * item is its own pull request.
+ * item is its own pull request. An item with `fixed` is kept as a record.
  *
  * `severity`: money-or-balance (a figure is wrong), record (a row is doubled),
  * client (a client is misled, the data is right), noise (a repeated message or
  * log entry).
  *
- * @return list<array{id: string, severity: string, where: string, what_happens: string, why_it_matters: string, read_back_in: string}>
+ * @return list<array{id: string, severity: string, where: string, what_happens: string, why_it_matters: string, read_back_in: string, fixed?: string}>
  */
 return [
     [
@@ -28,9 +28,10 @@ return [
         'id' => 'IDEM-02',
         'severity' => 'money-or-balance',
         'where' => 'LeaveBalanceService::accrueMonthly (two runs for one tenant)',
-        'what_happens' => 'Two accrual runs released together over 30 people on a 24-day monthly type: entitled_days sums to 1232 where one run credits 660; 26 of 30 balances credited twice (56 x 22 days against 30 x 22). Each run reads entitled_days, works out the gap to the target and adds it with increment().',
-        'why_it_matters' => 'A person is credited twice the leave they have earned, and nothing corrects it later because the next run sees the target already exceeded. Sequential re-runs are safe and tested (LeaveBalanceJobsTest); the job has three tries and the scheduler can start a second while the first runs.',
-        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it credits the month once when two accrual runs for the same tenant reach the database together" (incomplete, with the figures)',
+        'what_happens' => 'Fixed. Two accrual runs released together over 30 people on a 24-day monthly type left entitled_days summing to more than one run credits (1232 against 660 in one run, 1144 and 1210 in others): each run read entitled_days, worked out the gap to the target and added it with increment(). accrueMonthly() now raises a balance to the target in one conditional update that can only raise entitled_days, so a second run in flight finds the target met and changes nothing.',
+        'why_it_matters' => 'A person was credited twice the leave they had earned, and nothing corrected it later because the next run saw the target already exceeded. Sequential re-runs were always safe (LeaveBalanceJobsTest). Balances already over-credited before the fix are not corrected by it.',
+        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it credits the month once when two accrual runs for the same tenant reach the database together" (asserts the sum and the count the runs report), "it keeps one balance per person and credits it once when two accrual runs create the balances together" and "it carries the old year once when two carry-forward runs for the same tenant reach the database together" (all three passed on MariaDB, 2026-11-29); and, in one process, LeaveBalanceJobsTest "a second accrual run reports nothing credited, and the month is credited once"',
+        'fixed' => '2026-11-29, branch fix/leave-accrual-race',
     ],
     [
         'id' => 'IDEM-03',

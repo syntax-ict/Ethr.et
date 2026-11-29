@@ -14,6 +14,7 @@ declare(strict_types=1);
  *                (the controller, its middleware and its locks are in the race)
  *   process_job  ProcessPayrollJob::handle() for a reserved run
  *   accrue       LeaveBalanceService::accrueMonthly() for a tenant
+ *   carry_forward  LeaveBalanceService::carryForward() for a tenant, one year into the next
  *   fail_job     ProcessPayrollJob::failed() for a run, as a worker does when a
  *                job's reservation lapsed (it can meet a live handle of the run)
  *
@@ -154,6 +155,12 @@ try {
             app(CurrentTenant::class)->set(Tenant::query()->findOrFail((int) $job['tenant_id']));
             $accrued = app(LeaveBalanceService::class)->accrueMonthly((int) $job['tenant_id']);
             echo json_encode(['accrued' => $accrued, 'late_ms' => $lateMs]);
+            exit(0);
+
+        case 'carry_forward':
+            app(CurrentTenant::class)->set(Tenant::query()->findOrFail((int) $job['tenant_id']));
+            $carried = app(LeaveBalanceService::class)->carryForward((int) $job['tenant_id'], (int) $job['from_year'], (int) $job['to_year']);
+            echo json_encode(['carried' => $carried, 'late_ms' => $lateMs]);
             exit(0);
 
         default:
