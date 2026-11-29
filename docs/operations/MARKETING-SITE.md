@@ -52,7 +52,10 @@ The frontend is a static export. Each page's HTML is built once, so the content 
 ```bash
 node scripts/fetch-marketing-snapshot.mjs --api https://www.ethr.et
 node scripts/fetch-plans-snapshot.mjs --api https://www.ethr.et
+node scripts/fetch-site-content-snapshot.mjs --api https://www.ethr.et
 ```
+
+The third, `site-content-snapshot.json`, holds the metrics band, hero badge, testimonial and contact details that `GET /api/v1/site-content` publishes, so the exported HTML carries them too.
 
 Commit whichever file changed before merging to `main`. `MarketingSnapshotFreshnessTest` checks the snapshot's shape and claims, not its values: once the page is edited in production the snapshot rightly differs from the seeder.
 
