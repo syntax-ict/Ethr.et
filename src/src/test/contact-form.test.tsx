@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -140,8 +140,12 @@ describe("contact form", () => {
     expect(
       await screen.findByRole("heading", { name: /send us a message/i }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: /get in touch/i }),
-    ).not.toBeInTheDocument();
+    // The page starts from the build-time snapshot, which has contact
+    // details; the column goes once the live answer says none are published.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: /get in touch/i }),
+      ).not.toBeInTheDocument(),
+    );
   });
 });
