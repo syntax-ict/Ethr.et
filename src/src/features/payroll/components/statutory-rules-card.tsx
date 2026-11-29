@@ -216,7 +216,7 @@ export function StatutoryRulesCard({ onEdit }: { onEdit?: () => void }) {
         ),
         description: t(
           "statutory_rules.use_law_confirm_description",
-          "The tax ladder and pension rule your organisation saved stop applying to new payroll runs. Periods already paid keep them. This cannot be undone here.",
+          "New runs stop using your saved tax ladder and pension rule; paid periods keep them. This cannot be undone here.",
         ),
         confirmLabel: t("statutory_rules.use_law", "Use the law's rates"),
         variant: "destructive",
@@ -254,7 +254,7 @@ export function StatutoryRulesCard({ onEdit }: { onEdit?: () => void }) {
         ),
         description: t(
           "statutory_rules.reset_confirm_description",
-          "The value your organisation set is dropped and the default applies from the next payroll run. You would have to enter it again to bring it back.",
+          "Your value is dropped and the default applies from the next payroll run. Enter it again to bring it back.",
         ),
         confirmLabel: t("statutory_rules.reset", "Reset to default"),
         variant: "destructive",
