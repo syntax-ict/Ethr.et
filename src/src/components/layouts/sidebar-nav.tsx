@@ -13,6 +13,7 @@ import {
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
 import { useNavPreferences } from "@/lib/hooks/useNavPreferences";
+import { useLocalStorage } from "@/lib/hooks/useLocalStorage";
 import { useOnboardingStatus } from "@/features/onboarding/useOnboardingStatus";
 import { useNavigationBadges } from "@/features/navigation/api";
 import { useSettingsLanding } from "@/components/layouts/settings-nav";
@@ -25,6 +26,9 @@ import {
 } from "@/lib/navigation/registry";
 
 // quiet-on-error: the onboarding banner is a nudge; on a failed status request the sidebar draws without it rather than with an error in the navigation.
+
+/** The groups a person left open, kept in this browser (S15). */
+export const EXPANDED_GROUPS_KEY = "ethr.nav.expanded";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -270,28 +274,38 @@ export function SidebarNav({
         e.kind === "parent" && e.children.some((c) => c.href === activeHref),
     );
 
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    const initial = new Set<string>();
-    if (activeParent) initial.add(activeParent.id);
-    return initial;
-  });
+  // The groups the person opened, remembered per browser. Only their own
+  // choices are stored: the group that holds the active route is added when
+  // the set is read, so it is always open, and it is never written down just
+  // because a page was visited. A stored id for a group this person cannot see
+  // is harmless; it matches nothing.
+  const activeParentId = activeParent?.id;
+  const [stored, setStored] = useLocalStorage<unknown>(EXPANDED_GROUPS_KEY, []);
+  const expanded = useMemo(() => {
+    const ids = new Set<string>(
+      Array.isArray(stored)
+        ? stored.filter((id): id is string => typeof id === "string")
+        : [],
+    );
+    if (activeParentId) ids.add(activeParentId);
+    return ids;
+  }, [stored, activeParentId]);
 
-  // Expand the parent of whatever route is active. The guard means this only
-  // ever adds — it never fights a user-collapsed parent — so it's safe to run
-  // during render on every route change without an effect. See
-  // https://react.dev/learn/you-might-not-need-an-effect.
-  if (activeParent && !expanded.has(activeParent.id)) {
-    setExpanded((prev) => new Set(prev).add(activeParent.id));
-  }
-
-  const toggle = useCallback((id: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
+  const toggle = useCallback(
+    (id: string) => {
+      setStored((prev: unknown) => {
+        const ids = new Set<string>(
+          Array.isArray(prev)
+            ? prev.filter((x): x is string => typeof x === "string")
+            : [],
+        );
+        if (ids.has(id)) ids.delete(id);
+        else ids.add(id);
+        return [...ids];
+      });
+    },
+    [setStored],
+  );
 
   // ── Render ───────────────────────────────────────────────────────────────
 

@@ -12,7 +12,8 @@ vi.mock("next/navigation", () => ({
 
 /**
  * The sidebar's sections are named for what a person is doing (2026-10-23):
- * Workspace, People, Operations, Finance, Insights, Communication, Admin.
+ * Workspace, People, Time & attendance, Finance, Reports & analytics,
+ * Communication, Admin (renamed from Operations and Insights, 2026-11-29).
  * Reports and Analytics used to sit under Finance, so an HR administrator
  * without payroll saw a "Finance" heading over two rows that were not finance.
  */
@@ -78,14 +79,14 @@ describe("sidebar sections", () => {
     expect(headings(screen.getByRole("navigation"))).toEqual([
       "Workspace",
       "People",
-      "Operations",
+      "Time & attendance",
       "Finance",
-      "Insights",
+      "Reports & analytics",
       "Communication",
       "Admin",
     ]);
     expect(sectionOf(screen.getByRole("link", { name: /^reports$/i }))).toBe(
-      "Insights",
+      "Reports & analytics",
     );
     expect(
       sectionOf(screen.getByRole("link", { name: /^announcements$/i })),
@@ -123,7 +124,7 @@ describe("sidebar sections", () => {
 
     const titles = headings(screen.getByRole("navigation"));
     expect(titles).not.toContain("Finance");
-    expect(titles).toContain("Insights");
+    expect(titles).toContain("Reports & analytics");
   });
 });
 

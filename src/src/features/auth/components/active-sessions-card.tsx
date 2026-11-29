@@ -64,7 +64,7 @@ export function ActiveSessionsCard() {
         ),
         description: t(
           "security_page.sign_out_others_confirm_description",
-          "Every other browser and device signed in to your account is signed out and has to sign in again. This session stays signed in.",
+          "Every other browser and device on your account is signed out and must sign in again. This one stays signed in.",
         ),
         confirmLabel: t(
           "security_page.sign_out_others_confirm",

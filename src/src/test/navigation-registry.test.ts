@@ -43,7 +43,11 @@ const everything = context(
 
 function allDestinations() {
   const out = [];
-  for (const section of navSections(everything)) {
+  const platform = context({ viewAdminConsole: true }, { isSuperAdmin: true });
+  for (const section of [
+    ...navSections(everything),
+    ...navSections(platform),
+  ]) {
     for (const entry of section.entries) {
       if (entry.kind === "leaf") out.push(entry);
       else out.push(...entry.children);
@@ -163,18 +167,20 @@ describe("what each person may open", () => {
       { isSuperAdmin: true, isTenantAdmin: true, isSupervisor: true },
     );
     const hrefs = visibleDestinations(ctx).map((d) => resolveHref(d.href, ctx));
+    // In the order of the four headings: Overview and tenants, Operations,
+    // Trust, Public site and settings.
     expect(hrefs).toEqual([
       "/admin",
-      "/admin/operations",
-      "/admin/support",
       "/admin/tenants",
-      "/admin/audit",
-      "/admin/platform-settings",
-      "/admin/sms",
-      "/admin/backups",
-      "/admin/features",
       "/admin/plans",
+      "/admin/features",
+      "/admin/operations",
+      "/admin/backups",
+      "/admin/sms",
+      "/admin/audit",
+      "/admin/support",
       "/admin/marketing",
+      "/admin/platform-settings",
     ]);
     expect(QUICK_ACTIONS.filter((a) => a.show(ctx))).toEqual([]);
   });
@@ -246,13 +252,13 @@ describe("breadcrumb sections", () => {
     expect(
       sidebarSectionOf("/attendance", context({ viewAllAttendance: true }))
         ?.titleKey,
-    ).toBe("nav.section.operations");
+    ).toBe("nav.section.time_attendance");
   });
 
   it("reads a static-export path with its trailing slash", () => {
     expect(
       sidebarSectionOf("/reports/", context({ viewReports: true }))?.titleKey,
-    ).toBe("nav.section.insights");
+    ).toBe("nav.section.reports_analytics");
   });
 
   it("finds nothing for a page with no sidebar row, or one the person cannot see", () => {
