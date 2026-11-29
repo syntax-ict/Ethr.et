@@ -63,7 +63,7 @@ function Sheet({
             side === "bottom"
               ? // Docked to the bottom edge: full width, rounded top, never
                 // taller than the screen less a strip of the page behind.
-                "inset-x-0 bottom-0 max-h-[90dvh] w-full rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+                "inset-x-0 bottom-0 max-h-[90dvh] w-full rounded-t-xl border-t pb-[env(safe-area-inset-bottom)] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
               : side === "left"
                 ? "inset-y-0 left-0 w-72 max-w-[85vw] border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left"
                 : "inset-y-0 right-0 w-72 max-w-[85vw] border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",

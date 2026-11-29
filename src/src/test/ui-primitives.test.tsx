@@ -132,6 +132,7 @@ describe("Dialog on a phone", () => {
       "max-sm:bottom-0",
       "max-sm:inset-x-0",
       "max-sm:rounded-t-xl",
+      "max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
       "max-sm:max-h-[90dvh]",
       "max-sm:data-[state=open]:slide-in-from-bottom",
       "overflow-y-auto",
@@ -169,6 +170,7 @@ describe("Sheet side bottom", () => {
       "w-full",
       "rounded-t-xl",
       "max-h-[90dvh]",
+      "pb-[env(safe-area-inset-bottom)]",
     );
     expect(sheet.className).not.toContain("inset-y-0");
   });
