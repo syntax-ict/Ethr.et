@@ -584,6 +584,7 @@ export function HeroStory() {
       stepMs={STEP_MS}
       viewBox="0 0 640 360"
       className="h-full rounded-none shadow-none"
+      whenIdle
     >
       {(step) => (
         <>

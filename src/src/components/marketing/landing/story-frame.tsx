@@ -24,6 +24,7 @@ export function StoryFrame({
   viewBox,
   className,
   overlay,
+  whenIdle,
   children,
 }: {
   /** The `data-scene` value, `kind/slug`, which the tests look up. */
@@ -34,12 +35,14 @@ export function StoryFrame({
   className?: string;
   /** HTML laid over the picture, for the step; chips, never meaning. */
   overlay?: (step: number) => React.ReactNode;
+  /** Start the clock only once the browser is idle: the hero's first paint. */
+  whenIdle?: boolean;
   /** The picture, for the step. */
   children: (step: number) => React.ReactNode;
 }) {
   const { t } = useT();
   const { ref, step, cycle, moving, playing, paused, toggle } =
-    useStoryClock<HTMLDivElement>(steps, stepMs);
+    useStoryClock<HTMLDivElement>(steps, stepMs, whenIdle);
 
   return (
     <div
