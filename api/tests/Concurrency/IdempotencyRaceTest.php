@@ -254,6 +254,43 @@ it('credits the month once when two accrual runs for the same tenant reach the d
     expect($reported)->toBe($controlCredited, 'the two runs together reported crediting '.$reported.' balances where one run credits '.$controlCredited);
 });
 
+it('keeps one balance per person and credits it once when two accrual runs create the balances together', function () {
+    $people = 30;
+    $build = function () use ($people): array {
+        $tenant = createTenant(['subdomain' => 'idem-'.strtolower(Str::random(10))]);
+        $type = LeaveType::factory()->monthly()->create(['tenant_id' => $tenant->id, 'default_days' => 24]);
+        foreach (range(1, $people) as $i) {
+            Employee::factory()->create(['tenant_id' => $tenant->id, 'gender' => 'male', 'hire_date' => '2020-01-01']);
+        }
+
+        // No balance exists yet, so both runs go through firstOrCreate on the unique key.
+        return [$tenant, $type];
+    };
+
+    // A control tenant, accrued once and in one process, says what one run credits.
+    [$control] = $build();
+    $controlCredited = app(LeaveBalanceService::class)->accrueMonthly($control->id);
+    $expected = (float) DB::table('leave_balances')->where('tenant_id', $control->id)->sum('entitled_days');
+
+    [$tenant] = $build();
+    $results = Race::run(array_fill(0, 2, ['action' => 'accrue', 'tenant_id' => $tenant->id]));
+    expect(Race::failures($results))->toBe([]);
+
+    $reported = array_sum(array_map(fn (array $r) => (int) ($r['out']['accrued'] ?? 0), $results));
+
+    $rows = DB::table('leave_balances')->where('tenant_id', $tenant->id);
+    $count = (clone $rows)->count();
+    $duplicates = (clone $rows)->select('employee_id', 'leave_type_id', 'year')
+        ->groupBy('employee_id', 'leave_type_id', 'year')->havingRaw('count(*) > 1')->get()->count();
+    $actual = (float) (clone $rows)->sum('entitled_days');
+
+    expect($expected)->toBeGreaterThan(0.0);
+    expect($count)->toBe($people, sprintf('leave_balances rows: %d where one per person is %d', $count, $people));
+    expect($duplicates)->toBe(0, sprintf('%d (employee, type, year) keys appear more than once', $duplicates));
+    expect($actual)->toBe($expected, sprintf('entitled_days sums to %s where one run credits %s', $actual, $expected));
+    expect($reported)->toBe($controlCredited, 'the two runs together reported crediting '.$reported.' balances where one run credits '.$controlCredited);
+});
+
 it('carries the old year once when two carry-forward runs for the same tenant reach the database together', function () {
     $people = 30;
     $build = function () use ($people): array {
