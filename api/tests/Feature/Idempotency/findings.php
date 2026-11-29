@@ -7,30 +7,31 @@ declare(strict_types=1);
  * found about what the product does today when the same thing is sent twice or
  * two things race (accuracy session, section 8). Data, not a test: Pest loads
  * only *Test.php files. Nothing here is fixed in the accuracy session; each
- * item is its own pull request.
+ * item is its own pull request. An item with `fixed` is kept as a record.
  *
  * `severity`: money-or-balance (a figure is wrong), record (a row is doubled),
  * client (a client is misled, the data is right), noise (a repeated message or
  * log entry).
  *
- * @return list<array{id: string, severity: string, where: string, what_happens: string, why_it_matters: string, read_back_in: string}>
+ * @return list<array{id: string, severity: string, where: string, what_happens: string, why_it_matters: string, read_back_in: string, fixed?: string}>
  */
 return [
     [
         'id' => 'IDEM-01',
         'severity' => 'money-or-balance',
-        'where' => 'ProcessPayrollJob::handle / PayrollEngine::runEntries (two handles of one run)',
-        'what_happens' => 'Two handles released together on one processing run, 40 employees: 80 payroll_entries (40 distinct employees, each twice), run status completed, employee_count 80, gross_total_cents 64,000,000 where one set is 32,000,000. The status check at ProcessPayrollJob.php line 120 passes for both and the done-list in runEntries is read before either has written.',
-        'why_it_matters' => 'The run totals, payslips and the loan and cost-sharing deductions drawn at approval all read the entries, so a doubled run pays twice. The job has one try, which makes two handles unlikely and not impossible: a continuation job dispatched at the deadline can overlap the original, and the cron queue endpoint can be hit twice. No unique index on (payroll_run_id, employee_id) stops the second row. Whether approving such a run draws the balances twice was not tested.',
-        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it writes one set of entries when two ProcessPayrollJob handles of the same run reach the database together" (incomplete, with the figures)',
+        'where' => 'PayrollEngine::computeEntries (runEntries is its wrapper), ProcessPayrollJob::handle and failed (two handles of one run)',
+        'what_happens' => 'FIXED on branch fix/payroll-entry-unique (BASELINE 25bx). Each batch and the finish lock the run row and write only while it is still processing, and only the call that completes the run announces it; failed() takes the same lock and acts only on a run still processing; a migration replaces the plain index with a unique index payroll_entries_run_employee_unique on (payroll_run_id, employee_id) and refuses to run while a doubled pair exists; the batch, finish and failed() transactions make three attempts. As found: two handles released together on one processing run, 40 employees: 80 payroll_entries (40 distinct employees, each twice), run status completed, employee_count 80, gross_total_cents 64,000,000 where one set is 32,000,000. The status check at ProcessPayrollJob.php line 120 passes for both and the done-list in runEntries is read before either has written.',
+        'why_it_matters' => 'Measured 2026-11-29 on SQLite before the index existed, with one person entered twice in a completed run: approval goes through, the bank file lists and pays the person twice, each payslip withholds so the person is withheld twice, the loan and cost-sharing balances move once (by accident, not by a guard) and a void gives back twice, so the debt grows by one instalment. The defect is latent: a code reading found no production path that puts two handles of one run in flight (tries is 1, the rows of one run form one chain, a database queue row is reserved by one worker, and the continuation a deadline dispatches comes after the computing has ended). Nothing but those facts kept two handles apart.',
+        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it writes one set of entries when two ProcessPayrollJob handles of the same run reach the database together" (passes on MariaDB, fails with the run-row lock removed) and "it leaves a run failed with no entries or completed with one full set when failed() races a live handle" (end state only); tests/Feature/Payroll/PayrollEntryUniquePerRunTest.php; tests/Feature/Idempotency/PayrollDoubledRunTest.php; tests/Feature/Payroll/PayrollQueuedProcessingTest.php: "writes no entries when the run stopped processing after this caller read it"',
     ],
     [
         'id' => 'IDEM-02',
         'severity' => 'money-or-balance',
         'where' => 'LeaveBalanceService::accrueMonthly (two runs for one tenant)',
-        'what_happens' => 'Two accrual runs released together over 30 people on a 24-day monthly type: entitled_days sums to 1232 where one run credits 660; 26 of 30 balances credited twice (56 x 22 days against 30 x 22). Each run reads entitled_days, works out the gap to the target and adds it with increment().',
-        'why_it_matters' => 'A person is credited twice the leave they have earned, and nothing corrects it later because the next run sees the target already exceeded. Sequential re-runs are safe and tested (LeaveBalanceJobsTest); the job has three tries and the scheduler can start a second while the first runs.',
-        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it credits the month once when two accrual runs for the same tenant reach the database together" (incomplete, with the figures)',
+        'what_happens' => 'Fixed. Two accrual runs released together over 30 people on a 24-day monthly type left entitled_days summing to more than one run credits (1232 against 660 in one run, 1144 and 1210 in others): each run read entitled_days, worked out the gap to the target and added it with increment(). accrueMonthly() now raises a balance to the target in one conditional update that can only raise entitled_days, so a second run in flight finds the target met and changes nothing.',
+        'why_it_matters' => 'A person was credited twice the leave they had earned, and nothing corrected it later because the next run saw the target already exceeded. Sequential re-runs were always safe (LeaveBalanceJobsTest). Balances already over-credited before the fix are not corrected by it.',
+        'read_back_in' => 'tests/Concurrency/IdempotencyRaceTest.php: "it credits the month once when two accrual runs for the same tenant reach the database together" (asserts the sum and the count the runs report), "it keeps one balance per person and credits it once when two accrual runs create the balances together" and "it carries the old year once when two carry-forward runs for the same tenant reach the database together" (all three passed on MariaDB, 2026-11-29); and, in one process, LeaveBalanceJobsTest "a second accrual run reports nothing credited, and the month is credited once"',
+        'fixed' => '2026-11-29, branch fix/leave-accrual-race',
     ],
     [
         'id' => 'IDEM-03',

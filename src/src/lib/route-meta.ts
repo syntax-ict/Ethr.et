@@ -38,7 +38,7 @@ export function routeI18nPath(pathname: string, meta: RouteMeta): string {
  * to serve. The title bar asks the registry first and reads `section` only for
  * a page with no sidebar row of its own (`sidebarSectionOf`), and the
  * navigation registry test fails on a name the sidebar does not use:
- * Workspace · People · Operations · Finance · Insights · Communication · Admin.
+ * Workspace · People · Time & attendance · Finance · Reports & analytics · Communication · Admin.
  */
 export const ROUTE_META: Record<string, RouteMeta> = {
   "/dashboard": {
@@ -55,7 +55,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   // Workspace. The page switches on the same ability, and so does its title:
   // an employee was told to "track and manage employee attendance records".
   "/attendance": {
-    section: "Operations",
+    section: "Time & attendance",
     label: "Attendance",
     description:
       "Everyone's check-ins and check-outs, by day, source and status",
@@ -147,120 +147,120 @@ export const ROUTE_META: Record<string, RouteMeta> = {
 
   // ── Operations ───────────────────────────────────────────────────
   "/attendance/team": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Team Attendance",
     description: "View and manage team attendance at a glance",
   },
   "/attendance/overtime-requests": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Overtime requests",
     description: "Ask to work overtime before the day",
   },
   "/attendance/corrections": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Corrections",
     description: "Review and approve attendance correction requests",
   },
   "/attendance/conflicts": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Conflicts",
     description: "Review attendance records that disagree about the same day",
   },
   "/attendance/integrity": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Integrity",
     description: "Review punches that could not be trusted on their face",
   },
   "/attendance/devices": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Phones",
     description:
       "The phones people punch with, and the ones waiting for approval",
   },
   "/attendance/visits": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Visits",
     description: "Stops field staff logged, with where and when",
   },
   "/attendance/photos": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Photos",
     description: "Review attendance selfies before they are deleted",
   },
   "/attendance/overtime": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Overtime",
     description: "Track and manage overtime hours and approvals",
   },
   "/attendance/intelligence": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Anomalies",
     description: "Attendance insights and anomaly detection",
   },
   "/attendance/import": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Import Records",
     description: "Bulk-import attendance records from a file",
   },
   "/attendance/scan": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Scan QR",
     description: "Scan employee QR codes for attendance",
   },
   "/attendance/qr": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "QR Codes",
     description: "Generate and manage attendance QR codes",
   },
   "/attendance/kiosks": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Attendance", href: "/attendance" },
     label: "Kiosks",
     description: "Configure self-service attendance kiosks",
   },
   "/shifts": {
-    section: "Operations",
+    section: "Time & attendance",
     label: "Shifts & Schedules",
     description: "Define and manage work shift schedules",
   },
   "/shifts/roster": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Shifts & Schedules", href: "/shifts" },
     label: "Roster",
     description: "View and manage shift rosters",
   },
   "/shifts/assignments": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Shifts & Schedules", href: "/shifts" },
     label: "Assignments",
     description: "Assign employees to shifts",
   },
   "/shifts/rotations": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Shifts & Schedules", href: "/shifts" },
     label: "Rotations",
     description: "Repeating multi-day shift patterns",
   },
   "/devices": {
-    section: "Operations",
+    section: "Time & attendance",
     label: "Devices",
     description: "Manage biometric and timeclock devices",
   },
   "/devices/dashboard": {
-    section: "Operations",
+    section: "Time & attendance",
     parent: { label: "Devices", href: "/devices" },
     label: "Device health",
     description: "Device status and connectivity overview",
@@ -286,19 +286,19 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       "Track higher-education cost-sharing repayments deducted through payroll",
   },
   "/reports": {
-    section: "Insights",
+    section: "Reports & analytics",
     label: "Reports",
     description: "Generate and download operational reports",
   },
   "/reports/timesheet": {
-    section: "Insights",
+    section: "Reports & analytics",
     parent: { label: "Reports", href: "/reports" },
     label: "Monthly timesheet",
     description:
       "Each person's day-by-day attendance for a month, with the figures payroll reads",
   },
   "/analytics": {
-    section: "Insights",
+    section: "Reports & analytics",
     label: "Analytics",
     description: "Workforce analytics and trend dashboards",
   },

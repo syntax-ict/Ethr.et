@@ -14,6 +14,13 @@ declare(strict_types=1);
  *                (the controller, its middleware and its locks are in the race)
  *   process_job  ProcessPayrollJob::handle() for a reserved run
  *   accrue       LeaveBalanceService::accrueMonthly() for a tenant
+ *   carry_forward  LeaveBalanceService::carryForward() for a tenant, one year into the next
+ *   fail_job     ProcessPayrollJob::failed() for a run, as a worker does when a
+ *                job's reservation lapsed (it can meet a live handle of the run)
+ *
+ * Any job may carry `delay_ms`, a positive integer: after the barrier opens the
+ * child waits that long before it acts, so one action can land at a chosen
+ * moment of another.
  *
  * Exit codes: 0 done, 1 the action threw, 3 wrong database, 4 the barrier never
  * opened.
@@ -106,6 +113,10 @@ if (microtime(true) < $start) {
     time_sleep_until($start);
 }
 
+if (isset($job['delay_ms']) && is_int($job['delay_ms']) && $job['delay_ms'] > 0) {
+    usleep($job['delay_ms'] * 1000);
+}
+
 try {
     switch ($job['action']) {
         case 'http':
@@ -135,10 +146,21 @@ try {
             echo json_encode(['done' => true, 'late_ms' => $lateMs]);
             exit(0);
 
+        case 'fail_job':
+            (new ProcessPayrollJob((int) $job['run_id'], (int) $job['tenant_id']))->failed(new RuntimeException('raced'));
+            echo json_encode(['failed_called' => true, 'late_ms' => $lateMs]);
+            exit(0);
+
         case 'accrue':
             app(CurrentTenant::class)->set(Tenant::query()->findOrFail((int) $job['tenant_id']));
             $accrued = app(LeaveBalanceService::class)->accrueMonthly((int) $job['tenant_id']);
             echo json_encode(['accrued' => $accrued, 'late_ms' => $lateMs]);
+            exit(0);
+
+        case 'carry_forward':
+            app(CurrentTenant::class)->set(Tenant::query()->findOrFail((int) $job['tenant_id']));
+            $carried = app(LeaveBalanceService::class)->carryForward((int) $job['tenant_id'], (int) $job['from_year'], (int) $job['to_year']);
+            echo json_encode(['carried' => $carried, 'late_ms' => $lateMs]);
             exit(0);
 
         default:

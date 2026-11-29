@@ -380,7 +380,10 @@ Never use raw Tailwind colors (e.g., `text-blue-600`). Always map to semantic to
 
 ## Sidebar Navigation Structure (Role-Based)
 
-*(Rewritten 2026-10-23 to match what is built. The tree lives in
+*(Rewritten 2026-10-23 to match what is built; consolidated 2026-11-29, S15:
+Operations is now **Time & attendance**, Insights is **Reports & analytics**, the
+platform console has four headings, the phone's tabs live in the registry, and
+open groups are remembered. The tree lives in
 `src/src/lib/navigation/registry.ts`, which the command palette reads too;
 each row is shown only to someone holding the ability its page's API checks,
 and a section with no row for the person is not drawn.)*
@@ -402,17 +405,17 @@ PEOPLE
   Vacancies
   Directory
 
-OPERATIONS
+TIME & ATTENDANCE
   Attendance      (group: Records, Team Attendance, Corrections, Overtime
-                   requests, Conflicts, Integrity, Overtime, Photos;
-                   Integrity carries the count of punches to review)
+                   requests, Conflicts, Integrity, Overtime, Phones, Visits,
+                   Photos; Integrity carries the count of punches to review)
   Shifts & Schedules
   Devices
 
 FINANCE
   Payroll         (group: Runs, Loans, Cost Sharing)
 
-INSIGHTS
+REPORTS & ANALYTICS
   Reports
   Analytics
 
@@ -423,7 +426,6 @@ COMMUNICATION
 ADMIN
   Settings        (one row; the settings hub has its own navigation)
   Billing
-  Platform        (platform admins only)
 
 Recent            (collapsed, below the main sections)
 
@@ -437,13 +439,42 @@ Leave sits in Workspace because everyone uses it for their own requests;
 approvers reach their team's from Approvals. A closed group shows the total of
 its rows' counts, so a waiting review is visible without opening it.
 
+The platform console is a separate tree, drawn only for a platform super admin
+(who has no organisation, so no tenant row would lead anywhere). It has the
+same sections mechanism, with four headings:
+
+```
+OVERVIEW AND TENANTS   Admin Console, Tenants, Plans, Features
+OPERATIONS             Operations, Backups, SMS delivery
+TRUST                  Audit Log, Support
+PUBLIC SITE AND SETTINGS   Marketing site, Platform Settings
+```
+
+A group the person opened stays open the next time they load the app: the
+sidebar keeps the ids in this browser (`ethr.nav.expanded`, through
+`useLocalStorage`). The group that holds the page in view is always open and is
+not written down. Section keys are `nav.section.time_attendance` and
+`nav.section.reports_analytics`; the labels' English, Amharic and Afaan Oromoo
+text is in the dictionaries, and the Amharic and Afaan Oromoo read is owed to a
+native speaker. `ROUTE_META`'s `section` names the same words.
+
 Items show notification count badges where applicable (Approvals, Attendance anomalies).
 
 Mobile: bottom tab bar (Home, Attendance, Leave, Payslips, More) — not sidebar.
+The tabs are `MOBILE_TABS` in `lib/navigation/registry.ts`, each pointing at a
+destination the sidebar has and drawing its icon; `mobile-bottom-nav.tsx` keeps
+no list of its own. A platform super admin's five tabs are the console's
+(Admin Console, Tenants, Audit Log, Settings, Plans).
 *(Amended 2026-10-16: approvers see **Approvals**, with its pending count, in
 place of Payslips — on a phone the time-sensitive tab earns the slot, and a
 payslip is archival and stays in the More sheet. Everyone else keeps this set
 exactly.)*
+
+One address, one icon: the registry's destinations, the palette and the phone
+tabs draw the same glyph for an address (`navigation-consolidation.test.tsx`
+checks it), and every registry address has a `page.tsx` and a `ROUTE_META`
+entry. The measured inventory and the role-to-navigation matrix are in
+[`audit/frontend/NAVIGATION-IA-2026-11-28.md`](audit/frontend/NAVIGATION-IA-2026-11-28.md).
 
 ---
 

@@ -6,7 +6,10 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
-import { useSiteContent } from "@/features/marketing/site-content";
+import {
+  SITE_CONTENT_SNAPSHOT,
+  useSiteContent,
+} from "@/features/marketing/site-content";
 
 /**
  * `GET /site-content` ran on every page load of the signed-in app, for a
@@ -92,15 +95,15 @@ describe("site content across page loads", () => {
 });
 
 /**
- * The public pages are prerendered with no site content, because the build has
- * no browser storage. A returning visitor does have a stored copy, and reading
+ * The public pages are prerendered from the committed site-content snapshot,
+ * because the build has no browser storage. A returning visitor does have a stored copy, and reading
  * it during the first client render put text on the page that the HTML did not
  * hold: React error 418 on every marketing page (seen on the live site,
  * 2026-11-10). The stored copy now waits until hydration is over.
  */
 function Tagline() {
   const site = useSiteContent();
-  return <p>{site.tagline ?? "the built-in tagline"}</p>;
+  return <p>{site.tagline}</p>;
 }
 
 function page() {
@@ -136,9 +139,28 @@ async function hydrate(html: string) {
 }
 
 describe("site content on a prerendered page", () => {
+  it("starts from the build-time snapshot, in the static HTML and on the first value", () => {
+    expect(SITE_CONTENT_SNAPSHOT.platform_name).toBeTruthy();
+    expect(SITE_CONTENT_SNAPSHOT.contact_email).toBeTruthy();
+
+    const { result } = renderContent();
+    expect(result.current).toEqual(SITE_CONTENT_SNAPSHOT);
+
+    function Contact() {
+      const site = useSiteContent();
+      return <p>{site.contact_email}</p>;
+    }
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <Contact />
+      </QueryClientProvider>,
+    );
+    expect(html).toContain(String(SITE_CONTENT_SNAPSHOT.contact_email));
+  });
+
   it("hydrates without a mismatch when a stored copy exists, then shows it without a request", async () => {
     const html = renderToString(page());
-    expect(html).toContain("the built-in tagline");
+    expect(html).toContain(SITE_CONTENT_SNAPSHOT.tagline);
 
     localStorage.setItem(
       KEY,
