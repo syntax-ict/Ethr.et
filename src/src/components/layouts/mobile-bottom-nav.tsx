@@ -1,27 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Building2,
-  CalendarDays,
-  CheckSquare,
-  Clock,
-  Landmark,
-  Layers,
-  LayoutDashboard,
-  Menu,
-  Receipt,
-  ScrollText,
-  Shield,
-} from "lucide-react";
+import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/useT";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useNavigationBadges } from "@/features/navigation/api";
 import { useOnboardingStatus } from "@/features/onboarding/useOnboardingStatus";
 import { Sheet } from "@/components/ui/sheet";
+import {
+  isoToday,
+  mobileTabsFor,
+  type NavContext,
+} from "@/lib/navigation/registry";
 import { SidebarNav } from "./sidebar-nav";
 import { TenantLogoBadge } from "@/features/branding/TenantBrandingProvider";
 
@@ -36,7 +29,7 @@ import { TenantLogoBadge } from "@/features/branding/TenantBrandingProvider";
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { t } = useT();
-  const { isTenantAdmin, isSuperAdmin, isSupervisor } = usePermissions();
+  const { can, isTenantAdmin, isSuperAdmin, isSupervisor } = usePermissions();
   // See sidebar-nav: a super admin clears the tenant-admin level check but has
   // no tenant, so onboarding progress does not exist for them.
   const onboarding = useOnboardingStatus(isTenantAdmin && !isSuperAdmin);
@@ -49,65 +42,23 @@ export function MobileBottomNav() {
   const showSetupDot =
     !onboarding.isLoading && !onboarding.isComplete && isTenantAdmin;
 
-  // Same reasoning as the sidebar: a platform super admin has no tenant, so
-  // Attendance / Leave / Payslips are not their work — the console is.
-  const tabs = isSuperAdmin
-    ? [
-        {
-          label: t("nav.admin", "Admin Console"),
-          href: "/admin",
-          icon: Shield,
-        },
-        {
-          label: t("nav.tenants", "Tenants"),
-          href: "/admin/tenants",
-          icon: Building2,
-        },
-        {
-          label: t("nav.platform_audit", "Audit Log"),
-          href: "/admin/audit",
-          icon: ScrollText,
-        },
-        {
-          label: t("nav.platform_settings", "Settings"),
-          href: "/admin/platform-settings",
-          icon: Landmark,
-        },
-        {
-          label: t("nav.plans", "Plans"),
-          href: "/admin/plans",
-          icon: Layers,
-        },
-      ]
-    : [
-        {
-          label: t("nav.home", "Home"),
-          href: "/dashboard",
-          icon: LayoutDashboard,
-        },
-        {
-          label: t("nav.attendance", "Attendance"),
-          href: "/attendance",
-          icon: Clock,
-        },
-        { label: t("nav.leave", "Leave"), href: "/leave", icon: CalendarDays },
-        // Approvers get the pending queue where employees get payslips: on a
-        // phone the time-sensitive tab earns the slot, a payslip is archival
-        // and keeps its place in the More sheet. Everyone else keeps the
-        // CLAUDE.md tab set exactly.
-        isSupervisor
-          ? {
-              label: t("nav.approvals", "Approvals"),
-              href: "/approvals",
-              icon: CheckSquare,
-              badge: approvalCount,
-            }
-          : {
-              label: t("nav.payslips", "Payslips"),
-              href: "/payroll/payslips",
-              icon: Receipt,
-            },
-      ];
+  // The tabs are the registry's (lib/navigation/registry.ts, MOBILE_TABS):
+  // the same destinations, glyphs and abilities as the sidebar, so a route
+  // renamed there cannot stay old here. `can` is rebuilt on every render of
+  // usePermissions; its flags are what matter, so the context keys on them.
+  const canKey = JSON.stringify(can);
+  const tabs = useMemo(() => {
+    const ctx: NavContext = {
+      can,
+      isSupervisor,
+      isTenantAdmin,
+      isSuperAdmin,
+      settingsLanding: null,
+      today: isoToday(),
+    };
+    return mobileTabsFor(ctx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canKey, isSupervisor, isTenantAdmin, isSuperAdmin]);
 
   return (
     <>
@@ -122,7 +73,8 @@ export function MobileBottomNav() {
           const isActive =
             pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           const Icon = tab.icon;
-          const badge = "badge" in tab ? tab.badge : undefined;
+          const label = t(tab.labelKey, tab.labelFallback);
+          const badge = tab.badge === "approvals" ? approvalCount : undefined;
           const hasBadge = badge != null && badge > 0;
           return (
             <Link
@@ -130,7 +82,7 @@ export function MobileBottomNav() {
               prefetch={false}
               href={tab.href}
               aria-current={isActive ? "page" : undefined}
-              aria-label={hasBadge ? `${tab.label} (${badge})` : undefined}
+              aria-label={hasBadge ? `${label} (${badge})` : undefined}
               className={cn(
                 "flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 isActive ? "text-interactive-primary" : "text-muted-foreground",
@@ -154,7 +106,7 @@ export function MobileBottomNav() {
                   </span>
                 )}
               </span>
-              {tab.label}
+              {label}
             </Link>
           );
         })}
