@@ -10,7 +10,6 @@ import {
   Palette,
   ShieldCheck,
   SlidersHorizontal,
-  Timer,
   UserCog,
   BarChart3,
   Bell,
@@ -250,12 +249,51 @@ const PLATFORM_CHILDREN: Destination[] = [
   },
 ];
 
+/** One console row by its id, so a heading below names its rows, not their order. */
+function platformDestination(id: string): Destination {
+  const found = PLATFORM_CHILDREN.find((d) => d.id === id);
+  if (!found) throw new Error(`No platform destination "${id}"`);
+  return found;
+}
+
+/**
+ * The console's eleven rows under four headings (S15, 2026-11-29). They were
+ * one flat list; the headings sit inside the same section mechanism the tenant
+ * tree uses, so the sidebar, the phone's More sheet and the palette need
+ * nothing new. Each row appears once. The rows keep their own labels: "Admin
+ * Console" is the overview and "Features" holds the feature controls.
+ */
+function platformSection(
+  slug: string,
+  title: string,
+  ids: string[],
+): NavSectionDef {
+  return {
+    titleKey: `nav.section.platform_${slug}`,
+    titleFallback: title,
+    entries: ids.map((id) =>
+      leaf({ ...platformDestination(id), show: always }),
+    ),
+  };
+}
+
 const PLATFORM_SECTIONS: NavSectionDef[] = [
-  {
-    titleKey: "nav.section.platform",
-    titleFallback: "Platform",
-    entries: PLATFORM_CHILDREN.map((d) => leaf({ ...d, show: always })),
-  },
+  platformSection("overview", "Overview and tenants", [
+    "admin",
+    "tenants",
+    "plans",
+    "feature_controls",
+  ]),
+  platformSection("operations", "Operations", [
+    "platform_operations",
+    "backup_storage",
+    "sms_delivery",
+  ]),
+  platformSection("trust", "Trust", ["platform_audit", "platform_support"]),
+  platformSection("site", "Public site and settings", [
+    "marketing_content",
+    "platform_settings",
+  ]),
 ];
 
 // ── Tenant navigation ────────────────────────────────────────────────────────
@@ -265,14 +303,16 @@ const PLATFORM_SECTIONS: NavSectionDef[] = [
 //
 //   Workspace      my own day: dashboard, approvals, attendance, leave, pay
 //   People         the workforce: records, structure, leavers, hiring, directory
-//   Operations     running attendance: records, shifts, devices
+//   Time & attendance  running attendance: records, shifts, devices
 //   Finance        payroll and what it deducts
-//   Insights       reports and analytics, read across every area
+//   Reports & analytics  read across every area
 //   Communication  announcements and Voice, organisation to employee and back
-//   Admin          settings, billing, the platform console
+//   Admin          settings and billing (the console is the platform's own tree)
 //
 // Attendance appears twice on purpose, and never to the same person: the
-// Workspace row is one's own record, the Operations group is everyone else's.
+// Workspace row is one's own record, the Time & attendance group is everyone
+// else's. The section keys were renamed with their labels (S15); the dictionary
+// keeps no copy of the old ones.
 
 const TENANT_SECTIONS: NavSectionDef[] = [
   {
@@ -379,8 +419,8 @@ const TENANT_SECTIONS: NavSectionDef[] = [
   // user to learn both and disagree on labels. Sidebar = shortcut layer, page
   // tabs = complete set.
   {
-    titleKey: "nav.section.operations",
-    titleFallback: "Operations",
+    titleKey: "nav.section.time_attendance",
+    titleFallback: "Time & attendance",
     entries: [
       {
         kind: "group",
@@ -404,7 +444,7 @@ const TENANT_SECTIONS: NavSectionDef[] = [
             href: "/attendance",
             labelKey: "nav.attendance_records",
             labelFallback: "Records",
-            icon: ListChecks,
+            icon: Clock,
             show: (c) => c.can.viewAllAttendance,
           },
           {
@@ -547,8 +587,8 @@ const TENANT_SECTIONS: NavSectionDef[] = [
     ],
   },
   {
-    titleKey: "nav.section.insights",
-    titleFallback: "Insights",
+    titleKey: "nav.section.reports_analytics",
+    titleFallback: "Reports & analytics",
     entries: [
       leaf({
         id: "reports",
@@ -616,15 +656,6 @@ const TENANT_SECTIONS: NavSectionDef[] = [
         icon: CreditCard,
         show: (c) => c.isTenantAdmin,
       }),
-      {
-        kind: "group",
-        id: "admin-platform",
-        labelKey: "nav.platform",
-        labelFallback: "Platform",
-        icon: Shield,
-        show: (c) => c.can.viewAdminConsole,
-        children: PLATFORM_CHILDREN,
-      },
     ],
   },
 ];
@@ -632,6 +663,103 @@ const TENANT_SECTIONS: NavSectionDef[] = [
 /** The sidebar tree for this person. */
 export function navSections(ctx: NavContext): NavSectionDef[] {
   return ctx.isSuperAdmin ? PLATFORM_SECTIONS : TENANT_SECTIONS;
+}
+
+// ── Phone tab bar ────────────────────────────────────────────────────────────
+
+/**
+ * One slot of the phone's bottom bar. A tab is a destination the registry
+ * already has, so it takes that destination's href and glyph and only chooses
+ * its own short label: a tab and the sidebar row it points at cannot drift
+ * apart, which is how a renamed route could once change on phones alone.
+ */
+export interface MobileTab {
+  /** The destination this tab opens; keys tests, never shown. */
+  id: string;
+  href: string;
+  labelKey: string;
+  labelFallback: string;
+  icon: LucideIcon;
+  show: (ctx: NavContext) => boolean;
+  /** The live count drawn on the tab, as in the sidebar. */
+  badge?: "approvals";
+}
+
+function tenantLeaf(id: string): Destination {
+  for (const section of TENANT_SECTIONS) {
+    for (const entry of section.entries) {
+      if (entry.kind === "leaf" && entry.id === id) return entry;
+    }
+  }
+  throw new Error(`No tenant destination "${id}"`);
+}
+
+function tabOf(
+  destination: Destination,
+  show: MobileTab["show"],
+  label?: Pick<MobileTab, "labelKey" | "labelFallback">,
+  badge?: MobileTab["badge"],
+): MobileTab {
+  return {
+    id: destination.id,
+    href: resolveHref(destination.href, {} as NavContext),
+    labelKey: label?.labelKey ?? destination.labelKey,
+    labelFallback: label?.labelFallback ?? destination.labelFallback,
+    icon: destination.icon,
+    show,
+    badge,
+  };
+}
+
+const tenantOnly = (c: NavContext) => !c.isSuperAdmin;
+
+/**
+ * The phone's tabs, in order. The bar has five slots and "More" takes the last,
+ * so a person sees four of these. A platform super admin has no tenant, so the
+ * console is their bar (the same reasoning as the sidebar); an approver gets the
+ * pending queue where everyone else gets their payslips, because on a phone the
+ * time-sensitive tab earns the slot and a payslip is archival. Both tabs keep
+ * their places in the sidebar, and so in More.
+ *
+ * Attendance points at /attendance for everyone: the person's own record, or
+ * the organisation's for whoever may see it, which is why that tab has no
+ * ability test of its own.
+ */
+export const MOBILE_TABS: MobileTab[] = [
+  tabOf(tenantLeaf("dashboard"), tenantOnly, {
+    labelKey: "nav.home",
+    labelFallback: "Home",
+  }),
+  tabOf(tenantLeaf("my_attendance"), tenantOnly, {
+    labelKey: "nav.attendance",
+    labelFallback: "Attendance",
+  }),
+  tabOf(tenantLeaf("leave"), tenantOnly),
+  tabOf(
+    tenantLeaf("approvals"),
+    (c) => !c.isSuperAdmin && c.isSupervisor,
+    undefined,
+    "approvals",
+  ),
+  tabOf(tenantLeaf("payslips"), (c) => !c.isSuperAdmin && !c.isSupervisor, {
+    labelKey: "nav.payslips",
+    labelFallback: "Payslips",
+  }),
+  ...["admin", "tenants", "platform_audit", "platform_settings", "plans"].map(
+    (id) =>
+      tabOf(
+        platformDestination(id),
+        (c) => c.isSuperAdmin,
+        id === "platform_settings"
+          ? { labelKey: "nav.platform_settings", labelFallback: "Settings" }
+          : undefined,
+      ),
+  ),
+];
+
+/** The tabs this person sees, in order. */
+export function mobileTabsFor(ctx: NavContext): MobileTab[] {
+  return MOBILE_TABS.filter((tab) => tab.show(ctx));
 }
 
 /**
@@ -673,7 +801,7 @@ export const MORE_DESTINATIONS: Destination[] = [
     labelKey: "nav.contracts_ending",
     labelFallback: "Contracts ending",
     icon: CalendarClock,
-    show: (c) => c.can.manageEmployees,
+    show: (c) => c.can.manageEmployees && !c.isSuperAdmin,
   },
 ];
 // ── Settings ─────────────────────────────────────────────────────────────────
@@ -745,7 +873,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
         href: "/shifts",
         labelKey: "nav.shift_config",
         labelFallback: "Shift Rules",
-        icon: Timer,
+        icon: CalendarRange,
         show: (c) => c.can.manageShifts,
       },
       {
@@ -971,6 +1099,12 @@ function todayWithStatusHref(status: "absent" | "late") {
   };
 }
 
+/**
+ * Every task here opens a tenant page, which a platform account has no
+ * organisation for (the middleware bounces it back to /admin). The platform
+ * account holds every ability in the catalogue, so each ability test also says
+ * `!isSuperAdmin`, as the rows with no ability test already did.
+ */
 export const QUICK_ACTIONS: QuickAction[] = [
   {
     id: "add_employee",
@@ -981,7 +1115,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descFallback:
       "Opens the new employee form. Nothing is saved until you submit it.",
     icon: Plus,
-    show: (c) => c.can.manageEmployees,
+    show: (c) => c.can.manageEmployees && !c.isSuperAdmin,
   },
   {
     id: "absent_today",
@@ -992,7 +1126,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descFallback:
       "Opens today's attendance, filtered to the people marked absent.",
     icon: UserX,
-    show: (c) => c.can.viewAllAttendance || c.can.viewTeam,
+    show: (c) => (c.can.viewAllAttendance || c.can.viewTeam) && !c.isSuperAdmin,
   },
   {
     id: "late_today",
@@ -1003,7 +1137,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descFallback:
       "Opens today's attendance, filtered to the people marked late.",
     icon: AlarmClock,
-    show: (c) => c.can.viewAllAttendance || c.can.viewTeam,
+    show: (c) => (c.can.viewAllAttendance || c.can.viewTeam) && !c.isSuperAdmin,
   },
   {
     id: "check_in",
@@ -1105,7 +1239,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descFallback:
       "Opens the import. Rows are checked and shown to you before any is saved.",
     icon: Upload,
-    show: (c) => c.can.manageEmployees,
+    show: (c) => c.can.manageEmployees && !c.isSuperAdmin,
   },
   {
     id: "find_duplicates",
@@ -1116,7 +1250,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descFallback:
       "Opens the list of current employees who share a national ID, email, phone or badge number. Nothing is changed there.",
     icon: UsersRound,
-    show: (c) => c.can.manageEmployees,
+    show: (c) => c.can.manageEmployees && !c.isSuperAdmin,
   },
   {
     id: "run_payroll",
@@ -1127,7 +1261,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descFallback:
       "Opens payroll runs. A run is calculated only when you start one there, and nothing is paid until it is approved.",
     icon: Play,
-    show: (c) => c.can.processPayroll,
+    show: (c) => c.can.processPayroll && !c.isSuperAdmin,
   },
   {
     id: "generate_report",
@@ -1138,7 +1272,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descFallback:
       "Opens the report builder: attendance, leave, payroll and headcount.",
     icon: FileText,
-    show: (c) => c.can.viewReports,
+    show: (c) => c.can.viewReports && !c.isSuperAdmin,
   },
   {
     id: "invite_user",
@@ -1148,7 +1282,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
     descKey: "intent.invite_user.desc",
     descFallback: "Users and access: invite a person and choose their role.",
     icon: UserPlus,
-    show: (c) => c.can.viewUsers,
+    show: (c) => c.can.viewUsers && !c.isSuperAdmin,
   },
 ];
 
