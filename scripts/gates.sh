@@ -13,7 +13,7 @@
 #   ./scripts/gates.sh mysql       the backend suite against MariaDB, not SQLite
 #   ./scripts/gates.sh concurrency punches racing from separate processes, on MariaDB
 #   ./scripts/gates.sh accuracy    hand-typed golden cases for attendance, payroll, leave and the calendar, no server needed
-#   ./scripts/gates.sh mutation    mutation testing of the calculation core against the accuracy suite (needs PCOV or Xdebug; slow)
+#   ./scripts/gates.sh mutation    mutation testing of the calculation core, MUTATION_GROUP and MUTATION_SUITE pick the part (needs PCOV or Xdebug; slow)
 #   ./scripts/gates.sh lighthouse  Lighthouse CI over the public pages
 #   ./scripts/gates.sh e2e         Playwright over a running stack (desktop Chromium)
 #   ./scripts/gates.sh e2e-attendance  the attendance-to-payslip journeys, same stack
@@ -445,91 +445,154 @@ accuracy_gate() {
 
 # Mutation testing of the calculation core (pestphp/pest-plugin-mutate 3.0.5): the
 # plugin makes the engine deliberately wrong, one change at a time (a `<=` becomes
-# `<`, a `+` becomes `-`), and reruns the accuracy suite. A mutant the suite does not
-# fail on "survived": it is a missing golden case, not a flaky run. Opt-in and never
-# part of `all`: it needs a coverage driver, it is slow, and it has no pass mark.
+# `<`, a `+` becomes `-`), and reruns the tests that cover that line. A mutant no
+# test fails on "survived": it is a missing golden case, not a flaky run. Opt-in and
+# never part of `all`: it needs a coverage driver, it is slow, and it has no pass
+# mark. The workflow .github/workflows/mutation.yml calls this same entry point, one
+# group and one suite per job, so the class lists below are the only copy.
 #
-# Classes come from the list below, passed as `--class` (comma separated, matched
-# against each file's `namespace` and `class` text, so a name is also a prefix:
-# `App\Models\Shift` would match a `ShiftFoo` in the same namespace). Tests come
-# from phpunit.accuracy.xml only: the plugin reruns whatever the configuration
-# collects, and adding the Unit tests would mean a second configuration whose
-# `<source>` and database setup then have to be kept in step. `--path=app` and
-# `--coverage-filter=app` are given because that configuration declares no
-# `<source>`, and the plugin takes both the files to mutate and the coverage
-# whitelist from it.
+# Groups. The whole calculation core is 23 classes; one group is a few of them, small
+# enough for one job. MUTATION_GROUP names one (unset or `all` is every class):
+#   engine, shifts, overtime, days, payroll-engine, payroll-parts, leave, calendar
+# MUTATION_CLASSES overrides both with an explicit comma separated list (one class is
+# the way to try it quickly). Classes are matched by `--class` against each file's
+# `namespace` and `class` text, so a name is also a prefix: `App\Models\Shift` would
+# match a `ShiftFoo` in the same namespace.
 #
-# MUTATION_CLASSES overrides the list (one class is the way to try it quickly),
+# Suites. MUTATION_SUITE says which tests judge a mutant:
+#   accuracy (default)  phpunit.accuracy.xml: golden cases, the independent oracle,
+#                       generated months and properties;
+#   default             phpunit.mutation.xml: the ordinary attendance and payroll
+#                       feature tests plus Unit. It collects no leave or calendar
+#                       tests, so the `leave` and `calendar` groups have no default
+#                       run in CI. Pest in --parallel mode takes one path, which is
+#                       why this is a configuration of its own.
+# Each mutant reruns the covering tests, so under the accuracy suite the generated
+# months are cut to 12 and the property months to 4 unless ACCURACY_MONTHS and
+# ACCURACY_PROPERTY_MONTHS are already set; a full month count would make a mutant
+# cost hours.
+#
+# --covered-only skips a mutant no test reaches. `--path` and `--coverage-filter` are
+# not passed: both configurations declare `<source>`, which the plugin reads for the
+# files to mutate and for the coverage whitelist, and `--coverage-filter` would also
+# keep code coverage switched on for every mutant run, which is slower.
+#
 # MUTATION_PARALLEL=1 adds `--parallel`, MUTATION_MIN adds `--min`. Output goes to
-# api/storage/logs/mutation.log as well as the terminal; the score and the
-# surviving ("untested") mutants are re-printed at the end.
-MUTATION_CLASS_LIST=(
-    # Attendance
+# api/storage/logs/mutation-<group>-<suite>.log as well as the terminal; the score and
+# the surviving ("untested") mutants are re-printed at the end.
+MUTATION_GROUP_NAMES=(engine shifts overtime days payroll-engine payroll-parts leave calendar)
+
+MUTATION_GROUP_engine=(
     'App\Services\Attendance\AttendanceEngine'        # worked time, lateness, absence per day
-    'App\Services\Attendance\ShiftMatcher'            # which shift a punch belongs to
-    'App\Services\Attendance\ExpectedDays'            # days a person is expected to work
-    'App\Services\Attendance\TimesheetLedger'         # the one ledger payroll reads
-    'App\Services\Payroll\OverlappingAttendance'      # overlapping records counted once
-    'App\Services\Shift\ShiftRotationResolver'        # rotating shift per date
-    'App\Models\AttendanceRecord'                      # stored day figures and their accessors
-    'App\Models\Shift'                                 # shift arithmetic (night spans, breaks)
     'App\Support\AttendanceRules'                      # grace, thresholds, rule constants
+)
+MUTATION_GROUP_shifts=(
+    'App\Services\Attendance\ShiftMatcher'            # which shift a punch belongs to
+    'App\Services\Shift\ShiftRotationResolver'        # rotating shift per date
+    'App\Models\Shift'                                 # shift arithmetic (night spans, breaks)
+)
+MUTATION_GROUP_overtime=(
     'App\Services\Payroll\OvertimeClassifier'         # which hours are overtime, at which rate class
     'App\Services\Payroll\PeriodOvertime'             # overtime summed over a pay period
-    # Payroll
+    'App\Services\Payroll\OverlappingAttendance'      # overlapping records counted once
+    'App\Models\AttendanceRecord'                      # stored day figures and their accessors
+)
+MUTATION_GROUP_days=(
+    'App\Services\Attendance\ExpectedDays'            # days a person is expected to work
+    'App\Services\Attendance\TimesheetLedger'         # the one ledger payroll reads
+)
+MUTATION_GROUP_payroll_engine=(
     'App\Services\Payroll\PayrollEngine'              # gross to net
+)
+MUTATION_GROUP_payroll_parts=(
     'App\Services\Payroll\TaxCalculator'              # income tax brackets
     'App\Services\Payroll\PensionCalculator'          # employee and employer pension
     'App\Services\Payroll\OvertimeCalculator'         # overtime pay
     'App\Services\Payroll\CostSharingService'         # cost sharing deductions
     'App\Services\Payroll\AllowanceService'           # taxable and exempt allowances
     'App\Support\Cents'                                # integer money arithmetic and rounding
-    # Leave
+)
+MUTATION_GROUP_leave=(
     'App\Services\Leave\LeaveBalanceService'          # accrual and balance
     'App\Services\Leave\LeaveDayCalculator'           # days a leave request consumes
     'App\Services\Leave\SickLeaveTiers'               # sick leave pay tiers
     'App\Services\Leave\LeaveYear'                    # leave year boundaries
-    # Calendar
+)
+MUTATION_GROUP_calendar=(
     'App\Services\Calendar\EthiopianCalendar'         # Gregorian and Ethiopian conversion
 )
 
+# Prints the classes of one group, or of every group, comma separated. Exit 1 on an
+# unknown group name.
+mutation_classes_of() {
+    local want="$1" g ref list=()
+    for g in "${MUTATION_GROUP_NAMES[@]}"; do
+        if [[ "$want" == "all" || "$want" == "$g" ]]; then
+            ref="MUTATION_GROUP_${g//-/_}[@]"
+            list+=("${!ref}")
+        fi
+    done
+    [[ ${#list[@]} -gt 0 ]] || return 1
+    (IFS=,; printf '%s' "${list[*]}")
+}
+
 mutation_gate() {
+    local group="${MUTATION_GROUP:-all}" suite="${MUTATION_SUITE:-accuracy}" config classes
+
+    # Checked before anything else: a typo must not quietly mutate something else.
+    case "$suite" in
+        accuracy) config="phpunit.accuracy.xml" ;;
+        default) config="phpunit.mutation.xml" ;;
+        *)
+            printf '\033[31mUnknown MUTATION_SUITE "%s". Use accuracy or default.\033[0m\n' "$suite"
+            return 1 ;;
+    esac
+    if ! mutation_classes_of "$group" >/dev/null; then
+        printf '\033[31mUnknown MUTATION_GROUP "%s". Use all or one of: %s.\033[0m\n' "$group" "${MUTATION_GROUP_NAMES[*]}"
+        return 1
+    fi
+
     if ! have_php; then
         no_php_msg
         return 1
     fi
 
     if ! php -r 'exit(extension_loaded("pcov") || extension_loaded("xdebug") ? 0 : 1);'; then
-        printf '[31mNo coverage driver loaded: install PCOV or Xdebug, mutation testing needs one.[0m
-'
+        printf '\033[31mNo coverage driver loaded: install PCOV or Xdebug, mutation testing needs one.\033[0m\n'
         return 1
     fi
 
-    local classes
     if [[ -n "${MUTATION_CLASSES:-}" ]]; then
         classes="$MUTATION_CLASSES"
+        group="custom"
     else
-        classes="$(IFS=,; printf '%s' "${MUTATION_CLASS_LIST[*]}")"
+        classes="$(mutation_classes_of "$group")"
     fi
 
-    local args=(--mutate --path=app --coverage-filter=app "--class=$classes")
+    local args=(--mutate --covered-only "--class=$classes")
     [[ "${MUTATION_PARALLEL:-}" == "1" ]] && args+=(--parallel)
     [[ -n "${MUTATION_MIN:-}" ]] && args+=("--min=$MUTATION_MIN")
+
+    if [[ "$suite" == "accuracy" ]]; then
+        export ACCURACY_MONTHS="${ACCURACY_MONTHS:-12}"
+        export ACCURACY_PROPERTY_MONTHS="${ACCURACY_PROPERTY_MONTHS:-4}"
+    fi
 
     (
         cd "$API_DIR" || return 1
         mkdir -p storage/logs
-        local log="storage/logs/mutation.log" rc
-        php -d memory_limit=-1 vendor/bin/pest -c phpunit.accuracy.xml "${args[@]}" 2>&1 | tee "$log"
+        local log="storage/logs/mutation-${group}-${suite}.log" rc
+        printf 'Mutation: group %s, suite %s (%s)\n' "$group" "$suite" "$config"
+        php -d memory_limit=-1 vendor/bin/pest -c "$config" "${args[@]}" 2>&1 | tee "$log"
         rc=${PIPESTATUS[0]}
 
         local plain pat='^[[:space:]]*(Mutations:|Score:|Duration:)'
         plain="$(sed 's/\x1b\[[0-9;]*m//g' "$log")"
-        printf '\n--- mutation result ---\n'
+        printf '\n--- mutation result (%s, %s) ---\n' "$group" "$suite"
         printf '%s\n' "$plain" | grep -E "$pat" || printf 'No score line found, read the log above.\n'
         if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             {
-                printf '### Accuracy mutation\n\n```\n'
+                printf '### Accuracy mutation: %s, %s suite\n\n```\n' "$group" "$suite"
                 printf '%s\n' "$plain" | grep -E "$pat" || printf 'No score line found.\n'
                 printf '```\n'
             } >> "$GITHUB_STEP_SUMMARY"
