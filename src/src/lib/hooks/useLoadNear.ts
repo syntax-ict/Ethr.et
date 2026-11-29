@@ -24,8 +24,8 @@ export function useLoadNear<T extends HTMLElement>(
     const element = ref.current;
     if (!element) return;
     if (typeof IntersectionObserver === "undefined") {
-      setNear(true);
-      return;
+      const timer = setTimeout(() => setNear(true), 0);
+      return () => clearTimeout(timer);
     }
     const observer = new IntersectionObserver(
       (entries) => {
