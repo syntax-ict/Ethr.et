@@ -3,6 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
+ * Run `task` once the browser is idle, and return how to cancel it. Where
+ * `requestIdleCallback` is missing (Safari), a short timeout stands in: the
+ * point is only to start after the first paint and hydration, not to be exact.
+ */
+function afterIdle(task: () => void): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(task, { timeout: 2000 });
+    return () => window.cancelIdleCallback?.(id);
+  }
+  const id = window.setTimeout(task, 300);
+  return () => window.clearTimeout(id);
+}
+
+/**
  * The clock behind a looping illustration: a step number that advances every
  * `stepMs` and wraps after `steps`, so a scene can be written as "what is on
  * screen at step N" and let CSS transitions do the moving.
@@ -15,6 +29,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * only while the illustration is on screen; it stops again when it scrolls
  * away, so six of them on one page cost nothing out of view.
  *
+ * `whenIdle` holds the whole start back until the browser is idle
+ * (`requestIdleCallback`, or a short timeout where it is missing). The hero's
+ * picture asks for it: its finished frame is the first paint and the largest
+ * thing on screen, and the clock's state updates must not compete with
+ * hydration for the main thread. The other stories start as before.
+ *
  * `toggle` is the pause control WCAG 2.2.2 asks of anything that moves for
  * more than five seconds beside other content. A paused clock stays paused
  * when it scrolls back into view.
@@ -22,6 +42,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export function useStoryClock<T extends HTMLElement>(
   steps: number,
   stepMs: number,
+  whenIdle = false,
 ): {
   ref: React.RefObject<T | null>;
   step: number;
@@ -73,15 +94,21 @@ export function useStoryClock<T extends HTMLElement>(
     };
     controls.current = { start, stop };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        visible = entries.some((entry) => entry.isIntersecting);
-        if (visible) start();
-        else stop();
-      },
-      { rootMargin: "0px 0px -10% 0px" },
-    );
-    observer.observe(element);
+    let observer: IntersectionObserver | null = null;
+    const watch = () => {
+      observer = new IntersectionObserver(
+        (entries) => {
+          visible = entries.some((entry) => entry.isIntersecting);
+          if (visible) start();
+          else stop();
+        },
+        { rootMargin: "0px 0px -10% 0px" },
+      );
+      observer.observe(element);
+    };
+    let cancelIdle = () => {};
+    if (whenIdle) cancelIdle = afterIdle(watch);
+    else watch();
 
     // A reader who turns reduced motion on while reading gets the settled
     // frame back, and the clock does not restart behind their back.
@@ -95,12 +122,13 @@ export function useStoryClock<T extends HTMLElement>(
     reduce?.addEventListener?.("change", onReduceChange);
 
     return () => {
-      observer.disconnect();
+      cancelIdle();
+      observer?.disconnect();
       reduce?.removeEventListener?.("change", onReduceChange);
       if (timer !== null) clearInterval(timer);
       controls.current = null;
     };
-  }, [steps, stepMs]);
+  }, [steps, stepMs, whenIdle]);
 
   const toggle = useCallback(() => {
     const next = !pausedRef.current;
