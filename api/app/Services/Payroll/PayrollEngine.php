@@ -233,6 +233,9 @@ final class PayrollEngine
             ) {
                 // One batch, one transaction: a batch is whole or absent, so a
                 // call that is stopped in the middle of one resumes cleanly.
+                // Three attempts: a deadlock or lock wait timeout rolls the
+                // batch back, and each attempt locks the run row and reads
+                // what exists again, so a retry cannot write a person twice.
                 $stillProcessing = DB::transaction(function () use (
                     $employees, $run, $periodStart, $periodEnd,
                     $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules,
@@ -272,7 +275,7 @@ final class PayrollEngine
                     }
 
                     return true;
-                });
+                }, 3);
 
                 if (! $stillProcessing) {
                     $abandoned = true;
@@ -316,6 +319,7 @@ final class PayrollEngine
         // the count of people skipped for having no salary: they are the
         // payable people no entry exists for. The run's row is locked first
         // and only the caller that finds it still `processing` writes them.
+        // Three attempts, as for a batch: a retry locks and checks again.
         $completedHere = DB::transaction(function () use ($run, $tenantId, $periodStart, $periodEnd): bool {
             if ($this->lockRunStatus($tenantId, $run->id) !== 'processing') {
                 return false;
@@ -338,7 +342,7 @@ final class PayrollEngine
             ]);
 
             return true;
-        });
+        }, 3);
 
         return new PayrollEntriesResult($completedHere ? $run->refresh() : ($run->fresh() ?? $run), $completedHere);
     }

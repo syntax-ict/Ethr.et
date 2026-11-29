@@ -221,6 +221,9 @@ class ProcessPayrollJob implements ShouldQueue
         // held means a handle that completed since the read above is seen as
         // `completed` and left alone, instead of having its entries deleted and
         // its status overwritten. tenant_id is stated on the lock query.
+        // Three attempts: a deadlock here would otherwise leave the run at
+        // `processing` with no job left to move it, and a retry locks and
+        // checks the status again.
         $marked = DB::transaction(function () use ($run): bool {
             $status = DB::table('payroll_runs')
                 ->where('tenant_id', $this->tenantId)
@@ -240,7 +243,7 @@ class ProcessPayrollJob implements ShouldQueue
             $run->update(['status' => 'failed']);
 
             return true;
-        });
+        }, 3);
 
         if (! $marked) {
             return;
