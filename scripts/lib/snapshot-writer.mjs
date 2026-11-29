@@ -1,6 +1,6 @@
 /**
  * Shared by the build-time snapshot scripts (`fetch-plans-snapshot.mjs`,
- * `fetch-marketing-snapshot.mjs`).
+ * `fetch-marketing-snapshot.mjs`, `fetch-site-content-snapshot.mjs`).
  *
  * The public site is a static export, so a prerendered page carries whatever
  * these snapshots hold and the live API replaces it on the client. Each script

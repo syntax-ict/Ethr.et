@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
+import snapshot from "@/lib/marketing/site-content-snapshot.json";
 
 /**
  * The facts the public site states about ETHR, owned by the platform admin.
@@ -56,13 +57,14 @@ export interface SiteContent {
 }
 
 /**
- * Everything null — what the marketing pages render before the fetch resolves,
- * and what they keep rendering if it never does.
+ * Everything null: what a field holds when nobody has published it, and what
+ * tests start from.
  *
  * That is the design rather than a fallback: every field here is a claim, and a
  * claim with nothing behind it belongs off the page rather than defaulting to
  * something plausible. The landing page's previous default was "500+
- * organisations".
+ * organisations". The public pages no longer start from this; they start from
+ * `SITE_CONTENT_SNAPSHOT`.
  */
 export const EMPTY_SITE_CONTENT: SiteContent = {
   platform_name: null,
@@ -101,6 +103,20 @@ export const EMPTY_SITE_CONTENT: SiteContent = {
   product_mark_label_om: null,
   product_mark_url: null,
 };
+
+/**
+ * The public site content as it stood at build time, from
+ * `scripts/fetch-site-content-snapshot.mjs`.
+ *
+ * `useSiteContent()` returns this until the live answer or a stored copy
+ * arrives, so the exported HTML carries the metrics band, the hero badge, the
+ * testimonial and the contact details instead of an empty page that fills in
+ * after hydration (web interface guidelines review, W-11). Prerender and
+ * hydration both render it, so the hydration gate below is unchanged. It is the
+ * fallback, not `initialData`: dated as fresh it would stop the refetch, which
+ * is the trap `lib/marketing/plans.ts` documents.
+ */
+export const SITE_CONTENT_SNAPSHOT: SiteContent = snapshot.data as SiteContent;
 
 /**
  * The last payload, kept across page loads. The backend caches it for five
@@ -173,8 +189,8 @@ const never = () => () => {};
 /**
  * False while React hydrates prerendered HTML, true on every render after.
  *
- * The public pages are built with no site content, because the build has no
- * browser storage. Reading the stored copy during hydration put text on the
+ * The public pages are built from the committed snapshot, because the build
+ * has no browser storage. Reading the stored copy during hydration put text on the
  * page that the HTML did not hold, and React answered with error 418 on every
  * marketing page for a returning visitor (live site, 2026-11-10). A component
  * mounted after hydration, which is every signed-in screen, gets true on its
@@ -208,8 +224,9 @@ export function useSiteContent(): SiteContent {
   const { data } = useSiteContentQuery();
 
   // Never undefined, so no caller needs a loading branch for content that is
-  // allowed to be absent anyway.
-  return data ?? EMPTY_SITE_CONTENT;
+  // allowed to be absent anyway. Until the live answer arrives it is the
+  // build-time snapshot, which is what the static HTML was rendered from.
+  return data ?? SITE_CONTENT_SNAPSHOT;
 }
 
 /** The sidebar's product mark, resolved: what it says, where it goes. */

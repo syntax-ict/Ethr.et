@@ -292,18 +292,19 @@ private key is a secret like `APP_KEY`; keep it out of chats and tickets.
 
 ## Every release after this
 
-0. Refresh the two build-time snapshots from production and commit whichever changed, before
+0. Refresh the three build-time snapshots from production and commit whichever changed, before
    merging to `main`:
 
    ```bash
    node scripts/fetch-marketing-snapshot.mjs --api https://www.ethr.et
    node scripts/fetch-plans-snapshot.mjs --api https://www.ethr.et
+   node scripts/fetch-site-content-snapshot.mjs --api https://www.ethr.et
    ```
 
    The frontend is a static export: each page's HTML is built once from these files, so a
    crawler and a first visitor see whatever they held at build time until the live API answers
-   in the browser. Once the landing page or the plan catalog is edited in the console, the next
-   release must carry it (`docs/operations/MARKETING-SITE.md`).
+   in the browser. Once the landing page, the plan catalog, or the site content (metrics, hero
+   badge, testimonial, contact details) is edited in the console, the next release must carry it (`docs/operations/MARKETING-SITE.md`).
 
    **A plan edited in the console also needs `PlanSeeder` changed to match**, in the same PR.
    `PricingSnapshotFreshnessTest` requires the plans snapshot to describe exactly what

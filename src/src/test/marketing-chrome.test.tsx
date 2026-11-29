@@ -104,7 +104,7 @@ describe("Marketing header", () => {
 
 describe("Marketing footer brand", () => {
   it("falls back to the drawn symbol and wordmark when nothing is set", () => {
-    const { container } = renderChrome(<MarketingFooter />);
+    const { container } = renderChrome(<MarketingFooter />, undefined, {});
 
     expect(container.querySelector("svg circle")).not.toBeNull();
     expect(screen.getByRole("img", { name: "ETHR" })).toBeInTheDocument();
