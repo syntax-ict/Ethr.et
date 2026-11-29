@@ -128,7 +128,8 @@ class ProcessPayrollJob implements ShouldQueue
             return;
         }
 
-        $run = $engine->runEntries($run, $this->deadline());
+        $result = $engine->computeEntries($run, $this->deadline());
+        $run = $result->run;
 
         // Out of time with people still to pay: the rest goes to a new job,
         // which skips whoever has an entry. Delayed, so the worker that ran
@@ -137,6 +138,17 @@ class ProcessPayrollJob implements ShouldQueue
         // that finishes the run.
         if ($run->status === 'processing') {
             static::dispatch($this->payrollRunId, $this->tenantId)->delay(now()->addSeconds(5));
+
+            return;
+        }
+
+        // Another handle of this run finished it (or it was failed or voided)
+        // while this one was working. That caller announces it, not this one.
+        if (! $result->completedHere) {
+            Log::info('ProcessPayrollJob: run was finished by another caller, not announcing', [
+                'id' => $run->id,
+                'status' => $run->status,
+            ]);
 
             return;
         }
@@ -198,17 +210,44 @@ class ProcessPayrollJob implements ShouldQueue
         // A run that stops for good leaves no entries, as when it was one
         // transaction: a batch written before the failure is not a payslip, and
         // under a failed run it would read as one. Only a run still being
-        // computed reaches here (above), never an approved one, whose entries
-        // the database refuses to change. Through the query builder, which the
+        // computed reaches here, never an approved one, whose entries the
+        // database refuses to change. Through the query builder, which the
         // model's NeverDelete does not cover, and scoped to this run.
-        DB::transaction(function () use ($run): void {
+        //
+        // The order is lock, check, delete, update. A batch in
+        // PayrollEngine::computeEntries() locks the run row first and writes
+        // entries second; taking the entries first here would meet it from the
+        // other side and deadlock. Checking the status only after the lock is
+        // held means a handle that completed since the read above is seen as
+        // `completed` and left alone, instead of having its entries deleted and
+        // its status overwritten. tenant_id is stated on the lock query.
+        // Three attempts: a deadlock here would otherwise leave the run at
+        // `processing` with no job left to move it, and a retry locks and
+        // checks the status again.
+        $marked = DB::transaction(function () use ($run): bool {
+            $status = DB::table('payroll_runs')
+                ->where('tenant_id', $this->tenantId)
+                ->where('id', $this->payrollRunId)
+                ->lockForUpdate()
+                ->value('status');
+
+            if ($status !== 'processing') {
+                return false;
+            }
+
             PayrollEntry::query()
                 ->where('tenant_id', $run->tenant_id)
                 ->where('payroll_run_id', $run->id)
                 ->delete();
 
             $run->update(['status' => 'failed']);
-        });
+
+            return true;
+        }, 3);
+
+        if (! $marked) {
+            return;
+        }
 
         Log::error('Payroll run failed', [
             'payroll_run_id' => $run->id,

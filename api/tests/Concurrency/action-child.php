@@ -14,6 +14,12 @@ declare(strict_types=1);
  *                (the controller, its middleware and its locks are in the race)
  *   process_job  ProcessPayrollJob::handle() for a reserved run
  *   accrue       LeaveBalanceService::accrueMonthly() for a tenant
+ *   fail_job     ProcessPayrollJob::failed() for a run, as a worker does when a
+ *                job's reservation lapsed (it can meet a live handle of the run)
+ *
+ * Any job may carry `delay_ms`, a positive integer: after the barrier opens the
+ * child waits that long before it acts, so one action can land at a chosen
+ * moment of another.
  *
  * Exit codes: 0 done, 1 the action threw, 3 wrong database, 4 the barrier never
  * opened.
@@ -106,6 +112,10 @@ if (microtime(true) < $start) {
     time_sleep_until($start);
 }
 
+if (isset($job['delay_ms']) && is_int($job['delay_ms']) && $job['delay_ms'] > 0) {
+    usleep($job['delay_ms'] * 1000);
+}
+
 try {
     switch ($job['action']) {
         case 'http':
@@ -133,6 +143,11 @@ try {
         case 'process_job':
             (new ProcessPayrollJob((int) $job['run_id'], (int) $job['tenant_id']))->handle(app(PayrollEngine::class));
             echo json_encode(['done' => true, 'late_ms' => $lateMs]);
+            exit(0);
+
+        case 'fail_job':
+            (new ProcessPayrollJob((int) $job['run_id'], (int) $job['tenant_id']))->failed(new RuntimeException('raced'));
+            echo json_encode(['failed_called' => true, 'late_ms' => $lateMs]);
             exit(0);
 
         case 'accrue':

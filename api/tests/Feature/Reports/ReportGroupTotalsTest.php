@@ -116,13 +116,23 @@ test('a grouped payroll report sums every payslip past the limit', function () {
     $tenant = createTenant();
     actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
     $run = PayrollRun::factory()->create(['tenant_id' => $tenant->id, 'period_start' => '2026-08-01', 'period_end' => '2026-08-31']);
-    $employee = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $payslips = ReportEngine::ROW_LIMIT + 20;
+    $people = [];
+    for ($i = 0; $i < $payslips; $i++) {
+        $people[] = Employee::factory()->make(['tenant_id' => $tenant->id])->getAttributes();
+    }
+    foreach (array_chunk($people, 200) as $chunk) {
+        Employee::insert($chunk);
+    }
+    $employeeIds = Employee::query()->where('tenant_id', $tenant->id)->pluck('id')->all();
+    expect($employeeIds)->toHaveCount($payslips);
+
     $entries = [];
-    for ($i = 0; $i < ReportEngine::ROW_LIMIT + 20; $i++) {
+    foreach ($employeeIds as $employeeId) {
         $entries[] = PayrollEntry::factory()->make([
             'tenant_id' => $tenant->id,
             'payroll_run_id' => $run->id,
-            'employee_id' => $employee->id,
+            'employee_id' => $employeeId,
             'income_tax_cents' => 100,
         ])->getAttributes();
     }

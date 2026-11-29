@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\PayrollRunFailedNotification;
 use App\Services\CurrentTenant;
 use App\Services\Payroll\PayrollEngine;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -301,4 +302,80 @@ it('records who started the run, before the job has computed anything', function
     // A replay of the same request is not a second start.
     test()->postJson($url, payrollPayload('audited-1'))->assertOk();
     expect(AuditLog::where('action', 'payroll.requested')->count())->toBe(1);
+});
+
+// Every person is already done when the stale caller arrives, so no batch runs;
+// this covers the finish step only. The per-batch check is the next test.
+it('writes nothing and reports it did not finish a run another caller already completed', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    Employee::factory()->count(3)->create(['tenant_id' => $tenant->id, 'salary_cents' => 500000]);
+
+    Queue::fake();
+    test()->postJson("http://{$tenant->subdomain}.ethr.test/api/v1/payroll/process", payrollPayload('stale-1'));
+    $run = PayrollRun::where('tenant_id', $tenant->id)->firstOrFail();
+
+    // A second caller that read the run while it was still processing and
+    // holds that copy, as a job that lost the race would.
+    $stale = PayrollRun::where('tenant_id', $tenant->id)->findOrFail($run->id);
+    expect($stale->status)->toBe('processing');
+
+    $first = app(PayrollEngine::class)->computeEntries($run);
+    expect($first->completedHere)->toBeTrue()
+        ->and($first->run->status)->toBe('completed');
+    $gross = $run->refresh()->gross_total_cents;
+
+    $second = app(PayrollEngine::class)->computeEntries($stale);
+
+    expect($second->completedHere)->toBeFalse()
+        ->and($second->run->status)->toBe('completed')
+        ->and(PayrollEntry::where('payroll_run_id', $run->id)->count())->toBe(3)
+        ->and($run->refresh()->employee_count)->toBe(3)
+        ->and($run->gross_total_cents)->toBe($gross);
+});
+
+it('writes no entries when the run stopped processing after this caller read it', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    Employee::factory()->count(3)->create(['tenant_id' => $tenant->id, 'salary_cents' => 500000]);
+
+    Queue::fake();
+    test()->postJson("http://{$tenant->subdomain}.ethr.test/api/v1/payroll/process", payrollPayload('stale-batch-1'));
+    $staleRun = PayrollRun::where('tenant_id', $tenant->id)->firstOrFail();
+
+    // The in-memory run still says processing, and nothing is computed yet, so
+    // the first batch has people to write. Only the row's status has moved on.
+    expect($staleRun->status)->toBe('processing')
+        ->and(PayrollEntry::where('payroll_run_id', $staleRun->id)->count())->toBe(0);
+
+    DB::table('payroll_runs')
+        ->where('tenant_id', $tenant->id)
+        ->where('id', $staleRun->id)
+        ->update(['status' => 'completed']);
+
+    $result = app(PayrollEngine::class)->computeEntries($staleRun);
+
+    // The per-batch check inside the transaction is what stops the write.
+    expect($result->completedHere)->toBeFalse()
+        ->and(PayrollEntry::where('payroll_run_id', $staleRun->id)->count())->toBe(0)
+        ->and(DB::table('payroll_runs')->where('tenant_id', $tenant->id)->where('id', $staleRun->id)->value('status'))->toBe('completed');
+});
+
+// The second handle() returns at the job's own status check, before the engine
+// is reached; this covers that guard and the single announcement only.
+it('announces a payroll run once however many times the job handles it', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    Employee::factory()->count(2)->create(['tenant_id' => $tenant->id, 'salary_cents' => 500000]);
+
+    Queue::fake();
+    test()->postJson("http://{$tenant->subdomain}.ethr.test/api/v1/payroll/process", payrollPayload('announce-1'));
+    $run = PayrollRun::where('tenant_id', $tenant->id)->firstOrFail();
+
+    $engine = app(PayrollEngine::class);
+    (new ProcessPayrollJob($run->id, $run->tenant_id))->handle($engine);
+    (new ProcessPayrollJob($run->id, $run->tenant_id))->handle($engine);
+
+    expect(AuditLog::where('tenant_id', $tenant->id)->where('action', 'payroll.processed')->count())->toBe(1)
+        ->and(PayrollEntry::where('payroll_run_id', $run->id)->count())->toBe(2);
 });

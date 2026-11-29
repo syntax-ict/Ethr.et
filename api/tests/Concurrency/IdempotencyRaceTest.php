@@ -7,9 +7,11 @@ use App\Enums\UserRole;
 use App\Models\Employee;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
+use App\Models\PayrollRun;
 use App\Models\Tenant;
 use App\Services\Leave\LeaveBalanceService;
 use App\Services\Leave\LeaveYear;
+use App\Services\Payroll\BankExportService;
 use App\Services\Payroll\PayrollEngine;
 use Carbon\Carbon;
 use Database\Seeders\PermissionSeeder;
@@ -112,16 +114,97 @@ it('writes one set of entries when two ProcessPayrollJob handles of the same run
     $distinct = DB::table('payroll_entries')->where('payroll_run_id', $run->id)->distinct()->count('employee_id');
     $row = DB::table('payroll_runs')->where('id', $run->id)->first();
 
-    if ($entries !== $people || $distinct !== $people) {
-        test()->markTestIncomplete(sprintf(
-            'FINDING: two ProcessPayrollJob handles raced on one run: %d entries for %d employees (%d distinct), run status %s, employee_count %d, gross_total_cents %d (one set is %d). The job is not unique and payroll_entries has no unique index on run and employee.',
-            $entries, $people, $distinct, $row->status, $row->employee_count, $row->gross_total_cents, $people * 800000,
-        ));
+    expect($entries)->toBe($people)
+        ->and($distinct)->toBe($people)
+        ->and((int) $row->employee_count)->toBe($people)
+        ->and((int) $row->gross_total_cents)->toBe($people * 800000)
+        ->and($row->status)->toBe('completed')
+        ->and(idemRaceAuditCount($tenant->id, 'payroll.processed'))->toBe(1);
+
+    // The read-back IDEM-01 lacked: what the raced run pays, released, exported
+    // and given back, read from the database and from the real service calls.
+    $freshRun = fn () => PayrollRun::query()->findOrFail($run->id);
+
+    app(PayrollEngine::class)->approve($freshRun(), $admin->id);
+
+    $loans = DB::table('employee_loans')->where('tenant_id', $tenant->id)->pluck('remaining_cents')->map(fn ($v) => (int) $v)->all();
+    $costSharing = DB::table('employee_cost_sharing')->where('tenant_id', $tenant->id)->pluck('outstanding_cents')->map(fn ($v) => (int) $v)->all();
+    $applied = DB::table('audit_log')->where('tenant_id', $tenant->id)->where('action', 'payroll.balances_applied')->get();
+
+    expect(DB::table('payroll_runs')->where('id', $run->id)->value('status'))->toBe('approved')
+        ->and(count(array_filter($loans, fn (int $v) => $v === 220000)))->toBe($people)
+        ->and($loans)->toHaveCount($people)
+        ->and(count(array_filter($costSharing, fn (int $v) => $v === 4920000)))->toBe($people)
+        ->and($costSharing)->toHaveCount($people)
+        ->and($applied)->toHaveCount(1)
+        ->and(count(json_decode((string) $applied->first()->payload, true)['movements']))->toBe(2 * $people);
+
+    $csv = app(BankExportService::class)->generateCsv($freshRun());
+    $lines = array_values(array_filter(explode("\r\n", $csv), fn (string $l) => $l !== ''));
+    $codes = array_map(fn (string $l) => str_getcsv($l)[0], array_slice($lines, 1));
+    expect($lines)->toHaveCount($people + 1)
+        ->and(array_unique($codes))->toHaveCount($people);
+
+    app(PayrollEngine::class)->void($freshRun(), $admin->id, 'race read-back');
+
+    $loans = DB::table('employee_loans')->where('tenant_id', $tenant->id)->pluck('remaining_cents')->map(fn ($v) => (int) $v)->all();
+    $costSharing = DB::table('employee_cost_sharing')->where('tenant_id', $tenant->id)->pluck('outstanding_cents')->map(fn ($v) => (int) $v)->all();
+    expect(count(array_filter($loans, fn (int $v) => $v === 240000)))->toBe($people)
+        ->and($loans)->toHaveCount($people)
+        ->and(count(array_filter($costSharing, fn (int $v) => $v === 5000000)))->toBe($people)
+        ->and($costSharing)->toHaveCount($people);
+});
+
+// failed() runs in another worker when a job's reservation lapsed, so it can
+// meet a live handle of the same run. The two must take the run row's lock in
+// the same order (run row first, entries second), or they deadlock, or
+// failed() deletes the entries of a handle that just completed.
+it('leaves a run failed with no entries or completed with one full set when failed() races a live handle', function () {
+    $people = 110;
+    $fixtures = [];
+    foreach ([150, 600, 1500, 3000] as $delay) {
+        $tenant = createTenant(['subdomain' => 'idem-'.strtolower(Str::random(10))]);
+        $admin = createUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+        foreach (range(1, $people) as $i) {
+            Fx::employeeWithBalances($tenant);
+        }
+        $run = app(PayrollEngine::class)->begin($tenant->id, Carbon::parse('2026-06-01'), Carbon::parse('2026-06-30'), $admin->id)->run;
+        $fixtures[] = compact('tenant', 'run', 'delay');
     }
 
-    expect($entries)->toBe($people)
-        ->and((int) $row->gross_total_cents)->toBe($people * 800000)
-        ->and($row->status)->toBe('completed');
+    $jobs = [];
+    foreach ($fixtures as $f) {
+        $jobs[] = ['action' => 'process_job', 'run_id' => $f['run']->id, 'tenant_id' => $f['tenant']->id];
+        $jobs[] = ['action' => 'fail_job', 'run_id' => $f['run']->id, 'tenant_id' => $f['tenant']->id, 'delay_ms' => $f['delay']];
+    }
+
+    $results = Race::run($jobs);
+    expect(Race::failures($results))->toBe([]);
+
+    foreach ($fixtures as $f) {
+        $tenantId = $f['tenant']->id;
+        $runId = $f['run']->id;
+        $row = DB::table('payroll_runs')->where('id', $runId)->first();
+        $entries = DB::table('payroll_entries')->where('payroll_run_id', $runId)->count();
+        $distinct = DB::table('payroll_entries')->where('payroll_run_id', $runId)->distinct()->count('employee_id');
+        $processed = idemRaceAuditCount($tenantId, 'payroll.processed');
+        $failed = idemRaceAuditCount($tenantId, 'payroll.failed');
+        $seen = "delay {$f['delay']} ms: status {$row->status}, entries {$entries}, distinct {$distinct}, employee_count {$row->employee_count}, processed {$processed}, failed {$failed}";
+
+        expect(in_array($row->status, ['completed', 'failed'], true))->toBeTrue($seen);
+
+        if ($row->status === 'failed') {
+            expect($entries)->toBe(0, $seen)
+                ->and($processed)->toBe(0, $seen)
+                ->and($failed)->toBe(1, $seen);
+        } else {
+            expect($entries)->toBe($people, $seen)
+                ->and($distinct)->toBe($people, $seen)
+                ->and((int) $row->employee_count)->toBe($people, $seen)
+                ->and($processed)->toBe(1, $seen)
+                ->and($failed)->toBe(0, $seen);
+        }
+    }
 });
 
 it('takes the days once when two decisions on the same leave request reach the server together', function () {
