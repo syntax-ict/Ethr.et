@@ -41,7 +41,10 @@ function CommandDialog({
     <Dialog {...props}>
       {/* Anchored near the top and wider than a form dialog: results grow
           downward instead of the box re-centring on every keystroke. */}
-      <DialogContent className="top-[12vh] max-w-[calc(100vw-2rem)] translate-y-0 overflow-hidden p-0 shadow-xl sm:max-w-2xl">
+      <DialogContent
+        mobileSheet={false}
+        className="top-[12vh] max-w-[calc(100vw-2rem)] translate-y-0 overflow-hidden p-0 shadow-xl sm:max-w-2xl"
+      >
         <DialogTitle className="sr-only">
           {t("command.palette_title", "Command palette")}
         </DialogTitle>

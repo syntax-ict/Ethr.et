@@ -77,15 +77,107 @@ describe("SimpleTable", () => {
       />,
     );
 
-    const row = screen.getByRole("button", { name: /acme corp/i });
-    expect(row.tagName).toBe("TR");
+    // The row is not a button (W-16): its first cell holds the real button.
+    const button = screen.getByRole("button", { name: /acme corp/i });
+    expect(button.tagName).toBe("BUTTON");
+    expect(button.closest("tr")).not.toHaveAttribute("role");
 
-    await user.click(row);
+    await user.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
 
-    row.focus();
+    button.focus();
     await user.keyboard("{Enter}");
     expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows a mouse click on the rest of the row, but not one on the row's own buttons", async () => {
+    const onClick = vi.fn();
+    const onEdit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <SimpleTable
+        headers={["Name", "Code"]}
+        rows={[{ key: "a", cells: ["Acme", "ACM"], onClick, onEdit }]}
+      />,
+    );
+
+    await user.click(screen.getByText("ACM"));
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    // Enter on the row's own Edit button does not open the row either.
+    screen.getByRole("button", { name: "Edit" }).focus();
+    await user.keyboard("{Enter}");
+    expect(onEdit).toHaveBeenCalledTimes(2);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes the first cell a real link when the row has an href", () => {
+    render(
+      <SimpleTable
+        headers={["Name"]}
+        rows={[{ key: "a", cells: ["Acme Corp"], href: "/admin/tenants/t1" }]}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Acme Corp" });
+    expect(link).toHaveAttribute("href", "/admin/tenants/t1");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("renders the empty state in place of the rows when there are none", () => {
+    render(
+      <SimpleTable
+        headers={["Name", "Code"]}
+        rows={[]}
+        empty={{ title: "No departments yet" }}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "No departments yet" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not render the empty state when there are rows", () => {
+    render(
+      <SimpleTable
+        headers={["Name"]}
+        rows={[{ key: "a", cells: ["Finance"] }]}
+        empty={{ title: "No departments yet" }}
+      />,
+    );
+    expect(screen.queryByText("No departments yet")).toBeNull();
+  });
+
+  it("right-aligns numeric columns with tabular figures", () => {
+    render(
+      <SimpleTable
+        headers={["Name", "Days"]}
+        numeric={[false, true]}
+        rows={[{ key: "a", cells: ["Annual", "20"] }]}
+      />,
+    );
+    const [nameHeader, daysHeader] = screen.getAllByRole("columnheader");
+    expect(nameHeader.className).not.toContain("tabular-nums");
+    expect(daysHeader.className).toContain("text-right");
+    expect(daysHeader.className).toContain("tabular-nums");
+    expect(screen.getByText("20").className).toContain("tabular-nums");
+    expect(screen.getByText("20").className).toContain("text-right");
+  });
+
+  it("states the sort on the sorted header with aria-sort", () => {
+    render(
+      <SimpleTable
+        headers={["Name", "Days"]}
+        sorted={[undefined, "descending"]}
+        rows={[{ key: "a", cells: ["Annual", "20"] }]}
+      />,
+    );
+    const [nameHeader, daysHeader] = screen.getAllByRole("columnheader");
+    expect(nameHeader).not.toHaveAttribute("aria-sort");
+    expect(daysHeader).toHaveAttribute("aria-sort", "descending");
   });
 
   it("sticks the header and bounds the height when maxHeight is given", () => {

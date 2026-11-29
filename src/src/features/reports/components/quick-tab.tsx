@@ -421,7 +421,7 @@ export function QuickTab() {
                             )}
                           />
                         </div>
-                        <CardTitle className="text-base">
+                        <CardTitle as="h3" className="text-base">
                           {text.title}
                         </CardTitle>
                       </div>

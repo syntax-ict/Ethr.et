@@ -2,7 +2,7 @@
 
 import { type ReactNode } from "react";
 import { type UseQueryResult } from "@tanstack/react-query";
-import { Inbox } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { useT } from "@/lib/i18n/useT";
 
@@ -16,24 +16,14 @@ interface QueryBoundaryProps<T> {
 }
 
 function DefaultSkeleton() {
-  return (
-    <div className="animate-pulse space-y-3 p-4">
-      <div className="h-4 w-3/4 rounded bg-muted" />
-      <div className="h-4 w-1/2 rounded bg-muted" />
-      <div className="h-4 w-5/6 rounded bg-muted" />
-    </div>
-  );
-}
-
-function DefaultEmpty() {
   const { t } = useT();
 
   return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <Inbox className="h-10 w-10 text-muted-foreground" />
-      <p className="mt-3 text-sm font-medium text-muted-foreground">
-        {t("common.no_results", "No results found")}
-      </p>
+    <div role="status" className="animate-pulse space-y-3 p-4">
+      <span className="sr-only">{t("common.loading", "Loading...")}</span>
+      <div className="h-4 w-3/4 rounded bg-muted" />
+      <div className="h-4 w-1/2 rounded bg-muted" />
+      <div className="h-4 w-5/6 rounded bg-muted" />
     </div>
   );
 }
@@ -56,6 +46,8 @@ export function QueryBoundary<T>({
   isEmpty = defaultIsEmpty,
   children,
 }: QueryBoundaryProps<T>) {
+  const { t } = useT();
+
   if (query.isLoading) {
     return <>{loading ?? <DefaultSkeleton />}</>;
   }
@@ -65,7 +57,13 @@ export function QueryBoundary<T>({
   }
 
   if (query.data !== undefined && isEmpty(query.data)) {
-    return <>{empty ?? <DefaultEmpty />}</>;
+    return (
+      <>
+        {empty ?? (
+          <EmptyState title={t("common.no_results", "No results found")} />
+        )}
+      </>
+    );
   }
 
   if (query.data !== undefined) {

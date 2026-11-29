@@ -110,3 +110,26 @@ describe("QueryBoundary", () => {
     expect(screen.getByText("No results found")).toBeInTheDocument();
   });
 });
+
+describe("QueryBoundary accessibility", () => {
+  it("announces the default skeleton as a status with a loading label", () => {
+    render(
+      <QueryBoundary query={mockQuery({ isLoading: true })}>
+        {() => <div>Data</div>}
+      </QueryBoundary>,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading...");
+  });
+
+  it("draws the default empty state with EmptyState", () => {
+    render(
+      <QueryBoundary query={mockQuery({ data: [], isSuccess: true })}>
+        {() => <div>Data</div>}
+      </QueryBoundary>,
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "No results found" }),
+    ).toBeInTheDocument();
+  });
+});

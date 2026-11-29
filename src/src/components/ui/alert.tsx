@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import {
@@ -6,8 +8,10 @@ import {
   Info,
   type LucideIcon,
   TriangleAlert,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/useT";
 
 /**
  * Inline, page-level status message.
@@ -55,10 +59,32 @@ export interface AlertProps
     VariantProps<typeof alertVariants> {
   /** Set false to drop the leading icon (e.g. in a dense table cell). */
   icon?: boolean;
+  /** A control at the trailing edge, usually a `Button` ("Retry", "Review"). */
+  action?: React.ReactNode;
+  /**
+   * Makes the alert dismissable. Renders a close button with an accessible
+   * name (`dismissLabel`, default "Close") that calls this on press; the
+   * caller hides the alert, so what stays dismissed is the caller's to decide.
+   */
+  dismiss?: () => void;
+  dismissLabel?: string;
 }
 
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
-  ({ className, variant, icon = true, children, ...props }, ref) => {
+  (
+    {
+      className,
+      variant,
+      icon = true,
+      action,
+      dismiss,
+      dismissLabel,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
+    const { t } = useT();
     const Icon = variantIcons[variant ?? "info"] ?? Info;
 
     return (
@@ -75,6 +101,19 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
           <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         )}
         <div className="min-w-0 flex-1">{children}</div>
+        {action && <div className="shrink-0">{action}</div>}
+        {dismiss && (
+          <button
+            type="button"
+            onClick={dismiss}
+            className="-m-1 shrink-0 rounded-sm p-1 opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            <span className="sr-only">
+              {dismissLabel ?? t("common.close", "Close")}
+            </span>
+          </button>
+        )}
       </div>
     );
   },

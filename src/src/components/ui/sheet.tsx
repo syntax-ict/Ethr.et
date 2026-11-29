@@ -15,7 +15,7 @@ interface SheetProps {
    *  assistive tech only, since the panel's contents are self-evident on screen. */
   showTitle?: boolean;
   description?: string;
-  side?: "left" | "right";
+  side?: "left" | "right" | "bottom";
   className?: string;
   children: React.ReactNode;
 }
@@ -59,10 +59,14 @@ function Sheet({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed inset-y-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-background shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300",
-            side === "left"
-              ? "left-0 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left"
-              : "right-0 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+            "fixed z-50 flex flex-col overflow-y-auto overscroll-contain bg-background shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300",
+            side === "bottom"
+              ? // Docked to the bottom edge: full width, rounded top, never
+                // taller than the screen less a strip of the page behind.
+                "inset-x-0 bottom-0 max-h-[90dvh] w-full rounded-t-xl border-t pb-[env(safe-area-inset-bottom)] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+              : side === "left"
+                ? "inset-y-0 left-0 w-72 max-w-[85vw] border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left"
+                : "inset-y-0 right-0 w-72 max-w-[85vw] border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
             className,
           )}
         >

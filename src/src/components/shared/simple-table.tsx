@@ -1,8 +1,10 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type MouseEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useT } from "@/lib/i18n/useT";
 import { useIsPhone } from "@/lib/hooks/useMediaQuery";
 
@@ -17,6 +19,59 @@ import { useIsPhone } from "@/lib/hooks/useMediaQuery";
  * hand-rolled copies routinely omitted.
  */
 export type ColumnAlign = "left" | "right" | "center";
+
+/** What a column is sorted by, as `aria-sort` states it. */
+export type ColumnSort = "ascending" | "descending";
+
+type EmptyProps = Parameters<typeof EmptyState>[0];
+
+/**
+ * A mouse click anywhere on a row follows the row's primary control, unless
+ * it landed on a control of its own.
+ */
+function followPrimary(e: MouseEvent<HTMLElement>) {
+  const target = e.target as HTMLElement;
+  if (target.closest("a, button, input, select, textarea, label")) return;
+  e.currentTarget.querySelector<HTMLElement>("[data-row-primary]")?.click();
+}
+
+const PRIMARY_CLASS =
+  "block w-full rounded-sm text-left text-inherit no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * The control that makes a row open. A real link when the row has an `href`
+ * (middle-click and Ctrl-click work), a real button otherwise; either one is
+ * what the keyboard reaches. The row itself is not a button, because it holds
+ * the row's own Edit and Delete buttons (W-16).
+ */
+function PrimaryControl({
+  row,
+  children,
+}: {
+  row: Pick<SimpleTableRow, "href" | "onClick">;
+  children: ReactNode;
+}) {
+  if (row.href) {
+    return (
+      <Link href={row.href} data-row-primary className={PRIMARY_CLASS}>
+        {children}
+      </Link>
+    );
+  }
+  if (row.onClick) {
+    return (
+      <button
+        type="button"
+        data-row-primary
+        onClick={row.onClick}
+        className={PRIMARY_CLASS}
+      >
+        {children}
+      </button>
+    );
+  }
+  return <>{children}</>;
+}
 
 const ALIGN_CLASS: Record<ColumnAlign, string> = {
   left: "text-left",
@@ -34,7 +89,15 @@ export interface SimpleTableRow {
   actions?: ReactNode;
   /** Extra classes on the row — e.g. a background tint for an error/flagged row. */
   className?: string;
-  /** Makes the whole row clickable (e.g. navigate to a detail page). */
+  /**
+   * Opens a detail page. The first cell becomes a real link, so it can be
+   * opened in a new tab; the rest of the row follows a mouse click on it.
+   */
+  href?: string;
+  /**
+   * Opens something that is not a page. The first cell becomes a real button;
+   * the rest of the row follows a mouse click on it.
+   */
   onClick?: () => void;
 }
 
@@ -83,6 +146,9 @@ export function SimpleTable({
   maxHeight,
   footerCells,
   mobileCards = false,
+  empty,
+  numeric,
+  sorted,
 }: {
   /** Column headers. Usually plain text, but a matrix-style table (e.g. a
    *  preference grid) can pass richer content — an icon + label stacked
@@ -110,12 +176,24 @@ export function SimpleTable({
    * 4). Leave it off for matrix-style grids, which read better as a table.
    */
   mobileCards?: boolean;
+  /** Shown in place of the rows when there are none. */
+  empty?: EmptyProps;
+  /**
+   * Per-column: figures. Right-aligned (unless `align` says otherwise) and
+   * `tabular-nums`, so the digits line up.
+   */
+  numeric?: boolean[];
+  /** Per-column: which column the rows are sorted by, and which way, as `aria-sort`. */
+  sorted?: (ColumnSort | undefined)[];
 }) {
   const { t } = useT();
   const isPhone = useIsPhone();
   const hasActions = rows.some((r) => r.onEdit || r.onDelete || r.actions);
-  const alignClass = (i: number) => ALIGN_CLASS[align?.[i] ?? "left"];
-  const colClass = (i: number) => colClassName?.[i] ?? "";
+  const alignClass = (i: number) =>
+    ALIGN_CLASS[align?.[i] ?? (numeric?.[i] ? "right" : "left")];
+  const colClass = (i: number) =>
+    `${colClassName?.[i] ?? ""}${numeric?.[i] ? " tabular-nums" : ""}`;
+  const showEmpty = Boolean(empty) && rows.length === 0;
 
   const table = (
     <div
@@ -138,6 +216,7 @@ export function SimpleTable({
               <th
                 key={i}
                 scope="col"
+                aria-sort={sorted?.[i]}
                 className={`px-4 py-3 text-xs font-medium text-muted-foreground ${alignClass(i)} ${colClass(i)}`}
               >
                 {h}
@@ -154,32 +233,29 @@ export function SimpleTable({
           </tr>
         </thead>
         <tbody>
+          {showEmpty && empty && (
+            <tr>
+              <td colSpan={headers.length + (hasActions ? 1 : 0)}>
+                <EmptyState {...empty} />
+              </td>
+            </tr>
+          )}
           {rows.map((row) => (
             <tr
               key={row.key}
-              onClick={row.onClick}
-              // A clickable row needs a keyboard path too — the hand-rolled
-              // tables this replaces were mouse-only.
-              tabIndex={row.onClick ? 0 : undefined}
-              role={row.onClick ? "button" : undefined}
-              onKeyDown={
-                row.onClick
-                  ? (e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        row.onClick?.();
-                      }
-                    }
-                  : undefined
-              }
-              className={`border-b last:border-0 hover:bg-muted/30 ${row.onClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" : ""} ${row.className ?? ""}`}
+              // Not role="button" (W-16): the row holds its own buttons, and
+              // Enter on one of them must not open the row. A mouse click
+              // anywhere on it follows the first cell's real link or button,
+              // which is what the keyboard reaches.
+              onClick={row.href || row.onClick ? followPrimary : undefined}
+              className={`border-b last:border-0 hover:bg-muted/30 ${row.href || row.onClick ? "cursor-pointer" : ""} ${row.className ?? ""}`}
             >
               {row.cells.map((c, i) => (
                 <td
                   key={i}
                   className={`px-4 py-3 text-sm text-foreground ${alignClass(i)} ${colClass(i)}`}
                 >
-                  {c}
+                  {i === 0 ? <PrimaryControl row={row}>{c}</PrimaryControl> : c}
                 </td>
               ))}
               {hasActions && (
@@ -226,22 +302,16 @@ export function SimpleTable({
   ) => (
     <li
       key={key}
-      onClick={extra?.onClick}
-      tabIndex={extra?.onClick ? 0 : undefined}
-      role={extra?.onClick ? "button" : undefined}
-      onKeyDown={
-        extra?.onClick
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                extra.onClick?.();
-              }
-            }
-          : undefined
-      }
-      className={`rounded-lg border border-border bg-card p-3 ${extra?.onClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : ""} ${extra?.className ?? ""}`}
+      onClick={extra?.href || extra?.onClick ? followPrimary : undefined}
+      className={`rounded-lg border border-border bg-card p-3 ${extra?.href || extra?.onClick ? "cursor-pointer" : ""} ${extra?.className ?? ""}`}
     >
-      <div className="text-sm font-medium text-foreground">{cells[0]}</div>
+      <div className="text-sm font-medium text-foreground">
+        {extra ? (
+          <PrimaryControl row={extra}>{cells[0]}</PrimaryControl>
+        ) : (
+          cells[0]
+        )}
+      </div>
       {cells.length > 1 && (
         <dl className="mt-2 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
           {cells.slice(1).map((c, i) => (
@@ -261,6 +331,8 @@ export function SimpleTable({
       )}
     </li>
   );
+
+  if (showEmpty && empty) return <EmptyState {...empty} />;
 
   return (
     <ul className="space-y-2" aria-label={caption}>
