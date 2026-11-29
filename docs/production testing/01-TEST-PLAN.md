@@ -645,3 +645,58 @@ At the end of the pass:
 | QA organisations are public by default | QA names under "Trusted by" and in search results | LAND-007 before the pass |
 | The bulk resend emails every invited login | Invitations reach people outside the team | Run INV-002 on QA Audit only, after INV-001 shows only team addresses |
 | A merged change is not yet deployed | Cases fail for a feature that is not live | Check `/release.json` against section 2.3 first; record Blocked |
+
+## 15. Accuracy testing and what each kind of testing certifies
+
+This pack tests four different things. They use different evidence and give different verdicts. Do not read one as another.
+
+### 15.1 The four scopes
+
+| Scope | Covers | Evidence | Verdict recorded in |
+|---|---|---|---|
+| A. Calculation accuracy | Attendance, payroll, leave, calendar, restated figures | The accuracy session ([15](15-ACCURACY-SESSION.md)) | `docs/audit/ACCURACY-REPORT-<date>.md` |
+| B. Application functional testing | Every screen and flow | Files [03](03-E2E-AUTH-TENANCY-ACCESS.md) to [08](08-E2E-COMMUNICATION-INTEGRATIONS-CONSOLE.md), the execution log in [10](10-TEMPLATES-AND-REFERENCE.md#2-execution-log), `docs/audit/QA-PRODUCTION-*-log.md` | The latest QA production log |
+| C. Security and tenant isolation | Access, isolation, rate limits, dependencies | File [09](09-NON-FUNCTIONAL.md), `CrossTenantRouteSweepTest`, `TenantScopeBypassInventoryTest`, `./scripts/gates.sh security`, [SECURITY.md](../../SECURITY.md) | The latest security review in `docs/audit/` |
+| D. Real-world operational acceptance | People and hardware in use | UAT sign-off ([02, section 9](02-UAT-GUIDE.md#9-sign-off)), a backtest on signed figures, an on-site soak | The UAT sign-off sheet |
+
+The rule:
+
+- Passing one scope says nothing about another. A clean functional pass does not show the payroll is right, and a correct payroll does not show tenants are isolated.
+- ETHR is never declared certified because the calculation engines pass.
+- An engine with an open legal or accounting ruling is "not certified", whatever its tests say. A test can only check the engine against a rule someone has decided.
+
+### 15.2 Strategy, ranked by the cost of being wrong
+
+Status is what exists in the repository on 2026-11-28. "Not built yet" means no file, no test and no script.
+
+| Engine | Risk if wrong | Technique that applies | Status today |
+|---|---|---|---|
+| Attendance | High: wrong status, late and overtime minutes feed pay | Rule register, hand-valued golden cases, independent oracle | Built: [ATTENDANCE-RULES.md](../ATTENDANCE-RULES.md), golden cases, an independent oracle, `./scripts/gates.sh accuracy` ([12](12-ATTENDANCE-ACCURACY.md)), and the only generated run so far: seeded months compared with the oracle, with properties over them. Mutation testing has a manual job that has never run. Displayed figures and a backtest are not built yet |
+| Payroll net pay and overtime pay | High: employees paid wrongly, tax and pension filed wrongly | Rule register, golden payslips, oracle, properties | Built: the rule register ([PAYROLL-RULES.md](../payroll/PAYROLL-RULES.md)) and 103 hand-valued case entries (90 compared in full, 13 on Undecided rules compared except the fields the oracle withholds) run through the engine's preview or its process and approve, an independent oracle in whole cents and a three-way vote, run by `./scripts/gates.sh accuracy` ([13](13-PAYROLL-ACCURACY.md)). The engine conforms to the register on those designed cases. Of the 89 rules they cite, 37 are Implemented, so agreement there shows consistency with what the code does, not that it is right; `days_in_period` and `days_employed` are not compared against the engine. Also the 8 golden payslips in `api/tests/Feature/Payroll/PayrollGoldenPayslipsTest.php` and 15 tax points in `api/tests/Feature/Payroll/TaxCalculatorTest.php`. The restated payslip, bank file and schedules are checked ([14, section 8](14-LEAVE-CALENDAR-AND-RESTATED-FIGURES.md#8-restated-figures)). A generated payroll run, mutation testing and a backtest against the accountant's signed payslips are not built or not run yet |
+| Leave entitlement, accrual and day counting | High: balances and paid leave wrong | Rule register, hand-valued cases | Built: the register ([LEAVE-RULES.md](../LEAVE-RULES.md)), 131 hand-valued cases (97 asserted, 27 typed and skipped until HR or counsel sign the expected value, 7 on Undecided rules) and five seeded properties, run by `./scripts/gates.sh accuracy` ([14, section 7](14-LEAVE-CALENDAR-AND-RESTATED-FIGURES.md#7-leave)). Agreement on Implemented rules shows consistency with the code, not that it is right. Leave is not signed off until the signed reference exists. No oracle is planned: a signed reference replaces it |
+| Ethiopian calendar and clock | Medium: a wrong date shifts periods and holidays | Shared reference table, compared across both implementations | Built: a table of every Ethiopian month start from 1900 to 2100, counted by a third implementation that moves one day at a time, against which the PHP class and the TypeScript module are each compared on every day, plus 28 anchors and a clock round trip ([14, sections 2 to 6](14-LEAVE-CALENDAR-AND-RESTATED-FIGURES.md#2-calendar-rules)). They also keep their own reference pairs (`api/tests/Unit/EthiopianCalendarTest.php`, `src/src/test/ethiopian-calendar.test.ts`). Holidays that follow the Hijri calendar and Orthodox Easter are not checked |
+| Restated figures: bank file, payslip PDF, timesheet exports, screens | High: the figure a person reads or a bank pays is not the figure the engine made | Reconciliation properties | Built: the payslip PDF, the timesheet grid, workbook and PDF, the bank file and the schedules are read back and held against the engine's own figures (`api/tests/Accuracy/Restated/`, [14, section 8](14-LEAVE-CALENDAR-AND-RESTATED-FIGURES.md#8-restated-figures)). One difference is recorded: the timesheet grand total of worked hours is 0.1 higher than the ledger gives in the grid, the workbook and the PDF. The screens are not checked in a browser |
+| Idempotency and concurrency, all engines | High: a repeated or racing request pays or credits twice | Repeat and race tests that read the end state back | Built: `api/tests/Feature/Idempotency/` and `api/tests/Concurrency/IdempotencyRaceTest.php` ([15, section 8](15-ACCURACY-SESSION.md#8-idempotency-and-concurrency)). Two races are recorded as engine defects and not fixed: two payroll job handles double a run's entries, and two accrual runs credit leave twice. Nine items are recorded in all |
+| Test strength: mutation testing | The tests pass while the engine is wrong | Deliberate faults in the calculation core | The manual job `.github/workflows/mutation.yml` and `./scripts/gates.sh mutation` exist. They have never run end to end, so no mutation score exists |
+| Severance, notice, final settlement | Not applicable yet | None | Not built in the product. Out of scope until it is |
+
+### 15.3 The method
+
+| Technique | What it answers |
+|---|---|
+| Rule register as the test basis | What is the engine supposed to do, in which rule, and has anyone decided it? |
+| Hand-valued golden cases, by boundary value analysis and decision tables | Does the engine give the value a person worked out by hand at each edge of each rule? |
+| Independent oracle, and three-way agreement (hand value, engine, oracle) | When the engine and a hand value disagree, which of the three is wrong? |
+| Seeded generated runs | Do the engine and the oracle agree on many inputs nobody typed? |
+| Metamorphic, reconciliation and idempotency properties | Does the answer stay the same when the same facts arrive in another order, twice, or by another channel, and do the parts add up to the whole? |
+| Mutation testing | Would the tests notice if the engine were deliberately made wrong? |
+| Displayed-figures and read-only production checks | Does each screen and file show the figure the engine made? |
+| Backtest against an outside truth (HR's signed sheet, the accountant's signed payslips) | Does the engine agree with what a responsible person signed for real people and days? |
+| Session-based testing: charters, timeboxes and a session sheet | What did a person find while exploring, in a set time, and what was left unexamined? |
+
+### 15.4 What a number may claim
+
+- A confidence bound is given only for a backtest on real days, and only for the organisation and period sampled.
+- A generated run reports the number of cases, the seed, the disagreements, the input distribution and how to reproduce it. It gives no interval.
+- Boundary cases are a count. "79 of 79 passed" is a count of listed cases, not a rate.
+- No generated figure is called real-world accuracy.
