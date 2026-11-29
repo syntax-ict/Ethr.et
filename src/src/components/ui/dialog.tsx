@@ -26,10 +26,33 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+interface DialogContentProps extends React.ComponentPropsWithoutRef<
+  typeof DialogPrimitive.Content
+> {
+  /**
+   * Below `sm` the dialog docks to the bottom of the screen as a sheet: full
+   * width, rounded top corners, scrolling inside. On a phone the thumb reaches
+   * the bottom and the keyboard rises from it. Pass `false` for a dialog that
+   * must stay at the top, such as a search palette, whose list sits under the
+   * input the keyboard is typing into.
+   */
+  mobileSheet?: boolean;
+}
+
+// The centred dialog, unchanged from `sm` up.
+const CENTRED =
+  "left-[50%] top-[50%] max-h-[calc(100dvh-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] sm:rounded-lg sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:slide-out-to-left-1/2 sm:data-[state=closed]:slide-out-to-top-[48%] sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%]";
+
+// The phone sheet. Every rule is under `max-sm:` so a caller's own position,
+// `max-w-*` or `max-h-*` for the desktop dialog is not disturbed. Under
+// reduced motion the global rule in globals.css cuts the slide to 0.01ms.
+const SHEET =
+  "max-sm:inset-x-0 max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-h-[90dvh] max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-xl max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom";
+
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
+  DialogContentProps
+>(({ className, children, mobileSheet = true, ...props }, ref) => {
   // Every dialog in the app has this button, so its name is read to every
   // screen-reader user on every dialog. It was English in both languages
   // (FRONTEND_REDESIGN_PLAN.md, Phase 2).
@@ -43,7 +66,9 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] overflow-y-auto overscroll-contain translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+          "fixed z-50 grid w-full overflow-y-auto overscroll-contain gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          CENTRED,
+          mobileSheet && SHEET,
           className,
         )}
         {...props}

@@ -2,7 +2,6 @@
 
 import { tenantAddress } from "@/lib/tenant-address";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertTriangle, Building2, RefreshCw, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -64,7 +63,6 @@ export default function AdminTenantsPage() {
   // dates in this table incomparable. A platform admin with no tenant of their
   // own falls back to the product default, Africa/Addis_Ababa.
   const { formatDate } = useDateFormatters();
-  const router = useRouter();
   const filters = useQueryFilters(
     { q: "", status: "all", stage: "all", health: "all", kind: "all" },
     {
@@ -314,8 +312,7 @@ export default function AdminTenantsPage() {
                     const expired = days !== null && days <= 0;
                     return {
                       key: tenant.public_id,
-                      onClick: () =>
-                        router.push(`/admin/tenants/${tenant.public_id}`),
+                      href: `/admin/tenants/${tenant.public_id}`,
                       cells: [
                         <div key="n">
                           <span className="text-sm font-medium text-foreground">

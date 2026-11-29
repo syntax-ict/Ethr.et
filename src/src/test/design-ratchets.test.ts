@@ -29,6 +29,13 @@ import { join, relative } from "node:path";
  *    value in the sentence with a placeholder:
  *    `t("x.count", ":count records", { count })`. Accessible names
  *    ("Delete" and a name) are exempt. 60 on 2026-10-22, 0 the same day.
+ * 6. A hand-placed spinner inside a `<Button>` (`Loader2` with `animate-spin`).
+ *    `<Button loading>` draws it, sets `aria-busy` and disables the button
+ *    (S2, 2026-11-28).
+ * 7. A raw `<button className=...>` outside `components/ui`. `<Button>` carries
+ *    the focus ring, the 44px phone target and `loading`; a raw button has to
+ *    remember each. Counted with a tag parser, because most put `className` on
+ *    a later line than `<button` (S2, 2026-11-28).
  */
 
 const SRC = join(process.cwd(), "src");
@@ -48,12 +55,108 @@ const GLUED_SENTENCE =
   /(\{[A-Za-z_][\w.?]*\}\s*\{t\(")|(\{t\("[^"]+"[^)]*\)\}\s*\{[A-Za-z_][\w.?]*\})|(\$\{t\([^`]*?\)\}\s+\$\{)|(\$\{[A-Za-z_][\w.]*\}\s+\$\{t\()/;
 const ACCESSIBLE_NAME = /aria-label|placeholder=|sr-only/;
 
+/**
+ * The index just past the `>` that closes the opening tag starting at `start`
+ * (the `<`). Skips `{...}` expressions and quoted strings, so a `>` in an
+ * arrow function or a template literal does not end the tag early.
+ */
+function openingTagEnd(src: string, start: number): number {
+  let depth = 0;
+  let quote = "";
+  for (let i = start + 1; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === "\\" && quote !== "`") i++;
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (depth > 0) {
+      if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+      else if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      continue;
+    }
+    if (ch === "{") depth++;
+    else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === ">") return i + 1;
+  }
+  return src.length;
+}
+
+/** The text of every `<name ...>` opening tag in `src`, with where it starts and ends. */
+function openingTags(
+  src: string,
+  name: string,
+): { text: string; start: number; end: number }[] {
+  const out: { text: string; start: number; end: number }[] = [];
+  const re = new RegExp(`<${name}(?=[\\s>/])`, "g");
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    const end = openingTagEnd(src, m.index);
+    out.push({ text: src.slice(m.index, end), start: m.index, end });
+  }
+  return out;
+}
+
+/** Raw `<button>` elements that carry a `className`, outside the UI primitives. */
+function countRawButtons(file: string, src: string): number {
+  if (/(^|\/)components\/ui\//.test(file)) return 0;
+  return openingTags(src, "button").filter((t) =>
+    /\bclassName\s*=/.test(t.text),
+  ).length;
+}
+
+/** `<Loader2 ... animate-spin>` placed inside a `<Button>`'s children. */
+function countSpinnersInButtons(src: string): number {
+  let count = 0;
+  const closing = /<\/Button>|<Button(?=[\s>/])/g;
+  for (const open of openingTags(src, "Button")) {
+    if (open.text.endsWith("/>")) continue;
+    let depth = 1;
+    let end = src.length;
+    closing.lastIndex = open.end;
+    for (let m = closing.exec(src); m; m = closing.exec(src)) {
+      if (m[0] === "</Button>") depth--;
+      else if (!src.slice(m.index, openingTagEnd(src, m.index)).endsWith("/>"))
+        depth++;
+      if (depth === 0) {
+        end = m.index;
+        break;
+      }
+    }
+    const body = src.slice(open.end, end);
+    count += openingTags(body, "Loader2").filter((t) =>
+      t.text.includes("animate-spin"),
+    ).length;
+  }
+  return count;
+}
+
+function tallyFiles(count: (file: string, src: string) => number): {
+  total: number;
+  byFile: string[];
+} {
+  const byFile: string[] = [];
+  let total = 0;
+  for (const file of walk(SRC)) {
+    if (!file.endsWith(".tsx")) continue;
+    const rel = relative(SRC, file).replace(/\\/g, "/");
+    const n = count(rel, readFileSync(file, "utf8"));
+    if (n > 0) {
+      total += n;
+      byFile.push(`${rel}: ${n}`);
+    }
+  }
+  return { total, byFile: byFile.sort() };
+}
+
 const CEILINGS = {
   sub12pxText: 82,
   nativeConfirm: 0,
   discardedErrors: 0,
   silentLoadFailures: 0,
   gluedSentences: 0,
+  rawSpinner: 221,
+  rawButton: 104,
 };
 
 function walk(dir: string): string[] {
@@ -161,5 +264,23 @@ describe("design ratchets", () => {
       total,
       `A value glued to a translated word fixes English word order in every language. Use one key with a placeholder: t("x.count", ":count records", { count }). Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.gluedSentences);
+  });
+
+  it(`has no more than ${CEILINGS.rawSpinner} hand-placed spinners inside a Button`, () => {
+    const { total, byFile } = tallyFiles((_file, src) =>
+      countSpinnersInButtons(src),
+    );
+    expect(
+      total,
+      `A Loader2 with animate-spin inside a <Button> grew past the ceiling of ${CEILINGS.rawSpinner}. Pass loading to the Button, which draws the spinner, sets aria-busy and disables it. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.rawSpinner);
+  });
+
+  it(`has no more than ${CEILINGS.rawButton} raw <button className> elements outside components/ui`, () => {
+    const { total, byFile } = tallyFiles(countRawButtons);
+    expect(
+      total,
+      `A raw <button className=...> grew past the ceiling of ${CEILINGS.rawButton}. Use <Button> (variant, size) so it carries the focus ring and the 44px phone target. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.rawButton);
   });
 });

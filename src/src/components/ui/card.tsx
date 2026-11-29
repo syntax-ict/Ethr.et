@@ -30,19 +30,19 @@ CardHeader.displayName = "CardHeader";
 
 interface CardTitleProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
-   * The element the title is drawn as. A `div` by default, which is what most
-   * cards want; a page whose cards are its sections passes `h2` so a screen
-   * reader can list and jump between them. The look is the same.
+   * The element the title is drawn as. An `h2` by default, so a screen reader
+   * can list and jump between a page's cards; inside another section pass
+   * `h3`, and `div` where the title is not a heading. The look is the same.
    */
   as?: "div" | "h2" | "h3";
 }
 
 const CardTitle = React.forwardRef<HTMLDivElement, CardTitleProps>(
-  ({ className, as: Tag = "div", ...props }, ref) => (
+  ({ className, as: Tag = "h2", ...props }, ref) => (
     <Tag
       ref={ref}
       className={cn(
-        "font-display font-semibold leading-none tracking-tight",
+        "font-display text-heading font-semibold tracking-tight",
         className,
       )}
       {...props}
