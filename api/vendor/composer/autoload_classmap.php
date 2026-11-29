@@ -1185,6 +1185,7 @@ return array(
     'App\\Services\\Payroll\\PayDifferenceRecorder' => $baseDir . '/app/Services/Payroll/PayDifferenceRecorder.php',
     'App\\Services\\Payroll\\PayrollBalanceService' => $baseDir . '/app/Services/Payroll/PayrollBalanceService.php',
     'App\\Services\\Payroll\\PayrollEngine' => $baseDir . '/app/Services/Payroll/PayrollEngine.php',
+    'App\\Services\\Payroll\\PayrollEntriesResult' => $baseDir . '/app/Services/Payroll/PayrollEntriesResult.php',
     'App\\Services\\Payroll\\PayrollPeriodLock' => $baseDir . '/app/Services/Payroll/PayrollPeriodLock.php',
     'App\\Services\\Payroll\\PayrollProcessResult' => $baseDir . '/app/Services/Payroll/PayrollProcessResult.php',
     'App\\Services\\Payroll\\PayslipPdfService' => $baseDir . '/app/Services/Payroll/PayslipPdfService.php',

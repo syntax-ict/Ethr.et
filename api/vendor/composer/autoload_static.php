@@ -1847,6 +1847,7 @@ class ComposerStaticInit4084be8d735b2ecc40754476bcec958c
         'App\\Services\\Payroll\\PayDifferenceRecorder' => __DIR__ . '/../..' . '/app/Services/Payroll/PayDifferenceRecorder.php',
         'App\\Services\\Payroll\\PayrollBalanceService' => __DIR__ . '/../..' . '/app/Services/Payroll/PayrollBalanceService.php',
         'App\\Services\\Payroll\\PayrollEngine' => __DIR__ . '/../..' . '/app/Services/Payroll/PayrollEngine.php',
+        'App\\Services\\Payroll\\PayrollEntriesResult' => __DIR__ . '/../..' . '/app/Services/Payroll/PayrollEntriesResult.php',
         'App\\Services\\Payroll\\PayrollPeriodLock' => __DIR__ . '/../..' . '/app/Services/Payroll/PayrollPeriodLock.php',
         'App\\Services\\Payroll\\PayrollProcessResult' => __DIR__ . '/../..' . '/app/Services/Payroll/PayrollProcessResult.php',
         'App\\Services\\Payroll\\PayslipPdfService' => __DIR__ . '/../..' . '/app/Services/Payroll/PayslipPdfService.php',
