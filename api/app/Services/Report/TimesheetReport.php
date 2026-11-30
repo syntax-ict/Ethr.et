@@ -198,6 +198,7 @@ final class TimesheetReport
     public function figures(array $totals, array $limits): array
     {
         $hours = fn (int $minutes): float => round($minutes / 60, 1);
+        $minutes = $this->hourMinutes($totals, $limits);
 
         $figures = [
             'work_days' => $totals['scheduled_days'],
@@ -206,26 +207,53 @@ final class TimesheetReport
             'absent_days' => $totals['absent_days'],
             'leave_days' => $totals['leave_days'],
             'holiday_days' => $totals['holiday_days'],
-            'worked_hours' => $hours($totals['worked_minutes']),
-            'overtime_hours' => $hours(array_sum($totals['overtime'])),
+            'worked_hours' => $hours($minutes['worked_hours']),
+            'overtime_hours' => $hours($minutes['overtime_hours']),
             'rest_days' => $totals['rest_days'],
             'missing_days' => $totals['missing_days'],
             'early_days' => $totals['early_days'],
             'late_minutes' => $totals['late_minutes'],
             'early_minutes' => $totals['early_minutes'],
             'lateness_deduct_minutes' => $totals['lateness_deduct_minutes'],
-            'scheduled_hours' => $hours($totals['scheduled_minutes']),
-            'short_hours' => $hours($totals['short_minutes']),
+            'scheduled_hours' => $hours($minutes['scheduled_hours']),
+            'short_hours' => $hours($minutes['short_hours']),
         ];
 
-        foreach (self::OVERTIME_FIELDS as $type => $field) {
-            $figures[$field] = $hours($totals['overtime'][$type] ?? 0);
+        foreach (self::OVERTIME_FIELDS as $field) {
+            $figures[$field] = $hours($minutes[$field]);
         }
 
-        $figures['overtime_unapproved_hours'] = $hours($this->unapprovedMinutes($limits));
+        $figures['overtime_unapproved_hours'] = $hours($minutes['overtime_unapproved_hours']);
         $figures['overtime_limit_days'] = count(array_unique([...$limits['days_over_daily_limit'], ...$limits['days_over_legal_daily_limit']]));
 
         return $figures;
+    }
+
+    /**
+     * The minutes behind every hours figure of a row, by the figure's own key:
+     * what a total of that figure is taken from, so it is rounded once, from
+     * the minutes it covers, and never from rows that were already rounded.
+     *
+     * @param  array<string, mixed>  $totals
+     * @param  array<string, mixed>  $limits
+     * @return array<string, int>
+     */
+    public function hourMinutes(array $totals, array $limits): array
+    {
+        $minutes = [
+            'worked_hours' => (int) $totals['worked_minutes'],
+            'overtime_hours' => (int) array_sum($totals['overtime']),
+            'scheduled_hours' => (int) $totals['scheduled_minutes'],
+            'short_hours' => (int) $totals['short_minutes'],
+        ];
+
+        foreach (self::OVERTIME_FIELDS as $type => $field) {
+            $minutes[$field] = (int) ($totals['overtime'][$type] ?? 0);
+        }
+
+        $minutes['overtime_unapproved_hours'] = $this->unapprovedMinutes($limits);
+
+        return $minutes;
     }
 
     /**
@@ -371,6 +399,7 @@ final class TimesheetReport
         $kept = [];
         $listed = [];
         $grand = [];
+        $grandMinutes = [];
         $byDepartment = [];
         $usedShifts = [];
         $index = 0;
@@ -379,13 +408,17 @@ final class TimesheetReport
             $employee = $row['employee'];
             $summary = $this->summary($row, $rateColumns, $withPay);
 
+            $minutes = $this->minutesOf($row, $rateColumns);
             $this->add($grand, $summary);
+            $this->addMinutes($grandMinutes, $minutes);
             $listed[] = $employee->public_id;
             $departmentKey = $employee->department === null ? '' : $employee->department->public_id;
             $byDepartment[$departmentKey]['department'] ??= $employee->department;
             $byDepartment[$departmentKey]['employees'] = ($byDepartment[$departmentKey]['employees'] ?? 0) + 1;
             $byDepartment[$departmentKey]['totals'] ??= [];
             $this->add($byDepartment[$departmentKey]['totals'], $summary);
+            $byDepartment[$departmentKey]['minutes'] ??= [];
+            $this->addMinutes($byDepartment[$departmentKey]['minutes'], $minutes);
 
             $shift = $shiftByEmployee[$employee->id] ?? null;
             if ($shift !== null) {
@@ -409,7 +442,7 @@ final class TimesheetReport
             $days[] = ['date' => $day->format('Y-m-d'), 'iso_weekday' => $day->dayOfWeekIso];
         }
 
-        $grand = $this->rounded($grand);
+        $grand = $this->rounded($grand, $grandMinutes);
 
         return [
             'period' => ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')],
@@ -422,7 +455,7 @@ final class TimesheetReport
             'department_subtotals' => $complete ? array_values(array_map(fn (array $group): array => [
                 'department' => $group['department'],
                 'employees' => $group['employees'],
-                'totals' => $this->rounded($group['totals']),
+                'totals' => $this->rounded($group['totals'], $group['minutes']),
             ], $byDepartment)) : [],
             'rate_columns' => $rateColumns,
             'rules_applied' => $this->rulesApplied($tenant, $from, $rules, array_values($usedShifts)),
@@ -465,6 +498,41 @@ final class TimesheetReport
     }
 
     /**
+     * The minutes behind a row's hours figures and its overtime under each
+     * rate column, which the grid's totals are taken from.
+     *
+     * @param  array{employee: Employee, cells: array<string, array<string, mixed>>, totals: array<string, mixed>, check_ok: bool, limits: array<string, mixed>}  $row
+     * @param  list<array{rate: float, types: list<string>}>  $rateColumns
+     * @return array{hours: array<string, int>, by_rate: list<int>}
+     */
+    private function minutesOf(array $row, array $rateColumns): array
+    {
+        return [
+            'hours' => $this->hourMinutes($row['totals'], $row['limits']),
+            'by_rate' => array_map(
+                fn (array $column): int => array_sum(array_map(fn (string $type): int => $row['totals']['overtime'][$type] ?? 0, $column['types'])),
+                $rateColumns,
+            ),
+        ];
+    }
+
+    /**
+     * Adds one row's minutes to a running total, as integers.
+     *
+     * @param  array<string, mixed>  $total
+     * @param  array{hours: array<string, int>, by_rate: list<int>}  $minutes
+     */
+    private function addMinutes(array &$total, array $minutes): void
+    {
+        foreach ($minutes['hours'] as $key => $amount) {
+            $total['hours'][$key] = ($total['hours'][$key] ?? 0) + $amount;
+        }
+        foreach ($minutes['by_rate'] as $i => $amount) {
+            $total['by_rate'][$i] = ($total['by_rate'][$i] ?? 0) + $amount;
+        }
+    }
+
+    /**
      * Adds one row's figures to a running total: numbers add, and the leave
      * and rate lists add by key.
      *
@@ -487,13 +555,17 @@ final class TimesheetReport
     }
 
     /**
-     * Totals with the float noise of adding tenths taken off: a column of
-     * 7.1 and 0.2 must read 7.3 in its footer, not 7.300000000000001.
+     * A total as the grid shows it. Every hours figure is taken from the
+     * minutes it covers and rounded once, never from rows that were already
+     * rounded (a footer of 34.5, 84.2 and 32.2 reads 150.8 when the minutes
+     * say so, not 150.9). What is left (day counts, payable days) has the
+     * float noise of adding halves taken off.
      *
      * @param  array<string, mixed>  $total
+     * @param  array{hours?: array<string, int>, by_rate?: list<int>}  $minutes
      * @return array<string, mixed>
      */
-    private function rounded(array $total): array
+    private function rounded(array $total, array $minutes): array
     {
         foreach ($total as $key => $value) {
             if (is_array($value)) {
@@ -501,6 +573,13 @@ final class TimesheetReport
             } elseif (is_float($value)) {
                 $total[$key] = round($value, 1);
             }
+        }
+
+        foreach ($minutes['hours'] ?? [] as $key => $amount) {
+            $total[$key] = round($amount / 60, 1);
+        }
+        if (isset($minutes['by_rate'])) {
+            $total['overtime_by_rate'] = array_map(fn (int $amount): float => round($amount / 60, 1), $minutes['by_rate']);
         }
 
         return $total;

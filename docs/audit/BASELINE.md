@@ -5796,6 +5796,18 @@ No production data was read or corrected, and nothing was deployed.
 
 **Not done.** No survivor was judged, no golden case was added and no code or test was changed. The ordinary-test suite was not run for comparison beyond the proof run. The cause of the `PayslipRestatedTest` failure in the first `payroll-parts` attempt is not known. Why `AttendanceRules` produced no mutants, and why the `shifts` group reported six files for three named classes, was not looked into.
 
+### 25ca. Timesheet totals are taken from the minutes, not from rounded rows: fixed (GR-TIMESHEET-001) (2026-11-30)
+
+**Ruling.** The owner ruled on 2026-11-30 on finding GR-TIMESHEET-001 of the first accuracy session report ([ACCURACY-REPORT-2026-11-28-session-1.md](ACCURACY-REPORT-2026-11-28-session-1.md), findings 3a to 3c): a total of hours is computed from the minutes it covers and rounded once for display; a footer never adds rows that were already rounded. A row's own figure is still rounded once from its own minutes.
+
+**What was wrong.** `TimesheetReport::grid()` added each row's hours after the row had been rounded to one decimal, and rounded the sum again. The workbook (`TimesheetXlsx`, Summary sheet, Grand total row) and the PDF (`TimesheetPdf`, Summary table, Grand total line) read that grid and print what it holds, so one place was wrong and three outputs showed it. On the restated fixture the ledger holds 9050 worked minutes, 150.8 hours at one decimal; the rows read 34.5, 84.2 and 32.2, and the footer read 150.9.
+
+**The fix.** `TimesheetReport::hourMinutes()` names the minutes behind each hours figure of a row; `figures()` rounds a row from them, and `grid()` adds the same minutes as integers beside the figures, for the grand total and for each department subtotal, then rounds each total once. The hours figures covered are worked, scheduled, short, overtime in all, overtime of each of the five kinds, unapproved overtime and overtime under each rate column. Day counts and minute counts are integers already and were not touched. The response has the same keys and the same types, so the generated contract is unchanged. The grid screen shows the server's totals and adds nothing itself.
+
+**Shown to fail, then pass.** `tests/Accuracy/Restated/TimesheetTotalFromMinutesTest.php` (plain assertions, no findings list) before the change: the grid, the workbook and the PDF each showed 150.9 against 150.8 (3 failed), and the subtotal test failed on the grand total (4 failed, 11 assertions). After it: the whole `tests/Accuracy/Restated` folder, 17 passed (75 assertions), with the three GR-TIMESHEET-001 entries removed from `findings.php` so that the three restated cases assert the figure and are no longer incomplete.
+
+**Not touched.** Payable days, leave days by code and day counts are summed as they were. The restated checks still do not read the department subtotals of the workbook and the PDF; the grid's are asserted by the new test.
+
 ### 25cb. A late decision raises the carry, inside the decision's own transaction (LVR-CARRY-05; LVR-ACC-10 deferred) (2026-11-30)
 
 **The ruling.** On 2026-11-30 the owner ruled on item 21 of `docs/LEAVE-RULES.md`, Reading B: a request charged to the year just ended that is rejected or cancelled after the first week of the new year still moves the carry, and so does a recall of approved leave of that year (a decision of the lead). LVR-CARRY-05 is Decided. Item 22 (LVR-ACC-10) was ruled Reading B too and is **not built**, see the last paragraph.
