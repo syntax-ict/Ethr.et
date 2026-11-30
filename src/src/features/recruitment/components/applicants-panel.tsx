@@ -15,7 +15,6 @@ import { usePermissions } from "@/lib/hooks/usePermissions";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { formatETB } from "@/lib/utils/currency";
 import { Sheet } from "@/components/ui/sheet";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/shared/phone-input";
@@ -34,6 +33,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
 import { DateTimeInput } from "@/components/shared/date-time-input";
 import { ErrorState } from "@/components/shared/error-state";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   APPLICATION_SOURCES,
@@ -52,26 +52,18 @@ import {
   type NewApplication,
 } from "../api";
 
-const stageStyles: Record<ApplicationStage, string> = {
-  applied: "bg-muted text-muted-foreground",
-  screening: "bg-info-soft text-info-on-soft",
-  interview: "bg-info-soft text-info-on-soft",
-  offer: "bg-warning-soft text-warning-on-soft",
-  hired: "bg-success-soft text-success-on-soft",
-  rejected: "bg-muted text-muted-foreground",
-  withdrawn: "bg-muted text-muted-foreground",
-};
-
 export function StageBadge({ stage }: { stage: ApplicationStage }) {
   const { t } = useT();
 
   return (
-    <Badge
-      variant="outline"
-      className={`border-0 text-xs ${stageStyles[stage]}`}
-    >
-      {t(`recruitment.stage_${stage}`, stage)}
-    </Badge>
+    <StatusBadge
+      status={stage}
+      domain="recruitment_stage"
+      label={t(`recruitment.stage_${stage}`, stage)}
+      dot={false}
+      capitalize={false}
+      className="font-semibold"
+    />
   );
 }
 

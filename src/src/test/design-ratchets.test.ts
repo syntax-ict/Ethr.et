@@ -43,6 +43,17 @@ import en from "@/lib/i18n/locales/en.json";
  *    the focus ring, the 44px phone target and `loading`; a raw button has to
  *    remember each. Counted with a tag parser, because most put `className` on
  *    a later line than `<button` (S2, 2026-11-28).
+ * 9. A local status-to-colour map: an object literal outside `lib/status/` and
+ *    `components/ui/` whose property values are a soft-container class
+ *    (`bg-…-soft`) or a status tint (`bg-status-…/10`), keyed by a status or
+ *    a tone. `lib/status/registry.ts` is the one table (S4a, 2026-11-30): add
+ *    the domain there and render `<StatusBadge domain=… />`, or read the
+ *    classes with `statusClasses()` / `toneClasses()`. 28 object literals in
+ *    17 files on 2026-11-30 (main at 4c410cdb57), 2 after. The two are the
+ *    priority edges in `announcements-widget.tsx` (urgent, high): a card's
+ *    left accent and a 3% wash keyed by a story's priority, not a status
+ *    badge. The registry has no accent or wash variant, and adding one for
+ *    one card is not worth a new tone API; lower the ceiling if it gets one.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -155,6 +166,44 @@ function tallyFiles(count: (file: string, src: string) => number): {
   }
   return { total, byFile: byFile.sort() };
 }
+/**
+ * Object literals whose property values pair a soft class or a status tint
+ * (`bg-status-…/10`, drawn as text on a tint of itself) with a key. A `className:` property is not a map (it is one element's
+ * style), and a ternary (`cond ? "bg-…-soft" : "…"`) is not an object literal.
+ * Each literal counts once however many of its properties match.
+ */
+const MAP_PROPERTY =
+  /(?:^|[{,\n])\s*(?:([A-Za-z_$][\w$]*)|"([^"\n]+)"|'([^'\n]+)')\s*:\s*(?:cn\(\s*)?(?:"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`)/g;
+const STATUS_COLOUR_CLASS = /\bbg-(?:[a-z]+-soft\b|status-[a-z]+\/)/;
+const STYLE_KEYS = new Set(["className", "class", "cn"]);
+
+/** The index of the `{` that opens the literal containing `index`, or -1. */
+function enclosingBrace(src: string, index: number): number {
+  let depth = 0;
+  for (let i = index - 1; i >= 0; i--) {
+    const ch = src[i];
+    if (ch === "}") depth++;
+    else if (ch === "{") {
+      if (depth === 0) return i;
+      depth--;
+    }
+  }
+  return -1;
+}
+
+function countLocalStatusMaps(file: string, src: string): number {
+  if (/(^|\/)(lib\/status|components\/ui)\//.test(file)) return 0;
+  const literals = new Set<number>();
+  MAP_PROPERTY.lastIndex = 0;
+  for (let m = MAP_PROPERTY.exec(src); m; m = MAP_PROPERTY.exec(src)) {
+    const key = m[1] ?? m[2] ?? m[3];
+    const value = m[4] ?? m[5] ?? m[6] ?? "";
+    if (STYLE_KEYS.has(key) || !STATUS_COLOUR_CLASS.test(value)) continue;
+    literals.add(enclosingBrace(src, m.index + m[0].length));
+  }
+  return literals.size;
+}
+
 const HELP_KEY = /(_desc|_help|_hint|description|_note)$/;
 const HELP_MAX_LENGTH = 120;
 // Public copy, not settings help: a page's own wording, not a line under a row.
@@ -180,6 +229,7 @@ const CEILINGS = {
   rawSpinner: 221,
   rawButton: 104,
   helpTextLength: 72,
+  localStatusMaps: 2,
 };
 
 function walk(dir: string): string[] {
@@ -305,6 +355,24 @@ describe("design ratchets", () => {
       total,
       `A raw <button className=...> grew past the ceiling of ${CEILINGS.rawButton}. Use <Button> (variant, size) so it carries the focus ring and the 44px phone target. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.rawButton);
+  });
+
+  it(`has no more than ${CEILINGS.localStatusMaps} local status-to-colour maps`, () => {
+    const byFile: string[] = [];
+    let total = 0;
+    for (const file of walk(SRC)) {
+      if (!/\.tsx?$/.test(file)) continue;
+      const rel = relative(SRC, file).replace(/\\/g, "/");
+      const n = countLocalStatusMaps(rel, readFileSync(file, "utf8"));
+      if (n > 0) {
+        total += n;
+        byFile.push(`${rel}: ${n}`);
+      }
+    }
+    expect(
+      total,
+      `A status-to-colour map outside lib/status grew past the ceiling of ${CEILINGS.localStatusMaps}. Add the domain to lib/status/registry.ts and render <StatusBadge domain=... />, or read statusClasses() / toneClasses(). Files:\n${byFile.sort().join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.localStatusMaps);
   });
 
   it(`has no more than ${CEILINGS.helpTextLength} help lines over ${HELP_MAX_LENGTH} characters`, () => {

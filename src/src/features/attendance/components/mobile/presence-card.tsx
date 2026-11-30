@@ -15,6 +15,7 @@ import { apiErrorDetail } from "@/lib/api/error-message";
 import { intlLocale } from "@/lib/i18n/config";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
+import { toneClasses } from "@/lib/status/registry";
 
 /** How long an answer stays on screen before the card goes. */
 const RESULT_MS = 20_000;
@@ -23,11 +24,11 @@ const QUIET_MS = 8_000;
 
 type Tone = "success" | "warning" | "neutral";
 
-const TONE: Record<Tone, string> = {
-  success: "border-success-edge bg-success-soft text-success-on-soft",
-  warning: "border-warning-edge bg-warning-soft text-warning-on-soft",
-  neutral: "border-border bg-neutral-soft text-neutral-on-soft",
-};
+/** A card's border, fill and text for a tone, from the registry. */
+function cardTone(tone: Tone): string {
+  const { border, badge } = toneClasses(tone);
+  return `${border} ${badge}`;
+}
 
 /** Minutes and seconds in the reader's numerals: 14:05. */
 function countdown(seconds: number, locale: string): string {
@@ -202,7 +203,7 @@ export function PresenceCard({
       <div
         className={cn(
           "flex items-start gap-3 rounded-xl border p-4 text-sm",
-          TONE[tone],
+          cardTone(tone),
         )}
       >
         {tone === "success" ? (
@@ -251,7 +252,10 @@ export function PresenceCard({
     body = (
       <section
         aria-label={t("attendance.presence.title", "Confirm you are at work")}
-        className={cn("space-y-3 rounded-xl border p-4 text-sm", TONE.warning)}
+        className={cn(
+          "space-y-3 rounded-xl border p-4 text-sm",
+          cardTone("warning"),
+        )}
       >
         <div className="flex items-start gap-3">
           <BellRing className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />

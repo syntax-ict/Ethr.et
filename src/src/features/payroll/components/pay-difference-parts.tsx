@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import { useCalendar } from "@/lib/calendar/calendar-context";
 import { localizedPeriodLabel } from "@/lib/calendar/period-label";
@@ -73,5 +73,14 @@ export function PayDifferenceStatusBadge({ status }: { status: string }) {
     dismissed: t("pay_differences.status_dismissed"),
     superseded: t("pay_differences.status_superseded"),
   };
-  return <Badge variant="outline">{labels[status] ?? status}</Badge>;
+  return (
+    <StatusBadge
+      status={status}
+      domain="pay_difference"
+      label={labels[status] ?? status}
+      dot={false}
+      capitalize={false}
+      className="font-semibold"
+    />
+  );
 }

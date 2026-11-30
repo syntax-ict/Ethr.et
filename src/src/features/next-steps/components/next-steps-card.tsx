@@ -11,6 +11,7 @@ import { useOptionalCalendar } from "@/lib/calendar/calendar-context";
 import { storedPeriodLabel } from "@/lib/calendar/stored-period-label";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
+import { statusClasses } from "@/lib/status/registry";
 import { cn } from "@/lib/utils";
 import {
   type NextStep,
@@ -147,12 +148,6 @@ export function NextStepsCard() {
   );
 }
 
-const TONE: Record<NextStep["severity"], string> = {
-  blocker: "bg-destructive-soft text-destructive-on-soft",
-  warning: "bg-warning-soft text-warning-on-soft",
-  info: "bg-info-soft text-info-on-soft",
-};
-
 function NextStepRow({
   step,
   onPutAway,
@@ -203,7 +198,7 @@ function NextStepRow({
         <span
           className={cn(
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-            TONE[step.severity],
+            statusClasses(step.severity, "next_step").badge,
           )}
         >
           <Icon className="h-4 w-4" aria-hidden="true" />

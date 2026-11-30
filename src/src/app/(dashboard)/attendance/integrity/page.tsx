@@ -21,6 +21,7 @@ import { apiErrorDetail } from "@/lib/api/error-message";
 import { formatDistance } from "@/lib/attendance/format-distance";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -59,12 +60,6 @@ type Severity = "all" | "high" | "medium" | "low";
  */
 const VOIDING_PUNCHES: readonly string[] = ["check_in", "check_out", "day"];
 const voidsDay = (flag: IntegrityFlag) => VOIDING_PUNCHES.includes(flag.punch);
-
-const severityStyles: Record<string, string> = {
-  high: "bg-destructive-soft text-destructive-on-soft",
-  medium: "bg-warning-soft text-warning-on-soft",
-  low: "bg-muted text-muted-foreground",
-};
 
 /**
  * The integrity review queue. Every punch is inspected as it is recorded;
@@ -706,12 +701,14 @@ function FlagCard({
       <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant="outline"
-              className={`border-0 text-[10px] uppercase ${severityStyles[flag.severity] ?? ""}`}
-            >
-              {t(`integrity.severity_${flag.severity}`, flag.severity)}
-            </Badge>
+            <StatusBadge
+              status={flag.severity}
+              domain="integrity_severity"
+              label={t(`integrity.severity_${flag.severity}`, flag.severity)}
+              dot={false}
+              capitalize={false}
+              className="text-[10px] font-semibold uppercase"
+            />
             <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           </div>
           <p className="text-sm text-muted-foreground">{detail}</p>
