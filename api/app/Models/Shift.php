@@ -135,6 +135,23 @@ class Shift extends Model
     }
 
     /**
+     * The start of the segment a check-in at $at arrives in: the shift's start,
+     * or for a split shift the second segment's start when $at is at or after
+     * the first one's end (AR-SPLIT-03). A plain shift answers `windowOn()`'s
+     * start, as before.
+     */
+    public function arrivalStartOn(string $date, string $zone, CarbonInterface $at): Carbon
+    {
+        if (! $this->isSplit()) {
+            return $this->windowOn($date, $zone)[0];
+        }
+
+        [[$start, $out], [$in]] = $this->segmentsOn($date, $zone);
+
+        return $at->gte($out) ? $in : $start;
+    }
+
+    /**
      * The minutes this shift schedules on $date: the window between its start
      * and end, less the break the shift deducts from worked time
      * (`AttendanceRecord::workedMinutes` takes the same break off) and less
