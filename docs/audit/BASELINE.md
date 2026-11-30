@@ -5773,7 +5773,7 @@ Verified on SQLite, one process. `PayrollEntryUniquePerRunTest` and `PayrollDoub
 
 No production data was read or corrected, and nothing was deployed.
 
-### 25bz. The first mutation run of the accuracy suite: scores, and 992 survivors listed (2026-11-30)
+### 25bz. The first mutation run of the accuracy suite: scores, and 1,131 survivors listed (2026-11-30)
 
 **What ran.** The manual mutation workflow ran for the first time against the accuracy suite on 2026-11-30, [run 46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947), on `main` at `6228bb7b67`: eight jobs, one per class group, `--covered-only`, four parallel processes. Pest's mutation plugin makes one small change to a class at a time and reruns the tests that cover that line. Its three outcomes, read from the plugin's own source (`pest-plugin-mutate` v3.0.5): `untested` is a mutant whose test process succeeded, so no test failed (a survivor); `tested` is one whose process failed; `timeout` is one that ran past the first pass's duration plus the larger of 5 seconds and 20%, and the plugin's score counts it as caught.
 
