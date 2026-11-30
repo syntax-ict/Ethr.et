@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,16 @@ interface ReasonDialogProps {
   loading?: boolean;
   /** The API's own limit for a rejection reason is 1000 characters. */
   maxLength?: number;
+  /** Fewest characters (after trimming) that count as a reason. */
+  minLength?: number;
+  /** A refusal the server sent back for the reason field, shown under it. */
+  error?: string;
+  /** Red confirm button and warning tint. Off for a change that is not a refusal. */
+  destructive?: boolean;
+  /** What the action does, in one sentence, shown above the reason. */
+  consequence?: string;
+  /** Fields of the change itself, above the reason. */
+  children?: ReactNode;
   onConfirm: (reason: string) => void;
 }
 
@@ -55,6 +65,11 @@ export function ReasonDialog({
   confirmLabel,
   loading = false,
   maxLength = 1000,
+  minLength = 1,
+  error,
+  destructive = true,
+  consequence,
+  children,
   onConfirm,
 }: ReasonDialogProps) {
   const { t } = useT();
@@ -73,8 +88,15 @@ export function ReasonDialog({
   const trimmed = reason.trim();
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (loading) return;
+        onOpenChange(next);
+      }}
+    >
       <DialogContent
+        className="max-h-[90vh] overflow-y-auto"
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         <DialogHeader>
@@ -82,7 +104,31 @@ export function ReasonDialog({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
 
-        <FormField id={id} label={label} required hint={hint}>
+        {children}
+
+        {consequence && (
+          <div
+            className={
+              destructive
+                ? "rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+                : "rounded-lg border border-border bg-muted p-3"
+            }
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle
+                className={
+                  destructive
+                    ? "mt-0.5 h-4 w-4 shrink-0 text-destructive"
+                    : "mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                }
+                aria-hidden="true"
+              />
+              <p className="text-sm text-foreground">{consequence}</p>
+            </div>
+          </div>
+        )}
+
+        <FormField id={id} label={label} required hint={hint} error={error}>
           <Textarea
             rows={3}
             value={reason}
@@ -101,9 +147,9 @@ export function ReasonDialog({
             {t("common.cancel", "Cancel")}
           </Button>
           <Button
-            variant="destructive"
+            variant={destructive ? "destructive" : "default"}
             onClick={() => onConfirm(trimmed)}
-            disabled={loading || trimmed.length === 0}
+            disabled={loading || trimmed.length < Math.max(1, minLength)}
           >
             {loading && (
               <Loader2
