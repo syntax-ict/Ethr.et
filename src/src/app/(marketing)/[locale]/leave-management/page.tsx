@@ -16,7 +16,7 @@ export async function generateMetadata({
   return marketingMetadata(locale, "/leave-management", "leave_management", {
     title: TITLE,
     description:
-      "Leave requests, approvals and balances for Ethiopian organizations, with monthly accrual, carry-forward and Ethiopian public holidays.",
+      "Leave requests, approvals and balances, with monthly accrual, carry-forward and Ethiopian public holidays.",
   });
 }
 

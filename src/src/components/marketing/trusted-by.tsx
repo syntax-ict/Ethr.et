@@ -52,6 +52,9 @@ export function TrustedBy() {
                     src={org.logo_url}
                     alt={org.name}
                     loading="lazy"
+                    decoding="async"
+                    width={160}
+                    height={48}
                     className="max-h-12 w-auto max-w-40 object-contain opacity-70 grayscale transition duration-200 group-hover:opacity-100 group-hover:grayscale-0"
                   />
                 ) : (

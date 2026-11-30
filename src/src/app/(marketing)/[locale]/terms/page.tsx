@@ -13,7 +13,7 @@ export async function generateMetadata({
   return marketingMetadata(locale, "/terms", "terms", {
     title: "Terms of Service",
     description:
-      "The agreement for using ETHR: accounts, the six-month trial, billing and dunning, availability, and what each side is responsible for.",
+      "The agreement for using ETHR: accounts, the six-month trial, billing, availability and each side's duties.",
   });
 }
 
