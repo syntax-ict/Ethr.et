@@ -16,7 +16,7 @@
  *
  *     UX_PHASE=0 npx playwright test ux-audit.spec.ts --project=chromium-desktop
  *
- * Screenshots are evidence for `docs/audits/UX_PHASE_XX.md`, not golden-image
+ * Screenshots are evidence for `docs/audit/frontend/`, not golden-image
  * assertions — there is no baseline to drift, so this never fails on a
  * legitimate design change. The assertions above are what gate the phase.
  *
@@ -429,6 +429,36 @@ async function runAxe(page: Page) {
 }
 
 /**
+ * A lazy-loaded script chunk whose download the browser cancelled because the
+ * audit moved on to the next page before it finished. Not a defect.
+ *
+ * Ignored only when ALL of these hold: the failure text is exactly
+ * `net::ERR_ABORTED`; the URL path starts with `/_next/static/`; and the
+ * resource is a script (type `script`, or the path ends in `.js`). A chunk that
+ * answers 404 or 500 arrives as an HTTP status line, not `ERR_ABORTED`, so it
+ * still fails; so do an aborted API call, image, font or stylesheet, and every
+ * other failure text (`ERR_FAILED`, `ERR_CONNECTION_REFUSED`, ...).
+ *
+ * Pure and structural on purpose: the spec cannot be imported from Vitest
+ * without pulling in Playwright, so there is no unit test file.
+ */
+function isCancelledChunkLoad(request: {
+  url(): string;
+  resourceType(): string;
+  failure(): { errorText: string } | null;
+}): boolean {
+  if (request.failure()?.errorText !== "net::ERR_ABORTED") return false;
+  let path: string;
+  try {
+    path = new URL(request.url()).pathname;
+  } catch {
+    return false;
+  }
+  if (!path.startsWith("/_next/static/")) return false;
+  return request.resourceType() === "script" || path.endsWith(".js");
+}
+
+/**
  * A cancelled Next.js RSC prefetch, as WebKit words it.
  *
  * Next.js prefetches the RSC payload for every link in the viewport; navigating
@@ -581,6 +611,8 @@ for (const phase of phases) {
               // so a cancelled one is always that probe: 187 of this spec's
               // failures on the production-shaped rehearsal (2026-10-09).
               if (isCancellation && req.method() === "HEAD") return;
+
+              if (isCancelledChunkLoad(req)) return;
 
               consoleErrors.push(
                 `REQUEST FAILED — ${req.url()} (${errorText})`,

@@ -25,6 +25,7 @@ import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { usePermissions } from "@/lib/hooks/usePermissions";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { useT } from "@/lib/i18n/useT";
 import { useArchiveReasonText } from "@/features/employees/use-archive-reasons";
 import { UndoStalled, useUndoMigration, useUndoPreview } from "../api";
@@ -251,29 +252,29 @@ function PreviewBody({ preview }: { preview: UndoPreview }) {
 
   return (
     <div className="min-w-0 space-y-4">
-      <dl
+      <div
         data-testid="undo-tiles"
         className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4"
       >
-        <Tile
+        <StatCard
           label={t("migration_undo.tile_added", "Added by this list")}
           value={preview.added}
         />
-        <Tile
+        <StatCard
           label={t("migration_undo.tile_archive", "Will be archived")}
           value={preview.archive_count}
         />
-        <Tile
+        <StatCard
           label={t("migration_undo.tile_keep", "Will be kept")}
           value={keptTotal}
         />
         {preview.already_archived > 0 && (
-          <Tile
+          <StatCard
             label={t("migration_undo.tile_already", "Already archived")}
             value={preview.already_archived}
           />
         )}
-      </dl>
+      </div>
 
       {preview.matched > 0 && (
         <p className="text-sm text-muted-foreground">
@@ -351,15 +352,6 @@ function PreviewBody({ preview }: { preview: UndoPreview }) {
               )}
         </p>
       )}
-    </div>
-  );
-}
-
-function Tile({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-md border p-2">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-mono font-medium">{value}</dd>
     </div>
   );
 }

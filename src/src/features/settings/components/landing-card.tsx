@@ -35,6 +35,7 @@ import {
   sectionOrder,
 } from "@/lib/auth/landing-text";
 import type { LandingBackground } from "@/lib/auth/landing-background";
+import { FormField } from "@/components/patterns/FormField";
 import { useSaveStatus } from "@/components/shared/save-status";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
 import { useT } from "@/lib/i18n/useT";
@@ -424,14 +425,14 @@ export function LandingCard({
     const Control = multiline ? Textarea : Input;
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Field
+        <FormField
           id={`landing-${key}`}
           label={t("settings.landing_field_lang", ":label (:language)", {
             label,
             language: LANGUAGE_NAMES[""],
           })}
           error={fieldErrors[key]}
-          counter={`${form[key].length}/${max}`}
+          hint={`${form[key].length}/${max}`}
         >
           <Control
             id={`landing-${key}`}
@@ -441,15 +442,15 @@ export function LandingCard({
             rows={multiline ? 3 : undefined}
             onChange={(e) => set(key, e.target.value)}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           id={`landing-${amKey}`}
           label={t("settings.landing_field_lang", ":label (:language)", {
             label,
             language: LANGUAGE_NAMES._am,
           })}
           error={fieldErrors[amKey]}
-          counter={`${form[amKey].length}/${max}`}
+          hint={`${form[amKey].length}/${max}`}
         >
           <Control
             id={`landing-${amKey}`}
@@ -459,15 +460,15 @@ export function LandingCard({
             rows={multiline ? 3 : undefined}
             onChange={(e) => set(amKey, e.target.value)}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           id={`landing-${omKey}`}
           label={t("settings.landing_field_lang", ":label (:language)", {
             label,
             language: LANGUAGE_NAMES._om,
           })}
           error={fieldErrors[omKey]}
-          counter={`${form[omKey].length}/${max}`}
+          hint={`${form[omKey].length}/${max}`}
         >
           <Control
             id={`landing-${omKey}`}
@@ -477,7 +478,7 @@ export function LandingCard({
             rows={multiline ? 3 : undefined}
             onChange={(e) => set(omKey, e.target.value)}
           />
-        </Field>
+        </FormField>
       </div>
     );
   };
@@ -597,11 +598,11 @@ export function LandingCard({
               true,
             )}
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field
+              <FormField
                 id="landing-founded"
                 label={t("settings.landing_founded", "Founded in")}
                 error={fieldErrors.founded_year}
-                help={t("settings.landing_founded_help", "Gregorian year.")}
+                hint={t("settings.landing_founded_help", "Gregorian year.")}
               >
                 <Input
                   id="landing-founded"
@@ -612,8 +613,8 @@ export function LandingCard({
                     set("founded_year", e.target.value.replace(/\D/g, ""))
                   }
                 />
-              </Field>
-              <Field
+              </FormField>
+              <FormField
                 id="landing-sector"
                 label={t("settings.landing_sector", "Sector")}
                 error={fieldErrors.sector}
@@ -636,8 +637,8 @@ export function LandingCard({
                     ))}
                   </SelectContent>
                 </Select>
-              </Field>
-              <Field
+              </FormField>
+              <FormField
                 id="landing-staff"
                 label={t("settings.landing_staff_band", "Staff size")}
                 error={fieldErrors.staff_band}
@@ -662,7 +663,7 @@ export function LandingCard({
                     ))}
                   </SelectContent>
                 </Select>
-              </Field>
+              </FormField>
             </div>
             <SwitchRow
               id="landing-branch-count"
@@ -693,7 +694,7 @@ export function LandingCard({
               false,
             )}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field
+              <FormField
                 id="landing-email"
                 label={t("settings.landing_support_email", "HR help email")}
                 error={fieldErrors.support_email}
@@ -705,8 +706,8 @@ export function LandingCard({
                   placeholder="hr@example.et"
                   onChange={(e) => set("support_email", e.target.value)}
                 />
-              </Field>
-              <Field
+              </FormField>
+              <FormField
                 id="landing-phone"
                 label={t("settings.landing_support_phone", "HR help phone")}
                 error={fieldErrors.support_phone}
@@ -716,14 +717,14 @@ export function LandingCard({
                   value={form.support_phone}
                   onChange={(v) => set("support_phone", v)}
                 />
-              </Field>
+              </FormField>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field
+              <FormField
                 id="landing-latitude"
                 label={t("settings.landing_latitude", "Latitude")}
                 error={fieldErrors.latitude}
-                help={t(
+                hint={t(
                   "settings.landing_coordinates_help",
                   "For an Open in Maps link; no map is embedded.",
                 )}
@@ -735,8 +736,8 @@ export function LandingCard({
                   placeholder="9.0108"
                   onChange={(e) => set("latitude", e.target.value)}
                 />
-              </Field>
-              <Field
+              </FormField>
+              <FormField
                 id="landing-longitude"
                 label={t("settings.landing_longitude", "Longitude")}
                 error={fieldErrors.longitude}
@@ -748,7 +749,7 @@ export function LandingCard({
                   placeholder="38.7613"
                   onChange={(e) => set("longitude", e.target.value)}
                 />
-              </Field>
+              </FormField>
             </div>
             <SwitchRow
               id="landing-branches"
@@ -771,7 +772,7 @@ export function LandingCard({
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {LINKS.map((key) => (
-                <Field
+                <FormField
                   key={key}
                   id={`landing-link-${key}`}
                   label={linkLabel(key)}
@@ -787,7 +788,7 @@ export function LandingCard({
                       set("links", { ...form.links, [key]: e.target.value })
                     }
                   />
-                </Field>
+                </FormField>
               ))}
             </div>
           </TabsContent>
@@ -1173,7 +1174,7 @@ function BilingualList({
                       const inputId = `${id}-${n}-${key}`;
                       const Control = field.multiline ? Textarea : Input;
                       return (
-                        <Field
+                        <FormField
                           key={key}
                           id={inputId}
                           label={t(
@@ -1190,7 +1191,7 @@ function BilingualList({
                               ? undefined
                               : errors[`${errorKey}.${index}.${field.key}`]
                           }
-                          counter={`${(item[key] ?? "").length}/${field.max}`}
+                          hint={`${(item[key] ?? "").length}/${field.max}`}
                         >
                           <Control
                             id={inputId}
@@ -1200,7 +1201,7 @@ function BilingualList({
                             lang={suffix ? suffix.slice(1) : undefined}
                             onChange={(e) => update(index, key, e.target.value)}
                           />
-                        </Field>
+                        </FormField>
                       );
                     }),
                   )}
@@ -1252,70 +1253,6 @@ function SwitchRow({
         <Label htmlFor={id}>{label}</Label>
         <p className="mt-0.5 text-xs text-muted-foreground">{help}</p>
       </div>
-    </div>
-  );
-}
-
-function Field({
-  id,
-  label,
-  error,
-  help,
-  counter,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  help?: string;
-  counter?: string;
-  children: React.ReactNode;
-}) {
-  const describedBy =
-    [
-      error ? `${id}-error` : help ? `${id}-help` : null,
-      counter ? `${id}-counter` : null,
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
-  const control = React.isValidElement(children)
-    ? React.cloneElement(
-        children as React.ReactElement<Record<string, unknown>>,
-        {
-          "aria-invalid": error ? true : undefined,
-          "aria-describedby": describedBy,
-        },
-      )
-    : children;
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-2">
-        <Label htmlFor={id}>{label}</Label>
-        {counter && (
-          <span
-            id={`${id}-counter`}
-            className="text-xs tabular-nums text-muted-foreground"
-          >
-            {counter}
-          </span>
-        )}
-      </div>
-      <div className="mt-1">{control}</div>
-      {error ? (
-        <p
-          id={`${id}-error`}
-          className="mt-1 text-xs text-destructive"
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : (
-        help && (
-          <p id={`${id}-help`} className="mt-1 text-xs text-muted-foreground">
-            {help}
-          </p>
-        )
-      )}
     </div>
   );
 }

@@ -41,6 +41,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useLocalStorage } from "@/lib/hooks/useLocalStorage";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
@@ -501,34 +502,8 @@ export function DataTable<TData>({
         </Table>
       </div>
 
-      {meta && meta.last_page > 1 && onPageChange && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            {t("common.showing_range", "Showing :from to :to of :total", {
-              from: meta.from ?? 0,
-              to: meta.to ?? 0,
-              total: meta.total,
-            })}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={meta.current_page <= 1}
-              onClick={() => onPageChange(meta.current_page - 1)}
-            >
-              {t("table.previous", "Previous")}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={meta.current_page >= meta.last_page}
-              onClick={() => onPageChange(meta.current_page + 1)}
-            >
-              {t("common.next", "Next")}
-            </Button>
-          </div>
-        </div>
+      {meta && onPageChange && (
+        <PaginationControls meta={meta} onPageChange={onPageChange} />
       )}
     </div>
   );

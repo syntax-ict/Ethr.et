@@ -338,7 +338,7 @@ describe("device detail for a terminal that has not been heard from", () => {
 
     const dialog = await screen.findByRole("dialog");
     const toggle = within(dialog).getByRole("switch", {
-      name: "The terminal is on our office network",
+      name: "On our office network",
     });
     expect(toggle).toBeChecked();
     expect(within(dialog).queryByLabelText("IP Address")).toBeNull();
@@ -367,8 +367,11 @@ describe("device detail for a terminal that has not been heard from", () => {
       const dialog = await screen.findByRole("dialog");
 
       expect(
+        within(dialog).getByText(/at most this often, and sometimes later\./),
+      ).toBeInTheDocument();
+      expect(
         within(dialog).getByText(
-          /at most this often, and sometimes later.*Use Pull when you need them at once\./,
+          /A late pull loses nothing.*Use Pull when you need them at once\./,
         ),
       ).toBeInTheDocument();
 

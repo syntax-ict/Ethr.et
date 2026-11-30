@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/patterns/FormField";
@@ -29,6 +30,16 @@ interface ReasonDialogProps {
   loading?: boolean;
   /** The API's own limit for a rejection reason is 1000 characters. */
   maxLength?: number;
+  /** Fewest characters (after trimming) that count as a reason. */
+  minLength?: number;
+  /** A refusal the server sent back for the reason field, shown under it. */
+  error?: string;
+  /** Red confirm button and warning tint. Off for a change that is not a refusal. */
+  destructive?: boolean;
+  /** What the action does, in one sentence, shown above the reason. */
+  consequence?: string;
+  /** Fields of the change itself, above the reason. */
+  children?: ReactNode;
   onConfirm: (reason: string) => void;
 }
 
@@ -55,6 +66,11 @@ export function ReasonDialog({
   confirmLabel,
   loading = false,
   maxLength = 1000,
+  minLength = 1,
+  error,
+  destructive = true,
+  consequence,
+  children,
   onConfirm,
 }: ReasonDialogProps) {
   const { t } = useT();
@@ -73,7 +89,13 @@ export function ReasonDialog({
   const trimmed = reason.trim();
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (loading) return;
+        onOpenChange(next);
+      }}
+    >
       <DialogContent
         {...(description ? {} : { "aria-describedby": undefined })}
       >
@@ -82,7 +104,14 @@ export function ReasonDialog({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
 
-        <FormField id={id} label={label} required hint={hint}>
+        {children}
+        {consequence && (
+          <Alert variant={destructive ? "destructive" : "neutral"}>
+            <AlertDescription>{consequence}</AlertDescription>
+          </Alert>
+        )}
+
+        <FormField id={id} label={label} required hint={hint} error={error}>
           <Textarea
             rows={3}
             value={reason}
@@ -101,9 +130,9 @@ export function ReasonDialog({
             {t("common.cancel", "Cancel")}
           </Button>
           <Button
-            variant="destructive"
+            variant={destructive ? "destructive" : "default"}
             onClick={() => onConfirm(trimmed)}
-            disabled={loading || trimmed.length === 0}
+            disabled={loading || trimmed.length < Math.max(1, minLength)}
           >
             {loading && (
               <Loader2
