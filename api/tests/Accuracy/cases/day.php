@@ -131,4 +131,92 @@ return [
             '2026-10-14' => ['live' => 1, 'status' => 'present', 'check_in' => '08:25'],
         ],
     ]),
+
+    // Added 2026-11-30 from the triage of the mutation run (docs/audit/MUTATION-ENGINE-TRIAGE-2026-11-30.md).
+    // Each case below was typed from the register by two authors who had not seen the engine, and carries only
+    // the fields on which both agreed. Fields they could not settle are left out on purpose.
+
+    // Mutation survivors 654, 696 (MUTATION-RUN-2026-11-30). H-01.
+    // The 14 hours of AR-NIGHT-02 are written for yesterday's record, so nothing limits how late an Automatic
+    // punch closes a record of today's date.
+    $case('GC-DAY-013', ['AR-DAY-06', 'AR-MIN-04', 'AR-OT-01', 'AR-OT-03'], 'register', [$in('08:30'), $auto('23:45')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_out' => '23:45', 'worked' => 855, 'overtime' => ['normal' => 270, 'night' => 105]]],
+    ]),
+    // Mutation survivors 887 (MUTATION-RUN-2026-11-30). H-02.
+    // The kept check-in is the earlier one, 08:43, and the day is rated on it. No outcome is asserted: AR-DAY-03
+    // does not state what the second punch is told.
+    $case('GC-DAY-014', ['AR-DAY-03', 'AR-STATUS-01', 'AR-MIN-01'], 'register', [$in('08:43'), $in('08:47', 'biometric')], [
+        'live' => 1,
+        'days' => [$d => ['status' => 'present', 'late' => 0, 'check_in' => '08:43']],
+    ]),
+    // Mutation survivors 818 (MUTATION-RUN-2026-11-30). H-05.
+    // A manual entry is not a live check-in, so it does not reopen the closed morning: a second record and a
+    // conflict. The worked minutes of the two records are not asserted (AR-MIN-08 is Undecided).
+    $case('GC-DAY-015', ['AR-DAY-07'], 'register', [$in('08:25'), $out('10:00'), $manual('11:00', '17:30')], [
+        'live' => 2,
+        'conflicts' => 1,
+        'days' => [$d => ['records' => [
+            ['check_in' => '08:25', 'check_out' => '10:00'],
+            ['check_in' => '11:00', 'check_out' => '17:30'],
+        ]]],
+    ]),
+    // Mutation survivors 818 (MUTATION-RUN-2026-11-30). H-06.
+    // A record still open from yesterday does not absorb today's arrival (AR-DAY-09), and the later check-in is
+    // a return from a break on today's record. No break list is asserted: no rule says which open record the
+    // 08:00 check-out closes.
+    $case('GC-DAY-016', ['AR-DAY-09', 'AR-BREAK-01'], 'register', [
+        $in('-1 22:00'), $in('07:00'), $out('08:00'), $in('09:00'),
+    ], [
+        'live' => 2,
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '07:00', 'check_out' => null]],
+    ]),
+    // Mutation survivors 161, 169, 975 (MUTATION-RUN-2026-11-30). H-16.
+    // A check-out sent again with its key is a duplicate and changes nothing, ten minutes later or not.
+    $case('GC-DAY-017', ['AR-DAY-01'], 'register', [
+        $in('08:25'), [...$out('17:30'), 'key' => 'K'], [...$out('17:40'), 'key' => 'K'],
+    ], [
+        'outcomes' => ['ok', 'ok', 'duplicate'],
+        'days' => [$d => ['check_out' => '17:30']],
+    ]),
+
+    // Mutation survivors 696 (MUTATION-RUN-2026-11-30). H-12.
+    // After the job has closed the day at 17:30, the person's own later check-out replaces that closing
+    // (AR-AUTO-03). Needs the job to run between the punches (`auto_runs`).
+    $case('GC-AUTO-005', ['AR-AUTO-01', 'AR-AUTO-03', 'AR-MIN-04', 'AR-OT-01', 'AR-OT-03'], 'register', [$in('08:30'), $out('23:45')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_out' => '23:45', 'worked' => 855, 'overtime' => ['normal' => 270, 'night' => 105]]],
+    ], ['setup' => ['auto_checkout' => 120], 'auto_runs' => ['19:35']]),
+    // Mutation survivors 726 (MUTATION-RUN-2026-11-30). H-13.
+    // An earlier day with its own closed record does not stop today's own check-out from replacing the
+    // automatic one. The flag that marks the record as automatically closed is not asserted: both authors
+    // needed an assumption the register does not make.
+    $case('GC-AUTO-006', ['AR-DAY-09', 'AR-AUTO-01', 'AR-AUTO-03', 'AR-MIN-04', 'AR-OT-01'], 'register', [
+        $in('-1 08:30'), $out('-1 17:30'), $in('08:30'), $out('19:40'),
+    ], [
+        'outcomes' => ['ok', 'ok', 'ok', 'ok'],
+        'days' => [$d => ['check_out' => '19:40', 'worked' => 610, 'overtime' => ['normal' => 130]]],
+    ], ['setup' => ['auto_checkout' => 120], 'auto_runs' => ['19:35']]),
+
+    // Mutation survivors 184, 975 (MUTATION-RUN-2026-11-30). H-14.
+    // The morning check-out sent again, with its own key, after the return from the break: a duplicate. The
+    // day stays open on its afternoon check-in.
+    $case('GC-BREAK-006', ['AR-DAY-01', 'AR-BREAK-01', 'AR-BREAK-03', 'AR-MIN-05'], 'register', [
+        [...$in('08:25'), 'key' => 'k0'], [...$out('12:00'), 'key' => 'kOut'], [...$in('13:00'), 'key' => 'kIn'], [...$out('12:00'), 'key' => 'kOut'],
+    ], [
+        'outcomes' => ['ok', 'ok', 'ok', 'duplicate'],
+        'live' => 1,
+        'days' => [$d => ['check_out' => null, 'status' => 'present', 'worked' => 0, 'breaks' => ['out', 'in']]],
+    ]),
+    // Mutation survivors 488 (MUTATION-RUN-2026-11-30). H-17.
+    // The return's key sent again two days later is still a duplicate: the register gives a key no lifetime
+    // (both authors read AR-DAY-01 that way).
+    $case('GC-BREAK-007', ['AR-DAY-01', 'AR-BREAK-01'], 'register', [
+        [...$in('08:25'), 'key' => 'k0'], [...$out('12:00'), 'key' => 'kOut'], [...$in('13:00'), 'key' => 'kIn'], [...$in('+2 13:00'), 'key' => 'kIn'],
+    ], [
+        'outcomes' => ['ok', 'ok', 'ok', 'duplicate'],
+        'live' => 1,
+        'days' => ['2026-10-15' => ['live' => 0]],
+    ]),
 ];
