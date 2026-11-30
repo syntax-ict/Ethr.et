@@ -5847,6 +5847,10 @@ None is placed with `after()`, so the change stays instant on MariaDB.
 
 **The SQL file** `scripts/sql/leave-holiday-recount-candidates.sql` is one read-only SELECT. It was checked for writing statements and for markdown links and has not been run against any database; the owner runs it on production.
 
+### 25cd. Proposed rulings for every rule waiting for a decision (2026-11-30)
+
+**What was added.** [`ACCURACY-RULINGS-PROPOSED-2026-11-30.md`](ACCURACY-RULINGS-PROPOSED-2026-11-30.md): for each item in the three "Waiting for a decision" sections (payroll 10, leave 23, attendance 10), ETHR's proposed ruling and the reason, sorted by who signs: the owner (13 rows), the accountant (12) and counsel or HR (19). The three registers carry one sentence pointing to it and are otherwise unchanged. **What it is not.** Proposals, not rulings: no rule becomes Decided until the person named signs in the register or the sign-off pack, and every article number in it was written from recollection and has not been checked against an official copy. Documentation only; no code, test or rule row changed, and no criterion of the session 1 report is claimed met. **Not run.** Nothing was measured; the figures in its "What changed since the session 1 report" section are those given by the owner's session on 2026-11-30 (the production query and the mutation run) and were not re-run here.
+
 ### 25cc. AR-DAY-08 decided as check-ins only, and pinned; the any-punch reading built and rejected (2026-11-30)
 
 **The decision.** The 5 minutes of AR-DAY-07 are measured between the entered record's check-in and the check-in of a record already on the day, which is what `ConflictResolver::resolve()` on main does. An entry further than 5 minutes from every check-in of the day is flagged as a second record, whatever its check-out is near. The owner delegated the decision to the lead on 2026-11-30, after an independent review of a branch that implemented the other reading. No file under `api/app/` changes in this commit.
