@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PlanFinder } from "@/components/marketing/plan-finder";
+import { intlLocale } from "@/lib/i18n/config";
 import { useT } from "@/lib/i18n/useT";
 import { usePlans, type Plan } from "@/features/billing/plans";
 import {
@@ -92,6 +95,7 @@ const faqKeys = [
 
 export function PricingContent() {
   const { t, locale } = useT();
+  const [fitSlug, setFitSlug] = useState<string | null>(null);
 
   // `initialData` is the committed build-time snapshot, so the prerendered HTML
   // and the first client paint both carry real prices — there is no loading
@@ -120,7 +124,7 @@ export function PricingContent() {
       // Whole birr: the catalog stores cents, but no plan is priced in them and
       // "999.00" reads as a decimal the buyer has to parse. formatETB is kept
       // for invoices, where the cents are real.
-      amount: new Intl.NumberFormat("en-ET", {
+      amount: new Intl.NumberFormat(intlLocale(locale, "en-ET"), {
         maximumFractionDigits: 0,
       }).format(plan.price_cents / 100),
       // The row's currency, not a hardcoded "ETB". It was previously a literal
@@ -165,7 +169,9 @@ export function PricingContent() {
         return t(`marketing.pricing_page.limit_${noun}_one`, `1 ${noun}`);
       }
       return t(`marketing.pricing_page.limit_${noun}`, capped, {
-        count: new Intl.NumberFormat("en-ET").format(value ?? 0),
+        count: new Intl.NumberFormat(intlLocale(locale, "en-ET")).format(
+          value ?? 0,
+        ),
       });
     });
   }
@@ -220,16 +226,27 @@ export function PricingContent() {
       {/* Plans */}
       <section className="py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <PlanFinder
+            plans={plans}
+            onFit={setFitSlug}
+            priceText={(plan) => {
+              const { amount, period } = priceParts(plan);
+              return plan.price_cents === 0 ? amount : `${amount} ${period}`;
+            }}
+          />
           <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
             {plans.map((plan) => {
               const { amount, period } = priceParts(plan);
               return (
                 <div
                   key={plan.public_id}
+                  data-fit={plan.slug === fitSlug ? "true" : undefined}
                   className={
-                    plan.is_popular
-                      ? "relative flex flex-col rounded-2xl border-2 border-primary bg-card shadow-md"
-                      : "relative flex flex-col rounded-2xl border border-border/60 bg-card shadow-sm transition-shadow hover:shadow-md"
+                    plan.slug === fitSlug
+                      ? "relative flex flex-col rounded-2xl border-2 border-primary bg-card shadow-lg ring-4 ring-primary/20"
+                      : plan.is_popular
+                        ? "relative flex flex-col rounded-2xl border-2 border-primary bg-card shadow-md"
+                        : "relative flex flex-col rounded-2xl border border-border/60 bg-card shadow-sm transition-shadow hover:shadow-md"
                   }
                 >
                   {/* Restored from the catalog rather than hardcoded back onto

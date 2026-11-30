@@ -104,9 +104,28 @@ export default async function MarketingLocaleLayout({
         locale={locale}
         dictionary={publicDictionary(locale)}
       >
+        {/* The header above is sticky and 4rem tall, so an in-page anchor or a
+            focus jump would land under it. globals.css is shared with the
+            signed-in app, so the offset is set here, for the public tree only.
+            5rem is the header plus a little air. */}
+        <style>{`html{scroll-padding-top:5rem}`}</style>
         <div className="ground-paper flex min-h-screen flex-col bg-background">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:outline-none"
+          >
+            {serverTranslate(
+              locale,
+              "a11y.skip_to_content",
+              "Skip to main content",
+            )}
+          </a>
           <MarketingHeader />
-          <main className="flex-1">{children}</main>
+          {/* tabIndex -1 so the skip link moves focus here and not only the
+              scroll position, as the dashboard shell does. */}
+          <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+            {children}
+          </main>
           <MarketingFooter />
         </div>
       </DictionaryRegistrar>

@@ -16,7 +16,7 @@ export async function generateMetadata({
   return marketingMetadata(locale, "/attendance-system", "attendance_system", {
     title: TITLE,
     description:
-      "Employee attendance by phone, QR code, shared kiosk or web, with a location check, shifts and offline sync for Ethiopian workplaces.",
+      "Attendance by phone, QR code, kiosk or web, with a location check, shifts and offline sync.",
   });
 }
 
