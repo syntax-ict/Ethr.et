@@ -179,10 +179,10 @@ export function UnmatchedBadgesCard() {
           {t("devices_page.unmatched.title")}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          {t("devices_page.unmatched.help")}
+          {t("devices_page.unmatched.card_help")}
         </p>
         <HowItWorks>
-          <p>{t("devices_page.unmatched.details")}</p>
+          <p>{t("devices_page.unmatched.card_details")}</p>
           <p>{t("devices_page.unmatched.number_details")}</p>
         </HowItWorks>
         {canCreate && addable.length > 0 && (

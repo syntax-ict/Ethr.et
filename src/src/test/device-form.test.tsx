@@ -281,6 +281,48 @@ describe("<DeviceForm> saving", () => {
     );
   });
 
+  it("registers a pulled terminal with exactly the payload it always sent", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm("create");
+
+    await user.type(screen.getByLabelText("Device Name"), "Gate");
+    await user.type(screen.getByLabelText("IP Address"), "203.0.113.10");
+    await user.clear(screen.getByLabelText("Port"));
+    await user.type(screen.getByLabelText("Port"), "8080");
+    await user.type(screen.getByLabelText("Username"), "admin");
+    await user.type(screen.getByLabelText("Password"), "secret");
+
+    await user.click(screen.getByLabelText("Sync Interval"));
+    await user.click(await screen.findByRole("option", { name: /15 minutes/ }));
+
+    await user.click(screen.getByLabelText("Device clock time zone"));
+    await user.click(await screen.findByRole("option", { name: "UTC" }));
+
+    await user.type(
+      screen.getByLabelText("Webhook allowed IP addresses"),
+      "203.0.113.9",
+    );
+    await user.click(screen.getByRole("button", { name: "Register" }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0]).toEqual({
+      name: "Gate",
+      adapter_type: "hikvision",
+      serial_number: null,
+      auto_sync: true,
+      branch_public_id: "B1",
+      timezone: "UTC",
+      webhook_ip_allowlist: ["203.0.113.9"],
+      sync_interval_minutes: 15,
+      connection_config: {
+        ip: "203.0.113.10",
+        port: 8080,
+        username: "admin",
+        password: "secret",
+      },
+    });
+  });
+
   it("keeps the long explanation closed behind How it works, and opens it", async () => {
     const user = userEvent.setup();
     renderForm("create");

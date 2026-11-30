@@ -4,7 +4,6 @@ import { useCallback, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { FormField } from "@/components/patterns/FormField";
 import { HowItWorks, SettingRow } from "@/components/patterns/SettingRow";
@@ -223,64 +222,54 @@ export function DeviceIdentitySection({
 
   return (
     <Section title={t("device_form.section_identity")}>
-      <div>
-        <Label htmlFor="device-name">{t("devices_page.device_name")}</Label>
+      <FormField id="device-name" label={t("devices_page.device_name")}>
         <Input
-          id="device-name"
           value={form.name}
           onChange={(e) => patch({ name: e.target.value })}
           required
           placeholder={t("devices_page.device_name_placeholder")}
-          className="mt-1"
         />
-      </div>
-      <div>
-        <Label htmlFor="location-description">
-          {t("device_detail_page.location_description")}
-        </Label>
+      </FormField>
+      <FormField
+        id="location-description"
+        label={t("device_detail_page.location_description")}
+      >
         <Input
-          id="location-description"
           value={form.location_description}
           onChange={(e) => patch({ location_description: e.target.value })}
           placeholder={t("device_detail_page.location_placeholder")}
-          className="mt-1"
         />
-      </div>
+      </FormField>
       <div className={lockAdapter ? "grid gap-4" : "grid grid-cols-2 gap-4"}>
         {!lockAdapter && (
-          <div>
-            <Label htmlFor="adapter-type">
-              {t("devices_page.adapter_type")}
-            </Label>
-            <Select
-              value={form.adapter_type}
-              onValueChange={(v) => patch({ adapter_type: v })}
-            >
-              <SelectTrigger id="adapter-type" className="mt-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="hikvision">Hikvision</SelectItem>
-                <SelectItem value="zkteco">ZKTeco</SelectItem>
-                <SelectItem value="zkteco_adms">
-                  {t("devices_page.zkteco_adms")}
-                </SelectItem>
-                <SelectItem value="suprema">Suprema</SelectItem>
-                {(SIMULATOR_IN_FORM || form.adapter_type === "mock") && (
-                  <SelectItem value="mock">
-                    {t("devices_page.mock_simulator")}
+          <FormField id="adapter-type" label={t("devices_page.adapter_type")}>
+            {(control) => (
+              <Select
+                value={form.adapter_type}
+                onValueChange={(v) => patch({ adapter_type: v })}
+              >
+                <SelectTrigger {...control}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="hikvision">Hikvision</SelectItem>
+                  <SelectItem value="zkteco">ZKTeco</SelectItem>
+                  <SelectItem value="zkteco_adms">
+                    {t("devices_page.zkteco_adms")}
                   </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
+                  <SelectItem value="suprema">Suprema</SelectItem>
+                  {(SIMULATOR_IN_FORM || form.adapter_type === "mock") && (
+                    <SelectItem value="mock">
+                      {t("devices_page.mock_simulator")}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
         )}
-        <div>
-          <Label htmlFor="serial-number">
-            {t("devices_page.serial_number")}
-          </Label>
+        <FormField id="serial-number" label={t("devices_page.serial_number")}>
           <Input
-            id="serial-number"
             value={form.serial_number}
             onChange={(e) => patch({ serial_number: e.target.value })}
             placeholder={
@@ -288,39 +277,41 @@ export function DeviceIdentitySection({
                 ? t("devices_page.serial_required")
                 : t("leave_page.optional")
             }
-            className="mt-1"
           />
-        </div>
+        </FormField>
       </div>
       {branches.length > 0 && (
-        <div>
-          <Label htmlFor="branch">
-            {branchRequired
+        <FormField
+          id="branch"
+          label={
+            branchRequired
               ? t("attendance.kiosks_page.branch")
-              : t("attendance.kiosks_page.branch").replace(" *", "")}
-          </Label>
-          <Select
-            value={form.branch_public_id}
-            onValueChange={(v) => patch({ branch_public_id: v })}
-          >
-            <SelectTrigger
-              id="branch"
-              className="mt-1"
-              aria-required={branchRequired || undefined}
+              : t("attendance.kiosks_page.branch").replace(" *", "")
+          }
+        >
+          {(control) => (
+            <Select
+              value={form.branch_public_id}
+              onValueChange={(v) => patch({ branch_public_id: v })}
             >
-              <SelectValue
-                placeholder={t("attendance.kiosks_page.select_branch")}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {branches.map((b) => (
-                <SelectItem key={b.public_id} value={b.public_id}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+              <SelectTrigger
+                {...control}
+                aria-required={branchRequired || undefined}
+              >
+                <SelectValue
+                  placeholder={t("attendance.kiosks_page.select_branch")}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {branches.map((bn) => (
+                  <SelectItem key={bn.public_id} value={bn.public_id}>
+                    {bn.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
       )}
     </Section>
   );
@@ -424,7 +415,7 @@ export function DeviceConnectionSection({
             )}
             details={t(
               "devices_page.public_address_details",
-              "An office-network address such as 192.168.1.100 is refused, unless this installation runs on the same network as the terminal.",
+              "An office-network address such as 192.168.1.100 is refused, unless this installation is configured to allow private addresses.",
             )}
           />
           {!addressRequired && (
@@ -440,65 +431,54 @@ export function DeviceConnectionSection({
             />
           )}
           <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
-              <Label htmlFor="ip-address">{t("devices_page.ip_address")}</Label>
+            <FormField
+              id="ip-address"
+              label={t("devices_page.ip_address")}
+              className="col-span-2"
+            >
               <Input
-                id="ip-address"
                 value={form.ip}
                 onChange={(e) => patch({ ip: e.target.value })}
                 required={addressRequired}
                 placeholder="203.0.113.10"
-                className="mt-1"
               />
-            </div>
-            <div>
-              <Label htmlFor="port">{t("devices_page.port")}</Label>
+            </FormField>
+            <FormField id="port" label={t("devices_page.port")}>
               <Input
-                id="port"
                 value={form.port}
                 onChange={(e) => patch({ port: e.target.value })}
                 required={addressRequired || form.ip.trim() !== ""}
                 type="number"
                 min={1}
                 max={65535}
-                className="mt-1"
               />
-            </div>
+            </FormField>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="username">{t("devices_page.username")}</Label>
+            <FormField id="username" label={t("devices_page.username")}>
               <Input
-                id="username"
                 value={form.username}
                 onChange={(e) => patch({ username: e.target.value })}
                 placeholder={t("leave_page.optional")}
-                className="mt-1"
               />
-            </div>
-            <div>
-              <Label htmlFor="password">{t("auth.password")}</Label>
+            </FormField>
+            <FormField id="password" label={t("auth.password")}>
               <Input
-                id="password"
                 type="password"
                 value={form.password}
                 onChange={(e) => patch({ password: e.target.value })}
                 placeholder={t("leave_page.optional")}
-                className="mt-1"
               />
-            </div>
+            </FormField>
           </div>
           {form.adapter_type === "suprema" && (
-            <div>
-              <Label htmlFor="api-key">{t("devices_page.api_key")}</Label>
+            <FormField id="api-key" label={t("devices_page.api_key")}>
               <Input
-                id="api-key"
                 value={form.api_key}
                 onChange={(e) => patch({ api_key: e.target.value })}
                 placeholder={t("devices_page.api_key_placeholder")}
-                className="mt-1"
               />
-            </div>
+            </FormField>
           )}
         </div>
       )}
@@ -667,7 +647,7 @@ export function DeviceAdvancedSection({ state }: { state: DeviceFormState }) {
           <HowItWorks>
             {t(
               "device_form.allowlist_adms_details",
-              "If the terminal's first call is refused, the device page shows the address it came from, with an Allow button.",
+              "With the list empty, the terminal's first call is refused. The device page then shows the address it came from, with an Allow button.",
             )}
           </HowItWorks>
         )}

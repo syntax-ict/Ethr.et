@@ -86,13 +86,13 @@ export default function AttendancePhotosPage() {
       <div className="max-w-3xl space-y-1">
         <p className="text-sm text-muted-foreground">
           {t(
-            "attendance_photos.help",
+            "attendance_photos.page_help",
             "Selfies are kept for your retention period, then deleted after a 48-hour review.",
           )}
         </p>
         <HowItWorks>
           {t(
-            "attendance_photos.details",
+            "attendance_photos.page_details",
             "Hold a photo that an unresolved complaint still needs. Attendance times are always kept, and every view is recorded.",
           )}
         </HowItWorks>

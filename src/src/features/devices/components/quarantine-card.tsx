@@ -161,13 +161,13 @@ export function QuarantineCard({
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           {t(
-            "devices_page.quarantine.help",
+            "devices_page.quarantine.card_help",
             "The terminal sent these and they could not be recorded. They are kept here.",
           )}
         </p>
         <HowItWorks>
           {t(
-            "devices_page.quarantine.details",
+            "devices_page.quarantine.card_details",
             "Fix what stopped them, then send them again, or dismiss them.",
           )}
         </HowItWorks>
@@ -336,7 +336,7 @@ export function QuarantineCard({
         )}
         description={t(
           "devices_page.quarantine.clock_confirm_description",
-          "Right only if this terminal's zone in ETHR was wrong. If its clock was wrong, dismiss it and enter the time by hand.",
+          "Right only if its time zone in ETHR was wrong. If its clock was wrong, dismiss it and enter the time by hand.",
         )}
         confirmLabel={t("devices_page.quarantine.clock_confirm", "Send again")}
         loading={replay.isPending}
