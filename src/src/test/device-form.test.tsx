@@ -343,7 +343,7 @@ describe("<DeviceForm> saving", () => {
     expect(disclosure).toHaveAttribute("open");
   });
 
-  it("describes the commands switch in one line and keeps the removal warning in the details", async () => {
+  it("describes the commands switch in one line and shows the biometric deletion warning while the switch is off", async () => {
     renderForm("create");
     await chooseAdapter(/ZKTeco \(ADMS/);
 
@@ -353,11 +353,12 @@ describe("<DeviceForm> saving", () => {
     expect(toggle).toHaveAccessibleDescription(
       "Sets its clock and adds and removes the people of this branch.",
     );
-    expect(
-      screen
-        .getByText(/Removing a person deletes the fingerprints and face/)
-        .closest("details"),
-    ).not.toBeNull();
+    expect(toggle).not.toBeChecked();
+    const warning = screen.getByText(
+      "Removing a person deletes their fingerprints and face from the device.",
+    );
+    expect(warning).toBeVisible();
+    expect(warning.closest("details")).toBeNull();
   });
 
   it("fills in the only branch on register", async () => {

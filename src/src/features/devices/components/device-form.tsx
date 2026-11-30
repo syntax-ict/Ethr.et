@@ -173,6 +173,7 @@ function SwitchRow({
   label,
   hint,
   details,
+  warning,
   checked,
   onChange,
 }: {
@@ -180,6 +181,7 @@ function SwitchRow({
   label: string;
   hint: string;
   details?: string;
+  warning?: string;
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
@@ -189,6 +191,7 @@ function SwitchRow({
       title={label}
       description={hint}
       details={details}
+      warning={warning}
       className="rounded-lg border p-3"
     >
       <Switch checked={checked} onCheckedChange={onChange} />
@@ -517,7 +520,7 @@ export function DevicePeopleSection({ state }: { state: DeviceFormState }) {
         id="device-commands-enabled"
         label={t("device_commands.enable")}
         hint={t("device_commands.enable_help")}
-        details={t("device_commands.enable_details")}
+        warning={t("device_commands.enable_warning")}
         checked={form.commands_enabled}
         onChange={(v) => patch({ commands_enabled: v })}
       />

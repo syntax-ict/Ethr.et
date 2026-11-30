@@ -336,7 +336,7 @@ export function QuarantineCard({
         )}
         description={t(
           "devices_page.quarantine.clock_confirm_description",
-          "Right only if its time zone in ETHR was wrong. If its clock was wrong, dismiss it and enter the time by hand.",
+          "Right only if the terminal's time zone in ETHR was wrong. If its clock was wrong, dismiss the punch and enter the time.",
         )}
         confirmLabel={t("devices_page.quarantine.clock_confirm", "Send again")}
         loading={replay.isPending}
