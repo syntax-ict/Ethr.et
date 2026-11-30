@@ -852,7 +852,7 @@ function ReviewDialog({
               ? reject
                 ? t(
                     "integrity.not_excused_desc",
-                    "The day's record is kept and your decision is recorded against :name. They are not sent a notice that a punch was rejected.",
+                    "The day's record is kept and your decision is recorded against :name. They are not told a punch was rejected.",
                     { name: flag.employee?.name ?? "" },
                   )
                 : t(

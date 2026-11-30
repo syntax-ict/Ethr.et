@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   useCreateDevice,
   useDevice,
@@ -512,9 +513,12 @@ function TerminalStep({ registered }: { registered: Registered }) {
           />
         </div>
         {setup.allowlistEmpty && (
-          <p className="text-xs text-muted-foreground">
-            {t("device_wizard.adms_allowlist_note")}
-          </p>
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">
+              {t("device_wizard.adms_allowlist_help")}
+            </p>
+            <HowItWorks>{t("device_wizard.adms_allowlist_details")}</HowItWorks>
+          </div>
         )}
       </div>,
       t("device_wizard.adms_step_save"),

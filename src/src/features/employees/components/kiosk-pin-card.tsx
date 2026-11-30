@@ -104,7 +104,7 @@ export function KioskPinCard({ employee }: { employee: Employee }) {
             <DialogDescription>
               {t(
                 "kiosk_pin.description",
-                "The employee enters this at a kiosk when your organisation requires a PIN. Tell it to them in person; it cannot be shown again.",
+                "The employee enters this at a kiosk if a PIN is required. Tell it to them in person; it cannot be shown again.",
               )}
             </DialogDescription>
           </DialogHeader>

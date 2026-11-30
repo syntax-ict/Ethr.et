@@ -2,6 +2,7 @@
 
 import { Lock, Smartphone, Tablet, Monitor, UserRound } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { useT } from "@/lib/i18n/useT";
 
 /**
@@ -51,10 +52,15 @@ export function KioskLockGuide() {
             </li>
           ))}
         </ul>
-        <p className="flex items-start gap-2 text-muted-foreground">
+        <div className="flex items-start gap-2 text-muted-foreground">
           <UserRound className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          {t("attendance.kiosks_page.self_service_note")}
-        </p>
+          <div className="space-y-1">
+            <p>{t("attendance.kiosks_page.self_service_help")}</p>
+            <HowItWorks>
+              {t("attendance.kiosks_page.self_service_details")}
+            </HowItWorks>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
