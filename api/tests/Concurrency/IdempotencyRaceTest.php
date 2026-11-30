@@ -412,10 +412,10 @@ it('carries the old year once when two carry-forward runs for the same tenant re
         ->and($actual)->toBe($expected);
 });
 
-it('carries the decided days when a carry-forward run and a rejection reach the server together', function () {
+it('ends at the decided carry when a carry-forward run and a rejection overlap', function () {
     // LVR-CARRY-05: pending 5 of 16 on the last day carries 11; a rejection gives the 5
-    // days back and the carry is 16. The run and the rejection take the old balance's
-    // lock in the same order, so whichever lands last, the carry ends at 16.
+    // days back and the carry is 16. This checks the end state when the two overlap. Both
+    // serial orders also end at 16, so it is not proof of the lock: it has not been run.
     $pairs = [];
     foreach (range(1, 4) as $i) {
         $f = Leave::tenant();

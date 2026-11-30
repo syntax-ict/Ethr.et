@@ -92,24 +92,6 @@ final class LeaveBalanceService
         );
     }
 
-    /**
-     * What a monthly type has accrued by the end of `$month` of leave year `$year`
-     * for `$employee`: the yearly entitlement at that month's end, times the
-     * months employed, over twelve, to one decimal. The one formula behind
-     * accrual and behind the split of an imported balance (LVR-ACC-10); 0 for a
-     * person who was not employed in any of those months.
-     */
-    public function monthlyTarget(Employee $employee, LeaveType $leaveType, int $year, int $month, LeaveYear $leaveYear): float
-    {
-        $months = $this->monthsEmployed($employee, $year, $month, $leaveYear);
-
-        if ($months === 0) {
-            return 0.0;
-        }
-
-        return round($this->yearlyEntitlement($employee, $leaveType, $leaveYear->monthEnds($year, $month)) * $months / 12, 1);
-    }
-
     public function accrueMonthly(int $tenantId): int
     {
         // Explicitly scoped for the same reason as carryForward() — the tenant
@@ -133,6 +115,7 @@ final class LeaveBalanceService
         // March hire was credited January and February, a leaver went on
         // accruing for good, and a ten-year employee accrued what a new one
         // did (blueprint assessment LV2, LV6).
+        $asOf = $leaveYear->monthEnds($year, $currentMonth);
 
         foreach ($leaveTypes as $leaveType) {
             $employees = Employee::query()
@@ -145,11 +128,12 @@ final class LeaveBalanceService
                     continue;
                 }
 
-                if ($this->monthsEmployed($employee, $year, $currentMonth, $leaveYear) === 0) {
+                $months = $this->monthsEmployed($employee, $year, $currentMonth, $leaveYear);
+                if ($months === 0) {
                     continue;
                 }
 
-                $targetEntitled = $this->monthlyTarget($employee, $leaveType, $year, $currentMonth, $leaveYear);
+                $targetEntitled = round($this->yearlyEntitlement($employee, $leaveType, $asOf) * $months / 12, 1);
 
                 $balance = $this->getOrCreateBalance($employee, $leaveType, $year, $leaveYear);
 
@@ -217,11 +201,11 @@ final class LeaveBalanceService
 
                 $newBalance = $this->getOrCreateBalance($employee, $leaveType, $toYear, $leaveYear);
 
-                // The old row's lock first, then the new year's write: the order a late
-                // decision takes (recarry), so a run and a decision serialise on the
+                // The old row's lock first, then the new year's write: the order a
+                // decision takes (raiseCarry), so a run and a decision serialise on the
                 // old row. The remaining is read again under the lock; the first read
                 // above only spares a row with nothing to carry the lock.
-                DB::transaction(function () use ($tenantId, $balance, $newBalance, $leaveType): void {
+                $written = DB::transaction(function () use ($tenantId, $balance, $newBalance, $leaveType): bool {
                     $locked = DB::table('leave_balances')
                         ->where('tenant_id', $tenantId)
                         ->where('id', $balance->getKey())
@@ -229,7 +213,7 @@ final class LeaveBalanceService
                         ->first();
 
                     if ($locked === null || $this->remainingOf($locked) <= 0) {
-                        return;
+                        return false;
                     }
 
                     DB::table('leave_balances')
@@ -239,7 +223,13 @@ final class LeaveBalanceService
                             'carried_days' => $this->carryOf($this->remainingOf($locked), $leaveType),
                             'updated_at' => now(),
                         ]);
+
+                    return true;
                 });
+
+                if (! $written) {
+                    continue;
+                }
 
                 $carried++;
             }
@@ -249,76 +239,80 @@ final class LeaveBalanceService
     }
 
     /**
-     * A late decision on the year just ended (LVR-CARRY-05): a request that was
-     * pending on the last day and is now rejected or cancelled, or approved
-     * leave of that year that was recalled, gives days back, so the carry into
-     * the current year is recomputed. It is only ever raised: an import, or the
-     * first-week run, may already have set a higher figure, and a recomputation
-     * exists to give days back, not to take them. Only the year just ended is
-     * recomputed; an older year has nothing to carry into.
+     * Before the transaction of a rejection, a cancellation or a recall of a
+     * request charged to the year just ended (LVR-CARRY-05): says whether the
+     * carry into the current year may rise, and makes sure the next year's row
+     * exists. `$freedDays` is what the decision gives back to the old year.
      *
-     * Call it after the transaction that moved the balance has committed.
+     * Returns null, and creates nothing, unless the type carries forward and is
+     * active, the request is charged to the year just ended of this
+     * organisation's leave year, its balance exists, and something would remain
+     * to carry once the days are back. The row is created here, outside any
+     * transaction: `firstOrCreate()` inside an outer REPEATABLE READ transaction
+     * can miss a row another request has just made (BASELINE 25by).
      */
-    public function recarry(LeaveBalance $old, LeaveType $type, Employee $employee, LeaveYear $leaveYear): void
+    public function planCarryRaise(LeaveRequest $leaveRequest, float $freedDays): ?CarryRaise
     {
-        if (! $type->carry_forward || ! $type->is_active || $old->year + 1 !== $leaveYear->current()) {
-            return;
-        }
-
-        $tenantId = (int) $old->tenant_id;
-
-        // Before any transaction: firstOrCreate inside an outer REPEATABLE READ
-        // transaction can miss a row another request has just made (BASELINE 25by).
-        $newBalance = $this->getOrCreateBalance($employee, $type, $old->year + 1, $leaveYear);
-
-        DB::transaction(function () use ($tenantId, $old, $type, $newBalance): void {
-            $locked = DB::table('leave_balances')
-                ->where('tenant_id', $tenantId)
-                ->where('id', $old->getKey())
-                ->lockForUpdate()
-                ->first();
-
-            if ($locked === null) {
-                return;
-            }
-
-            $remaining = $this->remainingOf($locked);
-            if ($remaining <= 0) {
-                return;
-            }
-
-            $carry = $this->carryOf($remaining, $type);
-
-            // One conditional statement: the database compares under the row's lock.
-            DB::table('leave_balances')
-                ->where('tenant_id', $tenantId)
-                ->where('id', $newBalance->getKey())
-                ->where('carried_days', '<', $carry)
-                ->update(['carried_days' => $carry, 'updated_at' => now()]);
-        });
-    }
-
-    /** `recarry()` for the balance a leave request was charged to, if it has one. */
-    public function recarryFor(LeaveRequest $leaveRequest): void
-    {
-        $employee = $leaveRequest->employee;
         $type = $leaveRequest->leaveType;
-        if ($employee === null || $type === null) {
-            return;
+        $employee = $leaveRequest->employee;
+        if ($type === null || $employee === null || ! $type->carry_forward || ! $type->is_active) {
+            return null;
         }
 
         $leaveYear = LeaveYear::forTenantId((int) $leaveRequest->tenant_id);
+        $year = $leaveYear->yearOf($leaveRequest->start_date);
+        if ($year + 1 !== $leaveYear->current()) {
+            return null;
+        }
 
         $old = LeaveBalance::query()
             ->where('tenant_id', $leaveRequest->tenant_id)
             ->where('employee_id', $leaveRequest->employee_id)
             ->where('leave_type_id', $leaveRequest->leave_type_id)
-            ->where('year', $leaveYear->yearOf($leaveRequest->start_date))
+            ->where('year', $year)
             ->first();
 
-        if ($old !== null) {
-            $this->recarry($old, $type, $employee, $leaveYear);
+        if ($old === null || round($old->remainingDays() + $freedDays, 1) <= 0) {
+            return null;
         }
+
+        $new = $this->getOrCreateBalance($employee, $type, $year + 1, $leaveYear);
+
+        return new CarryRaise((int) $old->tenant_id, (int) $old->getKey(), (int) $new->getKey(), $type);
+    }
+
+    /**
+     * Raises the carry into the next year to what the old year now leaves, if that
+     * is more than it holds. Runs inside the transaction that gave the days back,
+     * after the request and then the old year's row are locked, so a failure rolls
+     * the decision back and a retry works; the next year's row is written last, by
+     * one conditional statement. It never lowers a carry: an import or the
+     * first-week run may already have set a higher figure.
+     */
+    public function raiseCarry(CarryRaise $plan): void
+    {
+        $locked = DB::table('leave_balances')
+            ->where('tenant_id', $plan->tenantId)
+            ->where('id', $plan->oldBalanceId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($locked === null) {
+            return;
+        }
+
+        $remaining = $this->remainingOf($locked);
+        if ($remaining <= 0) {
+            return;
+        }
+
+        $carry = $this->carryOf($remaining, $plan->type);
+
+        DB::table('leave_balances')
+            ->where('tenant_id', $plan->tenantId)
+            ->where('id', $plan->newBalanceId)
+            ->where('carried_days', '<', $carry)
+            ->update(['carried_days' => $carry, 'updated_at' => now()]);
     }
 
     /** Entitled plus carried less used and pending, to one decimal, from a raw row. */

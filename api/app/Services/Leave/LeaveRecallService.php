@@ -62,7 +62,13 @@ final class LeaveRecallService
         ];
         $keptDays = $end === null ? 0.0 : $this->daysUntil($leaveRequest, $end);
 
-        $changed = DB::transaction(function () use ($leaveRequest, $end, $keptDays, $before): bool {
+        // Before the transaction (see planCarryRaise): the days a recall gives back
+        // to the year just ended raise that year's carry, in the same transaction.
+        $carry = $before['days'] - $keptDays > 0 && $leaveRequest->status === LeaveStatus::APPROVED
+            ? $this->balances->planCarryRaise($leaveRequest, $before['days'] - $keptDays)
+            : null;
+
+        $changed = DB::transaction(function () use ($leaveRequest, $end, $keptDays, $before, $carry): bool {
             $locked = LeaveRequest::query()->whereKey($leaveRequest->getKey())->lockForUpdate()->first();
             if ($locked === null
                 || $locked->status !== LeaveStatus::APPROVED
@@ -84,6 +90,10 @@ final class LeaveRecallService
 
             if ($balance !== null && $freed > 0) {
                 $balance->update(['used_days' => max(0.0, (float) $balance->used_days - $freed)]);
+
+                if ($carry !== null) {
+                    $this->balances->raiseCarry($carry);
+                }
             }
 
             return true;
@@ -93,12 +103,6 @@ final class LeaveRecallService
 
         if (! $changed) {
             return false;
-        }
-
-        // Days given back to the year just ended raise its carry (LVR-CARRY-05),
-        // after the transaction that freed them has committed.
-        if ($before['days'] - $keptDays > 0) {
-            $this->balances->recarryFor($leaveRequest);
         }
 
         AuditLog::record('leave.recalled', $leaveRequest, [

@@ -230,7 +230,7 @@ final class LeaveCases
             }
         }
         foreach ($case['act'] ?? [] as $act) {
-            if (! in_array($act['do'] ?? null, ['accrue', 'carry', 'terminate', 'file', 'approve', 'reject', 'cancel', 'recall', 'add_holiday', 'roll_forward', 'import'], true)) {
+            if (! in_array($act['do'] ?? null, ['accrue', 'carry', 'terminate', 'file', 'approve', 'reject', 'cancel', 'recall', 'add_holiday', 'roll_forward'], true)) {
                 $fail('unknown act '.json_encode($act));
             }
         }

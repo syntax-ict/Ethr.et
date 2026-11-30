@@ -22,7 +22,6 @@ use App\Models\User;
 use App\Services\Approval\ApprovalEngine;
 use App\Services\CurrentTenant;
 use App\Services\Holiday\HolidayService;
-use App\Services\Import\BalanceImporter;
 use App\Services\Leave\LeaveBalanceService;
 use App\Services\Leave\LeaveRecallService;
 use App\Services\Leave\LeaveYear;
@@ -256,19 +255,6 @@ final class LeaveFixture
                 break;
             case 'carry':
                 $service->carryForward($tenant->id, $act['from'], $act['to']);
-                break;
-            case 'import':
-                // The opening-balance import, as HR commits it: the file's own figures, in days.
-                app(CurrentTenant::class)->set($tenant);
-                app(BalanceImporter::class)->commit('leave', [[
-                    'employee_code' => $ctx['employee']->employee_code,
-                    'leave_type_code' => $ctx['type']->code,
-                    'year' => (string) $act['year'],
-                    'entitled_days' => $act['entitled'],
-                    'used_days' => $act['used'] ?? '0',
-                    'carried_days' => $act['carried'] ?? '0',
-                    'line' => 2,
-                ]]);
                 break;
             case 'terminate':
                 $ctx['employee']->update(['termination_date' => $act['date']]);
