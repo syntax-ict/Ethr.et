@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useT } from "@/lib/i18n/useT";
@@ -18,6 +19,11 @@ interface ConfirmDialogProps {
   title: string;
   /** Optional: a title that is already the whole question needs no second line. */
   description?: string;
+  /**
+   * What the action does to data, pay or money, when that needs its own line
+   * and must stay visible: shown as an alert under the description.
+   */
+  consequence?: string;
   /** The confirming button. "Confirm", translated, by default; prefer the verb ("Delete"). */
   confirmLabel?: string;
   /** The dismiss button. "Cancel" by default; say something else when the action itself is a cancellation. */
@@ -32,6 +38,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  consequence,
   confirmLabel,
   cancelLabel,
   variant = "default",
@@ -51,6 +58,13 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
+        {consequence && (
+          <Alert
+            variant={variant === "destructive" ? "destructive" : "neutral"}
+          >
+            <AlertDescription>{consequence}</AlertDescription>
+          </Alert>
+        )}
         <DialogFooter>
           <Button
             variant="outline"

@@ -927,6 +927,7 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
         open={approveDialogOpen}
         onOpenChange={setApproveDialogOpen}
         title={t("payroll_detail_page.approve_confirm_title")}
+        consequence={t("payroll_detail_page.approve_confirm_consequence")}
         description={
           exemptionCount > 0
             ? t("payroll_detail_page.approve_confirm_exemptions", undefined, {
@@ -965,6 +966,7 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
         description={t("pay_differences.void_description", undefined, {
           count: settledAsk ?? 0,
         })}
+        consequence={t("pay_differences.void_consequence")}
         confirmLabel={t("pay_differences.void_confirm", undefined, {
           count: settledAsk ?? 0,
         })}
@@ -995,7 +997,7 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
               <DialogDescription>
                 {t(
                   "payroll_detail_page.confirm_payment_description",
-                  "Record the day the bank paid this run. A paid run cannot be voided: a mistake in it is corrected in the next payroll run.",
+                  "Record the day the bank paid this run. A paid run cannot be voided; correct a mistake in the next payroll run.",
                 )}
               </DialogDescription>
             </DialogHeader>

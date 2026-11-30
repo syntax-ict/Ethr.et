@@ -226,7 +226,7 @@ describe("Positions: the access a position gives", () => {
     );
     expect(
       within(dialog).getByText(
-        "4 people hold this position. Accounts that follow the position change when you save. Accounts given a role by hand stay as they are.",
+        "4 people hold this position. Accounts that follow it change when you save; accounts given a role by hand stay.",
       ),
     ).toBeVisible();
   });

@@ -28,6 +28,7 @@ import { apiErrorDetail, apiErrorMessage } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
 import { PageActions } from "@/components/shared/page-actions";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -529,10 +530,18 @@ function SpeakUp() {
             <DialogDescription>
               {t(
                 "voice.code_desc",
-                "Your concern was sent without your name. This code is the only way to read HR's replies and answer them - it is shown once and cannot be recovered.",
+                "Your concern was sent without your name. This code is the only way to read HR's replies and answer them.",
               )}
             </DialogDescription>
           </DialogHeader>
+          <Alert variant="warning">
+            <AlertDescription>
+              {t(
+                "voice.code_warning",
+                "It is shown once and cannot be recovered.",
+              )}
+            </AlertDescription>
+          </Alert>
           <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
             <Lock
               className="h-4 w-4 text-muted-foreground"

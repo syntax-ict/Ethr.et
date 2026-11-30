@@ -834,6 +834,7 @@ function NewEmployeeForm({ origin }: { origin: BadgeOrigin | null }) {
               id="nationality_status"
               label={t("employee.nationality_status")}
               hint={t("employee.nationality_status_hint")}
+              details={t("employee.nationality_status_details")}
               error={errors.nationality_status}
               className="sm:col-span-2"
             >
@@ -937,7 +938,7 @@ function NewEmployeeForm({ origin }: { origin: BadgeOrigin | null }) {
                     : !form.phone
                       ? t(
                           "employee.create_login_in_person_hint",
-                          "With no email or phone, nothing can be sent. HR activates the login face to face with a one-time code from their profile.",
+                          "With no email or phone, nothing can be sent. HR activates the login in person with a one-time code from their profile.",
                         )
                       : t(
                           "employee.login_needs_email",
@@ -1176,6 +1177,7 @@ function NewEmployeeForm({ origin }: { origin: BadgeOrigin | null }) {
               id="badge_number"
               label={t("employee.badge_number")}
               hint={t("employee.badge_number_hint")}
+              details={t("employee.badge_number_details")}
               error={errors.badge_number}
               className="sm:col-span-2"
             >

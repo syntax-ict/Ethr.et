@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Landmark, Receipt, TrendingUp, UserX } from "lucide-react";
 import { useT } from "@/lib/i18n/useT";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { formatETB } from "@/lib/utils/currency";
 import type {
   MissingTin,
@@ -220,7 +221,7 @@ export function SharedBankAccountsBanner({
           <p>
             {t(
               "payroll_checks.shared_hint",
-              "Two people paid into one account can be a mistake in their bank details, or pay going to someone it should not. Check each before approving.",
+              "Two people paid into one account may mean a bank details mistake, or pay going to the wrong person. Check before approving.",
             )}
           </p>
           <ShortList
@@ -313,9 +314,15 @@ export function NoAttendanceBanner({ none }: { none: NoAttendance }) {
       <p>
         {t(
           "payroll_checks.no_attendance_hint",
-          "They were expected at work and nobody recorded them. It may be work away from site, or someone who no longer works here. Check each before approving.",
+          "They were expected at work and nobody recorded them. Check each before approving.",
         )}
       </p>
+      <HowItWorks>
+        {t(
+          "payroll_checks.no_attendance_details",
+          "It may be work away from site, or someone who no longer works here.",
+        )}
+      </HowItWorks>
       <ShortList
         items={none.employees}
         render={(e, i) => (

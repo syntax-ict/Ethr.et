@@ -202,7 +202,7 @@ export function MfaForm() {
         </span>{" "}
         {t(
           "auth.mfa_lost_device_hint",
-          "Ask your administrator to reset two-factor authentication for your account. You can then sign in with your password and set it up again.",
+          "Ask your administrator to reset two-factor authentication. You can then sign in with your password and set it up again.",
         )}
       </div>
     </div>

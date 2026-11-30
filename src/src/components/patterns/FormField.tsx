@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Label } from "@/components/ui/label";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,6 +24,8 @@ interface FormFieldProps {
   required?: boolean;
   /** Persistent helper text. Announced before the error when both are present. */
   hint?: React.ReactNode;
+  /** The law, the limits and the edge cases, behind a closed "How it works". */
+  details?: React.ReactNode;
   /** Validation message. Presence switches the field into its invalid state. */
   error?: string;
   className?: string;
@@ -65,6 +68,7 @@ export function FormField({
   label,
   required = false,
   hint,
+  details,
   error,
   className,
   children,
@@ -127,6 +131,8 @@ export function FormField({
           {hint}
         </p>
       )}
+
+      {details && <HowItWorks>{details}</HowItWorks>}
 
       {error && (
         <p

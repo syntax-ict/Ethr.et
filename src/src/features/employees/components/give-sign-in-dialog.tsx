@@ -16,6 +16,7 @@ import { ActivationCodeSheetDialog } from "@/features/users/components/activatio
 import { StartingPasswordDialog } from "@/features/users/components/starting-password-dialog";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useT } from "@/lib/i18n/useT";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { needsSignIn, type SignInPerson } from "../sign-in";
 import {
   addTotals,
@@ -132,9 +133,15 @@ export function GiveSignInDialog({
           <DialogDescription>
             {t(
               "employees.bulk.sign_in.description",
-              "People with an email get an invitation by email, and people with only a phone get a text message if texts are on. People with neither are listed for a printed code, and people who can already sign in are left alone.",
+              "People with an email are invited by email, and people with only a phone by text message if texts are on.",
             )}
           </DialogDescription>
+          <HowItWorks>
+            {t(
+              "employees.bulk.sign_in.details",
+              "People with neither are listed for a printed code, and people who can already sign in are left alone.",
+            )}
+          </HowItWorks>
         </DialogHeader>
 
         {!finished && failure === null && (
