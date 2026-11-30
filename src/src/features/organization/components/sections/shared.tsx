@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
 
@@ -17,12 +17,13 @@ export function useCanDeleteOrg(): boolean {
 export function ActiveBadge({ active }: { active: boolean }) {
   const { t } = useT();
   return (
-    <Badge
-      variant="outline"
-      className={active ? "border-0 bg-success-soft text-success-on-soft" : ""}
-    >
-      {active ? t("org.active", "Active") : t("org.inactive", "Inactive")}
-    </Badge>
+    <StatusBadge
+      status={active ? "active" : "inactive"}
+      label={active ? t("org.active", "Active") : t("org.inactive", "Inactive")}
+      dot={false}
+      capitalize={false}
+      className="font-semibold"
+    />
   );
 }
 

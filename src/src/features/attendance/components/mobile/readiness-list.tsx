@@ -23,15 +23,10 @@ import type { Fix } from "@/lib/attendance/punch-signals";
 import type { LivenessPrompt } from "@/lib/attendance/liveness";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
+import { toneClasses } from "@/lib/status/registry";
 
 export type LocationProblem = "denied" | "unavailable" | "unsupported";
 type Tone = "success" | "warning" | "neutral";
-
-const TONE: Record<Tone, string> = {
-  success: "bg-success-soft text-success-on-soft",
-  warning: "bg-warning-soft text-warning-on-soft",
-  neutral: "bg-neutral-soft text-neutral-on-soft",
-};
 
 function Check() {
   return (
@@ -225,7 +220,7 @@ export function ReadinessList({
         <span
           className={cn(
             "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-            TONE[locationTone],
+            toneClasses(locationTone).badge,
           )}
         >
           <LocationIcon className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -273,7 +268,7 @@ export function ReadinessList({
               <span
                 className={cn(
                   "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
-                  TONE[photoTone],
+                  toneClasses(photoTone).badge,
                 )}
               >
                 <Camera className="h-[18px] w-[18px]" aria-hidden="true" />

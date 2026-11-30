@@ -1,4 +1,5 @@
 import type { useT } from "@/lib/i18n/useT";
+import { domainStatuses, statusClasses } from "@/lib/status/registry";
 
 type T = ReturnType<typeof useT>["t"];
 
@@ -24,26 +25,17 @@ export const TIMESHEET_CODES = [
   { code: "rest_day", short: "R" },
 ] as const;
 
-/** Semantic tokens only: a code is colour and letters, so it reads without colour. */
-const TONE: Record<string, string> = {
-  present: "bg-status-success/10 text-status-success",
-  late: "bg-status-warning/15 text-status-warning",
-  early_leave: "bg-status-warning/15 text-status-warning",
-  missing_punch: "bg-status-warning/15 text-status-warning",
-  absent: "bg-status-error/10 text-status-error",
-  annual_leave: "bg-status-info/10 text-status-info",
-  sick_leave: "bg-status-info/10 text-status-info",
-  maternity_leave: "bg-status-info/10 text-status-info",
-  other_leave: "bg-status-info/10 text-status-info",
-  field_duty: "bg-status-info/10 text-status-info",
-  half_day_leave: "bg-status-info/10 text-status-info",
-  holiday: "bg-muted text-muted-foreground",
-  rest_day: "bg-muted/60 text-muted-foreground",
-  not_employed: "text-muted-foreground",
-};
+const TIMESHEET_CODE_TONES = new Set(domainStatuses("timesheet_code"));
 
+/**
+ * A code is colour and letters, so it reads without colour. The colours are
+ * the registry's `timesheet_code` domain; `not_employed` is no status, only
+ * dimmed text, and so is a code this build does not know.
+ */
 export function codeTone(code: string | null): string {
-  return (code && TONE[code]) || "text-muted-foreground";
+  if (!code || !TIMESHEET_CODE_TONES.has(code)) return "text-muted-foreground";
+  const { bg, text } = statusClasses(code, "timesheet_code");
+  return `${bg} ${text}`;
 }
 
 /** The code's name in the reader's language. Literal `t()` calls so the i18n gate sees every key. */
@@ -102,18 +94,8 @@ export function statusLabel(t: T, code: string): string {
 }
 
 export function statusTone(code: string): string {
-  switch (code) {
-    case "paid":
-      return "bg-status-success/10 text-status-success";
-    case "part_paid":
-      return "bg-status-info/10 text-status-info";
-    case "exceptions":
-      return "bg-status-warning/15 text-status-warning";
-    case "reconciled":
-      return "bg-status-success/10 text-status-success";
-    default:
-      return "bg-muted text-muted-foreground";
-  }
+  const { bg, text } = statusClasses(code, "timesheet_period");
+  return `${bg} ${text}`;
 }
 
 /** Minutes as `h:mm`, the way a timesheet reads hours. */

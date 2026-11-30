@@ -7,12 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { OutcomeTone } from "@/features/attendance/punch-outcome";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
-
-const TONE: Record<OutcomeTone, string> = {
-  success: "bg-success-soft text-success-on-soft",
-  warning: "bg-warning-soft text-warning-on-soft",
-  info: "bg-info-soft text-info-on-soft",
-};
+import { toneClasses } from "@/lib/status/registry";
 
 /**
  * What the punch came to, in the place the punch button was: a disc of the
@@ -51,7 +46,7 @@ export function PunchConfirmation({
       <span
         className={cn(
           "flex h-28 w-28 items-center justify-center rounded-full",
-          TONE[tone],
+          toneClasses(tone).badge,
         )}
       >
         {tone === "info" ? (

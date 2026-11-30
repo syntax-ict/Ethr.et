@@ -5,7 +5,7 @@ import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { useWebhookDeliveries } from "@/features/webhooks/api";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   Dialog,
   DialogContent,
@@ -100,7 +100,7 @@ export function WebhookDeliveriesDialog({
                     <span key="e" className="font-mono text-xs">
                       {d.event}
                     </span>,
-                    <StatusBadge key="s" status={d.response_status} />,
+                    <DeliveryStatusBadge key="s" status={d.response_status} />,
                     <span key="a" className="tabular-nums">
                       {d.attempt}
                     </span>,
@@ -128,26 +128,33 @@ export function WebhookDeliveriesDialog({
  * refused, DNS failure, timeout) — which is a different thing from a 500, and
  * the most common reason a tenant's endpoint looks "broken".
  */
-function StatusBadge({ status }: { status: number | null }) {
+function DeliveryStatusBadge({ status }: { status: number | null }) {
   const { t } = useT();
 
   if (status === null) {
     return (
-      <Badge variant="destructive" className="text-[10px]">
-        {t("webhooks_page.no_response", "No response")}
-      </Badge>
+      <StatusBadge
+        status="no_response"
+        domain="webhook_delivery"
+        label={t("webhooks_page.no_response", "No response")}
+        dot={false}
+        capitalize={false}
+        className="text-[10px]"
+      />
     );
   }
 
   const ok = status >= 200 && status < 300;
 
   return (
-    <Badge
-      variant={ok ? "success" : "warning"}
+    <StatusBadge
+      status={ok ? "delivered" : "http_error"}
+      domain="webhook_delivery"
+      label={String(status)}
+      dot={false}
+      capitalize={false}
       className="text-[10px] tabular-nums"
-    >
-      {status}
-    </Badge>
+    />
   );
 }
 
