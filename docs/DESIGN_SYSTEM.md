@@ -148,7 +148,7 @@ Defined as tokens in `src/src/styles/globals.css` (`@theme`). Each utility sets 
 | `text-caption` | 12 / 16px | none | Metadata and help lines. **The floor: no readable text under 12px** |
 | `text-numeric` | 14 / 20px | none | Amounts, codes, times; pair with `font-mono tabular-nums` |
 
-The scale's own weights top out at 600. `font-bold` is not banned and still appears (89 matches of `font-bold` or `font-extrabold` under `src/src`); no test holds it. `design-ratchets.test.ts` holds `text-[10px]` and `text-[11px]` at a falling ceiling (see [The ratchets](#the-ratchets)). `--leading-amharic` (1.7) is applied to running text under `:lang(am)`.
+The scale's own weights top out at 600. `font-bold` is not banned and still appears (89 lines under `src/src` contain `font-bold` or `font-extrabold`); no test holds it. `design-ratchets.test.ts` holds `text-[10px]` and `text-[11px]` at a falling ceiling (see [The ratchets](#the-ratchets)). `--leading-amharic` (1.7) is applied to running text under `:lang(am)`.
 
 ### `cn()` and the tokens
 
@@ -218,9 +218,9 @@ Base unit: 4px, Tailwind's default scale (`p-4` is 16px, and so on). On top of i
 
 ## Signature Element: Ethiopian Tibeb Pattern
 
-A geometric border pattern derived from Ethiopian traditional textile weaving (tilf). As built it is a **2px CSS strip**, not an SVG: a `repeating-linear-gradient` of the sidebar foreground at 25% and `--brand-accent` (Sunrise) at 60%, at the foot of the sidebar (`components/layouts/app-sidebar.tsx`). It must stay subtle: a cultural whisper, not a shout.
+A geometric border pattern derived from Ethiopian traditional textile weaving (tilf). It is drawn in CSS, not as an SVG, in three places: a 2px strip at the foot of the sidebar (`components/layouts/app-sidebar.tsx`, a repeating gradient of the sidebar foreground at 25% and `--brand-accent` at 60%); a band at the bottom of the auth layout, the sign-in and register pages (`app/(auth)/auth-layout-client.tsx`); and a stripe above the footer of the organisation portal (`features/auth/components/portal-chrome.tsx`). The social share image carries the same band as flat rectangles (`components/marketing/og-card.tsx`). It must stay subtle: a cultural whisper, not a shout.
 
-The marketing section dividers, login card border accent and payslip header border that earlier versions of this file listed are **not built** as a shared pattern; check a page before assuming one.
+The marketing section dividers and the payslip header border that earlier versions of this file listed were not found in the code; check a page before assuming one.
 
 ---
 
@@ -271,7 +271,7 @@ Every status below is checked against `src/src/components` on `main` (2026-11-30
 | `FileUpload`, `FilePreview` | | **Not built** as shared components. Uploads are per feature (`brand-image-upload`, `logo-upload`, `marketing-image-upload`, the announcement editor) |
 | `SearchInput` | value, onChange, placeholder, debounceMs | Debounced (300 ms by default), a clear button, and a screen-reader label (`label`, defaulting to the placeholder) |
 | `InputWithUnit` (`shared/input-with-unit.tsx`) | unit, plus every `Input` prop | An input with its unit as a visible suffix, `inputMode="numeric"`, and the unit linked through `aria-describedby`. The unit never goes in the label |
-| `RadioGroup`, `RadioGroupItem` (`ui/radio-group.tsx`) | `variant="segmented"` | `default` is a column of round radios. `segmented` is the pill look of `ui/tabs` for 2 to 4 short options in a row, with real radio semantics (arrow keys, "2 of 3"). Built on `@radix-ui/react-radio-group`, a direct dependency since 2026-11-30 |
+| `RadioGroup`, `RadioGroupItem` (`ui/radio-group.tsx`) | `variant="segmented"` | `default` is a column of round radios. `segmented` is the pill look of `ui/tabs` for 2 to 4 short options in a row, with real radio semantics (arrow keys, "2 of 3"). Built on `@radix-ui/react-radio-group`, a direct dependency since 2026-11-29 (#950) |
 | `SettingRow`, `HowItWorks` (`patterns/SettingRow.tsx`) | id, title, description, details, badge, warning, error, stacked | One labelled setting; see [Writing settings](#writing-settings) |
 | `SettingsSection` (`patterns/SettingsSection.tsx`) | title, icon, intro, details | A `Card` with an `h2`, a one-line intro and `SettingRow` children. It has no save of its own: the page keeps its one Save and its save-status announcement |
 | `CrudSection`, `useCrudSection` | crud, title, query, form | A list with an add and edit dialog and a confirmed delete. The hook owns the dialog state and the two requests, and shows the server's reason when a save is refused; the page owns its fields and rows |

@@ -313,7 +313,7 @@ Tailwind's 4px scale, plus the rhythm tokens `p-page`, `space-y-section`, `gap-s
 
 ### Signature Element
 
-Ethiopian geometric textile motif (tilf/tibeb pattern) as a subtle 2px strip at the sidebar footer, drawn in CSS from the sidebar foreground and Sunrise. This single cultural element makes the product unmistakably Ethiopian. Other placements (marketing dividers, the login card, the payslip) are not built as a shared pattern.
+Ethiopian geometric textile motif (tilf/tibeb pattern), drawn in CSS: a subtle 2px strip at the sidebar footer (the sidebar foreground and Sunrise), a band at the bottom of the auth layout and a stripe above the organisation portal footer. This single cultural element makes the product unmistakably Ethiopian. Marketing dividers and a payslip border were not found in the code.
 
 ---
 
