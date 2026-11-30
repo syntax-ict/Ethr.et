@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Leave\LeaveYear;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -12,8 +11,9 @@ use Illuminate\Support\Facades\DB;
  * now the default for everyone, so this writes the setting into every
  * organisation that has none: the Ethiopian year, or the Gregorian year it
  * already runs on when leave is recorded under those year numbers
- * (`LeaveYear::forExisting`). Writing it explicitly is what keeps the second
- * group where it is once the default changes.
+ * (the query below, frozen as it was when this migration was written, so that
+ * it reads no column a later migration creates). Writing it explicitly is what
+ * keeps the second group where it is once the default changes.
  *
  * A setting an organisation already chose is never touched.
  */
@@ -29,15 +29,26 @@ return new class extends Migration
                     $settings = json_decode((string) $tenant->settings, true);
                     $settings = is_array($settings) ? $settings : [];
 
-                    if (in_array($settings['leave_year'] ?? null, LeaveYear::CHOICES, true)) {
+                    if (in_array($settings['leave_year'] ?? null, ['ethiopian', 'gregorian'], true)) {
                         continue;
                     }
 
-                    $settings['leave_year'] = LeaveYear::forExisting((int) $tenant->id);
+                    $settings['leave_year'] = $this->hasRecordedLeave((int) $tenant->id) ? 'gregorian' : 'ethiopian';
 
                     DB::table('tenants')->where('id', $tenant->id)->update(['settings' => json_encode($settings)]);
                 }
             });
+    }
+
+    /** Leave used, pending or carried under the old year numbers: the original predicate, on the query builder. */
+    private function hasRecordedLeave(int $tenantId): bool
+    {
+        return DB::table('leave_balances')
+            ->where('tenant_id', $tenantId)
+            ->where(fn ($q) => $q->where('used_days', '>', 0)
+                ->orWhere('pending_days', '>', 0)
+                ->orWhere('carried_days', '>', 0))
+            ->exists();
     }
 
     public function down(): void

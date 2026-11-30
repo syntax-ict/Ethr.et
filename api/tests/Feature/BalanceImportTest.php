@@ -250,6 +250,39 @@ describe('an import above the accrual target', function () {
             ->and($rows[1])->not->toHaveKey('split_excess_days');
     });
 
+    it('warns, without refusing, when a split row looks like the whole year entitlement', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        $csv = "employee_code,leave_type_code,year,entitled_days,used_days,carried_days\n"
+            ."E-001,monthly,2026,16,0,0\n";
+
+        $result = test()->post(balanceUrl($tenant, 'leave', 'preview'), ['file' => balanceCsv($csv)])->assertOk()->json();
+
+        expect($result['valid'])->toBe(1)
+            ->and($result['rows'][0]['warnings'])->toHaveCount(1)
+            ->and($result['rows'][0]['warnings'][0])->toContain('16.0')
+            ->and($result['rows'][0]['split_excess_days'])->toBe('12.0');
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => $result['rows']])->assertOk();
+
+        expect((float) importExcessBalance($person, $monthly, 2026)->imported_excess_days)->toBe(12.0);
+    });
+
+    it('gives no warning to a figure below the year entitlement, or to a row that is not split', function () {
+        [$tenant] = importExcessSetup();
+        LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'annual', 'accrual_type' => AccrualType::ANNUAL, 'default_days' => 16]);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        $csv = "employee_code,leave_type_code,year,entitled_days,used_days,carried_days\n"
+            ."E-001,monthly,2026,10,0,0\n"
+            ."E-001,annual,2026,16,0,0\n";
+
+        $rows = test()->post(balanceUrl($tenant, 'leave', 'preview'), ['file' => balanceCsv($csv)])->assertOk()->json('rows');
+
+        expect($rows[0]['warnings'])->toBe([])->and($rows[1]['warnings'])->toBe([]);
+    });
+
     it('records the rows split and the days kept in the audit log', function () {
         [$tenant] = importExcessSetup();
         actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);

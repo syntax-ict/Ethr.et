@@ -121,6 +121,18 @@ it('counts the imported excess of the year that ended in the carry a rejection r
         ->and((float) carryLateRow($employee, $type, $cal['old'])->imported_excess_days)->toBe(6.0);
 });
 
+it('plans and raises a carry from an old year whose only days are an imported excess', function () {
+    [$tenant, $hr, $employee, , $type, $balance, $cal] = carryLateSetup();
+    // Entitled 0, excess 5, pending 5: nothing remains until the rejection gives the 5 days back.
+    $balance($cal['old'], 0, 0, 0, 5)->update(['imported_excess_days' => 5]);
+    $leave = carryLateRequest($tenant, $employee, $type, LeaveStatus::PENDING, $cal['from'], $cal['to']);
+
+    test()->actingAs($hr)->putJson(carryLateUrl($tenant, $leave, 'reject'), ['reason' => 'Busy period'])->assertOk();
+
+    expect(carryLateRow($employee, $type, $cal['new']))->not->toBeNull()
+        ->and(carryLateCarried($employee, $type, $cal['new']))->toBe(5.0);
+});
+
 it('raises the carry when the employee cancels a pending request after the first week', function () {
     [$tenant, , $employee, $person, $type, $balance, $cal] = carryLateSetup();
     $balance($cal['old'], 16, 0, 0, 5);

@@ -192,18 +192,26 @@ final class BalanceImporter
 
             // A split the browser sent back is dropped; a valid leave row gets
             // the one worked out here.
-            foreach (self::SPLIT_FIELDS as $field) {
+            foreach ([...self::SPLIT_FIELDS, 'warnings'] as $field) {
                 unset($row[$field]);
             }
+            $warnings = [];
             if ($kind === 'leave' && $errors === [] && $employee !== null && $leaveYear !== null) {
                 [$entitled, $excess] = $this->splitOf($row, $employee, $leaveTypes->get(strtolower((string) $row['leave_type_code'])), $leaveYear, $today);
                 if ($excess > 0) {
                     $row['split_entitled_days'] = number_format($entitled, 1, '.', '');
                     $row['split_excess_days'] = number_format($excess, 1, '.', '');
+
+                    $type = $leaveTypes->get(strtolower((string) $row['leave_type_code']));
+                    $yearly = $type === null ? 0.0 : $this->balances->yearlyEntitlement($employee, $type, $leaveYear->monthEnds((int) $row['year'], $leaveYear->monthOf($today)));
+                    if ($yearly > 0 && (float) $row['entitled_days'] >= $yearly) {
+                        $warnings[] = __('imports.balances.whole_year_figure', ['yearly' => number_format($yearly, 1, '.', ''), 'target' => number_format($entitled, 1, '.', '')]);
+                    }
                 }
             }
 
             $row['employee_name'] = $employee?->name;
+            $row['warnings'] = $warnings;
             $row['errors'] = $errors;
             $row['valid'] = $errors === [];
             $row['valid'] ? $valid++ : $invalid++;

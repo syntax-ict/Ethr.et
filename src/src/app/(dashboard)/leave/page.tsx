@@ -343,10 +343,14 @@ function MyLeaveTab() {
                 />
               );
             }
+            // What the person has to draw on: this year's entitlement, the days
+            // carried in, and any imported days kept above the accrual target.
+            // The last two are shown together as carried days.
+            const carried =
+              Number(b.carried_days ?? 0) + Number(b.imported_excess_days ?? 0);
+            const total = Number(b.entitled_days) + carried;
             const used =
-              b.entitled_days > 0
-                ? Math.min(100, (b.used_days / b.entitled_days) * 100)
-                : 0;
+              total > 0 ? Math.min(100, (b.used_days / total) * 100) : 0;
             return (
               <StatCard
                 key={i}
@@ -369,10 +373,17 @@ function MyLeaveTab() {
                         ":used used of :entitled",
                         {
                           used: b.used_days,
-                          entitled: b.entitled_days,
+                          entitled: total,
                         },
                       )}
                     </span>
+                    {carried > 0 && (
+                      <span className="block">
+                        {t("leave_page.includes_carried", ":carried carried", {
+                          carried,
+                        })}
+                      </span>
+                    )}
                     <span
                       className="block h-1.5 overflow-hidden rounded-full bg-muted"
                       aria-hidden="true"

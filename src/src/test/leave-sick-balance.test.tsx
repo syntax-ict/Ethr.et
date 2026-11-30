@@ -123,3 +123,44 @@ describe("the Sick balance card", () => {
     expect(within(card).getByText("0")).toBeInTheDocument();
   });
 });
+
+/*
+ * LVR-ACC-10: 10.0 imported in March for a 16-day monthly type is entitled 4.0
+ * plus 6.0 kept. The card said "8 used of 4" next to 2 remaining.
+ */
+describe("the balance card with carried and imported days", () => {
+  it("counts carried days and the imported excess in the total, shown as carried", async () => {
+    serveBalances([
+      {
+        leave_type: { name: "Annual", code: "annual", public_id: "01HZLT01" },
+        entitled_days: 4,
+        used_days: 8,
+        carried_days: 0,
+        imported_excess_days: 6,
+        remaining_days: 2,
+      },
+    ]);
+    renderPage();
+
+    expect(await screen.findByText("8 used of 10")).toBeInTheDocument();
+    expect(screen.queryByText("8 used of 4")).not.toBeInTheDocument();
+    expect(screen.getByText("6 carried")).toBeInTheDocument();
+  });
+
+  it("adds the days carried from last year to the same figure", async () => {
+    serveBalances([
+      {
+        leave_type: { name: "Annual", code: "annual", public_id: "01HZLT01" },
+        entitled_days: 4,
+        used_days: 1,
+        carried_days: 2,
+        imported_excess_days: 6,
+        remaining_days: 11,
+      },
+    ]);
+    renderPage();
+
+    expect(await screen.findByText("1 used of 12")).toBeInTheDocument();
+    expect(screen.getByText("8 carried")).toBeInTheDocument();
+  });
+});
