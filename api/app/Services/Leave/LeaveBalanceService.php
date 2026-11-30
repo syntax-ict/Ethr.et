@@ -7,6 +7,7 @@ namespace App\Services\Leave;
 use App\Enums\AccrualType;
 use App\Models\Employee;
 use App\Models\LeaveBalance;
+use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -198,18 +199,138 @@ final class LeaveBalanceService
                     continue;
                 }
 
-                $carryDays = $leaveType->max_carry_days !== null
-                    ? min($remaining, (float) $leaveType->max_carry_days)
-                    : $remaining;
-
                 $newBalance = $this->getOrCreateBalance($employee, $leaveType, $toYear, $leaveYear);
-                $newBalance->update(['carried_days' => $carryDays]);
+
+                // The old row's lock first, then the new year's write: the order a
+                // decision takes (raiseCarry), so a run and a decision serialise on the
+                // old row. The remaining is read again under the lock; the first read
+                // above only spares a row with nothing to carry the lock.
+                $written = DB::transaction(function () use ($tenantId, $balance, $newBalance, $leaveType): bool {
+                    $locked = DB::table('leave_balances')
+                        ->where('tenant_id', $tenantId)
+                        ->where('id', $balance->getKey())
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($locked === null || $this->remainingOf($locked) <= 0) {
+                        return false;
+                    }
+
+                    DB::table('leave_balances')
+                        ->where('tenant_id', $tenantId)
+                        ->where('id', $newBalance->getKey())
+                        ->update([
+                            'carried_days' => $this->carryOf($this->remainingOf($locked), $leaveType),
+                            'updated_at' => now(),
+                        ]);
+
+                    return true;
+                });
+
+                if (! $written) {
+                    continue;
+                }
 
                 $carried++;
             }
         }
 
         return $carried;
+    }
+
+    /**
+     * Before the transaction of a rejection, a cancellation or a recall of a
+     * request charged to the year just ended (LVR-CARRY-05): says whether the
+     * carry into the current year may rise, and makes sure the next year's row
+     * exists. `$freedDays` is what the decision gives back to the old year.
+     *
+     * Returns null, and creates nothing, unless the type carries forward and is
+     * active, the request is charged to the year just ended of this
+     * organisation's leave year, its balance exists, and something would remain
+     * to carry once the days are back. The row is created here, outside any
+     * transaction: `firstOrCreate()` inside an outer REPEATABLE READ transaction
+     * can miss a row another request has just made (BASELINE 25by).
+     */
+    public function planCarryRaise(LeaveRequest $leaveRequest, float $freedDays): ?CarryRaise
+    {
+        $type = $leaveRequest->leaveType;
+        $employee = $leaveRequest->employee;
+        if ($type === null || $employee === null || ! $type->carry_forward || ! $type->is_active) {
+            return null;
+        }
+
+        $leaveYear = LeaveYear::forTenantId((int) $leaveRequest->tenant_id);
+        $year = $leaveYear->yearOf($leaveRequest->start_date);
+        if ($year + 1 !== $leaveYear->current()) {
+            return null;
+        }
+
+        $old = LeaveBalance::query()
+            ->where('tenant_id', $leaveRequest->tenant_id)
+            ->where('employee_id', $leaveRequest->employee_id)
+            ->where('leave_type_id', $leaveRequest->leave_type_id)
+            ->where('year', $year)
+            ->first();
+
+        if ($old === null || round($old->remainingDays() + $freedDays, 1) <= 0) {
+            return null;
+        }
+
+        $new = $this->getOrCreateBalance($employee, $type, $year + 1, $leaveYear);
+
+        return new CarryRaise((int) $old->tenant_id, (int) $old->getKey(), (int) $new->getKey(), $type);
+    }
+
+    /**
+     * Raises the carry into the next year to what the old year now leaves, if that
+     * is more than it holds. Runs inside the transaction that gave the days back,
+     * after the request and then the old year's row are locked, so a failure rolls
+     * the decision back and a retry works; the next year's row is written last, by
+     * one conditional statement. It never lowers a carry: an import or the
+     * first-week run may already have set a higher figure.
+     */
+    public function raiseCarry(CarryRaise $plan): void
+    {
+        $locked = DB::table('leave_balances')
+            ->where('tenant_id', $plan->tenantId)
+            ->where('id', $plan->oldBalanceId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($locked === null) {
+            return;
+        }
+
+        $remaining = $this->remainingOf($locked);
+        if ($remaining <= 0) {
+            return;
+        }
+
+        $carry = $this->carryOf($remaining, $plan->type);
+
+        DB::table('leave_balances')
+            ->where('tenant_id', $plan->tenantId)
+            ->where('id', $plan->newBalanceId)
+            ->where('carried_days', '<', $carry)
+            ->update(['carried_days' => $carry, 'updated_at' => now()]);
+    }
+
+    /** Entitled plus carried less used and pending, to one decimal, from a raw row. */
+    private function remainingOf(object $row): float
+    {
+        return round(
+            (float) $row->entitled_days + (float) $row->carried_days
+                - (float) $row->used_days - (float) $row->pending_days,
+            1,
+        );
+    }
+
+    /** The smaller of what is left and the type's cap, if it has one. */
+    private function carryOf(float $remaining, LeaveType $type): float
+    {
+        return $type->max_carry_days !== null
+            ? min($remaining, (float) $type->max_carry_days)
+            : $remaining;
     }
 
     public function adjustBalance(Employee $employee, LeaveType $leaveType, float $adjustment, int $year): LeaveBalance
