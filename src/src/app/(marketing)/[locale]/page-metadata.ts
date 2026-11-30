@@ -6,6 +6,7 @@ import {
 } from "@/lib/i18n/config";
 import { serverTranslate } from "@/lib/i18n/public-dictionary";
 import {
+  OG_PAGE_CARDS,
   OG_IMAGE_ALT,
   OG_IMAGE_PATH,
   OG_IMAGE_SIZE,
@@ -50,6 +51,8 @@ export function marketingMetadata(
     fallback.description,
   );
 
+  const card = OG_PAGE_CARDS[page];
+
   return {
     /* The landing page's title is already "ETHR — …", and the layout's
        `%s | ETHR` template would make it "ETHR — … | ETHR". `absolute` opts one
@@ -73,10 +76,10 @@ export function marketingMetadata(
          it ships a card with no picture. */
       images: [
         {
-          url: OG_IMAGE_PATH,
+          url: card?.path ?? OG_IMAGE_PATH,
           width: OG_IMAGE_SIZE.width,
           height: OG_IMAGE_SIZE.height,
-          alt: OG_IMAGE_ALT,
+          alt: card ? `ETHR: ${card.headline}` : OG_IMAGE_ALT,
         },
       ],
     },

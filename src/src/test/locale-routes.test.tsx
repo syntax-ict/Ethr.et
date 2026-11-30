@@ -231,7 +231,7 @@ describe("page metadata", () => {
       description: "…",
     });
     expect(meta.openGraph?.images).toEqual([
-      expect.objectContaining({ url: "/og.png" }),
+      expect.objectContaining({ url: "/og-faq.png" }),
     ]);
     expect(meta.openGraph?.locale).toBe("en_US");
   });
