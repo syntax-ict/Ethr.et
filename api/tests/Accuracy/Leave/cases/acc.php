@@ -178,12 +178,11 @@ return [
         'a missed day is caught up: the first run is on 15 June (month 6 of the year): 16 x 6 / 12 = 8.0',
     ], [$acc('2026-06-15')], [$ent(2026, 80)]),
 
-    $c('GL-ACC-019', ['LVR-ACC-03', 'LVR-ACC-10'], 'register (the ACC-10 state, undecided)', [
-        'a balance already holds 10.0 entitled; the 1 January target is 1.3, the 1 July target 9.3',
+    $c('GL-ACC-019', 'LVR-ACC-03', 'register', [
+        'a balance already holds 10.0 entitled and was not imported (LVR-ACC-10 splits only an import); the 1 January target is 1.3, the 1 July target 9.3',
         'accrual never lowers a balance: 10.0 both times',
     ], [$acc('2026-01-01'), $acc('2026-07-01')], [$ent(2026, 100), $ent(2026, 100)], [
         'balances' => [['year' => 2026, 'entitled_tenths' => 100, 'used_tenths' => 0, 'carried_tenths' => 0, 'pending_tenths' => 0]],
-        'undecided' => true,
     ]),
 
     $c('GL-ACC-021', ['LVR-YEAR-02', 'LVR-ACC-01'], '06 LB-010', [
@@ -197,13 +196,19 @@ return [
         'employee' => ['hire_date' => '2025-03-01'],
     ]),
 
-    // Undecided rows: typed from the register's reading A, never asserted.
-    $c('GL-ACC-022', 'LVR-ACC-10', 'register', [
-        '10.0 imported for a 16-day monthly type holds accrual still until the target passes it',
-        '1 July: target 9.3, nothing added: 10.0. 1 August: target 10.7 adds 0.7: 10.7',
-    ], [$acc('2026-07-01'), $acc('2026-08-01')], [$ent(2026, 100), $ent(2026, 107)], [
-        'undecided' => true,
-        'balances' => [['year' => 2026, 'entitled_tenths' => 100, 'used_tenths' => 0, 'carried_tenths' => 0, 'pending_tenths' => 0]],
+    $c('GL-ACC-022', 'LVR-ACC-10', 'register (ruled 2026-11-30, reading B)', [
+        '1 March: the accrual run credits round(16 x 3 / 12, 1) = 4.0',
+        'in March 10.0 is imported for the same 16-day monthly type: entitled is the target 4.0, the excess 10.0 - 4.0 = 6.0 is added to carried (no cap applied)',
+        'remaining is still 4.0 + 6.0 = 10.0',
+        '1 April: accrual continues, target round(16 x 4 / 12, 1) = 5.3, so entitled 5.3; carried stays 6.0',
+    ], [
+        $acc('2026-03-01'),
+        ['at' => '2026-03-15 09:00', 'do' => 'import', 'year' => 2026, 'entitled' => '10.0'],
+        $acc('2026-04-01'),
+    ], [
+        $ent(2026, 40),
+        ['balance' => [2026 => ['entitled_tenths' => 40, 'carried_tenths' => 60, 'remaining_tenths' => 100]]],
+        ['balance' => [2026 => ['entitled_tenths' => 53, 'carried_tenths' => 60]]],
     ]),
 
     $c('GL-ACC-023', 'LVR-ACC-09', 'register', [

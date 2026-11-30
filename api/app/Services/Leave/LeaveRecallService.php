@@ -30,7 +30,10 @@ final class LeaveRecallService
 {
     use DispatchesWebhooks, SendsNotifications;
 
-    public function __construct(private readonly LeaveDayCalculator $calculator) {}
+    public function __construct(
+        private readonly LeaveDayCalculator $calculator,
+        private readonly LeaveBalanceService $balances,
+    ) {}
 
     /** The days the request would count if it ended on $end, as `store` counts them. */
     public function daysUntil(LeaveRequest $leaveRequest, Carbon $end): float
@@ -90,6 +93,12 @@ final class LeaveRecallService
 
         if (! $changed) {
             return false;
+        }
+
+        // Days given back to the year just ended raise its carry (LVR-CARRY-05),
+        // after the transaction that freed them has committed.
+        if ($before['days'] - $keptDays > 0) {
+            $this->balances->recarryFor($leaveRequest);
         }
 
         AuditLog::record('leave.recalled', $leaveRequest, [

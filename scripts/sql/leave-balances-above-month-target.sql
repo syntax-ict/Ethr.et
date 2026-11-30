@@ -8,7 +8,8 @@
 -- and lists the balances whose entitled_days are above it.
 --
 -- A row is a candidate, not proof. A balance is also above its target after an imported
--- opening balance (LVR-ACC-10), a manual adjustment, a termination date recorded after
+-- opening balance written before 2026-11-30 (since then LVR-ACC-10 splits the excess into
+-- carried days at import), a manual adjustment, a termination date recorded after
 -- accrual ran (LVR-ACC-06), or a type whose days were lowered. A past double credit of one
 -- month's share is absorbed when the next month's target catches up, so only an excess that
 -- still stands is listed. "Today" is taken as Addis Ababa time (UTC+3) for every organisation.

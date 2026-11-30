@@ -32,7 +32,10 @@ class LeaveDecisionService
 {
     use DispatchesWebhooks, SendsNotifications;
 
-    public function __construct(private readonly ApprovalEngine $engine) {}
+    public function __construct(
+        private readonly ApprovalEngine $engine,
+        private readonly LeaveBalanceService $balances,
+    ) {}
 
     /** The state checks that follow authorisation, or null when the decision may go ahead. */
     public function refusal(LeaveRequest $leaveRequest, User $by, bool $approving): ?ApprovalRefusal
@@ -164,6 +167,10 @@ class LeaveDecisionService
         if (! $decided) {
             return;
         }
+
+        // The pending days are back on the balance, committed: a request of the
+        // year just ended raises that year's carry (LVR-CARRY-05).
+        $this->balances->recarryFor($leaveRequest);
 
         AuditLog::record('leave.rejected', $leaveRequest, [
             'rejected_by' => $by->id,

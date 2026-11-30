@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Import;
 
+use App\Enums\AccrualType;
 use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
+use App\Services\Leave\LeaveBalanceService;
+use App\Services\Leave\LeaveYear;
 use App\Support\Csv;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -24,7 +27,10 @@ use Illuminate\Support\Facades\DB;
  * browser sends back, and changes nothing unless every row is valid.
  *
  * Leave: a row sets the year's entitled, used and carried days for one
- * employee and leave type, creating the balance or replacing it. Loans: a row
+ * employee and leave type, creating the balance or replacing it. The one
+ * exception is LVR-ACC-10: a monthly type's row for the current leave year
+ * above that month's accrual target is split, the target as entitled and the
+ * excess as carried days (see splitAboveTarget). Loans: a row
  * creates an active loan with its remaining balance; a row identical to a loan
  * already on file is skipped, so committing twice adds nothing.
  */
@@ -251,17 +257,20 @@ final class BalanceImporter
         $employee = Employee::query()->where('employee_code', $row['employee_code'])->firstOrFail();
         $type = LeaveType::query()->whereRaw('LOWER(code) = ?', [strtolower((string) $row['leave_type_code'])])->firstOrFail();
 
+        // Locked before "today" is read, so a balance being accrued at this moment
+        // is read after that run, not before it (LVR-ACC-10).
         $balance = LeaveBalance::query()
             ->where('employee_id', $employee->id)
             ->where('leave_type_id', $type->id)
             ->where('year', (int) $row['year'])
+            ->lockForUpdate()
             ->first();
 
-        $values = [
+        $values = $this->splitAboveTarget($employee, $type, (int) $row['year'], [
             'entitled_days' => (float) $row['entitled_days'],
             'used_days' => (float) (($row['used_days'] ?? '') !== '' ? $row['used_days'] : 0),
             'carried_days' => (float) (($row['carried_days'] ?? '') !== '' ? $row['carried_days'] : 0),
-        ];
+        ]);
 
         if ($balance !== null) {
             $balance->update($values);
@@ -279,6 +288,44 @@ final class BalanceImporter
         ]);
 
         return 'created';
+    }
+
+    /**
+     * LVR-ACC-10 (ruled 2026-11-30, reading B): a monthly type's balance for the
+     * organisation's current leave year that is imported above this month's
+     * accrual target is split. Entitled is the target and the excess is added to
+     * the carried days, without the carry cap: the person keeps what was
+     * imported, and accrual carries on from the target. Both figures come from
+     * the file and the target, never from the stored row, so a second import of
+     * the same file gives the same balance. Any other row is written as the file
+     * says: another year, an annual or one-time type, a type the person's gender
+     * does not use, or a target of nothing (not yet hired, or already left).
+     *
+     * @param  array{entitled_days: float, used_days: float, carried_days: float}  $values
+     * @return array{entitled_days: float, used_days: float, carried_days: float}
+     */
+    private function splitAboveTarget(Employee $employee, LeaveType $type, int $year, array $values): array
+    {
+        if ($type->accrual_type !== AccrualType::MONTHLY || ! $type->isAvailableForGender($employee->gender)) {
+            return $values;
+        }
+
+        $leaveYear = LeaveYear::forTenantId((int) $employee->tenant_id);
+        $today = $leaveYear->today();
+        if ($year !== $leaveYear->yearOf($today)) {
+            return $values;
+        }
+
+        $target = app(LeaveBalanceService::class)->monthlyTarget($employee, $type, $year, $leaveYear->monthOf($today), $leaveYear);
+        if ($target <= 0 || $values['entitled_days'] <= $target) {
+            return $values;
+        }
+
+        return [
+            ...$values,
+            'entitled_days' => $target,
+            'carried_days' => round($values['carried_days'] + $values['entitled_days'] - $target, 1),
+        ];
     }
 
     /** @param array<string, mixed> $row */

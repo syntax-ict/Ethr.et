@@ -411,6 +411,10 @@ class LeaveRequestController extends Controller
             $balance->decrement('pending_days', (float) $leaveRequest->days);
         }
 
+        // The pending days are back on the balance: a request of the year just
+        // ended raises that year's carry (LVR-CARRY-05).
+        app(LeaveBalanceService::class)->recarryFor($leaveRequest);
+
         AuditLog::record('leave.cancelled', $leaveRequest);
 
         $leaveRequest->load('employee', 'leaveType', 'approvalInstance.actions.actor');
