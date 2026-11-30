@@ -8,14 +8,14 @@ The registers stay neutral and are edited only to point here. Where this file an
 
 ## How to use this
 
-- Each person reads only their part: Part 1 the owner, Part 2 the accountant, Part 3 counsel or HR.
+- Each person reads their part: Part 1 the owner, Part 2 the accountant (and the attendance rows of Part 1 once the owner has chosen), Part 3 counsel or HR.
 - For each item, tick "as proposed" or write the correction in the last column.
 - The worked example for every item is in the register, through the link in the first column, and is not repeated here. The readings (A, B, C) are the register's own.
 - Sign in the register's own table or the sign-off pack. A tick in this file decides nothing.
 
-## Part 1. The owner alone
+## Part 1. The owner
 
-Product conventions: no law and no accounting judgement. 13 rows. Two attendance items that move pay (AR-OT-13 and AR-ABS-08) are in Part 2, so that everything the accountant signs is in one place.
+Product conventions, with no reading of the law in them. 13 rows. The leave rows and the timesheet row are the owner's alone. The attendance rows are the owner's to choose first, but they change minutes and minutes reach pay, so the attendance register asks for the accountant's confirmation as well wherever money moves: once the owner has chosen, the accountant is shown these rows with Part 2. Two attendance items that are about a rate of pay (AR-OT-13 and AR-ABS-08) are in Part 2 already.
 
 | Item | Question | Proposed ruling | Why | What changes if accepted | Confirm or correct |
 |---|---|---|---|---|---|
