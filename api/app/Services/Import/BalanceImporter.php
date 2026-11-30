@@ -9,6 +9,9 @@ use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
+use App\Services\CurrentTenant;
+use App\Services\Leave\LeaveBalanceService;
+use App\Services\Leave\LeaveYear;
 use App\Support\Csv;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -27,9 +30,18 @@ use Illuminate\Support\Facades\DB;
  * employee and leave type, creating the balance or replacing it. Loans: a row
  * creates an active loan with its remaining balance; a row identical to a loan
  * already on file is skipped, so committing twice adds nothing.
+ *
+ * A leave row for a monthly-accrual type in the current leave year that is
+ * above this month's accrual target is split (LVR-ACC-10): entitled becomes the
+ * target and the rest is kept as `imported_excess_days`. The split is worked
+ * out here, from the file row and one reading of today; a split figure the
+ * browser sends back is ignored.
  */
 final class BalanceImporter
 {
+    /** The preview's display fields for a split row. */
+    public const SPLIT_FIELDS = ['split_entitled_days', 'split_excess_days'];
+
     public const LEAVE_HEADERS = ['employee_code', 'leave_type_code', 'year', 'entitled_days', 'used_days', 'carried_days'];
 
     public const LOAN_HEADERS = ['employee_code', 'principal_etb', 'remaining_etb', 'monthly_deduction_etb', 'start_date', 'reason'];
@@ -37,6 +49,8 @@ final class BalanceImporter
     private const LEAVE_REQUIRED = ['employee_code', 'leave_type_code', 'year', 'entitled_days'];
 
     private const LOAN_REQUIRED = ['employee_code', 'principal_etb', 'remaining_etb', 'monthly_deduction_etb', 'start_date'];
+
+    public function __construct(private readonly LeaveBalanceService $balances) {}
 
     public function template(string $kind): string
     {
@@ -71,7 +85,7 @@ final class BalanceImporter
             $rows[] = $row;
         }
 
-        return $this->checkAll($kind, $rows);
+        return $this->checkAll($kind, $rows, $this->leaveYear()->today());
     }
 
     /**
@@ -83,19 +97,34 @@ final class BalanceImporter
      */
     public function commit(string $kind, array $rows): array
     {
-        $checked = $this->checkAll($kind, $rows);
+        // Today is read once, before the transaction, so a long file cannot
+        // cross midnight and split its rows against two different months.
+        $leaveYear = $this->leaveYear();
+        $today = $leaveYear->today();
+
+        $checked = $this->checkAll($kind, $rows, $today);
 
         if ($checked['invalid'] > 0) {
             return ['committed' => false, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'rows' => $checked['rows']];
         }
 
-        return DB::transaction(function () use ($kind, $checked) {
+        return DB::transaction(function () use ($kind, $checked, $leaveYear, $today) {
             $created = 0;
             $updated = 0;
             $skipped = 0;
+            $split = 0;
+            $excessDays = 0.0;
 
             foreach ($checked['rows'] as $row) {
-                $outcome = $kind === 'leave' ? $this->writeLeave($row) : $this->writeLoan($row);
+                if ($kind === 'leave') {
+                    [$outcome, $excess] = $this->writeLeave($row, $leaveYear, $today);
+                    if ($excess > 0) {
+                        $split++;
+                        $excessDays += $excess;
+                    }
+                } else {
+                    $outcome = $this->writeLoan($row);
+                }
                 match ($outcome) {
                     'created' => $created++,
                     'updated' => $updated++,
@@ -103,12 +132,18 @@ final class BalanceImporter
                 };
             }
 
-            AuditLog::record($kind === 'leave' ? 'leave.balances_imported' : 'loan.balances_imported', null, [
+            $details = [
                 'rows' => count($checked['rows']),
                 'created' => $created,
                 'updated' => $updated,
                 'skipped' => $skipped,
-            ]);
+            ];
+            if ($kind === 'leave') {
+                $details['rows_split'] = $split;
+                $details['excess_days'] = round($excessDays, 1);
+            }
+
+            AuditLog::record($kind === 'leave' ? 'leave.balances_imported' : 'loan.balances_imported', null, $details);
 
             return ['committed' => true, 'created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'rows' => []];
         });
@@ -118,14 +153,15 @@ final class BalanceImporter
      * @param  list<array<string, mixed>>  $rows
      * @return array{rows: list<array<string, mixed>>, valid: int, invalid: int, errors: list<string>}
      */
-    private function checkAll(string $kind, array $rows): array
+    private function checkAll(string $kind, array $rows, Carbon $today): array
     {
+        $leaveYear = $kind === 'leave' ? $this->leaveYear() : null;
         $employees = Employee::query()
             ->whereIn('employee_code', array_values(array_unique(array_map(fn ($r) => (string) ($r['employee_code'] ?? ''), $rows))))
-            ->get(['id', 'public_id', 'employee_code', 'name'])
+            ->get()
             ->keyBy('employee_code');
         $leaveTypes = $kind === 'leave'
-            ? LeaveType::query()->get(['id', 'code', 'name'])->keyBy(fn (LeaveType $t) => strtolower((string) $t->code))
+            ? LeaveType::query()->get()->keyBy(fn (LeaveType $t) => strtolower((string) $t->code))
             : collect();
 
         $valid = 0;
@@ -152,6 +188,19 @@ final class BalanceImporter
                     $errors[] = __('imports.balances.duplicate_row', ['line' => $seen[$key]]);
                 }
                 $seen[$key] = $row['line'] ?? 0;
+            }
+
+            // A split the browser sent back is dropped; a valid leave row gets
+            // the one worked out here.
+            foreach (self::SPLIT_FIELDS as $field) {
+                unset($row[$field]);
+            }
+            if ($kind === 'leave' && $errors === [] && $employee !== null && $leaveYear !== null) {
+                [$entitled, $excess] = $this->splitOf($row, $employee, $leaveTypes->get(strtolower((string) $row['leave_type_code'])), $leaveYear, $today);
+                if ($excess > 0) {
+                    $row['split_entitled_days'] = number_format($entitled, 1, '.', '');
+                    $row['split_excess_days'] = number_format($excess, 1, '.', '');
+                }
             }
 
             $row['employee_name'] = $employee?->name;
@@ -245,20 +294,50 @@ final class BalanceImporter
         return $errors;
     }
 
-    /** @param array<string, mixed> $row */
-    private function writeLeave(array $row): string
+    /** The organisation's leave year; every query here is scoped to the tenant in force. */
+    private function leaveYear(): LeaveYear
+    {
+        return LeaveYear::forTenant(app(CurrentTenant::class)->get());
+    }
+
+    /**
+     * What the file's row writes as entitled, and the excess kept above it.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array{0: float, 1: float}
+     */
+    private function splitOf(array $row, Employee $employee, ?LeaveType $type, LeaveYear $leaveYear, Carbon $today): array
+    {
+        $entitled = (float) $row['entitled_days'];
+
+        if ($type === null) {
+            return [$entitled, 0.0];
+        }
+
+        return $this->balances->importSplit($employee, $type, (int) $row['year'], $entitled, $leaveYear, $today);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array{0: string, 1: float} the outcome, and the excess days kept
+     */
+    private function writeLeave(array $row, LeaveYear $leaveYear, Carbon $today): array
     {
         $employee = Employee::query()->where('employee_code', $row['employee_code'])->firstOrFail();
         $type = LeaveType::query()->whereRaw('LOWER(code) = ?', [strtolower((string) $row['leave_type_code'])])->firstOrFail();
 
+        [$entitled, $excess] = $this->splitOf($row, $employee, $type, $leaveYear, $today);
+
         $balance = LeaveBalance::query()
+            ->where('tenant_id', $employee->tenant_id)
             ->where('employee_id', $employee->id)
             ->where('leave_type_id', $type->id)
             ->where('year', (int) $row['year'])
             ->first();
 
         $values = [
-            'entitled_days' => (float) $row['entitled_days'],
+            'entitled_days' => $entitled,
+            'imported_excess_days' => $excess,
             'used_days' => (float) (($row['used_days'] ?? '') !== '' ? $row['used_days'] : 0),
             'carried_days' => (float) (($row['carried_days'] ?? '') !== '' ? $row['carried_days'] : 0),
         ];
@@ -266,7 +345,7 @@ final class BalanceImporter
         if ($balance !== null) {
             $balance->update($values);
 
-            return 'updated';
+            return ['updated', $excess];
         }
 
         LeaveBalance::create([
@@ -278,7 +357,7 @@ final class BalanceImporter
             ...$values,
         ]);
 
-        return 'created';
+        return ['created', $excess];
     }
 
     /** @param array<string, mixed> $row */
