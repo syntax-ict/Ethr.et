@@ -1786,6 +1786,7 @@ class ComposerStaticInit4084be8d735b2ecc40754476bcec958c
         'App\\Services\\Kiosk\\KioskOfflineSeal' => __DIR__ . '/../..' . '/app/Services/Kiosk/KioskOfflineSeal.php',
         'App\\Services\\Kiosk\\KioskPass' => __DIR__ . '/../..' . '/app/Services/Kiosk/KioskPass.php',
         'App\\Services\\Kiosk\\KioskPinGuard' => __DIR__ . '/../..' . '/app/Services/Kiosk/KioskPinGuard.php',
+        'App\\Services\\Leave\\CarryRaise' => __DIR__ . '/../..' . '/app/Services/Leave/CarryRaise.php',
         'App\\Services\\Leave\\LeaveBalanceService' => __DIR__ . '/../..' . '/app/Services/Leave/LeaveBalanceService.php',
         'App\\Services\\Leave\\LeaveDayCalculator' => __DIR__ . '/../..' . '/app/Services/Leave/LeaveDayCalculator.php',
         'App\\Services\\Leave\\LeaveDecisionService' => __DIR__ . '/../..' . '/app/Services/Leave/LeaveDecisionService.php',

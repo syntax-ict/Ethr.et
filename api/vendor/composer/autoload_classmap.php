@@ -1124,6 +1124,7 @@ return array(
     'App\\Services\\Kiosk\\KioskOfflineSeal' => $baseDir . '/app/Services/Kiosk/KioskOfflineSeal.php',
     'App\\Services\\Kiosk\\KioskPass' => $baseDir . '/app/Services/Kiosk/KioskPass.php',
     'App\\Services\\Kiosk\\KioskPinGuard' => $baseDir . '/app/Services/Kiosk/KioskPinGuard.php',
+    'App\\Services\\Leave\\CarryRaise' => $baseDir . '/app/Services/Leave/CarryRaise.php',
     'App\\Services\\Leave\\LeaveBalanceService' => $baseDir . '/app/Services/Leave/LeaveBalanceService.php',
     'App\\Services\\Leave\\LeaveDayCalculator' => $baseDir . '/app/Services/Leave/LeaveDayCalculator.php',
     'App\\Services\\Leave\\LeaveDecisionService' => $baseDir . '/app/Services/Leave/LeaveDecisionService.php',
