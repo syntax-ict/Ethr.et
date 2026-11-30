@@ -331,8 +331,8 @@ Every settings screen follows one standard, so a person can scan, compare and de
 
 **What holds it.** Two tests in `src/src/test/design-ratchets.test.ts`:
 
-- **`helpTextLength`** counts help keys in `en.json` (keys ending `_desc`, `_help`, `_hint`, `_note` or `description`, with marketing and public-page prefixes excluded) that are **over 120 characters**. The ceiling is **83** on `main` today and must reach 0. Put the law and the limits in a `_details` key, which is not counted. The test reads English only; the 12-word writing rule above is stricter than the 120-character gate and is held by review, and the other languages are not length-checked by it.
-- **`bareSettingSwitch`** counts `.tsx` files under `app/(dashboard)/settings/` and `features/settings/components/` that render a `<Switch` without importing `SettingRow`. The ceiling is **3**: `settings/webhooks/page.tsx` (a per-row toggle in a list, a row action and not a setting), `landing-card.tsx` and `showcase-card.tsx` (another slice owns them).
+- **`helpTextLength`** counts help keys in `en.json` (keys ending `_desc`, `_help`, `_hint`, `_note` or `description`, with marketing and public-page prefixes excluded) that are **over 120 characters**. Its ceiling is in `CEILINGS` and must reach 0. Put the law and the limits in a `_details` key, which is not counted. The test reads English only; the 12-word writing rule above is stricter than the 120-character gate and is held by review, and the other languages are not length-checked by it.
+- **`bareSettingSwitch`** counts `.tsx` files under `app/(dashboard)/settings/` and `features/settings/components/` that render a `<Switch` without importing `SettingRow`. The files it still allows are `settings/webhooks/page.tsx` (a per-row toggle in a list, a row action and not a setting), `landing-card.tsx` and `showcase-card.tsx` (another slice owns them).
 
 `copy-style.test.ts` guards the house copy style. The standard is rolled out one area per pull request; the settings hub and `/settings/attendance` follow it, and the rest of the list (shifts, devices, the platform console, onboarding, the employee forms) is in the frontend upgrade plan, S3.
 
@@ -340,20 +340,20 @@ Every settings screen follows one standard, so a person can scan, compare and de
 
 ## The ratchets
 
-`src/src/test/design-ratchets.test.ts` holds counts that may fall and may not grow. A ceiling is lowered in the same pull request that removes instances and is never raised. When it reaches 0 the rule is absolute and the ceiling stays at 0. Ceilings on `main` (2026-11-30):
+`src/src/test/design-ratchets.test.ts` holds counts that may fall and may not grow. A ceiling is lowered in the same pull request that removes instances and is never raised. When it reaches 0 the rule is absolute and the ceiling stays at 0. The current ceilings live in `CEILINGS` in that file and are not repeated here.
 
-| Name | What it counts | Ceiling |
+| Name | What it counts | Goal |
 |---|---|---|
-| `sub12pxText` | `text-[10px]` and `text-[11px]` classes (the floor is 12px) | 82 |
-| `nativeConfirm` | Native `confirm()` calls; use `ConfirmDialog` or `useConfirm` | 0 |
-| `discardedErrors` | An `onError: () =>` that takes no argument and so cannot show the server's reason | 0 |
-| `silentLoadFailures` | Signed-in screens that read `isLoading` and never `isError`, `QueryBoundary` or a `quiet-on-error:` comment | 0 |
-| `gluedSentences` | A value glued to a separately translated word (`{n} {t("records")}`) | 0 |
-| `rawSpinner` | A hand-placed `Loader2` with `animate-spin` inside a `<Button>`; use `<Button loading>` | 221 |
-| `rawButton` | A raw `<button className=...>` outside `components/ui`; use `<Button>` | 104 |
-| `helpTextLength` | Application help keys over 120 characters in `en.json` | 83 |
-| `localStatusMaps` | A status-to-colour object literal outside `lib/status/` and `components/ui/`; use the registry. The two left are the priority edges in `announcements-widget.tsx` | 2 |
-| `bareSettingSwitch` | Settings files with a `<Switch` and no `SettingRow` | 3 |
+| `sub12pxText` | `text-[10px]` and `text-[11px]` classes (the floor is 12px) | 0 |
+| `nativeConfirm` | Native `confirm()` calls; use `ConfirmDialog` or `useConfirm` | 0 (absolute) |
+| `discardedErrors` | An `onError: () =>` that takes no argument and so cannot show the server's reason | 0 (absolute) |
+| `silentLoadFailures` | Signed-in screens that read `isLoading` and never `isError`, `QueryBoundary` or a `quiet-on-error:` comment | 0 (absolute) |
+| `gluedSentences` | A value glued to a separately translated word (`{n} {t("records")}`) | 0 (absolute) |
+| `rawSpinner` | A hand-placed `Loader2` with `animate-spin` inside a `<Button>`; use `<Button loading>` | 0 |
+| `rawButton` | A raw `<button className=...>` outside `components/ui`; use `<Button>` | 0 |
+| `helpTextLength` | Application help keys over 120 characters in `en.json` | 0 |
+| `localStatusMaps` | A status-to-colour object literal outside `lib/status/` and `components/ui/`; use the registry. The remaining ones are the priority edges in `announcements-widget.tsx` | 0 |
+| `bareSettingSwitch` | Settings files with a `<Switch` and no `SettingRow` | 0 |
 
 Neighbouring guards that are not ceilings: `semantic-color-tokens.test.ts` (no raw Tailwind palette class under `src/`), `design-token-contrast.test.ts` (the soft-container and status pairs hold AA in all three themes), `copy-style.test.ts` (house copy style), `navigation-registry.test.ts` and `navigation-consolidation.test.tsx` (the registry, the palette and the phone tabs agree).
 
