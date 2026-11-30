@@ -43,6 +43,11 @@ import en from "@/lib/i18n/locales/en.json";
  *    the focus ring, the 44px phone target and `loading`; a raw button has to
  *    remember each. Counted with a tag parser, because most put `className` on
  *    a later line than `<button` (S2, 2026-11-28).
+ * 9. A component declared in a page or feature file under one of the names the
+ *    shared kit already owns: `Field` (`FormField`), `StatCard`, `StatusCard`,
+ *    `Metric`, `Stat`, `Tile` (`StatCard`). 17 on main on 2026-11-30 (S4b), 3
+ *    after: the two settings panels called `StatusCard` and the clickable `Stat`
+ *    on the phone-registration page, each kept for a reason given in the PR.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -171,6 +176,9 @@ const NOT_APPLICATION_HELP = [
   "solutions",
 ];
 
+const LOCAL_SHARED_COPY =
+  /^s*(?:exports+)?(?:function|const)s+(?:Field|StatCard|StatusCard|Metric|Stat|Tile)/;
+
 const CEILINGS = {
   sub12pxText: 82,
   nativeConfirm: 0,
@@ -180,6 +188,7 @@ const CEILINGS = {
   rawSpinner: 221,
   rawButton: 104,
   helpTextLength: 96,
+  localSharedCopies: 3,
 };
 
 function walk(dir: string): string[] {
@@ -305,6 +314,19 @@ describe("design ratchets", () => {
       total,
       `A raw <button className=...> grew past the ceiling of ${CEILINGS.rawButton}. Use <Button> (variant, size) so it carries the focus ring and the 44px phone target. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.rawButton);
+  });
+
+  it(`has no more than ${CEILINGS.localSharedCopies} locally declared copies of a shared component`, () => {
+    const { byFile } = tally((line) => (LOCAL_SHARED_COPY.test(line) ? 1 : 0));
+    const outside = byFile.filter((entry) => !entry.startsWith("components/"));
+    const count = outside.reduce(
+      (n, entry) => n + Number(entry.split(": ").pop()),
+      0,
+    );
+    expect(
+      count,
+      `A component named Field, StatCard, StatusCard, Metric, Stat or Tile was declared outside components/ past the ceiling of ${CEILINGS.localSharedCopies}. Use FormField (components/patterns) or StatCard (components/dashboard). Files:\n${outside.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.localSharedCopies);
   });
 
   it(`has no more than ${CEILINGS.helpTextLength} help lines over ${HELP_MAX_LENGTH} characters`, () => {
