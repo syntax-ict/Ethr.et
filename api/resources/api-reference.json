@@ -6285,6 +6285,9 @@
                                                 },
                                                 "auto_checked_out": {
                                                     "type": "boolean"
+                                                },
+                                                "between_segments": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
@@ -6293,7 +6296,8 @@
                                                 "check_in",
                                                 "check_out",
                                                 "status_label",
-                                                "auto_checked_out"
+                                                "auto_checked_out",
+                                                "between_segments"
                                             ]
                                         },
                                         "policy": {
@@ -43468,13 +43472,27 @@
                                                             },
                                                             "end_time": {
                                                                 "type": "string"
+                                                            },
+                                                            "split_out_time": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "split_in_time": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
                                                             }
                                                         },
                                                         "required": [
                                                             "public_id",
                                                             "name",
                                                             "start_time",
-                                                            "end_time"
+                                                            "end_time",
+                                                            "split_out_time",
+                                                            "split_in_time"
                                                         ]
                                                     },
                                                     "is_rest_day": {

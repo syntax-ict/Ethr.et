@@ -126,6 +126,7 @@ final class MyShiftService
                 'check_out' => $record?->check_out?->toIso8601String(),
                 'status_label' => $record?->status?->value,
                 'auto_checked_out' => (bool) ($record?->metadata['auto_checkout'] ?? false),
+                'between_segments' => $this->betweenSegments($record, $shift, $day, $now),
             ],
             'policy' => [
                 'mobile_enabled' => $policy->isMethodEnabled('mobile'),
@@ -158,6 +159,33 @@ final class MyShiftService
                 ],
             ],
         ];
+    }
+
+    /**
+     * A split shift's day that is closed for now but not over: the person
+     * checked out at midday, the system did not close the record, and the
+     * shift's end has not come. The server's clock decides, so a phone with a
+     * wrong clock cannot call the day done or open.
+     */
+    private function betweenSegments(?AttendanceRecord $record, ?Shift $shift, CarbonInterface $day, CarbonInterface $now): bool
+    {
+        if ($record === null || $record->check_out === null || $record->status === AttendanceStatus::VOIDED) {
+            return false;
+        }
+
+        if ((bool) ($record->metadata['auto_checkout'] ?? false)) {
+            return false;
+        }
+
+        $shift = $record->shift ?? $shift;
+
+        if ($shift === null || ! $shift->isSplit()) {
+            return false;
+        }
+
+        $segments = $shift->segmentsOn($day->format('Y-m-d'), $day->getTimezone()->getName());
+
+        return $now->lt($segments[count($segments) - 1][1]);
     }
 
     /**
