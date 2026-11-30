@@ -76,8 +76,12 @@ export function IdentitiesCard({ employeeId }: { employeeId: string }) {
       title: t("identities.unlink_title", "Remove this link?"),
       description: t(
         "identities.unlink_desc",
-        ":where will no longer know this employee as :value. Their record is not changed. The next punch or list that brings this id is matched again, or held for you to assign.",
+        ":where will no longer know this employee as :value. Their record is not changed.",
         { where: where(identity), value: identity.identifier_value ?? "" },
+      ),
+      consequence: t(
+        "identities.unlink_consequence",
+        "The next punch or list that brings this id is matched again, or held for you to assign.",
       ),
       confirmLabel: t("identities.unlink_confirm", "Remove the link"),
     });

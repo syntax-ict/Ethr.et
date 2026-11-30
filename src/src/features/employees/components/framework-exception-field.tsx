@@ -4,6 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/lib/i18n/useT";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 
 /**
  * Marks an employee as outside the organisation's employment law: a managerial
@@ -51,9 +52,15 @@ export function FrameworkExceptionField({
         >
           {t(
             "employee.outside_framework_help",
-            "For example a managerial employee, or staff under a special law. ETHR will not apply the organisation's employment rules to this person.",
+            "ETHR will not apply the organisation's employment rules to this person.",
           )}
         </p>
+        <HowItWorks>
+          {t(
+            "employee.outside_framework_details",
+            "For example a managerial employee, or staff under a special law.",
+          )}
+        </HowItWorks>
         {outside && (
           <div className="pt-2">
             <Label htmlFor={`${idPrefix}-note`} className="text-xs">

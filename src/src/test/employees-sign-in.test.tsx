@@ -141,7 +141,7 @@ describe("bulk action: give a way to sign in", () => {
 
     fireEvent.click(await screen.findByRole("button", BUTTON));
     expect(
-      screen.getByText(/people with an email get an invitation by email/i),
+      screen.getByText(/people with an email are invited by email/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText("This covers 3 selected people."),

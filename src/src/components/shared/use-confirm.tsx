@@ -13,6 +13,8 @@ export interface ConfirmOptions {
   /** The question, whole: "Delete branch "Bole"?" */
   title: string;
   description?: string;
+  /** What the action does to data, pay or money, kept visible as an alert. */
+  consequence?: string;
   /** The verb that does it ("Delete"). Defaults to a translated "Confirm". */
   confirmLabel?: string;
   /** Defaults to a translated "Cancel"; change it when the action is itself a cancellation. */
@@ -80,6 +82,7 @@ export function useConfirm(): {
       }}
       title={options?.title ?? ""}
       description={options?.description}
+      consequence={options?.consequence}
       confirmLabel={options?.confirmLabel}
       cancelLabel={options?.cancelLabel}
       variant={options?.variant}

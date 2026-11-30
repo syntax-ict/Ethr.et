@@ -125,8 +125,6 @@ describe("the setup line for unreachable people", () => {
     const line = await screen.findByRole("link", {
       name: /4 people cannot receive presence checks/,
     });
-    expect(
-      within(line).getByText(/No notifications on their phone/),
-    ).toBeVisible();
+    expect(within(line).getByText(/No phone notifications/)).toBeVisible();
   });
 });
