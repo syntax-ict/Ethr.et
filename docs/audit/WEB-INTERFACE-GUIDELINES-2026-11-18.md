@@ -234,7 +234,7 @@ the list pages through `PaginationControls` instead of fetching every page.
 | W-14 | Partly | #801 | The three loan labels are tied to their controls. The other sites (employee detail, leave, reconcile, attendance, corrections, the admin screens and the rest) are not changed |
 | W-15 | Partly | #801 | The shared search box has a screen-reader label. The heat map and calendar day buttons, the kiosk PIN, the note inputs and the audit explorer ids are not changed |
 | W-16 | Fixed | #956 | A `SimpleTable` row is no longer `role="button"`; a row with `href` gets a real link, a row with `onClick` a real button, and `admin/tenants` uses `href` |
-| W-17 | Open | | `isAnimationActive` appears nowhere under `src/src`, |
+| W-17 | Open | | `isAnimationActive` appears nowhere under `src/src`. |
 | W-18 | Partly | A2 | The announcements list pages through `PaginationControls`. The other 12 sites (supervisor picker, reporting chart, payroll run entries, the staged migration, report preview, approvals, loans and the rest) are unchanged |
 | W-19 | Open | | The registration form is not changed |
 | W-20 | Open | | The show-password toggles still have `tabIndex={-1}` in all three forms |
