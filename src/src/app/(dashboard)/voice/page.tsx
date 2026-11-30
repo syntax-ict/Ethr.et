@@ -845,7 +845,7 @@ function RecognitionWall() {
                     {t("voice.thanked", "thanked")}
                   </span>
                   <span className="font-semibold">{r.to?.name}</span>
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="text-caption">
                     {t(`voice.value.${r.value}`, r.value)}
                   </Badge>
                 </div>

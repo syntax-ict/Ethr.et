@@ -108,7 +108,7 @@ function ReportingNodeRow({
           name={node.name}
           photoThumbUrl={node.photo_thumb_url}
           photoUrl={node.photo_url}
-          className="h-6 w-6 shrink-0 text-[10px]"
+          className="h-6 w-6 shrink-0 text-caption"
         />
 
         {/* See org-chart.tsx — truncation is intentional, but the full value

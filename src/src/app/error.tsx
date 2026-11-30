@@ -43,7 +43,7 @@ export default function GlobalError({
         />
       </div>
 
-      <h1 className="mt-6 text-2xl font-bold tracking-tight text-foreground">
+      <h1 className="mt-6 text-title text-foreground">
         {t("error.title", "Something went wrong")}
       </h1>
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">

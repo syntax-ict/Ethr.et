@@ -336,7 +336,7 @@ export default function AdminConsolePage() {
               </CardTitle>
               <div className="flex items-center gap-2">
                 {healthUpdatedAt > 0 && (
-                  <span className="text-[10px] tabular-nums text-muted-foreground">
+                  <span className="text-caption tabular-nums text-muted-foreground">
                     {timeAgo(new Date(healthUpdatedAt).toISOString())}
                   </span>
                 )}
@@ -591,7 +591,7 @@ export default function AdminConsolePage() {
                         <div className="text-xs text-muted-foreground">
                           <Badge
                             variant="outline"
-                            className="mr-1.5 text-[10px]"
+                            className="mr-1.5 text-caption"
                           >
                             {queueLabel(job.queue, t)}
                           </Badge>

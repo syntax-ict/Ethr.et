@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { CheckCircle2, Eye, EyeOff, Loader2, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -107,9 +108,9 @@ export function ChangePasswordForm() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-success-soft">
           <CheckCircle2 className="h-7 w-7 text-success" />
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-foreground">
+        <AuthHeading className="mt-4">
           {t("auth.change_password_done_title", "Your password is set")}
-        </h1>
+        </AuthHeading>
         <p className="mt-2 text-sm text-muted-foreground">
           {t("auth.change_password_done_body", "Taking you in.")}
         </p>
@@ -130,9 +131,9 @@ export function ChangePasswordForm() {
         ) : (
           <EthrSymbol className="mx-auto h-12 w-12" />
         )}
-        <h1 className="mt-4 text-2xl font-bold text-foreground">
+        <AuthHeading className="mt-4">
           {t("auth.change_password_title", "Choose your own password")}
-        </h1>
+        </AuthHeading>
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
             "auth.change_password_intro",

@@ -194,7 +194,7 @@ export default function NotificationPreferencesPage() {
                     <Icon className="h-4 w-4" />
                     <span>{meta ? t(meta.labelKey) : ch}</span>
                     {unavailable && (
-                      <span className="rounded-full bg-neutral-soft px-2 py-0.5 text-[10px] font-medium normal-case text-neutral-on-soft">
+                      <span className="rounded-full bg-neutral-soft px-2 py-0.5 text-caption font-medium normal-case text-neutral-on-soft">
                         {t(
                           "notification_prefs_page.channel_unavailable",
                           "Not configured",

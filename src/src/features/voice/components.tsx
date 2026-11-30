@@ -25,7 +25,7 @@ export function ConcernStatusBadge({ status }: { status: ConcernStatus }) {
       label={t(`voice.status.${status}`, status)}
       dot={false}
       capitalize={false}
-      className="shrink-0 text-[10px] font-semibold"
+      className="shrink-0 text-caption font-semibold"
     />
   );
 }
@@ -121,7 +121,7 @@ export function ConcernThread({
                   mine ? "bg-primary text-primary-foreground" : "bg-muted",
                 )}
               >
-                <p className="mb-0.5 text-[11px] font-semibold opacity-80">
+                <p className="mb-0.5 text-caption font-semibold opacity-80">
                   {m.author === "hr"
                     ? (m.author_name ?? t("voice.hr", "HR"))
                     : concern.anonymous
@@ -130,7 +130,7 @@ export function ConcernThread({
                 </p>
                 <p className="whitespace-pre-line">{m.body}</p>
                 {m.created_at && (
-                  <p className="mt-1 text-[10px] opacity-70">
+                  <p className="mt-1 text-caption opacity-70">
                     {formatDateTime(m.created_at)}
                   </p>
                 )}

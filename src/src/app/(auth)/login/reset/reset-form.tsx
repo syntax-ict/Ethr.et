@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Loader2, Eye, EyeOff } from "lucide-react";
@@ -74,9 +75,9 @@ function ResetForm() {
   if (!token || !email || !tenant) {
     return (
       <div className="w-full max-w-sm text-center">
-        <h1 className="text-2xl font-bold text-foreground">
+        <AuthHeading>
           {t("auth.reset_invalid_link_title", "Invalid reset link")}
-        </h1>
+        </AuthHeading>
         <p className="mt-2 text-sm text-muted-foreground">
           {t(
             "auth.reset_invalid_link_body",
@@ -129,9 +130,9 @@ function ResetForm() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-success-soft">
           <CheckCircle2 className="h-7 w-7 text-success" />
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-foreground">
+        <AuthHeading className="mt-4">
           {t("auth.reset_done_title", "Password reset")}
-        </h1>
+        </AuthHeading>
         <p className="mt-2 text-sm text-muted-foreground">
           {t("auth.reset_done_body", "Redirecting you to sign in…")}
         </p>
@@ -152,9 +153,9 @@ function ResetForm() {
         ) : (
           <EthrSymbol className="mx-auto h-12 w-12" />
         )}
-        <h1 className="mt-4 text-2xl font-bold text-foreground">
+        <AuthHeading className="mt-4">
           {t("auth.reset_title", "Set a new password")}
-        </h1>
+        </AuthHeading>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("auth.reset_for_email", "For :email", { email })}
         </p>

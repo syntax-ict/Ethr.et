@@ -1,6 +1,7 @@
 "use client";
 
 import { TenantAddressAffix } from "@/components/shared/tenant-address-affix";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -386,9 +387,9 @@ export function RegisterForm() {
     <div className="w-full max-w-lg mx-auto">
       <div className="mb-8">
         <EthrSymbol className="h-11 w-11" />
-        <h1 className="mt-6 text-2xl font-bold tracking-tight text-foreground">
+        <AuthHeading className="mt-6">
           {t("auth.create_account", "Create your account")}
-        </h1>
+        </AuthHeading>
         <p className="mt-2 text-sm text-muted-foreground">
           {t(
             "auth.create_subtitle",
@@ -417,7 +418,7 @@ export function RegisterForm() {
                 {i < stepIndex ? <Check className="h-4 w-4" /> : i + 1}
               </div>
               <span
-                className={`text-[11px] font-medium whitespace-nowrap ${
+                className={`text-caption font-medium whitespace-nowrap ${
                   i <= stepIndex ? "text-foreground" : "text-muted-foreground"
                 }`}
               >

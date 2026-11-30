@@ -184,7 +184,7 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
               {WEEK_OF_DATES.map((d) => (
                 <div
                   key={d}
-                  className="h-4 text-[10px] font-medium text-muted-foreground leading-none flex items-center w-6"
+                  className="h-4 text-caption font-medium text-muted-foreground leading-none flex items-center w-8"
                 >
                   {formatWeekday(d)}
                 </div>
