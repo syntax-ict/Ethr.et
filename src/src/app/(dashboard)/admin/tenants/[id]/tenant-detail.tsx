@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -1615,6 +1616,9 @@ function TenantDetail({ id }: { id: string }) {
               <DialogDescription>
                 {t("admin_tenant_detail_page.custom_domain_description")}
               </DialogDescription>
+              <HowItWorks>
+                {t("admin_tenant_detail_page.custom_domain_details")}
+              </HowItWorks>
             </DialogHeader>
             <form onSubmit={handleSaveDomain} className="space-y-4">
               {!tenant.custom_domain_allowed && (
