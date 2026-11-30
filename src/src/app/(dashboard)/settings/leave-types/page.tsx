@@ -29,6 +29,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { RoleGate } from "@/components/shared/role-gate";
 import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks, SettingRow } from "@/components/patterns/SettingRow";
 import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { Controller } from "react-hook-form";
@@ -518,9 +519,20 @@ export default function LeaveTypesPage() {
                   />
                 </FormField>
               </div>
-              <p className="-mt-2 text-xs text-muted-foreground">
-                {t("leave_types_page.seniority_hint")}
-              </p>
+              <div className="-mt-2 space-y-1">
+                <p className="text-caption text-muted-foreground">
+                  {t(
+                    "leave_types_page.seniority_hint",
+                    "Leave both empty for leave that does not grow with service.",
+                  )}
+                </p>
+                <HowItWorks>
+                  {t(
+                    "leave_types_page.seniority_details",
+                    "Labour Proclamation 1156/2019 adds 1 day of annual leave for every 2 years of service after the first.",
+                  )}
+                </HowItWorks>
+              </div>
 
               <FormField
                 id="lt_accrual"
@@ -569,14 +581,24 @@ export default function LeaveTypesPage() {
                   name="is_paid"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-                      <span>{t("leave_types_page.is_paid", "Paid leave")}</span>
+                    <SettingRow
+                      id="lt_is_paid"
+                      className="rounded-lg border p-3"
+                      title={t("leave_types_page.is_paid", "Paid leave")}
+                      description={t(
+                        "leave_types_page.is_paid_help",
+                        "Marks the days taken as paid leave.",
+                      )}
+                      details={t(
+                        "leave_types_page.is_paid_details",
+                        "Days taken on an unpaid type are deducted from pay. Sick leave under Article 85 is paid in its own steps, whatever this says.",
+                      )}
+                    >
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
-                        aria-label={t("leave_types_page.is_paid", "Paid leave")}
                       />
-                    </label>
+                    </SettingRow>
                   )}
                 />
                 {editingId && (
@@ -584,22 +606,23 @@ export default function LeaveTypesPage() {
                     name="is_active"
                     control={control}
                     render={({ field }) => (
-                      <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-                        <span>
-                          {t(
-                            "leave_types_page.is_active",
-                            "Offered to employees",
-                          )}
-                        </span>
+                      <SettingRow
+                        id="lt_is_active"
+                        className="rounded-lg border p-3"
+                        title={t(
+                          "leave_types_page.is_active",
+                          "Offered to employees",
+                        )}
+                        description={t(
+                          "leave_types_page.is_active_help",
+                          "Lets employees request this leave type.",
+                        )}
+                      >
                         <Switch
                           checked={field.value}
                           onCheckedChange={field.onChange}
-                          aria-label={t(
-                            "leave_types_page.is_active",
-                            "Offered to employees",
-                          )}
                         />
-                      </label>
+                      </SettingRow>
                     )}
                   />
                 )}

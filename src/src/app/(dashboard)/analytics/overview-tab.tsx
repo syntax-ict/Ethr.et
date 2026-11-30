@@ -342,19 +342,22 @@ export function OverviewTab({
 
           {data.leave_utilization && (
             <ChartCard title={t("analytics_page.leave_utilization")}>
-              <div className="flex items-center justify-around divide-x divide-border py-4">
-                <Metric
+              <div className="grid grid-cols-1 gap-3 py-2 sm:grid-cols-3">
+                <StatCard
                   label={t("analytics_page.entitled_days")}
                   value={data.leave_utilization.entitled_days}
                 />
-                <Metric
+                <StatCard
                   label={t("analytics_page.used_days")}
                   value={data.leave_utilization.used_days}
                 />
-                <Metric
+                <StatCard
                   label={t("analytics_page.utilization")}
-                  value={`${data.leave_utilization.utilization_rate}%`}
-                  highlight
+                  value={
+                    <span className="text-primary">
+                      {data.leave_utilization.utilization_rate}%
+                    </span>
+                  }
                 />
               </div>
             </ChartCard>
@@ -387,28 +390,6 @@ function OverviewSkeleton() {
         <Skeleton className="h-80 rounded-xl" />
         <Skeleton className="h-80 rounded-xl" />
       </div>
-    </div>
-  );
-}
-
-/** One figure in the leave utilisation row. */
-function Metric({
-  label,
-  value,
-  highlight,
-}: {
-  label: string;
-  value: string | number;
-  highlight?: boolean;
-}) {
-  return (
-    <div className="min-w-0 flex-1 px-4 text-center">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p
-        className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums ${highlight ? "text-primary" : "text-foreground"}`}
-      >
-        {value}
-      </p>
     </div>
   );
 }

@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { RoleGate } from "@/components/shared/role-gate";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { FormField } from "@/components/patterns/FormField";
 import {
   useRemoveSmsGateway,
   useSaveSmsGateway,
@@ -433,13 +434,13 @@ function GatewayCard({
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
+          <TextField
             label={t("admin_sms.label", "Name")}
             value={form.label}
             onChange={set("label")}
             error={errors.label}
           />
-          <Field
+          <TextField
             label={t("admin_sms.endpoint", "Endpoint URL")}
             value={form.endpoint}
             onChange={set("endpoint")}
@@ -472,7 +473,7 @@ function GatewayCard({
             ]}
           />
           {form.auth_type === "header" && (
-            <Field
+            <TextField
               label={t("admin_sms.auth_header_name", "Header name")}
               value={form.auth_header}
               onChange={set("auth_header")}
@@ -481,7 +482,7 @@ function GatewayCard({
             />
           )}
           {needsUser && (
-            <Field
+            <TextField
               label={t("admin_sms.auth_username", "Username")}
               value={form.auth_username}
               onChange={set("auth_username")}
@@ -490,13 +491,13 @@ function GatewayCard({
           )}
           {form.auth_type === "fields" && (
             <>
-              <Field
+              <TextField
                 label={t("admin_sms.username_field", "Username field name")}
                 value={form.username_field}
                 onChange={set("username_field")}
                 error={errors.username_field}
               />
-              <Field
+              <TextField
                 label={t("admin_sms.password_field", "Password field name")}
                 value={form.password_field}
                 onChange={set("password_field")}
@@ -505,7 +506,7 @@ function GatewayCard({
             </>
           )}
           {form.auth_type !== "none" && (
-            <Field
+            <TextField
               label={t("admin_sms.auth_secret", "API key, token or password")}
               value={form.auth_secret}
               onChange={set("auth_secret")}
@@ -519,25 +520,25 @@ function GatewayCard({
               error={errors.auth_secret}
             />
           )}
-          <Field
+          <TextField
             label={t("admin_sms.recipient_field", "Recipient field name")}
             value={form.recipient_field}
             onChange={set("recipient_field")}
             error={errors.recipient_field}
           />
-          <Field
+          <TextField
             label={t("admin_sms.message_field", "Message field name")}
             value={form.message_field}
             onChange={set("message_field")}
             error={errors.message_field}
           />
-          <Field
+          <TextField
             label={t("admin_sms.sender_field", "Sender ID field name")}
             value={form.sender_field}
             onChange={set("sender_field")}
             error={errors.sender_field}
           />
-          <Field
+          <TextField
             label={t("admin_sms.sender_id", "Sender ID")}
             value={form.sender_id}
             onChange={set("sender_id")}
@@ -554,7 +555,7 @@ function GatewayCard({
               ["local", "09…"],
             ]}
           />
-          <Field
+          <TextField
             label={t("admin_sms.timeout", "Timeout (seconds)")}
             value={form.timeout_seconds}
             onChange={set("timeout_seconds")}
@@ -574,21 +575,21 @@ function GatewayCard({
             )}
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field
+            <TextField
               label={t("admin_sms.success_json_path", "JSON path")}
               value={form.success_json_path}
               onChange={set("success_json_path")}
               placeholder="status"
               error={errors.success_json_path}
             />
-            <Field
+            <TextField
               label={t("admin_sms.success_json_value", "Equals")}
               value={form.success_json_value}
               onChange={set("success_json_value")}
               placeholder="success"
               error={errors.success_json_value}
             />
-            <Field
+            <TextField
               label={t(
                 "admin_sms.success_body_contains",
                 "Or the body contains",
@@ -771,7 +772,7 @@ function LivePanel({ gateway }: { gateway: SmsGatewayState }) {
   );
 }
 
-function Field({
+function TextField({
   label,
   value,
   onChange,
@@ -785,17 +786,13 @@ function Field({
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value">) {
   const id = useId();
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+    <FormField id={id} label={label} error={error?.[0]}>
       <Input
-        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-invalid={error ? true : undefined}
         {...rest}
       />
-      {error?.[0] && <p className="text-xs text-destructive">{error[0]}</p>}
-    </div>
+    </FormField>
   );
 }
 

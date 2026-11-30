@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { EmployeeAvatar } from "@/components/shared/employee-avatar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { useT } from "@/lib/i18n/useT";
 import {
   useReportingTree,
@@ -190,15 +191,17 @@ export function ReportingTree({ nodes }: { nodes: ReportingNode[] }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          <Stat
+          <StatCard
             icon={UserRound}
             label={t("org.reporting.stat_people", "People")}
             value={stats.people}
+            className="min-w-36"
           />
-          <Stat
+          <StatCard
             icon={Layers}
             label={t("org.reporting.stat_levels", "Levels deep")}
             value={stats.depth}
+            className="min-w-36"
           />
         </div>
 
@@ -232,26 +235,6 @@ export function ReportingTree({ nodes }: { nodes: ReportingNode[] }) {
           </ul>
         </CardContent>
       </Card>
-    </div>
-  );
-}
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-1.5">
-      <Icon className="h-4 w-4 text-muted-foreground" />
-      <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-        {value}
-      </span>
-      <span className="text-xs text-muted-foreground">{label}</span>
     </div>
   );
 }

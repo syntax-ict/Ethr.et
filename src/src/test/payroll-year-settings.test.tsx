@@ -229,3 +229,30 @@ describe("working week card when settings do not load", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("payroll schedule help standard", () => {
+  it("puts the unit in the field and the salary divisor's use behind How it works", async () => {
+    serve(["settings.manage"]);
+    renderWith(<PayrollScheduleCard />);
+    const user = userEvent.setup();
+
+    const days = await screen.findByRole("spinbutton", {
+      name: "Working days per month",
+    });
+    expect(days).toHaveAccessibleDescription(
+      "Monthly salary is divided by this for daily and hourly pay. days",
+    );
+    const detail = screen.getByText(
+      "Used for a day of unpaid leave, an hour of overtime and sick-leave pay. 22 for a five-day week, 26 for a six-day week.",
+    );
+    expect(detail).not.toBeVisible();
+    const summary = detail.closest("details")?.querySelector("summary");
+    await user.click(summary as HTMLElement);
+    expect(detail).toBeVisible();
+    expect(
+      screen.getByRole("spinbutton", { name: "Retirement age" }),
+    ).toHaveAccessibleDescription(
+      "Retirement cases are dated from this age. years",
+    );
+  });
+});

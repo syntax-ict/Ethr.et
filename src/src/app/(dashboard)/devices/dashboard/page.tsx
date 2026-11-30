@@ -1,6 +1,6 @@
 "use client";
 
-import { StatCard, type StatTone } from "@/components/dashboard/stat-card";
+import { StatCard } from "@/components/dashboard/stat-card";
 import Link from "next/link";
 import {
   Fingerprint,
@@ -195,41 +195,41 @@ export default function DeviceDashboardPage() {
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-              <StatusCard
+              <StatCard
                 icon={Fingerprint}
-                title={t("devices_dashboard_page.total_devices")}
+                label={t("devices_dashboard_page.total_devices")}
                 value={stats.total}
-                color="info"
+                tone="info"
               />
-              <StatusCard
+              <StatCard
                 icon={Wifi}
-                title={t("devices_page.online")}
+                label={t("devices_page.online")}
                 value={stats.online}
-                color="success"
+                tone="success"
               />
-              <StatusCard
+              <StatCard
                 icon={Moon}
-                title={t("devices_page.quiet")}
+                label={t("devices_page.quiet")}
                 value={stats.quiet}
-                color="info"
+                tone="info"
               />
-              <StatusCard
+              <StatCard
                 icon={Hourglass}
-                title={t("devices_page.pending")}
+                label={t("devices_page.pending")}
                 value={stats.pending}
-                color="warning"
+                tone="warning"
               />
-              <StatusCard
+              <StatCard
                 icon={WifiOff}
-                title={t("devices_page.offline")}
+                label={t("devices_page.offline")}
                 value={stats.offline}
-                color="neutral"
+                tone="neutral"
               />
-              <StatusCard
+              <StatCard
                 icon={AlertTriangle}
-                title={t("devices_page.error")}
+                label={t("devices_page.error")}
                 value={stats.error}
-                color="danger"
+                tone="error"
               />
             </div>
 
@@ -451,37 +451,6 @@ const ADAPTER_LABELS: Record<string, string> = {
   suprema: "Suprema",
   mock: "Mock",
 };
-
-/** The local colour names, as `StatCard` tones. */
-const TONE: Record<string, StatTone> = {
-  info: "info",
-  success: "success",
-  warning: "warning",
-  neutral: "neutral",
-  danger: "error",
-  brand: "brand",
-};
-
-function StatusCard({
-  icon,
-  title,
-  value,
-  color,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  value: number;
-  color: string;
-}) {
-  return (
-    <StatCard
-      icon={icon}
-      tone={TONE[color] ?? "primary"}
-      label={title}
-      value={value}
-    />
-  );
-}
 
 function statusLabel(
   status: string,

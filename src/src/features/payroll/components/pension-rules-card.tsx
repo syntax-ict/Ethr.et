@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { formatETB } from "@/lib/utils/currency";
@@ -46,9 +47,15 @@ export function PensionRulesCard() {
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
             "pension_rules.locked_description",
-            "Contribution rates as the law sets them for each scheme. Payroll applies them as they stand; an organisation cannot change them.",
+            "Contribution rates as the law sets them for each scheme.",
           )}
         </p>
+        <HowItWorks className="mt-1">
+          {t(
+            "pension_rules.locked_details",
+            "Payroll applies them as they stand; an organisation cannot change them.",
+          )}
+        </HowItWorks>
       </CardHeader>
       <CardContent className="space-y-4">
         <QueryBoundary

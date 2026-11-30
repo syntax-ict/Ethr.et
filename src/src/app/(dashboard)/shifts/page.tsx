@@ -57,6 +57,7 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { SettingRow } from "@/components/patterns/SettingRow";
+import { InputWithUnit } from "@/components/shared/input-with-unit";
 import { apiErrorDetail, apiErrorMessage } from "@/lib/api/error-message";
 import { ErrorState } from "@/components/shared/error-state";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
@@ -564,10 +565,11 @@ export default function ShiftsPage() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <Label htmlFor="grace-min">
-                    {t("shifts_page.grace_min")}
+                    {t("shifts_page.grace", "Grace period")}
                   </Label>
-                  <Input
+                  <InputWithUnit
                     id="grace-min"
+                    unit={t("common.unit_min", "min")}
                     type="number"
                     value={form.grace_minutes}
                     onChange={(e) =>
@@ -578,15 +580,16 @@ export default function ShiftsPage() {
                     }
                     min={0}
                     max={120}
-                    className="mt-1"
+                    className="mt-1 w-full"
                   />
                 </div>
                 <div>
                   <Label htmlFor="break-min">
-                    {t("shifts_page.break_min")}
+                    {t("shifts_page.break_length", "Break length")}
                   </Label>
-                  <Input
+                  <InputWithUnit
                     id="break-min"
+                    unit={t("common.unit_min", "min")}
                     type="number"
                     value={form.break_minutes}
                     onChange={(e) =>
@@ -597,15 +600,16 @@ export default function ShiftsPage() {
                     }
                     min={0}
                     max={180}
-                    className="mt-1"
+                    className="mt-1 w-full"
                   />
                 </div>
                 <div>
                   <Label htmlFor="early-leave-min">
-                    {t("shifts_page.early_leave_min")}
+                    {t("shifts_page.early_leave", "Early leave")}
                   </Label>
-                  <Input
+                  <InputWithUnit
                     id="early-leave-min"
+                    unit={t("common.unit_min", "min")}
                     type="number"
                     value={form.early_departure_minutes}
                     onChange={(e) =>
@@ -616,7 +620,7 @@ export default function ShiftsPage() {
                     }
                     min={0}
                     max={120}
-                    className="mt-1"
+                    className="mt-1 w-full"
                   />
                 </div>
               </div>
