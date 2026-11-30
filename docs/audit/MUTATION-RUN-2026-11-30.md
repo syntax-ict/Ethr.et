@@ -1,6 +1,6 @@
 # The first mutation run of the accuracy suite: scores and every surviving mutant (2026-11-30)
 
-**At a glance.** On 2026-11-30 the manual mutation workflow ran for the first time against the accuracy suite: eight jobs, one per class group, on `main` at `6228bb7b67` ([run 46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947)). Seven jobs measured 2,734 mutants in 19 files, as the logs count them, with survivors in 14 classes: 992 survived, 185 timed out and 1,557 were caught by a failing test; the printed scores run from 47.71% to 99.52%. The eighth, `payroll-parts`, measured nothing, because the suite's own first pass failed in that job. Every survivor is listed in [`MUTATION-RUN-2026-11-30-survivors.md`](MUTATION-RUN-2026-11-30-survivors.md) with its line, method, mutator and id, and sorted into a bucket by the mutator's name alone. **Nothing here says a survivor is a defect, harmless or equivalent; nothing was fixed and no test was added.**
+**At a glance.** On 2026-11-30 the manual mutation workflow ran for the first time against the accuracy suite: eight jobs, one per class group, one of them run twice, on `main` at `6228bb7b67` ([run 46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947)). All eight groups measured 3,095 mutants in 25 files, as the logs count them, with survivors in 20 classes: 1,131 survived, 185 timed out and 1,779 were caught by a failing test; the printed scores run from 47.71% to 99.52%. The `payroll-parts` job needed a second attempt: its first attempt stopped at the suite's own first pass, and the re-run of the same job on the same commit measured normally (its section below). Every survivor is listed in [`MUTATION-RUN-2026-11-30-survivors.md`](MUTATION-RUN-2026-11-30-survivors.md) with its line, method, mutator and id, and sorted into a bucket by the mutator's name alone. **Nothing here says a survivor is a defect, harmless or equivalent; nothing was fixed and no test was added.**
 
 ## Three limits, before any number
 
@@ -10,7 +10,7 @@
 
 ## What was run
 
-- **Run:** [46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947), workflow `.github/workflows/mutation.yml`, started by hand, on `main` at commit `6228bb7b67`, 2026-11-30. Eight jobs (one per group, all with `suite` = `accuracy`), each uploading its log. Line numbers in the list refer to the code at that commit.
+- **Run:** [46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947), workflow `.github/workflows/mutation.yml`, started by hand, on `main` at commit `6228bb7b67`, 2026-11-30. Eight jobs (one per group, all with `suite` = `accuracy`), each uploading its log; the `payroll-parts` job ran twice (attempt 2 of the same job, started 10:29Z and finished 11:33Z, job id 141785088699), and its numbers are those of attempt 2. Line numbers in the list refer to the code at that commit.
 - **Command** in each job, through `./scripts/gates.sh mutation` with `MUTATION_GROUP` set to the group, `MUTATION_SUITE=accuracy` and `MUTATION_PARALLEL=1`: `php -d memory_limit=-1 vendor/bin/pest -c phpunit.accuracy.xml --mutate --covered-only --class=<the group's classes> --parallel`. The class lists live in `scripts/gates.sh`. The accuracy suite ran with `ACCURACY_MONTHS=12` and `ACCURACY_PROPERTY_MONTHS=4`. The logs show four parallel processes.
 - **Suite:** `api/phpunit.accuracy.xml`, the golden cases, the independent oracle, the generated months and the properties, over `api/tests/Accuracy`. The workflow sets up PCOV for coverage.
 - **Plugin:** `pestphp/pest-plugin-mutate` v3.0.5, the version installed in the main checkout's `api/vendor`. The CI jobs install from `composer.lock`; the version they used was not read.
@@ -37,10 +37,10 @@ The printed numbers agree with this reading in every measured job: the survivor 
 | shifts | ShiftMatcher, ShiftRotationResolver, Shift | 231 | 35 | 73 | 123 | 84.85% | 53.25% | 3,532.67 | 93.57 |
 | overtime | OvertimeClassifier, PeriodOvertime, OverlappingAttendance, AttendanceRecord | 207 | 1 | 66 | 140 | 99.52% | 67.63% | 1,600.88 | 61.91 |
 | payroll-engine | PayrollEngine | 721 | 293 | 5 | 423 | 59.36% | 58.67% | 7,669.55 | 95.71 |
-| payroll-parts | TaxCalculator, PensionCalculator, OvertimeCalculator, CostSharingService, AllowanceService, Cents | **not measured: first pass failed in the first attempt, re-run in progress when this was written** | | | | | | | 93.27 (1 failed) |
-| **Seven measured groups** | | **2,734** | **992** | **185** | **1,557** | | **56.95%** | | |
+| payroll-parts | TaxCalculator, PensionCalculator, OvertimeCalculator, CostSharingService, AllowanceService, Cents | 361 | 139 | 0 | 222 | 61.50% | 61.50% | 3,724.33 | 95.21 |
+| **All eight groups** | | **3,095** | **1,131** | **185** | **1,779** | | **57.48%** | | |
 
-"First pass" is the plugin's run of the whole accuracy suite before it mutates anything. In every measured job it read 680 passed, 40 skipped and 3 incomplete, so those 43 tests judged no mutant. The `payroll-parts` row is not an empty result; see its section below.
+"First pass" is the plugin's run of the whole accuracy suite before it mutates anything. In every measured job (the `payroll-parts` re-run included) it read 680 passed, 40 skipped and 3 incomplete, so those 43 tests judged no mutant. The `payroll-parts` log prints no timeout figure, read here as 0; its first attempt is described in its own section below.
 
 The log's "N Files created" line reads: engine 1, days 2, calendar 1, leave 4, shifts 6, overtime 4, payroll-engine 1. The `engine` group names two classes and the log reports one file; `shifts` names three classes and the log reports six files, with survivors in `ShiftRotationStep.php` as well as in the three named. The plugin chooses files by a pattern on the namespace and the start of the class name (`MutationGenerator::doesNotContainClassToMutate`), so a group can mutate a file it does not name. Why `AttendanceRules` produced no mutants was not investigated.
 
@@ -60,14 +60,14 @@ These figures are as recorded in the session that started that run; its logs wer
 **The rule.** Each survivor goes into one bucket by the name of its mutator, and nothing else: not the code, not the method, not what a test would need.
 
 - **A, arithmetic, comparison, boundary and boolean-logic changes:** `PlusToMinus`, `MinusToPlus`, `MultiplicationToDivision`, `DivisionToMultiplication`, `ModulusToMultiplication`, `IncrementInteger`, `DecrementInteger`, `IncrementFloat`, `DecrementFloat`, `PlusEqualToMinusEqual`, every greater, smaller, equal and identical flip (`GreaterToGreaterOrEqual`, `GreaterToSmallerOrEqual`, `GreaterOrEqualToGreater`, `GreaterOrEqualToSmaller`, `SmallerToSmallerOrEqual`, `SmallerToGreaterOrEqual`, `SmallerOrEqualToSmaller`, `SmallerOrEqualToGreater`, `IdenticalToNotIdentical`, `NotIdenticalToIdentical`), `IfNegated`, `TernaryNegated`, `BooleanAndToBooleanOr`, `BooleanOrToBooleanAnd`, `TrueToFalse`, `FalseToTrue`.
-- **B, data-shape changes:** `RemoveArrayItem`, `CoalesceRemoveLeft`, `RemoveNullSafeOperator`, `RemoveIntegerCast`, `RemoveStringCast`, `RemoveDoubleCast`, `RemoveArrayCast`.
+- **B, data-shape changes:** `RemoveArrayItem`, `CoalesceRemoveLeft`, `RemoveNullSafeOperator`, `RemoveIntegerCast`, `RemoveStringCast`, `RemoveDoubleCast`, `RemoveArrayCast`, `RemoveBooleanCast`.
 - **C, removed calls and everything else:** `RemoveMethodCall`, `RemoveEarlyReturn`, and the rest.
 
-**Mutators that fit none of the examples, placed by the author of this report** (the number is survivors in the seven groups):
+**Mutators that fit none of the examples, placed by the author of this report** (the number is survivors in the eight groups):
 
-- Placed in A (boolean logic, rounding, min and max, or increment by its nature): `RemoveNot` 8, `InstanceOfToTrue` 2, `MinToMax` 5, `MaxToMin` 3, `RoundToFloor` 3, `RoundToCeil` 2, `FloorToRound` 1, `FloorToCiel` 1, `CeilToRound` 1, `PostIncrementToPostDecrement` 4.
-- Placed in B (changes the shape of a value or an array): `CoalesceEqualToEqual` 13, `AlwaysReturnEmptyArray` 7, `EmptyStringToNotEmpty` 1, `ConcatSwitchSides` 1, `ConcatRemoveLeft` 1, `ConcatRemoveRight` 1, `UnwrapArrayFilter` 3, `UnwrapArraySlice` 1, `UnwrapArrayMerge` 1, `UnwrapArrayIntersectKey` 1, `UnwrapArrayFlip` 1, `UnwrapArrayColumn` 1.
-- Placed in C (changes control flow or removes a return): `ForeachEmptyIterable` 11, `ForAlwaysFalse` 1, `ContinueToBreak` 2, `AlwaysReturnNull` 3.
+- Placed in A (boolean logic, rounding, min and max, or increment by its nature): `RemoveNot` 8, `InstanceOfToTrue` 2, `MinToMax` 5, `MaxToMin` 3, `RoundToFloor` 4, `RoundToCeil` 3, `FloorToRound` 1, `FloorToCiel` 1, `CeilToRound` 1, `PostIncrementToPostDecrement` 4.
+- Placed in B (changes the shape of a value or an array): `CoalesceEqualToEqual` 16, `AlwaysReturnEmptyArray` 8, `EmptyStringToNotEmpty` 2, `ConcatSwitchSides` 8, `ConcatRemoveLeft` 6, `ConcatRemoveRight` 7, `UnwrapArrayFilter` 3, `UnwrapArraySlice` 1, `UnwrapArrayMerge` 1, `UnwrapArrayIntersectKey` 1, `UnwrapArrayFlip` 1, `UnwrapArrayColumn` 1, `UnwrapArrayMap` 1, `UnwrapStrPad` 1.
+- Placed in C (changes control flow or removes a return): `ForeachEmptyIterable` 13, `ForAlwaysFalse` 1, `ContinueToBreak` 3, `AlwaysReturnNull` 3.
 
 `RemoveNot`, `InstanceOfToTrue`, `MinToMax`, `MaxToMin`, the rounding swaps and `CoalesceEqualToEqual` are the least obvious placements; a reader may reasonably move them. The list file gives every row's mutator, so a different rule can be applied to it mechanically.
 
@@ -89,13 +89,19 @@ These figures are as recorded in the session that started that run; its logs wer
 | `ShiftRotationStep` | shifts | 2 | 0 | 2 | 0 |
 | `AttendanceRecord` | overtime | 1 | 0 | 1 | 0 |
 | `PayrollEngine` | payroll-engine | 293 | 171 | 109 | 13 |
-| **All** | | **992** | **638** | **304** | **50** |
+| `PensionCalculator` | payroll-parts | 35 | 22 | 10 | 3 |
+| `Cents` | payroll-parts | 27 | 21 | 5 | 1 |
+| `OvertimeCalculator` | payroll-parts | 24 | 12 | 10 | 2 |
+| `CostSharingService` | payroll-parts | 21 | 18 | 3 | 0 |
+| `TaxCalculator` | payroll-parts | 17 | 3 | 12 | 2 |
+| `AllowanceService` | payroll-parts | 15 | 9 | 5 | 1 |
+| **All** | | **1131** | **723** | **349** | **59** |
 
-Bucket A is 64.31% of the survivors, B 30.65%, C 5.04%. Two mutators, `IncrementInteger` and `DecrementInteger`, account for 277 survivors (27.92%), and `RemoveArrayItem` for 172 (17.34%).
+Bucket A is 63.93% of the survivors, B 30.86%, C 5.22%. Two mutators, `IncrementInteger` and `DecrementInteger`, account for 314 survivors (27.76%), and `RemoveArrayItem` for 177 (15.65%).
 
 ## Survivors per class: by method and by mutator
 
-Methods are read from the source at `6228bb7b67`; heaviest first. A, B and C are the bucket counts within that method. Only classes with at least one survivor have a section. The logs count 19 mutated files and the 14 below have survivors; the other five files had mutants and none survived, but the log does not name them (the `overtime` group names four classes and reports four files, with survivors only in `AttendanceRecord`; `engine` names two classes and reports one file). A class missing below is therefore not necessarily unmeasured, and not necessarily protected: see the second limit.
+Methods are read from the source at `6228bb7b67`; heaviest first. A, B and C are the bucket counts within that method. Only classes with at least one survivor have a section. The logs count 25 mutated files and the 20 below have survivors; the other 5 files had mutants and none survived, but the log does not name them (the `overtime` group names four classes and reports four files, with survivors only in `AttendanceRecord`; `engine` names two classes and reports one file). A class missing below is therefore not necessarily unmeasured, and not necessarily protected: see the second limit.
 
 ### `AttendanceEngine` (engine): 251 survivors
 
@@ -511,6 +517,145 @@ Methods are read from the source at `6228bb7b67`; heaviest first. A, B and C are
 | RoundToCeil | A | 1 |
 | SmallerOrEqualToGreater | A | 1 |
 
+### `PensionCalculator` (payroll-parts): 35 survivors
+
+| Method | Survivors | A | B | C |
+|---|---:|---:|---:|---:|
+| `rule` | 16 | 4 | 10 | 2 |
+| `apply` | 8 | 8 | 0 | 0 |
+| `contractExemption` | 5 | 4 | 0 | 1 |
+| `exemption` | 4 | 4 | 0 | 0 |
+| `inForce` | 2 | 2 | 0 | 0 |
+
+| Mutator | Bucket | Survivors |
+|---|---|---:|
+| NotIdenticalToIdentical | A | 5 |
+| ConcatSwitchSides | B | 4 |
+| IfNegated | A | 4 |
+| ConcatRemoveRight | B | 3 |
+| IdenticalToNotIdentical | A | 3 |
+| BooleanAndToBooleanOr | A | 2 |
+| ConcatRemoveLeft | B | 2 |
+| IncrementInteger | A | 2 |
+| RemoveEarlyReturn | C | 2 |
+| BooleanOrToBooleanAnd | A | 1 |
+| CoalesceRemoveLeft | B | 1 |
+| FalseToTrue | A | 1 |
+| ForeachEmptyIterable | C | 1 |
+| GreaterToGreaterOrEqual | A | 1 |
+| GreaterToSmallerOrEqual | A | 1 |
+| PlusToMinus | A | 1 |
+| TernaryNegated | A | 1 |
+
+### `Cents` (payroll-parts): 27 survivors
+
+| Method | Survivors | A | B | C |
+|---|---:|---:|---:|---:|
+| `scaledRate` | 17 | 11 | 5 | 1 |
+| `mulDiv` | 9 | 9 | 0 | 0 |
+| `multiply` | 1 | 1 | 0 | 0 |
+
+| Mutator | Bucket | Survivors |
+|---|---|---:|
+| IncrementInteger | A | 8 |
+| DecrementInteger | A | 6 |
+| SmallerToSmallerOrEqual | A | 2 |
+| CoalesceRemoveLeft | B | 1 |
+| EmptyStringToNotEmpty | B | 1 |
+| GreaterToGreaterOrEqual | A | 1 |
+| IdenticalToNotIdentical | A | 1 |
+| PlusToMinus | A | 1 |
+| RemoveDoubleCast | B | 1 |
+| RemoveEarlyReturn | C | 1 |
+| RemoveIntegerCast | B | 1 |
+| RoundToCeil | A | 1 |
+| RoundToFloor | A | 1 |
+| UnwrapStrPad | B | 1 |
+
+### `OvertimeCalculator` (payroll-parts): 24 survivors
+
+| Method | Survivors | A | B | C |
+|---|---:|---:|---:|---:|
+| `calculate` | 10 | 9 | 0 | 1 |
+| `ratesFor` | 9 | 0 | 8 | 1 |
+| `minimumRates` | 5 | 3 | 2 | 0 |
+
+| Mutator | Bucket | Survivors |
+|---|---|---:|
+| DecrementInteger | A | 3 |
+| SmallerOrEqualToSmaller | A | 3 |
+| BooleanOrToBooleanAnd | A | 2 |
+| CoalesceEqualToEqual | B | 2 |
+| ConcatRemoveLeft | B | 2 |
+| ConcatRemoveRight | B | 2 |
+| ConcatSwitchSides | B | 2 |
+| IdenticalToNotIdentical | A | 2 |
+| RemoveEarlyReturn | C | 2 |
+| IncrementInteger | A | 1 |
+| RemoveDoubleCast | B | 1 |
+| TernaryNegated | A | 1 |
+| UnwrapArrayMap | B | 1 |
+
+### `CostSharingService` (payroll-parts): 21 survivors
+
+| Method | Survivors | A | B | C |
+|---|---:|---:|---:|---:|
+| `applyDeduction` | 13 | 11 | 2 | 0 |
+| `calculateDeduction` | 8 | 7 | 1 | 0 |
+
+| Mutator | Bucket | Survivors |
+|---|---|---:|
+| DecrementInteger | A | 6 |
+| IncrementInteger | A | 4 |
+| SmallerOrEqualToSmaller | A | 3 |
+| IdenticalToNotIdentical | A | 2 |
+| RemoveArrayItem | B | 2 |
+| TernaryNegated | A | 2 |
+| BooleanOrToBooleanAnd | A | 1 |
+| RemoveDoubleCast | B | 1 |
+
+### `TaxCalculator` (payroll-parts): 17 survivors
+
+| Method | Survivors | A | B | C |
+|---|---:|---:|---:|---:|
+| `resolve` | 11 | 1 | 8 | 2 |
+| `basis` | 4 | 0 | 4 | 0 |
+| `rowsInForce` | 2 | 2 | 0 | 0 |
+
+| Mutator | Bucket | Survivors |
+|---|---|---:|
+| RemoveArrayItem | B | 3 |
+| RemoveIntegerCast | B | 3 |
+| IdenticalToNotIdentical | A | 2 |
+| AlwaysReturnEmptyArray | B | 1 |
+| CoalesceRemoveLeft | B | 1 |
+| ConcatRemoveLeft | B | 1 |
+| ConcatRemoveRight | B | 1 |
+| ConcatSwitchSides | B | 1 |
+| ForeachEmptyIterable | C | 1 |
+| IfNegated | A | 1 |
+| RemoveDoubleCast | B | 1 |
+| RemoveEarlyReturn | C | 1 |
+
+### `AllowanceService` (payroll-parts): 15 survivors
+
+| Method | Survivors | A | B | C |
+|---|---:|---:|---:|---:|
+| `resolve` | 10 | 5 | 4 | 1 |
+| `amountFor` | 5 | 4 | 1 | 0 |
+
+| Mutator | Bucket | Survivors |
+|---|---|---:|
+| DecrementInteger | A | 4 |
+| IncrementInteger | A | 3 |
+| RemoveStringCast | B | 2 |
+| CoalesceEqualToEqual | B | 1 |
+| ContinueToBreak | C | 1 |
+| RemoveBooleanCast | B | 1 |
+| RemoveIntegerCast | B | 1 |
+| SmallerOrEqualToSmaller | A | 1 |
+| SmallerToSmallerOrEqual | A | 1 |
+
 ## Observations
 
 Counted from the list; each is a place to look, not a finding about the code.
@@ -518,17 +663,17 @@ Counted from the list; each is a place to look, not a finding about the code.
 - **Survivors cluster in a few methods.** `AttendanceEngine`: `processCheckIn` 50, `processCheckOut` 44, `decide` 22, `rejoinDay` 22 of 251. `PayrollEngine`: `computeEntry` 70, `computeEntries` 43, `overtimeLimits` 40, `inputsChangedSince` 26 of 293. `TimesheetLedger`: `totals` 78, `cell` 24, `build` 21 of 152. `EthiopianCalendar`: `orthodoxEaster` 50, `julianToJdn` 31, `hijriYearsOverlapping` 29, `hijriToJdn` 24 of 142. `LeaveBalanceService`: `yearlyEntitlement` 13, `getOrCreateBalance` 13, `accrueMonthly` 12 of 55.
 - **The calendar survivors sit in four methods.** Of the 142 survivors in `EthiopianCalendar`, 134 are in `orthodoxEaster`, `julianToJdn`, `hijriToJdn` and `hijriYearsOverlapping`, and `IncrementInteger` and `DecrementInteger` account for 85 of the 142.
 - **`TimesheetLedger::totals` holds 78 of its 152 survivors,** 48 of them `IncrementInteger` or `DecrementInteger`.
-- **`RemoveArrayItem` is concentrated.** Of its 172 survivors, `PayrollEngine::computeEntry` 30, `AttendanceEngine::processCheckOut` 27, `AttendanceEngine::processCheckIn` 19.
-- **Bucket C is small.** 50 rows in all, 24 of them `RemoveMethodCall`, the removal of a call. Whether those calls change a result or only an effect (a photo discarded, a row written) was not checked.
-- **Timeouts are many in some groups.** `shifts` has 73 timeouts against 35 survivors, `overtime` 66 against 1, `calendar` 27 against 142; the other four groups have between 3 and 6. A timeout counts as caught in the score, and why a mutant of these classes ran past its allowance was not investigated.
+- **`RemoveArrayItem` is concentrated.** Of its 177 survivors, `PayrollEngine::computeEntry` 30, `AttendanceEngine::processCheckOut` 27, `AttendanceEngine::processCheckIn` 19.
+- **Bucket C is small.** 59 rows in all, 24 of them `RemoveMethodCall`, the removal of a call. Whether those calls change a result or only an effect (a photo discarded, a row written) was not checked.
+- **Timeouts are many in some groups.** `shifts` has 73 timeouts against 35 survivors, `overtime` 66 against 1, `calendar` 27 against 142; four more groups have between 3 and 6, and `payroll-parts` prints none. A timeout counts as caught in the score, and why a mutant of these classes ran past its allowance was not investigated.
 - **The first pass is not all passes.** The suite that judges the mutants has 40 skipped and 3 incomplete tests in every job. A skipped or incomplete test cannot fail a mutant, so a change only such a test would notice cannot be counted as caught.
-- **992 survivors sit on 504 distinct lines.** Several mutators hit some lines, so one reading of a line can clear several rows.
+- **1131 survivors sit on 565 distinct lines.** Several mutators hit some lines, so one reading of a line can clear several rows.
 
 ## The `payroll-parts` first pass
 
-**Re-run in progress when this was written.** The job is being run again and its numbers will be added here and to the results table afterwards. Until then the group is not measured, and this report makes no claim about `TaxCalculator`, `PensionCalculator`, `OvertimeCalculator`, `CostSharingService`, `AllowanceService` or `Cents`.
+**Both attempts, in short.** The first attempt of the `payroll-parts` job measured nothing; the re-run of the same job, on the same commit, passed its first pass and measured normally. The cause of the first failure is not diagnosed.
 
-**What happened in the first attempt.** The plugin first runs the whole suite once to learn its duration. In the `payroll-parts` job that pass failed, so the plugin generated no mutant: 679 passed, 1 failed, 40 skipped, 3 incomplete (1,177 assertions, 93.27 seconds). The failing test was `Tests\Accuracy\Restated\PayslipRestatedTest`, "it prints on the pa..." (the name is cut in the log), at `tests/Accuracy/Restated/RestatedEntries.php:74`, the assertion `expect($misses)->toBe([], ...)`, reached from `PayslipRestatedTest.php:57`. The message, one line per row name (`basic`, `gross`, `tax`, `pension`, `net`, `employer`), the first being:
+**What happened in the first attempt.** The plugin first runs the whole suite once to learn its duration. In the first attempt of the `payroll-parts` job that pass failed, so the plugin generated no mutant: 679 passed, 1 failed, 40 skipped, 3 incomplete (1,177 assertions, 93.27 seconds). The failing test was `Tests\Accuracy\Restated\PayslipRestatedTest`, "it prints on the pa..." (the name is cut in the log), at `tests/Accuracy/Restated/RestatedEntries.php:74`, the assertion `expect($misses)->toBe([], ...)`, reached from `PayslipRestatedTest.php:57`. The message, one line per row name (`basic`, `gross`, `tax`, `pension`, `net`, `employer`), the first being:
 
 ```
 [GR-PAYSLIP-006] GP-PEN-004 E1 payslip: no row for 'basic' was printed (rows read: [])
@@ -536,16 +681,18 @@ Counted from the list; each is a place to look, not a finding about the code.
 
 and the same for the other five names. The same first pass succeeded in the other seven jobs of the same run, with the same command and four parallel processes.
 
+**The re-run.** Attempt 2 of the same job (the same run, the same commit) read 3 incomplete, 40 skipped, 680 passed (1,177 assertions) in 95.21 seconds, so `PayslipRestatedTest` passed there. It generated 361 mutants for 6 files and printed 139 untested and 222 tested, score 61.50%, in 3,724.33 seconds; no timeout figure was printed. Survivors by file: `PensionCalculator` 35, `Cents` 27, `OvertimeCalculator` 24, `CostSharingService` 21, `TaxCalculator` 17, `AllowanceService` 15.
+
 **Seen before.** A session on 2026-11-28 recorded the same kind of one-off failure for `GR-PAYSLIP-004` and could not reproduce it in 25 repeats.
 
-**A finding about the harness, not diagnosed.** A restated-figures test that passes in most runs and, in one, reads no printed payslip rows at all (`rows read: []`) depends on something outside the engine. This is its second sighting. It matters here because a failed first pass stops the whole mutation job, so one unreliable test costs a job of up to hours. No cause is claimed and nothing was run to reproduce it for this report.
+**A finding about the harness, not diagnosed.** A restated-figures test that passes in most runs and, in one, reads no printed payslip rows at all (`rows read: []`) depends on something outside the engine. This is its second sighting. It matters here because a failed first pass stops the whole mutation job, so one unreliable test costs a job of up to hours. The re-run of the same job passed. No cause is claimed and nothing was run to reproduce it for this report.
 
 ## What this does and does not show
 
-- **It shows** that in the seven measured groups 992 of 2,734 deliberate changes ran with every covering test green, and where they are (class, method, line, mutator). Printed scores run from 47.71% to 99.52%; the figure by failing test alone runs from 47.08% to 67.63%.
+- **It shows** that in the eight groups 1,131 of 3,095 deliberate changes ran with every covering test green, and where they are (class, method, line, mutator). Printed scores run from 47.71% to 99.52%; the figure by failing test alone runs from 47.08% to 67.63%.
 - **It shows** which classes are protected least by this measure: `AttendanceEngine` (47.71% printed, 47.08% by failing test), `ExpectedDays` and `TimesheetLedger` together (56.71%), `PayrollEngine` (59.36%).
 - **It does not show** that any survivor is a defect, or that it is harmless. It does not show how much of each class is outside the measurement, because `--covered-only` leaves unexecuted lines out of every count.
-- **It does not show** anything about `TaxCalculator`, `PensionCalculator`, `OvertimeCalculator`, `CostSharingService`, `AllowanceService` and `Cents` until the re-run reports.
+- **It does not show** that the `payroll-parts` figures are stable: they come from one attempt after a failed one, and the failed first pass is not explained.
 - **It does not compare** the accuracy suite with the ordinary tests, except for the `overtime` group in the earlier proof run, and those two rows count different mutants.
 - **It is one run.** Timeouts depend on the runner, and one unreliable first pass has already cost a job.
 
@@ -554,12 +701,12 @@ and the same for the other five names. The same first pass succeeded in the othe
 1. Re-read the bucket A survivors, class by class, and for each add a golden case typed from the rule register or record why no case can tell the change apart. Never weaken a mutation or loosen a case to clear a row.
 2. Decide what to do about timeouts: count them as caught, report them apart, or raise the allowance and re-run the groups with the most (`shifts`, `overtime`, `calendar`).
 3. Run the ordinary-test suite (`phpunit.mutation.xml`) over the same groups for comparison; only `overtime` has both figures.
-4. Diagnose `PayslipRestatedTest` (the empty payslip rows under `--parallel`), then add the `payroll-parts` numbers to this report.
+4. Diagnose `PayslipRestatedTest` (the empty payslip rows under `--parallel`), which cost the `payroll-parts` job its first attempt.
 5. Find out why `AttendanceRules` produced no mutants and why `shifts` reported six files.
 
 ## Cross-check
 
-Done by a script kept outside the repository, after the two files were written. It re-read the eight logs and both documents, and compared the counts below. `Rows in the list file` counts table rows in `MUTATION-RUN-2026-11-30-survivors.md`; `Rows in the report's class tables` sums the by-method tables of this document. The check also confirmed, and the script stopped on any failure: that the set of (group, id) pairs read from the logs equals the set in the list file (992 each, so every survivor appears exactly once and no row is invented); that no id repeats within a group; that the "Counts per bucket per class" table of this report equals, for all 14 classes, the row counts under each class heading in the list for buckets A, B and C; and that no row is attributed to "(class level)". Separately, the enclosing method of every one of the 992 rows was compared with the nearest preceding method declaration in the source at `6228bb7b67`, and all 992 agree. A first version of the method finder, which ended a method at the next closing brace, attributed survivors after an empty-bodied constructor to `__construct`; that was found on reading the output, the finder was corrected, and both files were regenerated before this check.
+Done by a script kept outside the repository, after the two files were written. It re-read the eight logs and both documents, and compared the counts below. `Rows in the list file` counts table rows in `MUTATION-RUN-2026-11-30-survivors.md`; `Rows in the report's class tables` sums the by-method tables of this document. The check also confirmed, and the script stopped on any failure: that the set of (group, id) pairs read from the logs equals the set in the list file (1131 each, so every survivor appears exactly once and no row is invented); that no id repeats within a group; that the "Counts per bucket per class" table of this report equals, for all 20 classes, the row counts under each class heading in the list for buckets A, B and C; and that no row is attributed to "(class level)". Separately, the enclosing method of every one of the 1131 rows was compared with the nearest preceding method declaration in the source at `6228bb7b67`, and all 1131 agree. A first version of the method finder, which ended a method at the next closing brace, attributed survivors after an empty-bodied constructor to `__construct`; that was found on reading the output, the finder was corrected, and both files were regenerated before this check.
 
 | Group | UNTESTED lines in the log | `untested` on the `Mutations:` line | Rows in the list file | Rows in the report's class tables | Printed score | (tested + timeout) / mutants |
 |---|---:|---:|---:|---:|---:|---:|
@@ -570,4 +717,5 @@ Done by a script kept outside the repository, after the two files were written. 
 | shifts | 35 | 35 | 35 | 35 | 84.85% | 84.85% |
 | overtime | 1 | 1 | 1 | 1 | 99.52% | 99.52% |
 | payroll-engine | 293 | 293 | 293 | 293 | 59.36% | 59.36% |
-| **All** | **992** | **992** | **992** | **992** | | |
+| payroll-parts | 139 | 139 | 139 | 139 | 61.50% | 61.50% |
+| **All** | **1131** | **1131** | **1131** | **1131** | | |

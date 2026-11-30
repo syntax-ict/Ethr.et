@@ -43,7 +43,7 @@ The three measures are the ones in [12, section 1](12-ATTENDANCE-ACCURACY.md#1-w
 | Preview equals run | A preview persists nothing and a run stores what it showed | Built: a persistence check only, section 5 |
 | Generated run | Seeded payslips compared with the oracle | Not built yet |
 | Properties | Order, retry and channel do not change a payslip; the parts add up to the whole | Not built yet |
-| Mutation testing | Whether the tests notice a deliberately wrong engine | The job exists and ran once on 2026-11-30; `payroll-engine` measured, `payroll-parts` not yet: [scores and survivors](../audit/MUTATION-RUN-2026-11-30.md) |
+| Mutation testing | Whether the tests notice a deliberately wrong engine | The job exists and ran once on 2026-11-30; `payroll-engine` and `payroll-parts` both measured: [scores and survivors](../audit/MUTATION-RUN-2026-11-30.md) |
 | Restated figures | The payslip PDF, the bank file and the schedules read back and held against the engine's figures | Built: [14, section 8](14-LEAVE-CALENDAR-AND-RESTATED-FIGURES.md#8-restated-figures). The payslips come from 8 cases of this file. Not built for the exports and the screens |
 | Displayed figures | The numbers on each screen compared with the expected ones | Not built yet |
 | Backtest | A real month replayed and compared with the accountant's signed payslips | Not built yet |
@@ -338,7 +338,7 @@ Rules with no case, from the table: 28 of 117. Fifteen are Decided rules that ar
 - **What the register itself leaves out** (its "What this register does not cover"): attendance minutes (that is [ATTENDANCE-RULES.md](../ATTENDANCE-RULES.md)); civil servants under the Federal Civil Servants Proclamation 1353/2024 and government salary scales; legal limits on non-taxable allowances; arrears and recoveries for a salary change back-dated into a month already paid; severance and final pay, and any deduction other than loans, cost sharing and lateness; remittance schedule layouts and bank-specific transfer formats; and who may process, approve, void and pay.
 - **The cases that could not be built.** `not-coverable.php` is empty today. A new input the fixture cannot create through public code goes there with its reason.
 - **The bank file and the schedules as restated outputs** are read back and compared by the restated checks, not by the golden cases, and the bank file of a person deleted after approval (PYR-BANK-04 to PYR-BANK-06) has no asserted outcome while those rules are Undecided. The exports and the screens are not checked.
-- **Robustness and real-world agreement**, as in section 2. No generated payroll run, property, displayed-figure check or backtest exists. The mutation job has run once, for `PayrollEngine` only: see [the first run](../audit/MUTATION-RUN-2026-11-30.md).
+- **Robustness and real-world agreement**, as in section 2. No generated payroll run, property, displayed-figure check or backtest exists. The mutation job has run once, for `PayrollEngine` and the payroll parts: see [the first run](../audit/MUTATION-RUN-2026-11-30.md).
 
 ## 13. Companion files
 

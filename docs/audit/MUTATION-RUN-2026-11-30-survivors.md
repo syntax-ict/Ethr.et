@@ -1,6 +1,6 @@
 # The surviving mutants of the first accuracy mutation run, every one, 2026-11-30
 
-**At a glance.** The full list of the 992 mutants that survived in the seven measured groups of the first run of the accuracy suite ([run 46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947)), taken from the job logs, one table per class and per bucket. Written 2026-11-30. Read the counts, the limits and the meaning of the buckets in [`MUTATION-RUN-2026-11-30.md`](MUTATION-RUN-2026-11-30.md) first; this file is the list and decides nothing about any row.
+**At a glance.** The full list of the 1131 mutants that survived in the eight groups of the first run of the accuracy suite ([run 46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947)), taken from the job logs, one table per class and per bucket. Written 2026-11-30. Read the counts, the limits and the meaning of the buckets in [`MUTATION-RUN-2026-11-30.md`](MUTATION-RUN-2026-11-30.md) first; this file is the list and decides nothing about any row.
 
 **How to read a row.** "Survivor" is Pest's `UNTESTED`: the mutant ran and no test failed. The line number is the line Pest names at commit `6228bb7b67`, and the source text is that line at that commit, trimmed; a statement that spans several lines shows only the line Pest names. The method is the enclosing method read from the source at that commit. The id replays one mutant: run the same group and suite with `--mutate --id=<id>` added (see `.github/workflows/mutation.yml`). The bucket is chosen from the mutator name alone, by the rule in the report, and is not a judgement of the row. **No row says a survivor is harmless, equivalent or a defect.**
 
@@ -22,7 +22,13 @@ Rows per class in this file (they agree with the counts in the report; the cross
 | `ShiftRotationStep` (shifts) | 0 | 2 | 0 | 2 |
 | `AttendanceRecord` (overtime) | 0 | 1 | 0 | 1 |
 | `PayrollEngine` (payroll-engine) | 171 | 109 | 13 | 293 |
-| **All** | **638** | **304** | **50** | **992** |
+| `PensionCalculator` (payroll-parts) | 22 | 10 | 3 | 35 |
+| `Cents` (payroll-parts) | 21 | 5 | 1 | 27 |
+| `OvertimeCalculator` (payroll-parts) | 12 | 10 | 2 | 24 |
+| `CostSharingService` (payroll-parts) | 18 | 3 | 0 | 21 |
+| `TaxCalculator` (payroll-parts) | 3 | 12 | 2 | 17 |
+| `AllowanceService` (payroll-parts) | 9 | 5 | 1 | 15 |
+| **All** | **723** | **349** | **59** | **1131** |
 
 ## Bucket A: arithmetic, comparison, boundary and boolean-logic changes
 
@@ -732,6 +738,121 @@ None.
 | 1920 | `decidedLatenessOf` | DecrementInteger | `$minutes += (int) ($record->metadata['pay_deduct_minutes'] ?? 0);` | `906b0ee6887079b1` |
 | 1920 | `decidedLatenessOf` | IncrementInteger | `$minutes += (int) ($record->metadata['pay_deduct_minutes'] ?? 0);` | `84d6645e587deb9b` |
 
+### `PensionCalculator` (payroll-parts): 22
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 52 | `rule` | NotIdenticalToIdentical | `$row = $tenantId !== null ? $this->inForce($tenantId, null, $scheme, $asOf) : null;` | `589307bd2faa7266` |
+| 52 | `rule` | TernaryNegated | `$row = $tenantId !== null ? $this->inForce($tenantId, null, $scheme, $asOf) : null;` | `30e67d3d0febdb66` |
+| 55 | `rule` | IfNegated | `if ($row !== null) {` | `7b792e94ff7a9554` |
+| 55 | `rule` | NotIdenticalToIdentical | `if ($row !== null) {` | `9c9a476850dac9d4` |
+| 87 | `apply` | PlusToMinus | `$pensionable = $rule->base === 'regular_salary' ? $basicCents + $fixedAllowancesCents : $basicCents;` | `e49ba0fd5f2312a9` |
+| 93 | `apply` | IncrementInteger | `'pensionable_cents' => $pensionable, 'contributory_cents' => 0,` | `66d0b24d9ae0d7c1` |
+| 104 | `apply` | BooleanAndToBooleanOr | `if ($rule->floorCents !== null && $contributory > 0) {` | `53ed4c64aea85b7e` |
+| 104 | `apply` | GreaterToGreaterOrEqual | `if ($rule->floorCents !== null && $contributory > 0) {` | `bb690c8d5b31f87f` |
+| 104 | `apply` | GreaterToSmallerOrEqual | `if ($rule->floorCents !== null && $contributory > 0) {` | `7a715bfae4d530a5` |
+| 104 | `apply` | IfNegated | `if ($rule->floorCents !== null && $contributory > 0) {` | `c0ba59fa7eb8ecfa` |
+| 104 | `apply` | IncrementInteger | `if ($rule->floorCents !== null && $contributory > 0) {` | `22131a136e841227` |
+| 104 | `apply` | NotIdenticalToIdentical | `if ($rule->floorCents !== null && $contributory > 0) {` | `cfc3c9eaf86c0a5a` |
+| 137 | `exemption` | BooleanAndToBooleanOr | `if ($rule->minServiceDays !== null && $employee->hire_date !== null) {` | `04e1f1b1eb794d06` |
+| 137 | `exemption` | IfNegated | `if ($rule->minServiceDays !== null && $employee->hire_date !== null) {` | `849b9d12ec1037e6` |
+| 137 | `exemption` | NotIdenticalToIdentical | `if ($rule->minServiceDays !== null && $employee->hire_date !== null) {` | `60029498580c6a20` |
+| 137 | `exemption` | NotIdenticalToIdentical | `if ($rule->minServiceDays !== null && $employee->hire_date !== null) {` | `e38e9353643aae2a` |
+| 157 | `contractExemption` | BooleanOrToBooleanAnd | `if ($appliesTo === null \|\| ! in_array(false, $appliesTo, true)) {` | `e8966986df75ddcf` |
+| 157 | `contractExemption` | FalseToTrue | `if ($appliesTo === null \|\| ! in_array(false, $appliesTo, true)) {` | `de7156ff17911d88` |
+| 157 | `contractExemption` | IdenticalToNotIdentical | `if ($appliesTo === null \|\| ! in_array(false, $appliesTo, true)) {` | `d3742080887b213d` |
+| 157 | `contractExemption` | IfNegated | `if ($appliesTo === null \|\| ! in_array(false, $appliesTo, true)) {` | `1d39537c0b2bb928` |
+| 196 | `inForce` | IdenticalToNotIdentical | `$tenantId === null,` | `a79dc9cadd511e3d` |
+| 198 | `inForce` | IdenticalToNotIdentical | `$organizationType === null,` | `6605d2c6c6ac5c7c` |
+
+### `Cents` (payroll-parts): 21
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 34 | `mulDiv` | DecrementInteger | `if ($den === 0) {` | `156e0228d8c65f50` |
+| 34 | `mulDiv` | IncrementInteger | `if ($den === 0) {` | `38ff4c3e8473de3a` |
+| 40 | `mulDiv` | DecrementInteger | `if ($den < 0) {` | `4ee1d3f2d4573a61` |
+| 40 | `mulDiv` | IncrementInteger | `if ($den < 0) {` | `cd279518f76e1c9f` |
+| 40 | `mulDiv` | SmallerToSmallerOrEqual | `if ($den < 0) {` | `44e7a7c2b8207639` |
+| 49 | `mulDiv` | DecrementInteger | `$quotient += $product < 0 ? -1 : 1;` | `3a55c765093dd919` |
+| 49 | `mulDiv` | IncrementInteger | `$quotient += $product < 0 ? -1 : 1;` | `a3a4315fc1f5831c` |
+| 49 | `mulDiv` | IncrementInteger | `$quotient += $product < 0 ? -1 : 1;` | `cda871da92b81f9a` |
+| 49 | `mulDiv` | SmallerToSmallerOrEqual | `$quotient += $product < 0 ? -1 : 1;` | `4f47e2f16fcf5cef` |
+| 78 | `scaledRate` | DecrementInteger | `if (is_string($rate) && preg_match('/^\s*(-?)(\d+)(?:\.(\d{1,4}))?\s*$/', $rate, $m) === 1) {` | `ff158abc61b9a979` |
+| 78 | `scaledRate` | IdenticalToNotIdentical | `if (is_string($rate) && preg_match('/^\s*(-?)(\d+)(?:\.(\d{1,4}))?\s*$/', $rate, $m) === 1) {` | `387bb53e49305a1b` |
+| 78 | `scaledRate` | IncrementInteger | `if (is_string($rate) && preg_match('/^\s*(-?)(\d+)(?:\.(\d{1,4}))?\s*$/', $rate, $m) === 1) {` | `fbb681cf8ca0ed7b` |
+| 79 | `scaledRate` | DecrementInteger | `$value = self::multiply((int) $m[2], self::RATE_SCALE) + (int) str_pad($m[3] ?? '', 4, '0');` | `8e6b070d7fb51ed7` |
+| 79 | `scaledRate` | IncrementInteger | `$value = self::multiply((int) $m[2], self::RATE_SCALE) + (int) str_pad($m[3] ?? '', 4, '0');` | `22711101ccf6ae95` |
+| 79 | `scaledRate` | IncrementInteger | `$value = self::multiply((int) $m[2], self::RATE_SCALE) + (int) str_pad($m[3] ?? '', 4, '0');` | `d9cea19893abe5d0` |
+| 79 | `scaledRate` | PlusToMinus | `$value = self::multiply((int) $m[2], self::RATE_SCALE) + (int) str_pad($m[3] ?? '', 4, '0');` | `0b1d1a55b2d867d7` |
+| 81 | `scaledRate` | DecrementInteger | `return $m[1] === '-' ? -$value : $value;` | `bb3fb5bbc5e3a36d` |
+| 81 | `scaledRate` | IncrementInteger | `return $m[1] === '-' ? -$value : $value;` | `4b1b4cd2a841509c` |
+| 84 | `scaledRate` | RoundToCeil | `return (int) round(((float) $rate) * self::RATE_SCALE);` | `d7c955a209a155fe` |
+| 84 | `scaledRate` | RoundToFloor | `return (int) round(((float) $rate) * self::RATE_SCALE);` | `6dde03d4fa2e2638` |
+| 89 | `multiply` | GreaterToGreaterOrEqual | `if ($a !== 0 && abs($b) > intdiv(PHP_INT_MAX, abs($a))) {` | `308506f056565a11` |
+
+### `OvertimeCalculator` (payroll-parts): 12
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 46 | `calculate` | BooleanOrToBooleanAnd | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `39bf77b490099ddb` |
+| 46 | `calculate` | BooleanOrToBooleanAnd | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `a8b3ff69129d5912` |
+| 46 | `calculate` | DecrementInteger | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `20f6236060f37445` |
+| 46 | `calculate` | DecrementInteger | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `2fe61efce6c10d0a` |
+| 46 | `calculate` | DecrementInteger | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `d1c5a9981cbcb248` |
+| 46 | `calculate` | IncrementInteger | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `a1635ea6f8830e31` |
+| 46 | `calculate` | SmallerOrEqualToSmaller | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `5b3178b4db2bcb15` |
+| 46 | `calculate` | SmallerOrEqualToSmaller | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `a111f450b09f9345` |
+| 46 | `calculate` | SmallerOrEqualToSmaller | `if ($overtimeMinutes <= 0 \|\| $workingDaysPerMonth <= 0 \|\| $hoursPerDay <= 0) {` | `e21cd56f4b259d5d` |
+| 74 | `minimumRates` | IdenticalToNotIdentical | `$tenant = $tenantId === null ? null : app(CurrentTenant::class)->tenantFor($tenantId);` | `19f0410a84db09f6` |
+| 74 | `minimumRates` | TernaryNegated | `$tenant = $tenantId === null ? null : app(CurrentTenant::class)->tenantFor($tenantId);` | `89665bb6ba5392e2` |
+| 75 | `minimumRates` | IdenticalToNotIdentical | `$set = $tenant === null ? $this->rules->platform($asOf) : $this->rules->for($tenant, $asOf);` | `2e6f9f8fea76c44d` |
+
+### `CostSharingService` (payroll-parts): 18
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 49 | `calculateDeduction` | BooleanOrToBooleanAnd | `if ($grossCents <= 0 \|\| $obligation->outstanding_cents <= 0) {` | `cf63120270d4c785` |
+| 49 | `calculateDeduction` | DecrementInteger | `if ($grossCents <= 0 \|\| $obligation->outstanding_cents <= 0) {` | `359f5a20ed62d118` |
+| 49 | `calculateDeduction` | DecrementInteger | `if ($grossCents <= 0 \|\| $obligation->outstanding_cents <= 0) {` | `51606ac37e7f1b8b` |
+| 49 | `calculateDeduction` | IncrementInteger | `if ($grossCents <= 0 \|\| $obligation->outstanding_cents <= 0) {` | `10140f09080e6752` |
+| 49 | `calculateDeduction` | IncrementInteger | `if ($grossCents <= 0 \|\| $obligation->outstanding_cents <= 0) {` | `fc3a79e48fe9872b` |
+| 49 | `calculateDeduction` | SmallerOrEqualToSmaller | `if ($grossCents <= 0 \|\| $obligation->outstanding_cents <= 0) {` | `32b352e28c12843e` |
+| 49 | `calculateDeduction` | SmallerOrEqualToSmaller | `if ($grossCents <= 0 \|\| $obligation->outstanding_cents <= 0) {` | `740f912d6f1737a5` |
+| 72 | `applyDeduction` | DecrementInteger | `if ($deductionCents <= 0) {` | `a2e08a793212ad68` |
+| 72 | `applyDeduction` | SmallerOrEqualToSmaller | `if ($deductionCents <= 0) {` | `55612f6be0403d1a` |
+| 76 | `applyDeduction` | DecrementInteger | `$newOutstanding = max(0, $obligation->outstanding_cents - $deductionCents);` | `1f2966a5c24438ad` |
+| 80 | `applyDeduction` | DecrementInteger | `'status' => $newOutstanding === 0` | `a0dd10e4152da99b` |
+| 80 | `applyDeduction` | IdenticalToNotIdentical | `'status' => $newOutstanding === 0` | `3c2b75c4aae9fb73` |
+| 80 | `applyDeduction` | IncrementInteger | `'status' => $newOutstanding === 0` | `8ef0c8822ea7731a` |
+| 80 | `applyDeduction` | TernaryNegated | `'status' => $newOutstanding === 0` | `d1117bc49cfd6b90` |
+| 83 | `applyDeduction` | DecrementInteger | `'completed_at' => $newOutstanding === 0 ? now() : $obligation->completed_at,` | `0cef220b0bf75e28` |
+| 83 | `applyDeduction` | IdenticalToNotIdentical | `'completed_at' => $newOutstanding === 0 ? now() : $obligation->completed_at,` | `3afe2640f59ca3d2` |
+| 83 | `applyDeduction` | IncrementInteger | `'completed_at' => $newOutstanding === 0 ? now() : $obligation->completed_at,` | `660fd4fa03e99803` |
+| 83 | `applyDeduction` | TernaryNegated | `'completed_at' => $newOutstanding === 0 ? now() : $obligation->completed_at,` | `a60eea6f7d37edec` |
+
+### `TaxCalculator` (payroll-parts): 3
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 115 | `resolve` | IfNegated | `if ($tenantId !== null) {` | `ffc5acfad91f50b4` |
+| 161 | `rowsInForce` | IdenticalToNotIdentical | `$tenantId === null,` | `9469914a09bb813d` |
+| 163 | `rowsInForce` | IdenticalToNotIdentical | `$organizationType === null,` | `bd47a9b6cbfa4367` |
+
+### `AllowanceService` (payroll-parts): 9
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 59 | `resolve` | SmallerToSmallerOrEqual | `if ($rule->type !== 'percentage' && $employedDays < $periodDays) {` | `306bcfdfcd058db0` |
+| 60 | `resolve` | DecrementInteger | `$amount = Cents::mulDiv($amount, max(0, $employedDays), $periodDays);` | `fab0518e4a15fd6e` |
+| 62 | `resolve` | DecrementInteger | `if ($amount <= 0) {` | `2f7c9a61eb4a2097` |
+| 62 | `resolve` | IncrementInteger | `if ($amount <= 0) {` | `e85c4b0f652b7ae2` |
+| 62 | `resolve` | SmallerOrEqualToSmaller | `if ($amount <= 0) {` | `f9546209ff6ffbaf` |
+| 96 | `amountFor` | DecrementInteger | `'percentage' => Cents::percentOf($basicSalaryCents, is_numeric($formula['percent'] ?? null) ? $formula['percent'] : 0),` | `2cb73916dff58100` |
+| 96 | `amountFor` | IncrementInteger | `'percentage' => Cents::percentOf($basicSalaryCents, is_numeric($formula['percent'] ?? null) ? $formula['percent'] : 0),` | `28d27cfc41b3cfeb` |
+| 97 | `amountFor` | DecrementInteger | `default => (int) ($formula['amount_cents'] ?? 0), // 'fixed'` | `cc274766b6fff80a` |
+| 97 | `amountFor` | IncrementInteger | `default => (int) ($formula['amount_cents'] ?? 0), // 'fixed'` | `15890c25c4b3b788` |
+
 ## Bucket B: data-shape changes
 
 ### `AttendanceEngine` (engine): 118
@@ -1108,6 +1229,81 @@ None.
 | 1951 | `dailyOvertimeLimit` | RemoveIntegerCast | `return $this->dailyOvertimeLimits[$tenantId] ??= (int) (` | `a51e0ef03e57c71c` |
 | 1952 | `dailyOvertimeLimit` | CoalesceRemoveLeft | `AttendanceSetting::query()->where('tenant_id', $tenantId)->value('ot_daily_cap_minutes')` | `6440c010f0cd9646` |
 
+### `PensionCalculator` (payroll-parts): 10
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 42 | `rule` | CoalesceRemoveLeft | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `a1a4f1ab70220292` |
+| 42 | `rule` | ConcatRemoveLeft | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `04e5305a149e9d0c` |
+| 42 | `rule` | ConcatRemoveLeft | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `2a715699724a9191` |
+| 42 | `rule` | ConcatRemoveRight | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `00a4c1b2eb8ff7df` |
+| 42 | `rule` | ConcatRemoveRight | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `091bede44dd0073d` |
+| 42 | `rule` | ConcatRemoveRight | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `7cced21b5715ace6` |
+| 42 | `rule` | ConcatSwitchSides | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `007bfc86802a81e8` |
+| 42 | `rule` | ConcatSwitchSides | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `17018733dc625073` |
+| 42 | `rule` | ConcatSwitchSides | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `3c2396a17bee6171` |
+| 42 | `rule` | ConcatSwitchSides | `$key = ($tenantId ?? 'platform').'\|'.$scheme.'@'.$asOf->format('Y-m-d');` | `54f0070aebacf55e` |
+
+### `Cents` (payroll-parts): 5
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 79 | `scaledRate` | CoalesceRemoveLeft | `$value = self::multiply((int) $m[2], self::RATE_SCALE) + (int) str_pad($m[3] ?? '', 4, '0');` | `fe7e7f8ed67ebf71` |
+| 79 | `scaledRate` | EmptyStringToNotEmpty | `$value = self::multiply((int) $m[2], self::RATE_SCALE) + (int) str_pad($m[3] ?? '', 4, '0');` | `c8d41308d3f56e4f` |
+| 79 | `scaledRate` | RemoveIntegerCast | `$value = self::multiply((int) $m[2], self::RATE_SCALE) + (int) str_pad($m[3] ?? '', 4, '0');` | `ea7eacc90d34de1d` |
+| 79 | `scaledRate` | UnwrapStrPad | `$value = self::multiply((int) $m[2], self::RATE_SCALE) + (int) str_pad($m[3] ?? '', 4, '0');` | `3e2975df103b3e2f` |
+| 84 | `scaledRate` | RemoveDoubleCast | `return (int) round(((float) $rate) * self::RATE_SCALE);` | `5c423e4580e8d157` |
+
+### `OvertimeCalculator` (payroll-parts): 10
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 73 | `minimumRates` | CoalesceEqualToEqual | `$asOf ??= Carbon::today();` | `de12cf69ec81b6fd` |
+| 77 | `minimumRates` | UnwrapArrayMap | `return array_map(floatval(...), $set->list('overtime.minimum_rates'));` | `14dd70ae8f12ce15` |
+| 92 | `ratesFor` | CoalesceEqualToEqual | `$asOf ??= Carbon::today();` | `b763b3936e28395c` |
+| 93 | `ratesFor` | ConcatRemoveLeft | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `1acb0d720d532a47` |
+| 93 | `ratesFor` | ConcatRemoveLeft | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `90694ed4caf3fdee` |
+| 93 | `ratesFor` | ConcatRemoveRight | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `58e0d61dcbbc2822` |
+| 93 | `ratesFor` | ConcatRemoveRight | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `9284264694d77cc4` |
+| 93 | `ratesFor` | ConcatSwitchSides | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `5e84e440508a2d8b` |
+| 93 | `ratesFor` | ConcatSwitchSides | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `ce83f0f77e83c84f` |
+| 121 | `ratesFor` | RemoveDoubleCast | `$rates[$type] = max((float) $formula[$type], $minimums[$type]);` | `26086adfb0947f01` |
+
+### `CostSharingService` (payroll-parts): 3
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 57 | `calculateDeduction` | RemoveDoubleCast | `$rateScaled = (int) round((float) $obligation->deduction_rate_percent * 100);` | `76a0c0c099c0b94b` |
+| 80 | `applyDeduction` | RemoveArrayItem | `'status' => $newOutstanding === 0` | `de1929fa0231eaa9` |
+| 83 | `applyDeduction` | RemoveArrayItem | `'completed_at' => $newOutstanding === 0 ? now() : $obligation->completed_at,` | `4c9de58626c69190` |
+
+### `TaxCalculator` (payroll-parts): 12
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 92 | `basis` | AlwaysReturnEmptyArray | `return [` | `ab7e1783c873f495` |
+| 93 | `basis` | RemoveArrayItem | `'legal_reference' => $resolved['legal_reference'],` | `461c855de9db02f5` |
+| 94 | `basis` | RemoveArrayItem | `'effective_from' => $resolved['effective_from'],` | `7f4ba22a4d6a20dc` |
+| 95 | `basis` | RemoveArrayItem | `'source' => $resolved['source'],` | `1d895d78ac1e50ee` |
+| 104 | `resolve` | CoalesceRemoveLeft | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `586e779c63fd1367` |
+| 104 | `resolve` | ConcatRemoveLeft | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `7560abe931bfcdf6` |
+| 104 | `resolve` | ConcatRemoveRight | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `1974468c748c3676` |
+| 104 | `resolve` | ConcatSwitchSides | `$key = ($tenantId ?? 'platform').'@'.$asOf->format('Y-m-d');` | `40e8452c193913b2` |
+| 131 | `resolve` | RemoveIntegerCast | `'min' => (int) $b->min_amount_cents,` | `1944630ccf7a8c67` |
+| 133 | `resolve` | RemoveIntegerCast | `'max' => $b->max_amount_cents ? (int) $b->max_amount_cents : null,` | `b3b3c48c27bb62bb` |
+| 134 | `resolve` | RemoveDoubleCast | `'rate' => (float) $b->rate,` | `e9c991505b7d541a` |
+| 135 | `resolve` | RemoveIntegerCast | `'deduction' => (int) $b->deduction_cents,` | `58a05e48f4451f78` |
+
+### `AllowanceService` (payroll-parts): 5
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 43 | `resolve` | CoalesceEqualToEqual | `$rules = $this->rulesByTenant[$employee->tenant_id] ??= PayrollRule::query()` | `93ff37f551ed50df` |
+| 66 | `resolve` | RemoveBooleanCast | `$isTaxable = (bool) $rule->is_taxable;` | `f118fdf8c55f33b1` |
+| 69 | `resolve` | RemoveStringCast | `'name' => (string) $rule->name,` | `1ff91587d03eacf9` |
+| 70 | `resolve` | RemoveStringCast | `'type' => (string) $rule->type,` | `934aa8f3d87c858f` |
+| 97 | `amountFor` | RemoveIntegerCast | `default => (int) ($formula['amount_cents'] ?? 0), // 'fixed'` | `33721aa58d98fff1` |
+
 ## Bucket C: removed calls and everything else
 
 ### `AttendanceEngine` (engine): 23
@@ -1222,3 +1418,41 @@ None.
 | 1694 | `unexplainedAbsencesFor` | RemoveEarlyReturn | `return [];` | `8c6aebd802b756e9` |
 | 1824 | `overtimeLimits` | ForeachEmptyIterable | `foreach ($byDay as $day => $minutes) {` | `075ab906b8144301` |
 | 1842 | `overtimeLimits` | ForeachEmptyIterable | `foreach ($weeks as $weekStart => $minutes) {` | `2df14d0187bd3557` |
+
+### `PensionCalculator` (payroll-parts): 3
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 45 | `rule` | RemoveEarlyReturn | `return $this->ruleCache[$key];` | `61beef83136fb793` |
+| 54 | `rule` | ForeachEmptyIterable | `foreach ($lineage as $type) {` | `16c6eb516aba8b73` |
+| 158 | `contractExemption` | RemoveEarlyReturn | `return null;` | `4b5e15f477ced3f7` |
+
+### `Cents` (payroll-parts): 1
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 81 | `scaledRate` | RemoveEarlyReturn | `return $m[1] === '-' ? -$value : $value;` | `c1bcc1b00f245a1b` |
+
+### `OvertimeCalculator` (payroll-parts): 2
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 47 | `calculate` | RemoveEarlyReturn | `return 0;` | `f59397feb31c4f60` |
+| 96 | `ratesFor` | RemoveEarlyReturn | `return $this->rateCache[$key];` | `20243e3b0c9a512b` |
+
+### `CostSharingService` (payroll-parts): 0
+
+None.
+
+### `TaxCalculator` (payroll-parts): 2
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 107 | `resolve` | RemoveEarlyReturn | `return $this->cache[$key];` | `914bf8ea4e2bb747` |
+| 118 | `resolve` | ForeachEmptyIterable | `foreach ($lineage as $type) {` | `613d115cbc302cb8` |
+
+### `AllowanceService` (payroll-parts): 1
+
+| Line | Method | Mutator | Source line at `6228bb7b67` | Id |
+|---:|---|---|---|---|
+| 63 | `resolve` | ContinueToBreak | `continue;` | `6c6dedf598fa18f2` |
