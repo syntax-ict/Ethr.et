@@ -26,6 +26,20 @@ Why not a `shift_segments` table:
 - `scheduledMinutesOn()`: window - `break_minutes` - gap. For a plain shift gap is 0, so the figure is unchanged.
 - Validation (`ShiftRules`): both or neither; `start < split_out < split_in < end` along the shift's own day (a night shift compares on the unrolled clock); each segment at least 30 minutes; `break_minutes` stays allowed (a tea break inside a segment) and keeps its 180 cap.
 
+## Revision 2 (same day), after reading `processCheckIn`, `processCheckOut`, `reclassify`, `calculateStatus` and `SplitDayJoiner`
+
+The first draft assumed a split day is always one record. It is not: a payroll-locked day, a return at or after the shift's end, a missed punch on an undirected terminal, and a manual or imported entry all leave two records, and payroll pays both (`Payroll/OverlappingAttendance`). Five rules changed so that one record and two records give the same figures:
+
+- **R1. The gap is deducted only where the record spans it.** The deduction is clipped to the record's own check-in to check-out. Two records 08:00-12:00 and 14:00-18:00 deduct no gap (neither spans it); one record 08:00-18:00 deducts 120. The first draft would have deducted it from each record.
+- **R2. A check-in is rated against the segment it arrives in.** `ShiftMatcher::calculateStatus` and `lateMinutes()` use `split_in` when the check-in is at or after `split_out`. The first draft left a second record's 14:00 check-in six hours late against 08:00. A person who works only the afternoon is on time or late against 14:00; the missed morning shows as worked below scheduled, not as lateness. This is a ruling the owner may overturn; it is listed in the PR.
+- **R3. Early minutes are the scheduled work left after the check-out**: the sum of each segment's part after it. Out at 11:00 is 300, at 12:00 or 13:00 is 240, at 17:00 is 60. The first draft's "subtract the gap at or before `split_out`" was wrong for a check-out inside the gap. Plain shift: one segment, so the figure is today's.
+- **R4. The midday check-out does not tell the person they left six hours early.** On a split shift a check-out from `split_out - early_departure_minutes` up to `split_in` answers plain `CHECKED_OUT`. The status is still rated as today (early leave, which is true if they never return; the rejoin reclassifies it, as it does now).
+- **R5. The rejoin limit grows only by the part of the absence inside the gap window**: allowed = 180 + overlap of (check-out to return) with (`split_out` to `split_in`). The first draft added the whole gap to every absence, so out at 08:30 and back at 13:30 would have rejoined.
+
+Also found: `SplitDayJoiner` (the Conflicts page's "Join split days") has no gap limit and writes the same `breaks` entries as the rejoin, so it needs no change and a joined day is computed by R1 like a rejoined one; a test pins it. `MyShiftService` returns `start_time` and `end_time` only and gains the two split fields.
+
+Where an item below disagrees with R1 to R5, R1 to R5 win.
+
 ## The engine
 
 1. **Worked minutes** (`AttendanceRecord::workedMinutes`): plain shift unchanged (span - `break_minutes`). Split shift only: span - `break_minutes` - the length of the **union** of the scheduled gap with every recorded absence (a `breaks` out to in pair) that overlaps it. Not max(scheduled, measured): out 11:30 and back 13:45 is 210 + 240 = 450 worked, where max gives 465. A day punched only in and out (08:00 / 18:00) still loses the scheduled gap. This is the split-shift reading of "a measured gap is stored, not paid": on a split shift a measured absence around the gap does reduce pay, and the PR says so plainly. Absences that do not touch the gap (a tea break) stay covered by `break_minutes`, as on a plain shift.
@@ -70,6 +84,16 @@ Why not a `shift_segments` table:
 | Punch assistant (`punch-assistant` tests, state-aware punch #455) | Sonnet greps its source in step 2 and records the decision here; it reads `MyShiftService`, which gains the segments |
 | Excel timesheet export (#924), `docs/` API reference and webhook docs | Sonnet confirms in step 2: the export reads the ledger; the API reference gains the two fields |
 
+Added in revision 2:
+
+| Consumer | Change |
+|---|---|
+| `ShiftMatcher::calculateStatus` | rates against the segment the check-in arrives in (R2) |
+| `AttendanceEngine::outcomeFor` | midday check-out answers plain checked out (R4) |
+| `SplitDayJoiner` | none; test that a joined split-shift day equals a rejoined one |
+| `Payroll/OverlappingAttendance` | none; two unjoined records are each paid in full, and R1 deducts no gap from either |
+| `AttendanceRecord::workedMinutes` | must add no query per record: it reads the loaded shift and the record's metadata only, and only for a split shift |
+
 ## Editing a shift that has attendance
 
 `workedMinutes()` reads the shift live, so changing a shift's hours rewrites history, including paid days. That is already true of `break_minutes`; this change does not make it worse for plain shifts. For segments the plan refuses it: `ShiftController::update` answers 422 when `split_out_time` or `split_in_time` changes on a shift that has any attendance record. The message says to create a new shift and assign it. A payroll-locked day is therefore never changed by this feature. The 422 is RFC-7807 with an `en`, `am` and `om` key. On such a shift the form shows the "Second segment" section disabled with that reason; the default shift always has records, so its help line says the real path is "create a new shift and reassign". `store()`'s copy-from-default loop names its four fields and cannot carry the split fields; a test pins it.
@@ -86,5 +110,6 @@ Revert the PR, then roll back the migration. Before the first split shift is sav
 
 - **Compatibility proof first, captured from today's code**: run the grid on the current branch, commit its outputs as literal expected values in their own commit, and only then touch the engine (otherwise "identical" compares the new code with itself). The test computes worked, scheduled, late, early, overtime and rejoin outcomes over a grid of plain-shift days (on time, late, early, rejoin under and over 180, night shift) and asserts identical results with the columns null, before any engine change lands. The existing accuracy suite (golden cases, oracle, generated months) must stay green unchanged: no hand value moves.
 - **Golden cases for a split day** (08:00-12:00, 14:00-18:00, grace 10): on time (480 worked, 0 late); out 11:30 and back 13:45 (450, the case that separates union from max); late back at 14:30 (450 worked, 30 late, LATE); in and out only (480); midday out missing (480); midday in missing (afternoon out handled as today, conflict shown); a rejoin inside a segment (tea break 10:00-10:15 then the gap: one record, `break_minutes` and gap both deducted); leave at 12:00 and not return (early 240, not 360); gap of 4 hours rejoins (over 180).
+- **Revision 2 cases**: the same day as two unjoined records (480 in total, afternoon on time, no gap deducted twice); afternoon only, in at 14:20 (late 20, worked 220 of 480); out at 13:00 and no return (early 240); out at 08:30, back at 13:30 (not rejoined: 300 away, 90 of it in the gap, limit 270); a payroll-locked morning with a later return (second record, rated against 14:00); a day joined on the Conflicts page equals the rejoined day; a split shift worked on a rest day (stated in the register: nothing late or early, as AR-MIN-06).
 - Register: new rules `AR-SPLIT-01..` in `docs/ATTENDANCE-RULES.md`; the oracle follows the register.
 - Validation, the edit guard, `ShiftCoverage`, presence band, frontend form test.
