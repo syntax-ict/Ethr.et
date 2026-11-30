@@ -401,6 +401,12 @@ describe("Backups page help text", () => {
       /copies cannot be opened if the server/i,
     );
     expect(loss.closest("details")).toBeNull();
+    expect(loss).toHaveTextContent(/Save a copy off this server/);
+    expect(
+      screen
+        .getByText(/switches copies off until the storage is tested/i)
+        .closest("details"),
+    ).toBeNull();
     const note = screen.getByText(/provider sees only encrypted files/i);
     const details = note.closest("details");
     expect(details).not.toBeNull();

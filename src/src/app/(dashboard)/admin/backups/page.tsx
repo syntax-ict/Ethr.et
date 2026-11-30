@@ -618,7 +618,7 @@ function KeyCard({ state }: { state: BackupConsoleState }) {
           <p className="text-sm text-muted-foreground">
             {t(
               "admin_backups.key_help",
-              "Every copy is encrypted with this key. Keep the key off the server, or copies cannot be opened if the server is lost.",
+              "Every copy is encrypted with this key. Save a copy off this server, or copies cannot be opened if the server is lost.",
             )}
           </p>
           <HowItWorks>

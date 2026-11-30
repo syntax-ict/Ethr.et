@@ -289,6 +289,11 @@ describe("issuing a code (HR's side)", () => {
     expect(await screen.findByTestId("activation-code")).toHaveTextContent(
       "ABCD-EFGH-JKMN",
     );
+    expect(
+      screen
+        .getByText(/Do not photograph or save this screen/)
+        .closest("details"),
+    ).toBeNull();
     expect(body).toMatchObject({
       attested: true,
       document_type: "national_id",

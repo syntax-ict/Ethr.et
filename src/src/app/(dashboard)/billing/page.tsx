@@ -231,7 +231,7 @@ function PaymentInstructions({ details }: { details: PaymentDetails | null }) {
               {instructions ??
                 t(
                   "billing.payment_instructions_desc",
-                  "Transfer the amount to the account below, quoting the invoice ID. Your subscription is active once payment is verified.",
+                  "Pay the invoice amount into the account below, quoting the invoice ID. Subscription is active once payment is verified.",
                 )}
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">

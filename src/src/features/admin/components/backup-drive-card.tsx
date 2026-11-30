@@ -324,13 +324,13 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
           <p className="text-xs text-muted-foreground">
             {t(
               "admin_backups.drive_redirect_help",
-              "Add this under Authorized redirect URIs. A Testing app loses its access after 7 days.",
+              "Add under Authorized redirect URIs. Set the consent screen to In production: a Testing app loses access after 7 days.",
             )}
           </p>
           <HowItWorks>
             {t(
               "admin_backups.drive_redirect_details",
-              "Add it on the OAuth client in Google Cloud. Check that the consent screen reads In production.",
+              "Add it on the OAuth client in Google Cloud.",
             )}
           </HowItWorks>
         </div>
@@ -471,7 +471,7 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
               <p className="text-sm text-muted-foreground">
                 {t(
                   "admin_backups.drive_key_help",
-                  "Copies on Google Drive use their own key. Keep that key off this server: without it a copy cannot be opened.",
+                  "Copies on Google Drive use their own key. Save a copy of it off this server: without it a copy cannot be opened.",
                 )}
               </p>
               <HowItWorks>
