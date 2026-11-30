@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   useDeviceCommands,
   useSendStaffToDevice,
@@ -70,13 +71,22 @@ export function DeviceCommandsTab({
     <Card>
       <CardContent className="space-y-4 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <p className="max-w-prose text-sm text-muted-foreground">
-            {!device.accepts_commands
-              ? t("device_commands.not_supported")
-              : device.commands_enabled
-                ? t("device_commands.on_hint")
-                : t("device_commands.off_hint")}
-          </p>
+          <div className="max-w-prose space-y-1">
+            <p className="text-sm text-muted-foreground">
+              {!device.accepts_commands
+                ? t("device_commands.not_supported")
+                : device.commands_enabled
+                  ? t("device_commands.on_help")
+                  : t("device_commands.off_help")}
+            </p>
+            {device.accepts_commands && (
+              <HowItWorks>
+                {device.commands_enabled
+                  ? t("device_commands.on_details")
+                  : t("device_commands.off_details")}
+              </HowItWorks>
+            )}
+          </div>
           {canUpdate && device.commands_enabled && (
             <div className="flex shrink-0 gap-2">
               <Button

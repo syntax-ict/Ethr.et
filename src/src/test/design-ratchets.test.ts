@@ -179,7 +179,7 @@ const CEILINGS = {
   gluedSentences: 0,
   rawSpinner: 221,
   rawButton: 104,
-  helpTextLength: 96,
+  helpTextLength: 72,
 };
 
 function walk(dir: string): string[] {

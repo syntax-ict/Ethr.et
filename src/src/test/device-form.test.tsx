@@ -158,7 +158,7 @@ describe("<DeviceForm> sections", () => {
         ),
       );
       const toggle = screen.getByRole("switch", {
-        name: "The terminal is on our office network",
+        name: "On our office network",
       });
       if (mode === "create") await userEvent.click(toggle);
 
@@ -279,6 +279,43 @@ describe("<DeviceForm> saving", () => {
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty(
       "webhook_ip_allowlist",
     );
+  });
+
+  it("keeps the long explanation closed behind How it works, and opens it", async () => {
+    const user = userEvent.setup();
+    renderForm("create");
+    await chooseAdapter(/ZKTeco \(ADMS/);
+
+    const help = screen.getByText(
+      "The terminal calls ETHR, so no address is needed.",
+    );
+    const details = screen.getByText(/It works from any office network/);
+    const disclosure = details.closest("details");
+    expect(disclosure).not.toBeNull();
+    expect(disclosure).not.toHaveAttribute("open");
+    expect(help.closest("details")).toBeNull();
+
+    await user.click(
+      within(disclosure as HTMLElement).getByText("How it works"),
+    );
+    expect(disclosure).toHaveAttribute("open");
+  });
+
+  it("describes the commands switch in one line and keeps the removal warning in the details", async () => {
+    renderForm("create");
+    await chooseAdapter(/ZKTeco \(ADMS/);
+
+    const toggle = screen.getByRole("switch", {
+      name: "Send commands to this device",
+    });
+    expect(toggle).toHaveAccessibleDescription(
+      "Sets its clock and adds and removes the people of this branch.",
+    );
+    expect(
+      screen
+        .getByText(/Removing a person deletes the fingerprints and face/)
+        .closest("details"),
+    ).not.toBeNull();
   });
 
   it("fills in the only branch on register", async () => {

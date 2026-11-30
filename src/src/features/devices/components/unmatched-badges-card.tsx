@@ -6,6 +6,7 @@ import { BadgeHelp, Download, Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   EmployeeSearchSelect,
   type PickedEmployee,
@@ -178,11 +179,12 @@ export function UnmatchedBadgesCard() {
           {t("devices_page.unmatched.title")}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          {t("devices_page.unmatched.description")}
+          {t("devices_page.unmatched.help")}
         </p>
-        <p className="text-sm text-muted-foreground">
-          {t("devices_page.unmatched.number_help")}
-        </p>
+        <HowItWorks>
+          <p>{t("devices_page.unmatched.details")}</p>
+          <p>{t("devices_page.unmatched.number_details")}</p>
+        </HowItWorks>
         {canCreate && addable.length > 0 && (
           <div>
             <Button
