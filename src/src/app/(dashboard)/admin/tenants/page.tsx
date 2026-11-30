@@ -382,7 +382,7 @@ export default function AdminTenantsPage() {
                             {expiringSoon && (
                               <Badge
                                 variant="outline"
-                                className="border-status-warning/30 text-[10px] text-status-warning"
+                                className="border-status-warning/30 text-caption text-status-warning"
                               >
                                 {days}d
                               </Badge>
@@ -390,7 +390,7 @@ export default function AdminTenantsPage() {
                             {expired && (
                               <Badge
                                 variant="outline"
-                                className="border-status-error/30 text-[10px] text-status-error"
+                                className="border-status-error/30 text-caption text-status-error"
                               >
                                 {t("admin_tenants_page.expired", "Expired")}
                               </Badge>

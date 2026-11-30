@@ -390,7 +390,7 @@ export function PortalFooter({
 
   const link =
     "rounded-sm underline-offset-4 hover:text-sidebar-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-  const heading = "text-sm font-semibold text-sidebar-foreground";
+  const heading = "text-wrap text-sm font-semibold text-sidebar-foreground";
   const muted = "text-sidebar-foreground/75";
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { signInHref } from "@/lib/auth/entry-organisation";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { TenantAddressAffix } from "@/components/shared/tenant-address-affix";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -240,14 +241,14 @@ export function OtpForm() {
             <MessageSquareText className="h-6 w-6 text-status-warning" />
           )}
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-foreground">
+        <AuthHeading className="mt-4">
           {channel === "email"
             ? t(
                 "auth.otp_email_unavailable_title",
                 "Email sign-in codes aren't available",
               )
             : t("auth.otp_unavailable_title", "SMS sign-in isn't available")}
-        </h1>
+        </AuthHeading>
         <p className="mt-2 text-sm text-muted-foreground">
           {channel === "email"
             ? t(
@@ -278,9 +279,9 @@ export function OtpForm() {
             <MessageSquareText className="h-5 w-5 text-primary-foreground" />
           )}
         </div>
-        <h1 className="mt-6 text-2xl font-bold tracking-tight text-foreground">
+        <AuthHeading className="mt-6">
           {t("auth.otp_title", "Sign in with a code")}
-        </h1>
+        </AuthHeading>
         <p className="mt-2 text-sm text-muted-foreground">
           {step === "code"
             ? t("auth.otp_code_subtitle", "Enter the code we sent you.")

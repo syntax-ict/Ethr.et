@@ -34,5 +34,9 @@ export function CurrencyDisplay({ cents, className }: CurrencyDisplayProps) {
  * tooltip so nothing is lost by fitting it.
  */
 export function CompactCurrency({ cents }: { cents: number }) {
-  return <span title={formatETB(cents)}>{formatETBCompact(cents)}</span>;
+  return (
+    <span title={formatETB(cents)} className="tabular-nums">
+      {formatETBCompact(cents)}
+    </span>
+  );
 }

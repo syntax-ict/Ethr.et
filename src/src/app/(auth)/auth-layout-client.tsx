@@ -190,7 +190,7 @@ export function AuthLayoutClient({ children }: { children: React.ReactNode }) {
                 <EthrSymbol className="hidden h-12 w-12 [.dark_&]:block" />
                 <EthrWordmark className="h-11 w-auto text-primary-foreground" />
               </Link>
-              <h2 className="mt-8 text-3xl font-bold leading-tight text-primary-foreground">
+              <h2 className="mt-8 text-3xl font-bold leading-tight text-wrap text-primary-foreground">
                 {t("auth.layout_title", "Ethiopian Workforce Operating System")}
               </h2>
               <p className="mt-4 text-base leading-relaxed text-primary-foreground/75">

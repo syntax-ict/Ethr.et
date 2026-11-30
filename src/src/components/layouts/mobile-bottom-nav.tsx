@@ -84,7 +84,7 @@ export function MobileBottomNav() {
               aria-current={isActive ? "page" : undefined}
               aria-label={hasBadge ? `${label} (${badge})` : undefined}
               className={cn(
-                "flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "flex h-16 flex-1 flex-col items-center justify-center gap-1 text-caption font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 isActive ? "text-interactive-primary" : "text-muted-foreground",
               )}
             >
@@ -100,25 +100,29 @@ export function MobileBottomNav() {
                 {hasBadge && (
                   <span
                     aria-hidden="true"
-                    className="absolute -top-0.5 right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-semibold tabular-nums leading-none text-text-inverse"
+                    className="absolute -top-0.5 right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-caption font-semibold tabular-nums leading-none text-text-inverse"
                   >
                     {badge > 99 ? "99+" : badge}
                   </span>
                 )}
               </span>
-              {label}
+              <span className="max-w-full text-center leading-tight [overflow-wrap:anywhere]">
+                {label}
+              </span>
             </Link>
           );
         })}
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
-          className="relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-caption font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <span className="flex h-7 w-14 items-center justify-center rounded-full">
             <Menu className="h-5 w-5" aria-hidden="true" />
           </span>
-          {t("nav.more", "More")}
+          <span className="max-w-full text-center leading-tight [overflow-wrap:anywhere]">
+            {t("nav.more", "More")}
+          </span>
           {showSetupDot && (
             <span
               aria-hidden="true"

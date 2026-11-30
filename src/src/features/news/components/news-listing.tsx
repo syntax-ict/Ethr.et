@@ -92,7 +92,7 @@ export function NewsListing() {
           lead
           header={
             <div className="min-w-0">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="text-display text-foreground">
                 {t("news.title", "News")}
               </h1>
               <p className="mt-2 max-w-prose text-base text-muted-foreground">

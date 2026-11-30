@@ -480,7 +480,7 @@ export default function KioskPage() {
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
                 <KeyRound className="h-7 w-7 text-primary" />
               </div>
-              <h1 className="mt-4 text-2xl font-bold">
+              <h1 className="mt-4 text-title text-foreground">
                 {t("kiosk_page.setup_title")}
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
