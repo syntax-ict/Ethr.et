@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Archive, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,17 +17,8 @@ import {
 } from "@/features/data-export/api";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useT } from "@/lib/i18n/useT";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
-
-type BadgeVariant = "info" | "success" | "warning" | "neutral" | "destructive";
-
-const STATUS_VARIANT: Record<string, BadgeVariant> = {
-  queued: "info",
-  running: "info",
-  ready: "success",
-  failed: "destructive",
-  expired: "neutral",
-};
 
 // While an export is being built the list is polled every 10 seconds, so the
 // row turns to "Ready" on its own. The hook polls more slowly on its own; this
@@ -267,11 +257,14 @@ export default function DataExportPage() {
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge
-                              variant={STATUS_VARIANT[exp.status] ?? "neutral"}
-                            >
-                              {statusLabel(exp.status)}
-                            </Badge>
+                            <StatusBadge
+                              status={exp.status}
+                              domain="data_export"
+                              label={statusLabel(exp.status)}
+                              dot={false}
+                              capitalize={false}
+                              className="font-semibold"
+                            />
                             {exp.created_at && (
                               <span className="text-sm text-foreground">
                                 {formatDateTime(exp.created_at)}

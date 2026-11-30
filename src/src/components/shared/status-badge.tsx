@@ -16,6 +16,15 @@ interface StatusBadgeProps {
   domain?: StatusDomain;
   /** A word more exact than the registry's, such as a story's "Scheduled for :date". */
   label?: string;
+  /** Draw the dot before the label. On by default. */
+  dot?: boolean;
+  /** Extra classes for the dot, such as a pulse for a live device. */
+  dotClassName?: string;
+  /**
+   * Capitalise each word. On by default, for a raw enum value; turn it off
+   * when `label` is already a sentence ("Invited, not activated").
+   */
+  capitalize?: boolean;
   className?: string;
 }
 
@@ -33,26 +42,34 @@ export function StatusBadge({
   status,
   domain,
   label,
+  dot: showDot = true,
+  dotClassName,
+  capitalize = true,
   className,
 }: StatusBadgeProps) {
   const { t } = useT();
   // One table for every status colour in the app: lib/status/registry.ts.
   const tone = toneClasses(statusToneOf(status, domain));
-  const dot = tone.dot;
+  const dot = showDot ? tone.dot : "";
   const humanized = status.replace(/_/g, " ");
 
   return (
     <Badge
       variant="outline"
       className={cn(
-        "border-0 gap-1.5 font-medium capitalize",
+        "border-0 gap-1.5 font-medium",
+        capitalize && "capitalize",
         tone.badge,
         className,
       )}
     >
       {dot && (
         <span
-          className={cn("inline-block h-1.5 w-1.5 shrink-0 rounded-full", dot)}
+          className={cn(
+            "inline-block h-1.5 w-1.5 shrink-0 rounded-full",
+            dot,
+            dotClassName,
+          )}
           aria-hidden
         />
       )}

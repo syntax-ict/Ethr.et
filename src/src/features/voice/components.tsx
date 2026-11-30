@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -16,22 +16,17 @@ import {
 } from "@/components/ui/dialog";
 import type { Concern, ConcernStatus } from "@/features/voice/api";
 
-const statusStyles: Record<ConcernStatus, string> = {
-  new: "bg-info-soft text-info-on-soft",
-  in_review: "bg-warning-soft text-warning-on-soft",
-  resolved: "bg-success-soft text-success-on-soft",
-  closed: "bg-muted text-muted-foreground",
-};
-
 export function ConcernStatusBadge({ status }: { status: ConcernStatus }) {
   const { t } = useT();
   return (
-    <Badge
-      variant="outline"
-      className={cn("shrink-0 border-0 text-[10px]", statusStyles[status])}
-    >
-      {t(`voice.status.${status}`, status)}
-    </Badge>
+    <StatusBadge
+      status={status}
+      domain="voice_concern"
+      label={t(`voice.status.${status}`, status)}
+      dot={false}
+      capitalize={false}
+      className="shrink-0 text-[10px] font-semibold"
+    />
   );
 }
 

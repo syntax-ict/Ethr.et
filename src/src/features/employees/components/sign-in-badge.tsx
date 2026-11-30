@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { useT } from "@/lib/i18n/useT";
 import { isCurrentStaff } from "../sign-in";
 import type { Employee } from "../types";
@@ -25,17 +25,27 @@ export function SignInBadge({
 
   if (state === "none") {
     return (
-      <Badge variant="neutral" className="font-normal">
-        {t("employees.sign_in.none", "No sign-in")}
-      </Badge>
+      <StatusBadge
+        status="none"
+        domain="sign_in"
+        label={t("employees.sign_in.none", "No sign-in")}
+        dot={false}
+        capitalize={false}
+        className="font-normal"
+      />
     );
   }
 
   if (state === "invited") {
     return (
-      <Badge variant="info" className="font-normal">
-        {t("employees.sign_in.invited", "Invited, not activated")}
-      </Badge>
+      <StatusBadge
+        status="invited"
+        domain="sign_in"
+        label={t("employees.sign_in.invited", "Invited, not activated")}
+        dot={false}
+        capitalize={false}
+        className="font-normal"
+      />
     );
   }
 

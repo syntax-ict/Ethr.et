@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { todayIn } from "@/lib/utils/date";
+import { toneClasses } from "@/lib/status/registry";
 import {
   useEmployeeAttendanceTimeline,
   type AttendanceTimelineDay as TimelineDay,
@@ -325,12 +326,12 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
  * construction — the same defect corrected in `Badge` and the avatar chips
  * (see UX_PHASE_F.md F-19). These pairs are verified in all three themes.
  */
-const TOTAL_COLORS: Record<string, string> = {
-  green: "bg-success-soft text-success-on-soft",
-  amber: "bg-warning-soft text-warning-on-soft",
-  red: "bg-destructive-soft text-destructive-on-soft",
-  blue: "bg-info-soft text-info-on-soft",
-};
+const COLOR_TONE = {
+  green: "success",
+  amber: "warning",
+  red: "error",
+  blue: "info",
+} as const;
 
 function TotalChip({
   color,
@@ -338,13 +339,13 @@ function TotalChip({
   value,
   suffix,
 }: {
-  color: string;
+  color: keyof typeof COLOR_TONE;
   label: string;
   value: string | number;
   suffix?: string;
 }) {
   return (
-    <div className={cn("rounded-lg p-3", TOTAL_COLORS[color])}>
+    <div className={cn("rounded-lg p-3", toneClasses(COLOR_TONE[color]).badge)}>
       <p className="text-xs uppercase tracking-wider opacity-70">{label}</p>
       <p className="mt-1 text-2xl font-bold">
         {value}
@@ -354,19 +355,17 @@ function TotalChip({
   );
 }
 
-const LEGEND_DOT_COLORS: Record<string, string> = {
-  green: "bg-status-success",
-  amber: "bg-status-warning",
-  red: "bg-status-error",
-  blue: "bg-status-info",
-  leave: "bg-primary/60",
-  gray: "bg-muted",
-};
+/** The four status colours come from the registry; leave and gray are not statuses. */
+function legendDot(color: string): string {
+  if (color === "leave") return "bg-primary/60";
+  if (color === "gray") return "bg-muted";
+  return toneClasses(COLOR_TONE[color as keyof typeof COLOR_TONE]).dot;
+}
 
 function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span className={cn("h-3 w-3 rounded-sm", LEGEND_DOT_COLORS[color])} />
+      <span className={cn("h-3 w-3 rounded-sm", legendDot(color))} />
       <span className="text-muted-foreground">{label}</span>
     </span>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { useT } from "@/lib/i18n/useT";
 import type {
   OperationsArea,
@@ -8,16 +8,6 @@ import type {
 } from "@/features/admin/operations";
 
 type Translate = ReturnType<typeof useT>["t"];
-
-const STATE_VARIANT: Record<
-  OperationsState,
-  "success" | "warning" | "destructive" | "neutral"
-> = {
-  ok: "success",
-  warning: "warning",
-  critical: "destructive",
-  unknown: "neutral",
-};
 
 export function stateLabel(t: Translate, state: OperationsState): string {
   switch (state) {
@@ -39,7 +29,16 @@ export function StateBadge({
   state: OperationsState;
   t: Translate;
 }) {
-  return <Badge variant={STATE_VARIANT[state]}>{stateLabel(t, state)}</Badge>;
+  return (
+    <StatusBadge
+      status={state}
+      domain="operations"
+      label={stateLabel(t, state)}
+      dot={false}
+      capitalize={false}
+      className="font-semibold"
+    />
+  );
 }
 
 export function areaLabel(t: Translate, area: OperationsArea): string {
