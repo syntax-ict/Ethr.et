@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -120,12 +121,17 @@ export default function AttendanceDevicesPage() {
   return (
     <RoleGate anyPermission={["manageAttendance"]}>
       <div className="space-y-4">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "devices.page_description",
-            "The phone each person punches with. A phone registered away from work, or replacing another, waits here for approval. Revoke a phone that is lost or sold.",
-          )}
-        </p>
+        <div className="max-w-2xl space-y-1">
+          <p className="text-sm text-muted-foreground">
+            {t("devices.page_help", "The phone each person punches with.")}
+          </p>
+          <HowItWorks>
+            {t(
+              "devices.page_details",
+              "A phone registered away from work, or replacing another, waits here for approval. Revoke a phone that is lost or sold.",
+            )}
+          </HowItWorks>
+        </div>
 
         {coverage && (
           <div className="grid gap-3 sm:grid-cols-3">
@@ -349,8 +355,8 @@ function DeviceRow({
             <Badge
               variant="neutral"
               title={t(
-                "devices.synced_hint",
-                "The passkey is copied to the person's other devices through their Apple or Google account, so it can sign from those too.",
+                "devices.synced_help",
+                "Copied to their other devices through their Apple or Google account, so it can sign there too.",
               )}
             >
               {t("devices.synced", "Synced passkey")}

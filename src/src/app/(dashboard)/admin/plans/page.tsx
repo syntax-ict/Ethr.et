@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageActions } from "@/components/shared/page-actions";
 import { RoleGate } from "@/components/shared/role-gate";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { FormField } from "@/components/patterns/FormField";
 import {
   useAdminPlans,
   useCreateAdminPlan,
@@ -266,15 +267,15 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
 
       <CardContent className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id={ids.name} label={t("admin_plans.name", "Name")}>
+          <FormField id={ids.name} label={t("admin_plans.name", "Name")}>
             <Input
               id={ids.name}
               value={form.name}
               onChange={(e) => set("name", e.target.value)}
             />
-          </Field>
+          </FormField>
 
-          <Field
+          <FormField
             id={ids.price}
             label={t("admin_plans.price", "Price per month (:currency)", {
               currency: plan.currency,
@@ -286,11 +287,11 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.price}
               onChange={(e) => set("price", e.target.value)}
             />
-          </Field>
+          </FormField>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field
+          <FormField
             id={ids.description}
             label={t("admin_plans.summary", "One-line summary")}
           >
@@ -299,8 +300,8 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.description}
               onChange={(e) => set("description", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.descriptionAm}
             label={t("admin_plans.summary_am", "One-line summary (Amharic)")}
           >
@@ -309,8 +310,8 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.description_am}
               onChange={(e) => set("description_am", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.descriptionOm}
             label={t(
               "admin_plans.summary_om",
@@ -322,11 +323,11 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.description_om}
               onChange={(e) => set("description_om", e.target.value)}
             />
-          </Field>
+          </FormField>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field
+          <FormField
             id={ids.employees}
             label={t("admin_plans.max_employees", "Employee limit")}
             hint={t("admin_plans.blank_unlimited", "Leave blank for no limit")}
@@ -337,8 +338,8 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.max_employees}
               onChange={(e) => set("max_employees", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.branches}
             label={t("admin_plans.max_branches", "Branch limit")}
             hint={t("admin_plans.blank_unlimited", "Leave blank for no limit")}
@@ -349,8 +350,8 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.max_branches}
               onChange={(e) => set("max_branches", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.devices}
             label={t("admin_plans.max_devices", "Device limit")}
             hint={t("admin_plans.blank_unlimited", "Leave blank for no limit")}
@@ -361,11 +362,11 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.max_devices}
               onChange={(e) => set("max_devices", e.target.value)}
             />
-          </Field>
+          </FormField>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field
+          <FormField
             id={ids.bullets}
             label={t("admin_plans.bullets", "Selling points")}
             hint={t("admin_plans.one_per_line", "One per line")}
@@ -376,8 +377,8 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.marketing_features}
               onChange={(e) => set("marketing_features", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.bulletsAm}
             label={t("admin_plans.bullets_am", "Selling points (Amharic)")}
             hint={t("admin_plans.one_per_line", "One per line")}
@@ -388,8 +389,8 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.marketing_features_am}
               onChange={(e) => set("marketing_features_am", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.bulletsOm}
             label={t("admin_plans.bullets_om", "Selling points (Afaan Oromo)")}
             hint={t("admin_plans.one_per_line", "One per line")}
@@ -400,7 +401,7 @@ function PlanCard({ plan }: { plan: AdminPlan }) {
               value={form.marketing_features_om}
               onChange={(e) => set("marketing_features_om", e.target.value)}
             />
-          </Field>
+          </FormField>
         </div>
 
         <FeatureChecklist
@@ -583,14 +584,14 @@ function NewPlanCard({ onDone }: { onDone: () => void }) {
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field id={ids.name} label={t("admin_plans.name", "Name")}>
+          <FormField id={ids.name} label={t("admin_plans.name", "Name")}>
             <Input
               id={ids.name}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.slug}
             label={t("admin_plans.slug", "Slug")}
             hint={t(
@@ -605,8 +606,8 @@ function NewPlanCard({ onDone }: { onDone: () => void }) {
                 setForm({ ...form, slug: e.target.value.toLowerCase() })
               }
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.price}
             label={t("admin_plans.price", "Price per month (:currency)", {
               currency: "ETB",
@@ -618,7 +619,7 @@ function NewPlanCard({ onDone }: { onDone: () => void }) {
               value={form.price}
               onChange={(e) => setForm({ ...form, price: e.target.value })}
             />
-          </Field>
+          </FormField>
         </div>
 
         <FeatureChecklist
@@ -637,26 +638,6 @@ function NewPlanCard({ onDone }: { onDone: () => void }) {
         </div>
       </CardContent>
     </Card>
-  );
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
   );
 }
 

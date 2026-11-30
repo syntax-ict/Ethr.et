@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
 import type { Device } from "@/features/devices/api";
@@ -27,7 +28,8 @@ export function DeviceHeardLine({
     return (
       <div className="space-y-1">
         <p>{t("devices_page.never_heard")}</p>
-        <p>{t("devices_page.never_heard_hint")}</p>
+        <p>{t("devices_page.never_heard_help")}</p>
+        <HowItWorks>{t("devices_page.never_heard_details")}</HowItWorks>
         {showSetupLink && (
           <Link
             href={`/devices/${device.public_id}`}

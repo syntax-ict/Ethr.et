@@ -4,8 +4,9 @@ import { useCallback, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks, SettingRow } from "@/components/patterns/SettingRow";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -168,23 +169,42 @@ function Section({
 }
 
 function SwitchRow({
+  id,
   label,
   hint,
+  details,
+  warning,
   checked,
   onChange,
 }: {
+  id: string;
   label: string;
   hint: string;
+  details?: string;
+  warning?: string;
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
-      <div>
-        <p className="text-sm font-medium">{label}</p>
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      </div>
-      <Switch aria-label={label} checked={checked} onCheckedChange={onChange} />
+    <SettingRow
+      id={id}
+      title={label}
+      description={hint}
+      details={details}
+      warning={warning}
+      className="rounded-lg border p-3"
+    >
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </SettingRow>
+  );
+}
+
+/** One line of help, with what it leaves out closed behind "How it works". */
+function HelpLine({ help, details }: { help: string; details?: string }) {
+  return (
+    <div className="space-y-1">
+      <p className="text-sm text-muted-foreground">{help}</p>
+      {details && <HowItWorks>{details}</HowItWorks>}
     </div>
   );
 }
@@ -205,64 +225,54 @@ export function DeviceIdentitySection({
 
   return (
     <Section title={t("device_form.section_identity")}>
-      <div>
-        <Label htmlFor="device-name">{t("devices_page.device_name")}</Label>
+      <FormField id="device-name" label={t("devices_page.device_name")}>
         <Input
-          id="device-name"
           value={form.name}
           onChange={(e) => patch({ name: e.target.value })}
           required
           placeholder={t("devices_page.device_name_placeholder")}
-          className="mt-1"
         />
-      </div>
-      <div>
-        <Label htmlFor="location-description">
-          {t("device_detail_page.location_description")}
-        </Label>
+      </FormField>
+      <FormField
+        id="location-description"
+        label={t("device_detail_page.location_description")}
+      >
         <Input
-          id="location-description"
           value={form.location_description}
           onChange={(e) => patch({ location_description: e.target.value })}
           placeholder={t("device_detail_page.location_placeholder")}
-          className="mt-1"
         />
-      </div>
+      </FormField>
       <div className={lockAdapter ? "grid gap-4" : "grid grid-cols-2 gap-4"}>
         {!lockAdapter && (
-          <div>
-            <Label htmlFor="adapter-type">
-              {t("devices_page.adapter_type")}
-            </Label>
-            <Select
-              value={form.adapter_type}
-              onValueChange={(v) => patch({ adapter_type: v })}
-            >
-              <SelectTrigger id="adapter-type" className="mt-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="hikvision">Hikvision</SelectItem>
-                <SelectItem value="zkteco">ZKTeco</SelectItem>
-                <SelectItem value="zkteco_adms">
-                  {t("devices_page.zkteco_adms")}
-                </SelectItem>
-                <SelectItem value="suprema">Suprema</SelectItem>
-                {(SIMULATOR_IN_FORM || form.adapter_type === "mock") && (
-                  <SelectItem value="mock">
-                    {t("devices_page.mock_simulator")}
+          <FormField id="adapter-type" label={t("devices_page.adapter_type")}>
+            {(control) => (
+              <Select
+                value={form.adapter_type}
+                onValueChange={(v) => patch({ adapter_type: v })}
+              >
+                <SelectTrigger {...control}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="hikvision">Hikvision</SelectItem>
+                  <SelectItem value="zkteco">ZKTeco</SelectItem>
+                  <SelectItem value="zkteco_adms">
+                    {t("devices_page.zkteco_adms")}
                   </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
+                  <SelectItem value="suprema">Suprema</SelectItem>
+                  {(SIMULATOR_IN_FORM || form.adapter_type === "mock") && (
+                    <SelectItem value="mock">
+                      {t("devices_page.mock_simulator")}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
         )}
-        <div>
-          <Label htmlFor="serial-number">
-            {t("devices_page.serial_number")}
-          </Label>
+        <FormField id="serial-number" label={t("devices_page.serial_number")}>
           <Input
-            id="serial-number"
             value={form.serial_number}
             onChange={(e) => patch({ serial_number: e.target.value })}
             placeholder={
@@ -270,39 +280,41 @@ export function DeviceIdentitySection({
                 ? t("devices_page.serial_required")
                 : t("leave_page.optional")
             }
-            className="mt-1"
           />
-        </div>
+        </FormField>
       </div>
       {branches.length > 0 && (
-        <div>
-          <Label htmlFor="branch">
-            {branchRequired
+        <FormField
+          id="branch"
+          label={
+            branchRequired
               ? t("attendance.kiosks_page.branch")
-              : t("attendance.kiosks_page.branch").replace(" *", "")}
-          </Label>
-          <Select
-            value={form.branch_public_id}
-            onValueChange={(v) => patch({ branch_public_id: v })}
-          >
-            <SelectTrigger
-              id="branch"
-              className="mt-1"
-              aria-required={branchRequired || undefined}
+              : t("attendance.kiosks_page.branch").replace(" *", "")
+          }
+        >
+          {(control) => (
+            <Select
+              value={form.branch_public_id}
+              onValueChange={(v) => patch({ branch_public_id: v })}
             >
-              <SelectValue
-                placeholder={t("attendance.kiosks_page.select_branch")}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {branches.map((b) => (
-                <SelectItem key={b.public_id} value={b.public_id}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+              <SelectTrigger
+                {...control}
+                aria-required={branchRequired || undefined}
+              >
+                <SelectValue
+                  placeholder={t("attendance.kiosks_page.select_branch")}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {branches.map((bn) => (
+                  <SelectItem key={bn.public_id} value={bn.public_id}>
+                    {bn.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
       )}
     </Section>
   );
@@ -351,26 +363,46 @@ export function DeviceConnectionSection({
   return (
     <Section title={t("device_form.section_connection")}>
       {connection === "adms" && (
-        <p className="text-sm text-muted-foreground">
-          {t("devices_page.adms_hint")}
-        </p>
+        <HelpLine
+          help={t(
+            "devices_page.adms_help",
+            "The terminal calls ETHR, so no address is needed.",
+          )}
+          details={t(
+            "devices_page.adms_details",
+            "It works from any office network. After registering, the device page shows what to enter on it. ETHR accepts it only from an allowed address, listed under Advanced.",
+          )}
+        />
       )}
 
       {form.adapter_type === "mock" && (
-        <div className="rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft">
-          {t("devices_page.mock_hint")}
+        <div className="space-y-1 rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft">
+          <p>
+            {t(
+              "devices_page.mock_help",
+              "Simulates a device locally, so no real hardware is needed.",
+            )}
+          </p>
+          <HowItWorks>
+            {t(
+              "devices_page.mock_details",
+              "When you pull records, it generates test attendance events from your employees.",
+            )}
+          </HowItWorks>
         </div>
       )}
 
       {canSendToEthr(form.adapter_type) && !hideReach && (
         <SwitchRow
-          label={t(
-            "devices_page.sends_to_ethr",
-            "The terminal is on our office network",
-          )}
+          id="device-sends-to-ethr"
+          label={t("devices_page.sends_to_ethr", "On our office network")}
           hint={t(
-            "devices_page.sends_to_ethr_hint",
-            "It sends each punch to ETHR, so no address is needed. After registering, the device page shows what to enter on the terminal. ETHR cannot read its enrolled users, set its clock or fetch punches it missed.",
+            "devices_page.sends_to_ethr_help",
+            "Sends each punch to ETHR, so no address is needed.",
+          )}
+          details={t(
+            "devices_page.sends_to_ethr_details",
+            "After registering, the device page shows what to enter on the terminal. ETHR cannot read its enrolled users, set its clock or fetch punches it missed.",
           )}
           checked={form.sends_to_ethr}
           onChange={(v) => patch({ sends_to_ethr: v })}
@@ -379,83 +411,84 @@ export function DeviceConnectionSection({
 
       {isIpAdapter(form.adapter_type) && showsAddress(state) && (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "devices_page.public_address_hint",
-              "ETHR connects to this address over the internet, so it must be a public one. An office-network address such as 192.168.1.100 is refused.",
+          <HelpLine
+            help={t(
+              "devices_page.public_address_help",
+              "ETHR connects to this address over the internet, so it must be public.",
             )}
-          </p>
+            details={t(
+              "devices_page.public_address_details",
+              "An office-network address such as 192.168.1.100 is refused, unless this installation is configured to allow private addresses.",
+            )}
+          />
           {!addressRequired && (
-            <p className="text-sm text-muted-foreground">
-              {t("devices_page.keep_connection_hint")}
-            </p>
+            <HelpLine
+              help={t(
+                "devices_page.keep_connection_help",
+                "Leave the address blank to keep the current connection settings.",
+              )}
+              details={t(
+                "devices_page.keep_connection_details",
+                "A username, password or API key changes only if you enter a new one.",
+              )}
+            />
           )}
           <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
-              <Label htmlFor="ip-address">{t("devices_page.ip_address")}</Label>
+            <FormField
+              id="ip-address"
+              label={t("devices_page.ip_address")}
+              className="col-span-2"
+            >
               <Input
-                id="ip-address"
                 value={form.ip}
                 onChange={(e) => patch({ ip: e.target.value })}
                 required={addressRequired}
                 placeholder="203.0.113.10"
-                className="mt-1"
               />
-            </div>
-            <div>
-              <Label htmlFor="port">{t("devices_page.port")}</Label>
+            </FormField>
+            <FormField id="port" label={t("devices_page.port")}>
               <Input
-                id="port"
                 value={form.port}
                 onChange={(e) => patch({ port: e.target.value })}
                 required={addressRequired || form.ip.trim() !== ""}
                 type="number"
                 min={1}
                 max={65535}
-                className="mt-1"
               />
-            </div>
+            </FormField>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="username">{t("devices_page.username")}</Label>
+            <FormField id="username" label={t("devices_page.username")}>
               <Input
-                id="username"
                 value={form.username}
                 onChange={(e) => patch({ username: e.target.value })}
                 placeholder={t("leave_page.optional")}
-                className="mt-1"
               />
-            </div>
-            <div>
-              <Label htmlFor="password">{t("auth.password")}</Label>
+            </FormField>
+            <FormField id="password" label={t("auth.password")}>
               <Input
-                id="password"
                 type="password"
                 value={form.password}
                 onChange={(e) => patch({ password: e.target.value })}
                 placeholder={t("leave_page.optional")}
-                className="mt-1"
               />
-            </div>
+            </FormField>
           </div>
           {form.adapter_type === "suprema" && (
-            <div>
-              <Label htmlFor="api-key">{t("devices_page.api_key")}</Label>
+            <FormField id="api-key" label={t("devices_page.api_key")}>
               <Input
-                id="api-key"
                 value={form.api_key}
                 onChange={(e) => patch({ api_key: e.target.value })}
                 placeholder={t("devices_page.api_key_placeholder")}
-                className="mt-1"
               />
-            </div>
+            </FormField>
           )}
         </div>
       )}
 
       {connection === "pull" && (
         <SwitchRow
+          id="device-auto-sync"
           label={t("device_detail_page.auto_sync")}
           hint={t("device_detail_page.auto_sync_hint")}
           checked={form.auto_sync}
@@ -484,8 +517,10 @@ export function DevicePeopleSection({ state }: { state: DeviceFormState }) {
   return (
     <Section title={t("device_form.section_people")}>
       <SwitchRow
+        id="device-commands-enabled"
         label={t("device_commands.enable")}
-        hint={t("device_commands.enable_hint")}
+        hint={t("device_commands.enable_help")}
+        warning={t("device_commands.enable_warning")}
         checked={form.commands_enabled}
         onChange={(v) => patch({ commands_enabled: v })}
       />
@@ -501,102 +536,124 @@ export function DeviceAdvancedSection({ state }: { state: DeviceFormState }) {
   return (
     <Section title={t("device_form.section_advanced")}>
       {connection === "pull" && form.auto_sync && (
-        <div>
-          <Label htmlFor="sync-interval">
-            {t("device_detail_page.sync_interval")}
-          </Label>
-          <Select
-            value={form.sync_interval_minutes}
-            onValueChange={(v) => patch({ sync_interval_minutes: v })}
+        <div className="space-y-1">
+          <FormField
+            id="sync-interval"
+            label={t("device_detail_page.sync_interval")}
+            hint={t(
+              "device_detail_page.sync_interval_help",
+              "ETHR pulls from this terminal at most this often, and sometimes later.",
+            )}
           >
-            <SelectTrigger id="sync-interval" className="mt-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="5">
-                {t("device_detail_page.every_5_min")}
-              </SelectItem>
-              <SelectItem value="10">
-                {t("device_detail_page.every_10_min")}
-              </SelectItem>
-              <SelectItem value="15">
-                {t("device_detail_page.every_15_min")}
-              </SelectItem>
-              <SelectItem value="30">
-                {t("device_detail_page.every_30_min")}
-              </SelectItem>
-              <SelectItem value="60">
-                {t("device_detail_page.every_1_hour")}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="mt-1 text-xs text-muted-foreground">
+            {(control) => (
+              <Select
+                value={form.sync_interval_minutes}
+                onValueChange={(v) => patch({ sync_interval_minutes: v })}
+              >
+                <SelectTrigger {...control}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="5">
+                    {t("device_detail_page.every_5_min")}
+                  </SelectItem>
+                  <SelectItem value="10">
+                    {t("device_detail_page.every_10_min")}
+                  </SelectItem>
+                  <SelectItem value="15">
+                    {t("device_detail_page.every_15_min")}
+                  </SelectItem>
+                  <SelectItem value="30">
+                    {t("device_detail_page.every_30_min")}
+                  </SelectItem>
+                  <SelectItem value="60">
+                    {t("device_detail_page.every_1_hour")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <HowItWorks>
             {t(
-              "device_detail_page.sync_interval_hint",
-              "ETHR pulls from this terminal when its scheduler runs, at most this often, and sometimes later. A late pull loses nothing: each punch keeps the time it happened. Use :action when you need them at once.",
+              "device_detail_page.sync_interval_details",
+              "It pulls when its scheduler runs. A late pull loses nothing: each punch keeps the time it happened. Use :action when you need them at once.",
               { action: t("devices_page.pull") },
             )}
-          </p>
+          </HowItWorks>
         </div>
       )}
 
-      <div>
-        <Label htmlFor="device-timezone">
-          {t("device_detail_page.clock_zone", "Device clock time zone")}
-        </Label>
-        <Select
-          value={form.timezone || "__org__"}
-          onValueChange={(v) => patch({ timezone: v === "__org__" ? "" : v })}
-        >
-          <SelectTrigger id="device-timezone" className="mt-1">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__org__">
-              {t(
-                "device_detail_page.clock_zone_org",
-                "Same as the organisation",
-              )}
-            </SelectItem>
-            <SelectItem value="Africa/Addis_Ababa">
-              Africa/Addis_Ababa (EAT)
-            </SelectItem>
-            <SelectItem value="UTC">UTC</SelectItem>
-          </SelectContent>
-        </Select>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t(
-            "device_detail_page.clock_zone_hint",
-            "The zone the device's own clock is set to. Its punch times are read in it.",
-          )}
-        </p>
-      </div>
+      <FormField
+        id="device-timezone"
+        label={t("device_detail_page.clock_zone", "Device clock time zone")}
+        hint={t(
+          "device_detail_page.clock_zone_hint",
+          "The zone the device's own clock is set to. Its punch times are read in it.",
+        )}
+      >
+        {(control) => (
+          <Select
+            value={form.timezone || "__org__"}
+            onValueChange={(v) => patch({ timezone: v === "__org__" ? "" : v })}
+          >
+            <SelectTrigger {...control}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__org__">
+                {t(
+                  "device_detail_page.clock_zone_org",
+                  "Same as the organisation",
+                )}
+              </SelectItem>
+              <SelectItem value="Africa/Addis_Ababa">
+                Africa/Addis_Ababa (EAT)
+              </SelectItem>
+              <SelectItem value="UTC">UTC</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+      </FormField>
 
-      <div>
-        <Label htmlFor="device-allowlist">
-          {isAdms
-            ? t("device_form.allowlist_optional")
-            : t(
-                "device_detail_page.ip_allowlist",
-                "Webhook allowed IP addresses",
-              )}
-        </Label>
-        <Textarea
+      <div className="space-y-1">
+        <FormField
           id="device-allowlist"
-          value={form.webhook_ip_allowlist}
-          onChange={(e) => patch({ webhook_ip_allowlist: e.target.value })}
-          rows={2}
-          placeholder="203.0.113.7"
-          className="mt-1 font-mono"
-        />
-        <p className="mt-1 text-xs text-muted-foreground">
-          {isAdms
-            ? t("device_form.allowlist_adms_hint")
-            : t(
-                "device_detail_page.ip_allowlist_hint",
-                "One per line. A device without a webhook token is accepted only from these addresses.",
-              )}
-        </p>
+          label={
+            isAdms
+              ? t("device_form.allowlist_optional")
+              : t(
+                  "device_detail_page.ip_allowlist",
+                  "Webhook allowed IP addresses",
+                )
+          }
+          hint={
+            isAdms
+              ? t(
+                  "device_form.allowlist_adms_help",
+                  "One per line. This can be left empty for now.",
+                )
+              : t(
+                  "device_detail_page.ip_allowlist_hint",
+                  "One per line. A device without a webhook token is accepted only from these addresses.",
+                )
+          }
+        >
+          <Textarea
+            value={form.webhook_ip_allowlist}
+            onChange={(e) => patch({ webhook_ip_allowlist: e.target.value })}
+            rows={2}
+            placeholder="203.0.113.7"
+            className="font-mono"
+          />
+        </FormField>
+        {isAdms && (
+          <HowItWorks>
+            {t(
+              "device_form.allowlist_adms_details",
+              "With the list empty, the terminal's first call is refused. The device page then shows the address it came from, with an Allow button.",
+            )}
+          </HowItWorks>
+        )}
       </div>
     </Section>
   );

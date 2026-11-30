@@ -21,6 +21,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import {
   MAX_PLANNED_MINUTES,
@@ -136,12 +137,20 @@ export default function OvertimeRequestsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {t(
-                "overtime_requests.ask_hint",
-                "Ask before the day. Your supervisor or HR decides, and overtime you work is paid either way. At most 4 hours can be asked for one day, the legal limit.",
-              )}
-            </p>
+            <div className="mb-4 space-y-1">
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  "overtime_requests.ask_help",
+                  "Ask before the day. Your supervisor or HR decides.",
+                )}
+              </p>
+              <HowItWorks>
+                {t(
+                  "overtime_requests.ask_details",
+                  "Overtime you work is paid either way. At most 4 hours can be asked for one day, the legal limit.",
+                )}
+              </HowItWorks>
+            </div>
             <form
               onSubmit={submit(
                 onSubmit,

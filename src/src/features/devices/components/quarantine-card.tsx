@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   useDeviceQuarantine,
   useDismissQuarantine,
@@ -160,10 +161,16 @@ export function QuarantineCard({
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           {t(
-            "devices_page.quarantine.description",
-            "The terminal sent these, and they could not be recorded. They are kept here. Fix what stopped them, then send them again, or dismiss them.",
+            "devices_page.quarantine.card_help",
+            "The terminal sent these and they could not be recorded. They are kept here.",
           )}
         </p>
+        <HowItWorks>
+          {t(
+            "devices_page.quarantine.card_details",
+            "Fix what stopped them, then send them again, or dismiss them.",
+          )}
+        </HowItWorks>
       </CardHeader>
       <CardContent>
         <QueryBoundary
@@ -329,7 +336,7 @@ export function QuarantineCard({
         )}
         description={t(
           "devices_page.quarantine.clock_confirm_description",
-          "The punch is recorded at the time the terminal stamped on it. That is right only if the time zone set for this terminal in ETHR was wrong. If the terminal's own clock was wrong, dismiss the punch and enter the right time by hand.",
+          "Right only if the terminal's time zone in ETHR was wrong. If its clock was wrong, dismiss the punch and enter the time.",
         )}
         confirmLabel={t("devices_page.quarantine.clock_confirm", "Send again")}
         loading={replay.isPending}
