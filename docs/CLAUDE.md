@@ -286,8 +286,8 @@ Paper:            #F7F5F0   Marketing ground only; data screens stay white
 Success:          #047857   Green
 Warning:          #92400E   Amber
 Destructive:      #B91C1C   Red
-Neutral 50:       #F8FAFC   Page background
-Neutral 100:      #F1F5F9   Card background
+Neutral 50:       #F8FAFC   Secondary surface
+Neutral 100:      #F1F5F9   Soft fills
 Neutral 200:      #E2E8F0   Borders
 Slate:            #475569   Secondary text
 Midnight:         #0A2540   Primary text
@@ -299,82 +299,38 @@ The full palette, with contrast figures, is in [`brand/README.md`](brand/README.
 
 ```
 Display:          Manrope (headings and dashboard figures)
-Body/Interface:   Inter (400, 500, 600, 700)
-Amharic:          Noto Sans Ethiopic (400, 500, 600, 700)
-Monospace:        JetBrains Mono (employee codes, amounts, timestamps)
+Body/Interface:   Inter
+Amharic:          Noto Sans Ethiopic (self-hosted, fetched only when an Ethiopic glyph is shown)
+Monospace:        the system monospace face, with tabular-nums
+                  (employee codes, amounts, timestamps)
 ```
 
-### Spacing Scale (4px base)
+JetBrains Mono is still named first in the `--font-mono` stack but nothing loads it, and the frontend upgrade plan (decision 3) decided not to. What is loaded is in `src/src/app/root-shell.tsx`; the full tables (type scale, spacing, touch targets, shadows, radius) are in [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) and the values are `@theme` in `src/src/styles/globals.css`.
 
-4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96
+### Spacing, Radius, Elevation
 
-### Border Radius
-
-4px (inputs), 6px (cards), 8px (modals), 12px (panels), 9999px (pills/badges)
-
-### Elevation
-
-```
-Level 0: none                                    Flat cards in content area
-Level 1: 0 1px 3px rgba(0,0,0,0.08)             Dropdowns, popovers
-Level 2: 0 4px 12px rgba(0,0,0,0.10)            Modals, dialogs
-Level 3: 0 8px 24px rgba(0,0,0,0.12)            Command palette, toast stack
-```
+Tailwind's 4px scale, plus the rhythm tokens `p-page`, `space-y-section`, `gap-stack`, `gap-inline`, `h-row-compact` (36px), `h-row-comfortable` (48px) and `min-h-touch` (**44px**, below `sm` on every `Button`). Radius is 4, 6, 8 and 12px (`rounded-sm` to `rounded-xl`) and `rounded-full`. Shadows are the Tailwind scale, coloured per theme by `--shadow-color`. Do not copy these values into a component; use the utility.
 
 ### Signature Element
 
-Ethiopian geometric textile motif (tilf/tibeb pattern) as a subtle decorative border at the sidebar footer and as section dividers on the marketing site. This single cultural element makes the product unmistakably Ethiopian.
+Ethiopian geometric textile motif (tilf/tibeb pattern) as a subtle 2px strip at the sidebar footer, drawn in CSS from the sidebar foreground and Sunrise. This single cultural element makes the product unmistakably Ethiopian. Other placements (marketing dividers, the login card, the payslip) are not built as a shared pattern.
 
 ---
 
 ## Semantic Color Tokens (CSS Variables)
 
-```css
-:root {
-  --color-surface-primary: #FFFFFF;
-  --color-surface-secondary: #F8FAFC;
-  --color-surface-elevated: #FFFFFF;
-  --color-surface-paper: #F7F5F0;
-  --color-surface-sidebar: #0A2540;
-  --color-text-primary: #0A2540;
-  --color-text-secondary: #475569;
-  --color-text-inverse: #FFFFFF;
-  --color-text-on-sidebar: #E2E8F0;
-  --color-border-default: #E2E8F0;
-  --color-border-strong: #CBD5E1;
-  --color-interactive-primary: #0F4C75;
-  --color-interactive-hover: #0A2540;
-  --color-interactive-focus: #0F4C75;
-  --color-accent: #E8A838;
-  --color-status-success: #047857;
-  --color-status-warning: #92400E;
-  --color-status-error: #B91C1C;
-  --color-status-info: #0369A1;
-}
+The tokens are declared in `src/src/styles/globals.css`, once per theme: `:root` (light), `.dark` and `.high-contrast`. **That file is the source; this section deliberately does not copy it**, because a copied block drifted (it said `[data-theme="dark"]` and a dark blue the code had already replaced). Each token is `--name` in the theme and `--color-name` in `@theme`, so the utilities are `bg-surface-secondary`, `text-text-secondary`, `border-border-default`, `bg-brand-accent`, `text-status-error` and so on.
 
-[data-theme="dark"] {
-  --color-surface-primary: #0F172A;
-  --color-surface-secondary: #1E293B;
-  --color-surface-elevated: #1E293B;
-  --color-surface-sidebar: #020617;
-  --color-text-primary: #F1F5F9;
-  --color-text-secondary: #94A3B8;
-  --color-text-inverse: #0F172A;
-  --color-text-on-sidebar: #CBD5E1;
-  --color-border-default: #334155;
-  --color-border-strong: #475569;
-  --color-interactive-primary: #3282B8;
-  --color-interactive-hover: #60A5FA;
-  --color-interactive-focus: #3282B8;
-  --color-accent: #FBBF24;
-  --color-status-success: #34D399;
-  --color-status-warning: #FBBF24;
-  --color-status-error: #F87171;
-  --color-status-info: #38BDF8;
-}
-```
+Facts worth remembering:
 
-Never use raw Tailwind colors (e.g., `text-blue-600`). Always map to semantic tokens.
+- **The theme is a class on `<html>`** (next-themes, `attribute="class"`, themes `light`, `dark`, `high-contrast`), not `data-theme`. `@custom-variant dark (&:where(.dark, .dark *))` makes `dark:` utilities follow the picker rather than the OS, and they do not fire under `.high-contrast`; prefer a semantic token, which repaints in all three themes.
+- **Dark interactive blue is `#4A9FD8`** (`--interactive-primary` and `--interactive-focus`; hover `#60A5FA`). The earlier `#3282B8` failed AA on cards and links.
+- **The brand accent (Sunrise, `#E8A838`) is `--brand-accent`**, `#FBBF24` in dark. `--color-accent` is not Sunrise: it is the shadcn hover and selected surface (`--surface-secondary`). A fill on Sunrise takes `--brand-accent-foreground`.
+- Status colours are `--status-success`, `--status-warning`, `--status-error`, `--status-info`; tinted containers use `bg-{family}-soft`, `text-{family}-on-soft`, `border-{family}-edge`, which need no `dark:` variant. Status text and badges go through `lib/status/registry.ts` and `StatusBadge`.
+- A card is `--card`: `--surface-primary` in light, `--surface-secondary` in dark.
+- `cn()` must be told about a new type or spacing token (`src/src/lib/utils/cn.ts`), or tailwind-merge drops it next to a colour class. See [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md#cn-and-the-tokens).
+
+Never use raw Tailwind colors (e.g., `text-blue-600`). Always map to semantic tokens. `semantic-color-tokens.test.ts` fails the suite if one appears.
 
 ---
 
@@ -400,7 +356,7 @@ WORKSPACE         the person's own day
 
 PEOPLE
   Employees
-  Organization
+  Organisation
   Exit clearances
   Vacancies
   Directory
@@ -430,9 +386,9 @@ ADMIN
 Recent            (collapsed, below the main sections)
 
 Bottom:
-  [Ethiopian tibeb pattern border]
-  Command Palette (Ctrl+K)
-  Collapse (Ctrl+B)
+  [Ethiopian tibeb pattern strip, 2px]
+  Product mark ("Powered by ETHR"; shown, worded and linked from the platform console)
+  Collapse sidebar (button, and Ctrl+B)
 ```
 
 Leave sits in Workspace because everyone uses it for their own requests;
@@ -460,7 +416,7 @@ native speaker. `ROUTE_META`'s `section` names the same words.
 
 Items show notification count badges where applicable (Approvals, Attendance anomalies).
 
-Mobile: bottom tab bar (Home, Attendance, Leave, Payslips, More) — not sidebar.
+Mobile (below 1024px, `lg`): bottom tab bar (Home, Attendance, Leave, then Approvals for approvers or Payslips for everyone else, then More) instead of the sidebar. More opens the full navigation in a sheet.
 The tabs are `MOBILE_TABS` in `lib/navigation/registry.ts`, each pointing at a
 destination the sidebar has and drawing its icon; `mobile-bottom-nav.tsx` keeps
 no list of its own. A platform super admin's five tabs are the console's
@@ -530,8 +486,8 @@ Per-slice review checklist — a few items are also enforced by a gate, most are
 - [ ] Sensitive operations write to `audit_log`
 - [ ] Payroll operations store `calculation_log`
 - [ ] All user-facing strings use i18n keys (`en` + `am` + `om`)
-- [ ] Responsive: mobile (375px), tablet (768px), desktop (1280px+)
-- [ ] Dark mode + light mode verified (semantic tokens only)
+- [ ] Responsive: mobile (375px), tablet (768px), desktop (1280px+). Below 640px a dialog is a bottom sheet and a `Button` is at least 44px tall; the sidebar appears at 1024px
+- [ ] Dark, light and high-contrast themes verified (semantic tokens only; the theme is a class on `<html>`, and `dark:` utilities do not fire under high contrast)
 - [ ] Error states, loading states, empty states handled via `QueryBoundary`
 - [ ] Browser console clean (no errors, no warnings)
 - [ ] File uploads verify magic bytes
