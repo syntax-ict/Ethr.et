@@ -127,3 +127,72 @@ Revert the PR, then roll back the migration. Before the first split shift is sav
 - **Revision 2 cases**: the same day as two unjoined records (480 in total, afternoon on time, no gap deducted twice); afternoon only, in at 14:20 (late 20, worked 220 of 480); out at 13:00 and no return (early 240); out at 08:30, back at 13:30 (not rejoined: 300 away, 90 of it in the gap, limit 270); a payroll-locked morning with a later return (second record, rated against 14:00); a day joined on the Conflicts page equals the rejoined day; a split shift worked on a rest day (stated in the register: nothing late or early, as AR-MIN-06).
 - Register: new rules `AR-SPLIT-01..` in `docs/ATTENDANCE-RULES.md`; the oracle follows the register.
 - Validation, the edit guard, `ShiftCoverage`, presence band, frontend form test.
+
+## Consumer re-listing (step 2b, 2026-11-30)
+
+Revision 3 asked for the list to be made again, wider than a grep for three column names. Method: a search for `start_time`, `end_time`, `break_minutes`, `startTime`, `endTime` and `breakMinutes` over `api/app`, `api/resources/views`, `api/database/seeders`, `api/database/factories`, `api/lang`, `api/routes`, `api/config`, `src/src` (without `generated.ts`) and `docs/`; then every caller of `windowOn`, `scheduledMinutesOn` and `crossesMidnight`, every `DB::table('shifts')`, every `with('shift:...')` column list and every `Shift::` query in `api/app`, because AutoCheckoutCommand showed that the column-name search leaks. "Step" names the step of the plan's cycle that changes the file: 2b is this one (schema, model, API), 3 is the engine and reports, 4 is the frontend.
+
+### Backend: reads of a shift's times or break
+
+| File | What it reads | Decision |
+|---|---|---|
+| `Models/Shift.php` | the three columns; `windowOn`, `scheduledMinutesOn`, `crossesMidnight` | Step 2b: columns, `isSplit`, `segmentsOn`, `gapMinutesOn`, `scheduledMinutesOn` less the gap. `windowOn` and `crossesMidnight` unchanged |
+| `Http/Requests/Shift/Concerns/ShiftRules.php` | rules for the three | Step 2b: split rules |
+| `Http/Resources/ShiftResource.php` | echoes the three | Step 2b: two new fields |
+| `Http/Controllers/Api/V1/Shift/ShiftController.php` | `store()` copies `break_minutes` (and three others) from the default | Step 2b: the copy list stays four names, so a default's segments are never inherited; edit guard on `update()` |
+| `Http/Controllers/Api/V1/Shift/ShiftRotationController.php:208` | echoes a shift's `start_time`, `end_time` in a rotation preview | Step 4 with the frontend: the preview row gains the two fields only if the rotations page shows segments. The plan's table says only "rotations unchanged" |
+| `Models/AttendanceRecord.php:161` (`workedMinutes`) | `break_minutes` | Step 3: gap deduction (plan, Engine 1) |
+| `Models/AttendanceRecord.php:220` | `windowOn` end (overtime window) | None (window end) |
+| `Services/Attendance/AttendanceEngine.php` (540, 693, 1109, 1122, 1186, 1188) | `windowOn` start and end, `early_departure_minutes`; comments at 408 and 514 name `break_minutes` | Step 3 for lateness, early minutes, rejoin and outcome (R1 to R5). The close-after-shift-end bound at 693 and `leftEarly` at 1186 to 1188: none (window end) |
+| `Services/Attendance/ShiftMatcher.php` (495, 522, 539) | default shift lookup, previous shift's `windowOn` end, window start and grace | Step 3: 539 is the R2 site (rate against the segment the check-in arrives in). 495 and 522: none |
+| `Services/Attendance/AttendancePatternScan.php:115, 129` | selects `start_time,end_time,grace_minutes` and reads `windowOn` start | None (arrival pattern is the window start). The select is a column whitelist: a future reader of `split_*` must add them there |
+| `Services/Attendance/PresenceChecks.php` (66, 77, 122) | `windowOn`, `break_minutes` half-band | Step 3: middle band avoids the gap (plan, Engine 7). Line 122: none |
+| `Services/Attendance/MyShiftService.php` (175 to 177, 190) | the times, `crosses_midnight`, `windowOn` | Step 3: adds the two split fields (plan, already listed) |
+| `Console/Commands/AutoCheckoutCommand.php:114` | `MyShiftService::window` end | None (a split shift still ends at its last segment's end). It reaches the shift only through `MyShiftService`, which is why the column search missed it |
+| `Services/Attendance/TimesheetLedger.php:297` | `scheduledMinutesOn` | None; picks up the gap deduction through the model |
+| `Services/Attendance/AttendanceIntelligence.php:65` | works lateness out itself: check-in against `start_time` (`setTimeFromTimeString`), not through `lateMinutes()` | **Not in the plan.** Step 3 must change it: with R2, an afternoon-only second record rated LATE against 14:00 would show about six hours late here, measured against 08:00. It should ask the record's own lateness. Blocks step 3 until done |
+| `Http/Controllers/Api/V1/Attendance/AttendanceIntelligenceController.php:56` | echoes `shift_start` | **Not in the plan.** Undecided: for a second-segment record the honest label is the segment start the record was rated against. Step 3 decides it together with the line above |
+| `Services/Device/DeviceSilence.php` (94, 160 to 164) | the default shift's `start_time`, `end_time`, `crosses_midnight`; works the window out itself | None (silence is about hours of quiet inside the window). It holds its own copy of the midnight rule; noted so a change to `crossesMidnight` is remembered to reach it |
+| `Services/Shift/ShiftCoverage.php` (126, 127, 149 to 151) | row times, its own copy of "window less break" | Step 3: use `scheduledMinutesOn` (plan, already listed); the row gains the segments if the coverage chart shows hours |
+| `Services/Report/TimesheetReport.php:526 to 530` | shift block for the rules-applied panel | Step 3: add the two fields (plan: "show the segments") |
+| `Services/Report/TimesheetPdf.php:295 to 299` | the same block, printed | Step 3 (plan lists it) |
+| `resources/views/reports/timesheet.blade.php` | the shift's name only | None |
+| `Services/Report/ReportEngine.php` | no read of the three columns | None |
+| `Services/Payroll/AttendanceInputsCheck.php:177` | `shifts.updated_at` through `DB::table('shifts')`, to see that a shift used in the period changed | **Not in the plan.** None: saving a segment bumps `updated_at`, which is the behaviour wanted |
+| `Services/Onboarding/OrganizationProvisioner.php` (205 to 236), `WorkforceProfileCatalog.php`, `database/seeders/OrganizationTemplateSeeder.php` | create plain shifts from templates | None (columns default to null) |
+| `database/factories/ShiftFactory.php`, `DemoTenantSeeder`, `E2eAttendanceSeeder`, `MinimalTestSeeder` | create plain shifts | None. Step 2b adds a `split()` factory state if the tests want it |
+| `Services/Attendance/AttendanceHealth.php:163`, `AttendanceBaseline.php`, `Onboarding/ReadinessScorer.php:115`, `Http/Controllers/Api/V1/Attendance/QrAttendanceController.php:62` | `working_days`, `is_active`, existence, or the shift chosen for a QR code | None |
+| `Jobs/PullDeviceEventsJob.php`, `Services/Device/HikvisionAdapter.php` | `startTime` and `endTime` of a device query, not a shift | None (false positive) |
+| `api/lang`, `api/routes`, `api/config` | no read | None |
+
+### Frontend (`src/src`, without `generated.ts`)
+
+| File | What it reads | Decision |
+|---|---|---|
+| `app/(dashboard)/shifts/page.tsx` | form state, list rows, and the local `workedHours()` helper (lines 99 to 110, used at 350 and 547) that does its own "window less break" | Step 4: the form's "Second segment" section; the list shows both segments. **`workedHours` is a second copy of the formula and is not in the plan**: it must deduct the gap, or the list reads 9 h worked for an 8 h split day |
+| `app/(dashboard)/shifts/assignments/page.tsx` (299, 371) | shift start and end in a line of text | Step 4: show both segments |
+| `app/(dashboard)/shifts/roster/page.tsx` (364, 454) | start and end | Step 4 |
+| `app/(dashboard)/shifts/rotations/page.tsx:751` | start and end from the rotation preview | Step 4 with `ShiftRotationController:208` (display only; undecided until the preview carries the fields) |
+| `features/shifts/roster.ts:48`, `features/shifts/dates.ts` | `start` and `end` for roster blocks; a dates helper (a comment only) | `roster.ts`: step 4 (blocks per segment, or one block with a gap mark: undecided, a design call for step 4). `dates.ts`: none |
+| `features/attendance/components/mobile/day-strip.tsx` (111, 136) | start and end of today's shift from `MyShiftService` | Step 4: show "08:00-12:00, 14:00-18:00" |
+| `features/attendance/components/punch-reminders.tsx` (146 to 150) | start and end in a reminder | Step 4: display only; a reminder for the second segment is out of scope (Revision 3) |
+| `features/reports/timesheet/rules-applied.tsx` (22 to 56) | shift block: start, end, break | Step 4 (plan lists it) |
+| `features/onboarding/v2/components/industry-config-step.tsx:157` | template shift preview text | None (plain shifts) |
+| `src/src/test/` (`attendance-reader-clock`, `mobile-punch-screen`, `onboarding-v2`, `punch-assistant`, `reports-timesheet-screen`, `shift-coverage-charts`, `shift-dates-timezone`, `shifts-api`, `shifts-pages`) | fixtures with the three fields | None now; step 4 adds cases |
+
+### Documentation
+
+| File | What it reads | Decision |
+|---|---|---|
+| `docs/DATABASE.md:398 to 402` | the `shifts` column table | Step 2b: rows for the two columns, in the migration's commit |
+| `docs/ATTENDANCE-RULES.md` AR-MIN-04 (line 62) | "minus the shift's fixed `break_minutes` once" | Step 3: new `AR-SPLIT-*` rules; AR-MIN-04 gains "and, on a split shift, the gap" |
+| `docs/ATTENDANCE-PIPELINE.md:35` | the rejoin description | Step 3: the allowed gap grows on a split shift (R5) |
+| `docs/API-CONTRACT.md`, `docs/WEBHOOKS.md` | no mention of shifts or their times | None. The contract is the generated `generated.ts`; the plan's "API reference gains the two fields" has no hand-written reference to edit |
+| `docs/audit/BASELINE.md:4909`, `AZ-REVIEW-2026-11-03.md:127`, `QA-ATTENDANCE-PRODUCTION-2026-10-12.md:74` | history that names `break_minutes` | None (dated records) |
+| `docs/deployment/shared-hosting/nginx-directives.conf` | `send_timeout` (false positive) | None |
+
+### Files the plan's tables missed
+
+`Services/Attendance/AttendanceIntelligence.php:65` (own lateness arithmetic, wrong under R2), `AttendanceIntelligenceController.php:56` (undecided), `Services/Payroll/AttendanceInputsCheck.php:177` (none), `Console/Commands/AutoCheckoutCommand.php` (named in Revision 3 but in no table; none), the midnight copy inside `DeviceSilence` (plan says none; the duplicate is noted), `ShiftRotationController.php:208` (plan says "rotations unchanged", but the preview echoes the times), the local `workedHours()` in `shifts/page.tsx` (a second copy of the formula), `docs/DATABASE.md`, `docs/ATTENDANCE-PIPELINE.md:35` with AR-MIN-04, and the nine frontend test files that carry shift fixtures. The plan's line for the API reference and webhook docs finds nothing to change.
+
+Hits with no decision: none. Two are marked undecided (`AttendanceIntelligenceController:56` and the `roster.ts` blocks), each with its reason; both belong to steps 3 and 4 and do not block 2b.
