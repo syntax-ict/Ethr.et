@@ -5847,7 +5847,6 @@ None is placed with `after()`, so the change stays instant on MariaDB.
 
 **The SQL file** `scripts/sql/leave-holiday-recount-candidates.sql` is one read-only SELECT. It was checked for writing statements and for markdown links and has not been run against any database; the owner runs it on production.
 
-
 ### 25cf. An import above the accrual target is kept as the person's own days, and accrual continues (LVR-ACC-10, Reading B) (2026-11-30)
 
 **The ruling.** Item 22 of `docs/LEAVE-RULES.md`, ruled by the owner on 2026-11-30, Reading B: an opening balance imported for a monthly-accrual type above that month's accrual target is split. Entitled becomes the target, the part above it is kept, and accrual continues month by month. 10.0 imported in March for a 16-day monthly type: entitled 4.0 plus 6.0 kept, remaining 10.0; on 1 April entitled becomes 5.3. The first attempt (25cb) stored the excess in `carried_days`, which the carry run assigns, and was taken out before any push. This one stores it in `leave_balances.imported_excess_days`, the column that 25ce ships ahead of the code. No carry writer touches it.
