@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
+import { SettingRow } from "@/components/patterns/SettingRow";
 import { apiClient } from "@/api/client";
 import {
   currentSubscription,
@@ -71,28 +72,28 @@ export function PushToggle() {
   }
 
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+    <SettingRow
+      id="push-toggle"
+      title={
+        <span className="inline-flex items-center gap-1.5">
           <BellRing
             className="h-3.5 w-3.5 text-muted-foreground"
             aria-hidden="true"
           />
           {t("push.title", "Even when ETHR is closed")}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            "push.description",
-            "Reminders and approvals arrive on this phone like a message. They can come a few minutes late. On iPhone, add ETHR to the Home Screen first.",
-          )}
-        </p>
-      </div>
+        </span>
+      }
+      description={t(
+        "push.description",
+        "Sends reminders and approvals to this phone like a message. On iPhone, add ETHR to the Home Screen first.",
+      )}
+      details={t("push.details", "They can come a few minutes late.")}
+    >
       <Switch
         checked={on}
         disabled={busy}
         onCheckedChange={(next) => void change(next)}
-        aria-label={t("push.title", "Even when ETHR is closed")}
       />
-    </div>
+    </SettingRow>
   );
 }

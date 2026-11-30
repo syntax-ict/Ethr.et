@@ -23,6 +23,7 @@ import { RoleGate } from "@/components/shared/role-gate";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   backupErrorDetail,
   useBackupConsole,
@@ -408,12 +409,20 @@ function StorageCard({ state }: { state: BackupConsoleState }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "admin_backups.storage_help",
-            "Any S3-compatible object storage. Copy these values from your provider. Changing any of them switches copies off until the storage is tested again.",
-          )}
-        </p>
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground">
+            {t(
+              "admin_backups.storage_help",
+              "Any S3-compatible object storage. Changing a value switches copies off until the storage is tested again.",
+            )}
+          </p>
+          <HowItWorks>
+            {t(
+              "admin_backups.storage_details",
+              "Copy these values from your provider.",
+            )}
+          </HowItWorks>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -507,9 +516,17 @@ function StorageCard({ state }: { state: BackupConsoleState }) {
                 )
               : t(
                   "admin_backups.located_help",
-                  "Ethiopian law (Proclamation 1321/2024, Art. 22) requires personal data to be stored in Ethiopia. Production copies only to storage confirmed here.",
+                  "Production copies only to storage confirmed here.",
                 )}
           </p>
+          {!state.residency_enforced && (
+            <HowItWorks className="pl-7">
+              {t(
+                "admin_backups.located_details",
+                "Ethiopian law (Proclamation 1321/2024, Art. 22) requires personal data to be stored in Ethiopia.",
+              )}
+            </HowItWorks>
+          )}
           {errors.located_in_ethiopia?.[0] && (
             <p className="pl-7 text-xs text-destructive" role="alert">
               {errors.located_in_ethiopia[0]}
@@ -597,12 +614,20 @@ function KeyCard({ state }: { state: BackupConsoleState }) {
         <CardTitle>{t("admin_backups.key_title", "Encryption key")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "admin_backups.key_help",
-            "Every copy is encrypted with this key before it leaves the server, so the storage provider sees only encrypted files. Keep a copy of the key somewhere other than this server, such as a password manager. If the server is lost, the copies cannot be opened without it.",
-          )}
-        </p>
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground">
+            {t(
+              "admin_backups.key_help",
+              "Every copy is encrypted with this key. Keep a copy off the server, or copies cannot be opened if it is lost.",
+            )}
+          </p>
+          <HowItWorks>
+            {t(
+              "admin_backups.key_details",
+              "The storage provider sees only encrypted files, because each copy is encrypted before it leaves the server. Keep the key somewhere other than this server, such as a password manager.",
+            )}
+          </HowItWorks>
+        </div>
 
         {key === null ? (
           <Button variant="outline" onClick={show} disabled={reveal.isPending}>

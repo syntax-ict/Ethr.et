@@ -90,7 +90,7 @@ export default function AdminPlansPage() {
         >
           {t(
             "admin_plans.pricing_note",
-            "Changing a price sets what new customers are quoted. Organisations already subscribed keep the price they signed up at, and their invoices do not change.",
+            "A price change applies to new customers only. Subscribed organisations keep their price and invoices.",
           )}
         </div>
 

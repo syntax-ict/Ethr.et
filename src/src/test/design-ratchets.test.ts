@@ -244,9 +244,9 @@ const CEILINGS = {
   gluedSentences: 0,
   rawSpinner: 221,
   rawButton: 104,
-  helpTextLength: 59,
+  helpTextLength: 36,
   localStatusMaps: 2,
-  bareSettingSwitch: 3,
+  bareSettingSwitch: 1,
   localSharedCopies: 3,
 };
 

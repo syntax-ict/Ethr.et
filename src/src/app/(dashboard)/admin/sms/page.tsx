@@ -21,6 +21,7 @@ import {
 import { RoleGate } from "@/components/shared/role-gate";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   useRemoveSmsGateway,
   useSaveSmsGateway,
@@ -571,9 +572,15 @@ function GatewayCard({
           <p className="text-xs text-muted-foreground">
             {t(
               "admin_sms.success_help",
-              "The answer is HTTP 2xx and, if set, the JSON value or text below appears. Many gateways answer 200 to a rejected message.",
+              "The answer is HTTP 2xx and, if set, the JSON value or text below appears.",
             )}
           </p>
+          <HowItWorks>
+            {t(
+              "admin_sms.success_details",
+              "Many gateways answer 200 to a rejected message.",
+            )}
+          </HowItWorks>
           <div className="grid gap-4 sm:grid-cols-3">
             <TextField
               label={t("admin_sms.success_json_path", "JSON path")}

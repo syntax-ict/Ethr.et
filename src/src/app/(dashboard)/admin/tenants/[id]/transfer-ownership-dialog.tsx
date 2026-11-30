@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   Select,
   SelectContent,
@@ -88,9 +89,15 @@ export function TransferOwnershipDialog({
           <DialogDescription>
             {t(
               "admin_tenant_detail_page.transfer_ownership_hint",
-              "For an owner who has left or cannot be reached. The new owner must be an active administrator of the organisation. The change and its reason are recorded.",
+              "For an owner who has left or cannot be reached. The new owner must be an active administrator of the organisation.",
             )}
           </DialogDescription>
+          <HowItWorks>
+            {t(
+              "admin_tenant_detail_page.transfer_ownership_details",
+              "The change and its reason are recorded.",
+            )}
+          </HowItWorks>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
