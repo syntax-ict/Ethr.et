@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Loader2, QrCode, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { SettingRow } from "@/components/patterns/SettingRow";
+import { SettingsSection } from "@/components/patterns/SettingsSection";
+import { InputWithUnit } from "@/components/shared/input-with-unit";
 import { useSaveStatus } from "@/components/shared/save-status";
 import { fieldErrors, toastError, type FieldErrors } from "@/lib/errors";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
@@ -66,37 +66,26 @@ export function ActivationCodeCard({ hours }: { hours: number }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <QrCode className="h-4 w-4 text-muted-foreground" />
-          <CardTitle as="h2" className="text-base">
-            {t("settings.activation_code_title", "Activation codes")}
-          </CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div>
-          <Label htmlFor="activation-code-hours">
-            {t("settings.activation_code_hours", "Code lifetime (hours)")}
-          </Label>
-          <Input
-            id="activation-code-hours"
-            type="number"
-            min={1}
-            max={MAX_HOURS}
-            value={draft ?? String(hours)}
-            onChange={(e) => setDraft(e.target.value)}
-            aria-invalid={showError ? true : undefined}
-            aria-describedby={
-              showError ? "activation-code-hours-error" : undefined
-            }
-            className="mt-1 sm:max-w-40"
-          />
-          {showError && (
+    <SettingsSection
+      icon={<QrCode className="h-4 w-4 text-muted-foreground" />}
+      title={t("settings.activation_code_title", "Activation codes")}
+    >
+      <SettingRow
+        id="activation-code-hours"
+        title={t("settings.activation_code_hours", "Code lifetime")}
+        description={t(
+          "settings.activation_code_hours_help",
+          "How long a code lasts when you issue it for one person.",
+        )}
+        details={t(
+          "settings.activation_code_hours_details",
+          "From 1 to 72 hours. Printed sheets set their own lifetime. A change applies to codes issued from now on.",
+        )}
+        error={
+          showError && (
             <p
               id="activation-code-hours-error"
-              className="mt-1 text-xs text-destructive"
+              className="text-xs text-destructive"
               role="alert"
             >
               {invalid
@@ -106,28 +95,38 @@ export function ActivationCodeCard({ hours }: { hours: number }) {
                   )
                 : serverError}
             </p>
+          )
+        }
+      >
+        <InputWithUnit
+          id="activation-code-hours"
+          unit={t("common.unit_hours", "hours")}
+          type="number"
+          min={1}
+          max={MAX_HOURS}
+          value={draft ?? String(hours)}
+          onChange={(e) => setDraft(e.target.value)}
+          aria-invalid={showError ? true : undefined}
+          aria-describedby={
+            showError
+              ? "activation-code-hours-error activation-code-hours-desc"
+              : "activation-code-hours-desc"
+          }
+        />
+      </SettingRow>
+      <div className="flex justify-end">
+        <Button
+          onClick={save}
+          disabled={draft === undefined || invalid || update.isPending}
+        >
+          {update.isPending ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="mr-2 h-4 w-4" />
           )}
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t(
-              "settings.activation_code_hours_help",
-              "How long a code lasts when you issue it for one person, from 1 to 72 hours. Printed sheets set their own lifetime. A change applies to codes issued from now on.",
-            )}
-          </p>
-        </div>
-        <div className="flex justify-end">
-          <Button
-            onClick={save}
-            disabled={draft === undefined || invalid || update.isPending}
-          >
-            {update.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            {t("settings.save_activation_code", "Save code lifetime")}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+          {t("settings.save_activation_code", "Save code lifetime")}
+        </Button>
+      </div>
+    </SettingsSection>
   );
 }

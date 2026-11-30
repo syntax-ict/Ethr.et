@@ -14,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -23,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SettingRow } from "@/components/patterns/SettingRow";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { useConfirm } from "@/components/shared/use-confirm";
@@ -440,55 +440,55 @@ export function AllowanceRulesCard() {
               />
             </FormField>
 
-            <div className="flex items-center justify-between rounded-md border p-3">
-              <div>
-                <Label htmlFor="allowance_taxable">
-                  {t("payroll_config.taxable", "Taxable")}
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  {t(
+            <Controller
+              name="is_taxable"
+              control={control}
+              render={({ field }) => (
+                <SettingRow
+                  id="allowance_taxable"
+                  className="rounded-md border p-3"
+                  title={t("payroll_config.taxable", "Taxable")}
+                  description={t(
                     "payroll_config.taxable_hint",
+                    "Counts this allowance as taxable income.",
+                  )}
+                  details={t(
+                    "payroll_config.taxable_details",
                     "When off, this allowance is paid without income tax deducted.",
                   )}
-                </p>
-              </div>
-              <Controller
-                name="is_taxable"
-                control={control}
-                render={({ field }) => (
+                >
                   <Switch
-                    id="allowance_taxable"
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
-                )}
-              />
-            </div>
+                </SettingRow>
+              )}
+            />
 
-            <div className="flex items-center justify-between rounded-md border p-3">
-              <div>
-                <Label htmlFor="allowance_active">
-                  {t("common.active", "Active")}
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  {t(
+            <Controller
+              name="is_active"
+              control={control}
+              render={({ field }) => (
+                <SettingRow
+                  id="allowance_active"
+                  className="rounded-md border p-3"
+                  title={t("common.active", "Active")}
+                  description={t(
                     "payroll_config.active_hint",
+                    "Pays this allowance to every employee in each run.",
+                  )}
+                  details={t(
+                    "payroll_config.active_details",
                     "Inactive allowances are kept but not paid.",
                   )}
-                </p>
-              </div>
-              <Controller
-                name="is_active"
-                control={control}
-                render={({ field }) => (
+                >
                   <Switch
-                    id="allowance_active"
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
-                )}
-              />
-            </div>
+                </SettingRow>
+              )}
+            />
 
             <DialogFooter>
               <Button

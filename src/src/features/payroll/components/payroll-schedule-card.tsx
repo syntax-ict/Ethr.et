@@ -13,7 +13,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FormField } from "@/components/patterns/FormField";
+import { SettingRow } from "@/components/patterns/SettingRow";
+import { InputWithUnit } from "@/components/shared/input-with-unit";
 import { useSettings, useUpdateSettings } from "@/features/settings/api";
 import { ethiopianMonthName } from "@/lib/calendar/ethiopian";
 import { apiErrorMessage } from "@/lib/api/error-message";
@@ -266,106 +267,150 @@ export function PayrollScheduleCard() {
                 </p>
               )}
             </div>
-            <FormField
+            <SettingRow
               id="run_day"
-              label={t("payroll_config.run_day", "Payroll run day")}
-              required
-              hint={t(
+              title={t("payroll_config.run_day", "Payroll run day")}
+              description={t(
                 "payroll_config.run_day_help",
-                "The day of the month payroll runs. 1 to 28, so it exists in every month.",
+                "The day of the month payroll runs.",
               )}
-              error={errors.run_day}
+              details={t(
+                "payroll_config.run_day_details",
+                "1 to 28, so it exists in every month.",
+              )}
+              error={
+                errors.run_day && (
+                  <p
+                    id="run_day-error"
+                    role="alert"
+                    className="text-xs font-medium text-destructive"
+                  >
+                    {errors.run_day}
+                  </p>
+                )
+              }
             >
               <Input
+                id="run_day"
                 type="number"
                 inputMode="numeric"
                 min={RUN_DAY.min}
                 max={RUN_DAY.max}
                 value={form.run_day}
                 onChange={(e) => update("run_day", e.target.value)}
-                className="mt-1"
+                aria-required="true"
+                aria-invalid={errors.run_day ? true : undefined}
+                aria-describedby={
+                  errors.run_day ? "run_day-error run_day-desc" : "run_day-desc"
+                }
+                className="w-32"
               />
-            </FormField>
-            <FormField
+            </SettingRow>
+            <SettingRow
               id="fiscal_year_start_month"
-              label={t(
+              title={t(
                 "payroll_config.fiscal_year_start",
                 "Fiscal year starts",
               )}
-              hint={t(
+              description={t(
                 "payroll_config.fiscal_year_start_help",
                 "Meskerem for most private organisations; Hamle for government.",
               )}
+              stacked
             >
-              {(control) => (
-                <Select
-                  value={String(form.fiscal_year_start_month)}
-                  onValueChange={(v) =>
-                    update("fiscal_year_start_month", Number(v))
-                  }
+              <Select
+                value={String(form.fiscal_year_start_month)}
+                onValueChange={(v) =>
+                  update("fiscal_year_start_month", Number(v))
+                }
+              >
+                {/* SettingRow clones the ids onto the Select root, which
+                    renders no element; the trigger is the control. */}
+                <SelectTrigger
+                  id="fiscal_year_start_month"
+                  aria-labelledby="fiscal_year_start_month-title"
+                  aria-describedby="fiscal_year_start_month-desc"
                 >
-                  <SelectTrigger {...control} className="mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MONTHS.map((m) => (
-                      <SelectItem key={m} value={String(m)}>
-                        {ethiopianMonthName(m, locale)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </FormField>
-            <FormField
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MONTHS.map((m) => (
+                    <SelectItem key={m} value={String(m)}>
+                      {ethiopianMonthName(m, locale)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </SettingRow>
+            <SettingRow
               id="pagumen_proration_strategy"
-              label={t("payroll_config.pagumen", "Pagume pay")}
-              hint={t(
+              title={t("payroll_config.pagumen", "Pagume pay")}
+              description={t(
                 "payroll_config.pagumen_help",
                 "How the 5 or 6 days of Pagume are paid.",
               )}
+              stacked
             >
-              {(control) => (
-                <Select
-                  value={form.pagumen_proration_strategy}
-                  onValueChange={(v) =>
-                    update(
-                      "pagumen_proration_strategy",
-                      v === "daily_rate" ? "daily_rate" : "full_month",
-                    )
-                  }
+              <Select
+                value={form.pagumen_proration_strategy}
+                onValueChange={(v) =>
+                  update(
+                    "pagumen_proration_strategy",
+                    v === "daily_rate" ? "daily_rate" : "full_month",
+                  )
+                }
+              >
+                {/* SettingRow clones the ids onto the Select root, which
+                    renders no element; the trigger is the control. */}
+                <SelectTrigger
+                  id="pagumen_proration_strategy"
+                  aria-labelledby="pagumen_proration_strategy-title"
+                  aria-describedby="pagumen_proration_strategy-desc"
                 >
-                  <SelectTrigger {...control} className="mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="full_month">
-                      {t("payroll_config.pagumen_full_month", "A full month")}
-                    </SelectItem>
-                    <SelectItem value="daily_rate">
-                      {t(
-                        "payroll_config.pagumen_daily_rate",
-                        "Its days at the daily rate",
-                      )}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            </FormField>
-            <FormField
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full_month">
+                    {t("payroll_config.pagumen_full_month", "A full month")}
+                  </SelectItem>
+                  <SelectItem value="daily_rate">
+                    {t(
+                      "payroll_config.pagumen_daily_rate",
+                      "Its days at the daily rate",
+                    )}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </SettingRow>
+            <SettingRow
               id="working_days_per_month"
-              label={t(
+              title={t(
                 "payroll_config.working_days_per_month",
                 "Working days per month",
               )}
-              required
-              hint={t(
+              description={t(
                 "payroll_config.working_days_per_month_help",
-                "Monthly salary is divided by this for a day of unpaid leave, an hour of overtime and sick-leave pay. 22 for a five-day week, 26 for a six-day week.",
+                "Monthly salary is divided by this for daily and hourly pay.",
               )}
-              error={errors.working_days_per_month}
+              details={t(
+                "payroll_config.working_days_per_month_details",
+                "Used for a day of unpaid leave, an hour of overtime and sick-leave pay. 22 for a five-day week, 26 for a six-day week.",
+              )}
+              error={
+                errors.working_days_per_month && (
+                  <p
+                    id="working_days_per_month-error"
+                    role="alert"
+                    className="text-xs font-medium text-destructive"
+                  >
+                    {errors.working_days_per_month}
+                  </p>
+                )
+              }
             >
-              <Input
+              <InputWithUnit
+                id="working_days_per_month"
+                unit={t("common.unit_days", "days")}
                 type="number"
                 inputMode="numeric"
                 min={WORKING_DAYS.min}
@@ -374,29 +419,52 @@ export function PayrollScheduleCard() {
                 onChange={(e) =>
                   update("working_days_per_month", e.target.value)
                 }
-                className="mt-1"
+                aria-required="true"
+                aria-invalid={errors.working_days_per_month ? true : undefined}
+                aria-describedby={
+                  errors.working_days_per_month
+                    ? "working_days_per_month-error working_days_per_month-desc"
+                    : "working_days_per_month-desc"
+                }
               />
-            </FormField>
-            <FormField
+            </SettingRow>
+            <SettingRow
               id="retirement_age"
-              label={t("payroll_config.retirement_age", "Retirement age")}
-              required
-              hint={t(
+              title={t("payroll_config.retirement_age", "Retirement age")}
+              description={t(
                 "payroll_config.retirement_age_help",
                 "Retirement cases are dated from this age.",
               )}
-              error={errors.retirement_age}
+              error={
+                errors.retirement_age && (
+                  <p
+                    id="retirement_age-error"
+                    role="alert"
+                    className="text-xs font-medium text-destructive"
+                  >
+                    {errors.retirement_age}
+                  </p>
+                )
+              }
             >
-              <Input
+              <InputWithUnit
+                id="retirement_age"
+                unit={t("common.unit_years", "years")}
                 type="number"
                 inputMode="numeric"
                 min={RETIREMENT_AGE.min}
                 max={RETIREMENT_AGE.max}
                 value={form.retirement_age}
                 onChange={(e) => update("retirement_age", e.target.value)}
-                className="mt-1"
+                aria-required="true"
+                aria-invalid={errors.retirement_age ? true : undefined}
+                aria-describedby={
+                  errors.retirement_age
+                    ? "retirement_age-error retirement_age-desc"
+                    : "retirement_age-desc"
+                }
               />
-            </FormField>
+            </SettingRow>
           </>
         )}
       </CardContent>

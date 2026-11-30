@@ -35,7 +35,8 @@ import en from "@/lib/i18n/locales/en.json";
  *    setting is on; the law, the limits and the edge cases go in a `_details`
  *    key, behind SettingRow's "How it works", and `_details` is not counted.
  *    Public page copy is out of scope. 116 on 2026-11-28 (frontend plan S3),
- *    96 after /settings/attendance; it must reach 0.
+ *    96 after /settings/attendance, 83 after the rest of the settings hub;
+ *    it must reach 0.
  * 7. A hand-placed spinner inside a `<Button>` (`Loader2` with `animate-spin`).
  *    `<Button loading>` draws it, sets `aria-busy` and disables the button
  *    (S2, 2026-11-28).
@@ -54,6 +55,13 @@ import en from "@/lib/i18n/locales/en.json";
  *    left accent and a 3% wash keyed by a story's priority, not a status
  *    badge. The registry has no accent or wash variant, and adding one for
  *    one card is not worth a new tone API; lower the ceiling if it gets one.
+ * 10. A `.tsx` file under `app/(dashboard)/settings/` or
+ *    `features/settings/components/` that renders a `<Switch` and does not
+ *    import `SettingRow`. A settings switch sits in a labelled row with one
+ *    line of help, so its name and its description are wired, not hand-placed
+ *    (S3, 2026-11-30). Three remain: `settings/webhooks/page.tsx` (a per-row
+ *    toggle in a list, a row action and not a setting), and
+ *    `landing-card.tsx` and `showcase-card.tsx` (another slice owns them).
  */
 
 const SRC = join(process.cwd(), "src");
@@ -228,8 +236,9 @@ const CEILINGS = {
   gluedSentences: 0,
   rawSpinner: 221,
   rawButton: 104,
-  helpTextLength: 96,
+  helpTextLength: 83,
   localStatusMaps: 2,
+  bareSettingSwitch: 3,
 };
 
 function walk(dir: string): string[] {
@@ -373,6 +382,24 @@ describe("design ratchets", () => {
       total,
       `A status-to-colour map outside lib/status grew past the ceiling of ${CEILINGS.localStatusMaps}. Add the domain to lib/status/registry.ts and render <StatusBadge domain=... />, or read statusClasses() / toneClasses(). Files:\n${byFile.sort().join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.localStatusMaps);
+  });
+
+  it(`has no more than ${CEILINGS.bareSettingSwitch} settings files with a Switch outside a SettingRow`, () => {
+    const settingsDirs = [
+      "app/(dashboard)/settings/",
+      "features/settings/components/",
+    ];
+    const { total, byFile } = tallyFiles((file, src) =>
+      settingsDirs.some((dir) => file.startsWith(dir)) &&
+      /<Switch\b/.test(src) &&
+      !/\bSettingRow\b/.test(src)
+        ? 1
+        : 0,
+    );
+    expect(
+      total,
+      `A settings file renders a <Switch> without SettingRow, past the ceiling of ${CEILINGS.bareSettingSwitch}. Put each setting in <SettingRow> (title, one line of help, "How it works"). A per-row toggle in a list is not a setting. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.bareSettingSwitch);
   });
 
   it(`has no more than ${CEILINGS.helpTextLength} help lines over ${HELP_MAX_LENGTH} characters`, () => {

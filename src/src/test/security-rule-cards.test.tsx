@@ -152,7 +152,7 @@ describe("<ActivationCodeCard>", () => {
     const user = userEvent.setup();
     renderCard(<ActivationCodeCard hours={24} />);
 
-    const hours = screen.getByLabelText("Code lifetime (hours)");
+    const hours = screen.getByLabelText("Code lifetime");
     expect(hours).toHaveValue(24);
     const save = screen.getByRole("button", { name: "Save code lifetime" });
     expect(save).toBeDisabled();
@@ -173,7 +173,7 @@ describe("<ActivationCodeCard>", () => {
       const user = userEvent.setup();
       renderCard(<ActivationCodeCard hours={24} />);
 
-      const hours = screen.getByLabelText("Code lifetime (hours)");
+      const hours = screen.getByLabelText("Code lifetime");
       await user.clear(hours);
       if (value) await user.type(hours, value);
 
@@ -316,5 +316,38 @@ describe("<LoginIdentifiersCard>", () => {
     expect(
       screen.queryByText("Remove a sign-in method?"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("security cards, help standard", () => {
+  it("shows the password length's unit in the field and its limits behind How it works", async () => {
+    const user = userEvent.setup();
+    renderCard(<PasswordPolicyCard policy={POLICY} />);
+
+    const length = screen.getByRole("spinbutton", { name: "Minimum length" });
+    expect(length).toHaveAccessibleDescription(
+      "The shortest password someone can set. characters",
+    );
+    const limits = screen.getByText(
+      "From 8 to 128 characters. 8 is the lowest ETHR allows.",
+    );
+    expect(limits).not.toBeVisible();
+    const summary = limits.closest("details")?.querySelector("summary");
+    await user.click(summary as HTMLElement);
+    expect(limits).toBeVisible();
+  });
+
+  it("describes the activation code lifetime by one line and its limits behind How it works", async () => {
+    const user = userEvent.setup();
+    renderCard(<ActivationCodeCard hours={24} />);
+
+    const hours = screen.getByRole("spinbutton", { name: "Code lifetime" });
+    expect(hours).toHaveAccessibleDescription(
+      "How long a code lasts when you issue it for one person. hours",
+    );
+    const limits = screen.getByText(/From 1 to 72 hours\. Printed sheets/);
+    expect(limits).not.toBeVisible();
+    await user.click(limits.closest("details")!.querySelector("summary")!);
+    expect(limits).toBeVisible();
   });
 });

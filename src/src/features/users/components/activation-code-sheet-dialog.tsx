@@ -148,7 +148,7 @@ export function ActivationCodeSheetDialog({
                     )
                   : t(
                       "code_sheet.description",
-                      "For people with no email. ETHR makes one code for each person. They scan or type it on their own phone and choose their own password.",
+                      "For people with no email. One code each, scanned or typed on their own phone, then they choose their own password.",
                     )}
             </DialogDescription>
           </DialogHeader>

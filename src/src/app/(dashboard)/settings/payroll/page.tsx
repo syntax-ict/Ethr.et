@@ -35,15 +35,15 @@ export default function PayrollConfigPage() {
       <div className="space-y-4">
         {!hasPayroll && <PlanFeatureNotice feature="payroll" />}
         {!can.managePayrollConfig && (
-          <p
+          <div
             role="note"
             className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground"
           >
             {t(
               "payroll_config.read_only",
-              "You can view the allowance, tax, pension, overtime and statutory rules but not change them. Changing them needs the Manage payroll configuration permission, so ask your organisation's administrator.",
+              "View only. Changing these rules needs the Manage payroll configuration permission; ask your administrator.",
             )}
-          </p>
+          </div>
         )}
         <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList>
