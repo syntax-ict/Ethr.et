@@ -618,7 +618,7 @@ function PersonCard({
             )}
             aria-label={`${cell.date}: ${cell.code ? codeLabel(t, cell.code) : ""}`}
           >
-            <span className="block text-[9px] font-normal leading-none opacity-70">
+            <span className="block text-caption font-normal leading-none opacity-70">
               {dayNumber(cell.date, ethiopian)}
             </span>
             {cell.short ?? "·"}

@@ -182,7 +182,7 @@ export function AppHeader() {
               "Search people, attendance, leave and pages",
             )}
           </span>
-          <kbd className="pointer-events-none hidden shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-caption font-medium leading-none text-muted-foreground xl:inline-block">
+          <kbd className="pointer-events-none hidden shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-caption font-medium leading-none text-muted-foreground 2xl:inline-block">
             {paletteShortcut}
           </kbd>
         </button>
@@ -255,7 +255,7 @@ export function AppHeader() {
                   <span className="max-w-[9rem] truncate text-sm font-medium">
                     {displayName}
                   </span>
-                  <span className="hidden max-w-[9rem] truncate text-caption text-muted-foreground xl:block">
+                  <span className="hidden max-w-[9rem] truncate text-caption leading-tight text-muted-foreground xl:block">
                     {roleName}
                   </span>
                 </span>

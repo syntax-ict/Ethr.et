@@ -11,8 +11,11 @@ import en from "@/lib/i18n/locales/en.json";
  * the same PR that removes instances, never raise them. When a ceiling reaches
  * zero the rule is absolute and the ceiling stays at zero.
  *
- * 1. Text below 12px (`text-[10px]`, `text-[11px]`). The type scale's floor is
- *    12px; density comes from row height and padding, not smaller type.
+ * 1. Text below 12px (any `text-[Npx]` under 12, such as `text-[9px]`,
+ *    `text-[10px]`, `text-[11px]`). The type scale's floor is 12px; density
+ *    comes from row height and padding, not smaller type. 82 on 2026-11-30,
+ *    1 after S5 (marketing `product-flow.tsx`). SVG chart ticks (chart-theme
+ *    fontSize 11) are attributes, not classes, and are not measured.
  * 2. Native `confirm()`. It cannot be translated, styled or keyboard-tested,
  *    and six of today's calls are literal English. `ConfirmDialog` (and the
  *    `useConfirm` hook the plan introduces) is the replacement.
@@ -72,12 +75,13 @@ import en from "@/lib/i18n/locales/en.json";
  *    sign-in-side screen draws its heading through `AuthHeading`, so what is
  *    counted is the deliberate exceptions: the marketing heads, the portal
  *    hero, the 404 numeral and the heading of `global-error.tsx`, which has no
- *    stylesheet. A new one-off h1 anywhere in `src/` fails it. S5, 2026-11-30.
+ *    stylesheet. A new one-off h1 anywhere in `src/` fails it. 21 distinct class
+ *    strings before S5, 9 after (2026-11-30).
  */
 
 const SRC = join(process.cwd(), "src");
 
-const SUB_12PX = /\btext-\[1[01]px\]/g;
+const SUB_12PX = /\btext-\[(?:\d|1[01])(?:\.\d+)?px\]/g;
 
 // `window.confirm(` or a bare `confirm(` call. Not a method (`.confirm(`), not
 // a declaration (`function confirm(`), not a comment line, and not the

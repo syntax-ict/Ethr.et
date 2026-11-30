@@ -106,7 +106,9 @@ export function MobileBottomNav() {
                   </span>
                 )}
               </span>
-              {label}
+              <span className="max-w-full text-center leading-tight [overflow-wrap:anywhere]">
+                {label}
+              </span>
             </Link>
           );
         })}
@@ -118,7 +120,9 @@ export function MobileBottomNav() {
           <span className="flex h-7 w-14 items-center justify-center rounded-full">
             <Menu className="h-5 w-5" aria-hidden="true" />
           </span>
-          {t("nav.more", "More")}
+          <span className="max-w-full text-center leading-tight [overflow-wrap:anywhere]">
+            {t("nav.more", "More")}
+          </span>
           {showSetupDot && (
             <span
               aria-hidden="true"
