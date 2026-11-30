@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ProductFlow } from "@/components/marketing/product-flow";
 import { pickLocalised } from "@/features/marketing/api";
 import type { MarketingSection } from "@/lib/marketing/content";
+import { intlLocale } from "@/lib/i18n/config";
 import { useLocaleHref } from "@/lib/i18n/route-locale";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
@@ -65,9 +66,9 @@ export function LandingHero({
                   "marketing.hero.badge_count",
                   "Now serving :count Ethiopian organizations",
                   {
-                    count: new Intl.NumberFormat("en-ET").format(
-                      organisationsCount,
-                    ),
+                    count: new Intl.NumberFormat(
+                      intlLocale(locale, "en-ET"),
+                    ).format(organisationsCount),
                   },
                 )}
               </div>

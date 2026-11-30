@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mail, Phone, MapPin, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,14 @@ export function ContactContent() {
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const { t, locale } = useT();
+  const successRef = useRef<HTMLDivElement>(null);
+
+  // The form is replaced by the confirmation, so the focused Send button
+  // leaves the page. Focus goes to the confirmation, which is also a status
+  // region, so the result is read out and the keyboard is not stranded.
+  useEffect(() => {
+    if (success) successRef.current?.focus();
+  }, [success]);
 
   // Was three literals in this file: "info@ethr.et", "+251 11 123 4567" and an
   // office address that lived as a translation key — so the address could
@@ -214,7 +222,12 @@ export function ContactContent() {
                 </p>
 
                 {success ? (
-                  <div className="mt-8 flex flex-col items-center gap-3 rounded-xl bg-status-success/5 p-8 text-center">
+                  <div
+                    ref={successRef}
+                    role="status"
+                    tabIndex={-1}
+                    className="mt-8 flex flex-col items-center gap-3 rounded-xl bg-status-success/5 p-8 text-center outline-none"
+                  >
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-status-success/10">
                       <CheckCircle2 className="h-6 w-6 text-status-success" />
                     </div>
