@@ -5827,6 +5827,26 @@ No production data was read or corrected, and nothing was deployed.
 
 **LVR-ACC-10 was built, reviewed and taken out before any push.** The first version split an imported balance above the month's target into entitled (the target) and carried (the excess). The review found that this loses days, because `carried_days` is one figure that the first-week carry run assigns and an import replaces. Example: a Gregorian organisation, a monthly 16-day type, a cap of 16; the 2025 row has 6 remaining; on 2 January HR imports entitled 10.0 for 2026; the split writes entitled 1.3 and carried 8.7; the run on 3 January assigns carried 6; the balance is 7.3 where the old code gave 16.0. The excess needs a figure of its own, which needs a migration, and will be planned and built separately. The importer, its tests and its register text are as on main; item 22 records the ruling and that it is not built.
 
+### 25ce. Three columns ship ahead of the code that uses them (2026-11-30)
+
+**Why alone.** Two leave rules ruled on 2026-11-30 need new columns. The deploy is "Deploy, then migrate", and code that reads a column before its migration has run returns 500. So the columns ship first, in a release that carries a migration and no code that reads or writes them. The code follows in later releases, by which time the columns exist everywhere.
+
+**The columns**, all in `2026_11_30_000001_add_columns_for_the_leave_import_excess_and_the_holiday_recount.php`, one file so one `migrate` adds all three, each step guarded by `Schema::hasColumn` so a run that stopped part way finishes when run again:
+
+- `leave_balances.imported_excess_days`, DECIMAL(5,1) NOT NULL DEFAULT 0, the type of its sibling day columns. Days imported above the monthly accrual target, kept as the person's own figure so that the year-end carry, which assigns `carried_days`, cannot overwrite them (LVR-ACC-10, Reading B). Every existing row reads 0. `down()` first adds any excess back into `entitled_days`, across every tenant and with no Eloquent scope, so no remaining is lost, then drops the column.
+- `holidays.source`, nullable VARCHAR(20), no default, no index. Which process created the row, `auto_detect` or `roll_forward`; NULL for a row made by hand and for every row that exists before this release. The holiday recount (LVR-DAYS-10) will recount a request only for a holiday a run created.
+- `leave_requests.days_counted_at`, nullable TIMESTAMP, no default, no index. When the request's `days` was last counted; read as `created_at` when NULL.
+
+None is placed with `after()`, so the change stays instant on MariaDB.
+
+**Nothing reads or writes them in this release.** No model `$fillable` or cast, service, resource or API contract changed. Deploy and migrate in this release therefore have no 500 gap.
+
+**Run on SQLite** (`tests/Feature/Migrations/LeaveImportExcessAndRecountColumnsTest.php`): 3 passed. Columns exist with their defaults; `down()` on entitled 4.0 with excess 6.0 leaves 10.0 and no column, leaves a balance without excess at 3.0, and `up()` restores the column at 0; `up()` and `down()` twice are harmless. `TenantScopeBypassInventoryTest` passes: the migration uses the query builder, not `withoutGlobalScope`.
+
+**Run on MariaDB 10.4.32**, scratch database `ethr_schema_check`, since dropped: `migrate --force` ran all migrations with no FAIL and the new one `DONE`; the columns read `decimal(5,1) NO default 0.0`, `varchar(20) YES NULL`, `timestamp YES NULL`. On a seeded balance (entitled 20.0, excess set to 6.0), `migrate:rollback --step=1` ended `DONE`, the columns were gone and entitled read 26.0; `migrate` again ended `DONE` and the column read 0.0. `ethr:backup:rehearse --force` (the name carries no scratch marker, so it asked for `--force`) passed: 136 tables, 19,449 rows, 4 triggers before and after, audit log still append-only.
+
+**The SQL file** `scripts/sql/leave-holiday-recount-candidates.sql` is one read-only SELECT. It was checked for writing statements and for markdown links and has not been run against any database; the owner runs it on production.
+
 ### 25cd. Proposed rulings for every rule waiting for a decision (2026-11-30)
 
 **What was added.** [`ACCURACY-RULINGS-PROPOSED-2026-11-30.md`](ACCURACY-RULINGS-PROPOSED-2026-11-30.md): for each item in the three "Waiting for a decision" sections (payroll 10, leave 23, attendance 10), ETHR's proposed ruling and the reason, sorted by who signs: the owner (13 rows), the accountant (12) and counsel or HR (19). The three registers carry one sentence pointing to it and are otherwise unchanged. **What it is not.** Proposals, not rulings: no rule becomes Decided until the person named signs in the register or the sign-off pack, and every article number in it was written from recollection and has not been checked against an official copy. Documentation only; no code, test or rule row changed, and no criterion of the session 1 report is claimed met. **Not run.** Nothing was measured; the figures in its "What changed since the session 1 report" section are those given by the owner's session on 2026-11-30 (the production query and the mutation run) and were not re-run here.
