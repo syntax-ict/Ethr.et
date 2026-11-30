@@ -211,6 +211,7 @@ return [
         ['balance' => [2026 => ['entitled_tenths' => 53, 'carried_tenths' => 60]]],
     ]),
 
+    // Undecided rows: typed from the register's reading A, never asserted.
     $c('GL-ACC-023', 'LVR-ACC-09', 'register', [
         'a one-time type (marriage, 3 days) refills every leave year exactly as an annual type',
         '2026-01-01: 3.0; 2027-01-01: 3.0 again (AZ E-07 expects one entitlement per occurrence)',
