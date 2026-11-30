@@ -123,3 +123,34 @@ describe("The organisation's consent", () => {
     expect(toast.success).toHaveBeenCalled();
   });
 });
+
+describe("The consent row follows the help-text standard", () => {
+  it("shows what is published on the visible line and keeps the rest behind How it works", async () => {
+    server.use(
+      http.get("*/api/v1/settings/showcase", () =>
+        HttpResponse.json({
+          listed: true,
+          consented_at: "2026-10-18T06:00:00Z",
+          shown: true,
+          hidden_by_platform: false,
+          active: true,
+        }),
+      ),
+    );
+    withClient(<ShowcaseCard />);
+
+    const toggle = await screen.findByRole("switch", {
+      name: "Show our organisation on the ETHR website",
+    });
+    const help = screen.getByText(/Nothing else is shown\./);
+    expect(help.textContent?.length).toBeLessThanOrEqual(120);
+    expect(toggle).toHaveAttribute("aria-describedby", help.id);
+
+    const details = screen
+      .getByText("On by default. You can turn it off at any time.")
+      .closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toHaveTextContent("How it works");
+  });
+});

@@ -21,6 +21,7 @@ import {
   shrinkImage,
   sizeLabel,
 } from "@/lib/uploads/upload-limit";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +41,7 @@ export function BrandImageUpload({
   title,
   inUse,
   help,
+  details,
   fileLabel,
   previewClassName,
   preview,
@@ -49,6 +51,8 @@ export function BrandImageUpload({
   title: string;
   inUse: string;
   help: string;
+  /** Edge cases behind a closed "How it works". */
+  details?: string;
   fileLabel: string;
   previewClassName?: string;
   /** What to show in the preview box once an image exists; the image by default. */
@@ -137,6 +141,7 @@ export function BrandImageUpload({
             {url ? inUse : title}
           </p>
           <p className="text-xs text-muted-foreground">{help}</p>
+          {details && <HowItWorks>{details}</HowItWorks>}
         </div>
         <div className="flex gap-2">
           <input
@@ -226,7 +231,11 @@ export function CoverUpload({ cover }: { cover: BrandAssets["cover"] }) {
         inUse={t("settings.cover_in_use", "Your cover photo is in use")}
         help={t(
           "settings.cover_help",
-          "A wide photo of your building or your team, at least 960 px wide and up to 5 MB. It is darkened so the text stays readable.",
+          "A wide photo of your building or your team, at least 960 px wide and up to 5 MB.",
+        )}
+        details={t(
+          "settings.cover_details",
+          "It is darkened so the text stays readable.",
         )}
         fileLabel={t("settings.cover_file", "Cover photo file")}
         previewClassName="w-28"

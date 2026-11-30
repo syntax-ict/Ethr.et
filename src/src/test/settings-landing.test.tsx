@@ -559,3 +559,24 @@ describe("<LandingCard>", () => {
     );
   });
 });
+
+describe("<LandingCard> help-text standard", () => {
+  it("describes the listed switch with one line and keeps the details closed", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    await user.click(screen.getByRole("tab", { name: "Sections" }));
+
+    const toggle = screen.getByRole("switch", {
+      name: "List this page in search engines",
+    });
+    const help = screen.getByText(/Lets people who search your/);
+    expect(help.textContent?.length).toBeLessThanOrEqual(120);
+    expect(toggle).toHaveAttribute("aria-describedby", help.id);
+
+    const details = screen
+      .getByText(/Nothing behind sign-in is ever listed/)
+      .closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+  });
+});

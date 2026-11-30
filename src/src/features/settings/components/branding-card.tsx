@@ -167,7 +167,11 @@ export function BrandingCard({
           )}
           help={t(
             "settings.logo_dark_help",
-            "A version of your logo that reads on dark surfaces; a PNG with transparency works best. Shown when a visitor uses dark mode.",
+            "A version of your logo that reads on dark surfaces. Shown when a visitor uses dark mode.",
+          )}
+          details={t(
+            "settings.logo_dark_details",
+            "A PNG with transparency works best.",
           )}
           fileLabel={t("settings.logo_dark_file", "Dark-background logo file")}
           previewClassName="bg-foreground dark:bg-background"
@@ -180,7 +184,11 @@ export function BrandingCard({
           inUse={t("settings.mark_in_use", "Your square mark is in use")}
           help={t(
             "settings.mark_help",
-            "A square version of your mark for the browser tab, the home-screen icon and link previews. We centre it on a 512 px square with a safe margin.",
+            "A square version of your mark for the browser tab, the home-screen icon and link previews.",
+          )}
+          details={t(
+            "settings.mark_details",
+            "We centre it on a 512 px square with a safe margin.",
           )}
           fileLabel={t("settings.mark_file", "Square mark file")}
           previewClassName="rounded-xl"

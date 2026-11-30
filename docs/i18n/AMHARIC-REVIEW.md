@@ -91,7 +91,7 @@ draft, not the native sign-off this document asks for (O7). The Afaan Oromoo is 
 |---|---|---|---|
 | rate (overtime, generic) | ተመን | መጣኔ | `am.json` uses ተመን; መጣኔ is a misspelling of ምጣኔ |
 | tax rate | የግብር ምጣኔ | የግብር መጣኔ | the tax proclamations' term |
-| pension contribution rate | የመዋጮ መጠን | የመዋጮ መጣኔ | `pension_rules.description` and Proclamation 1268/2022 |
+| pension contribution rate | የመዋጮ መጠን | የመዋጮ መጣኔ | `pension_rules.locked_description` and Proclamation 1268/2022 |
 | Labour Proclamation | የአሠሪና ሠራተኛ አዋጅ | ሠራተኛ አዋጅ | Proclamation 1156/2019's Amharic title |
 | TIN | የግብር ከፋይ ቁጥር (TIN) | የግብር ቁጥር | `employees.missing.tin`, `next_steps.profile_item.tin` |
 | preview | ቅድመ እይታ | በቅድሚያ ማየት | fourteen existing keys |
@@ -132,7 +132,7 @@ needs a native speaker.
 | pension (genitive) | sooramaa | soorumaa | the stem is *soorama*; seven existing keys say *sooramaa* |
 | pension scheme | sirna sooramaa | karoora soorumaa | *karoora* is a plan; `statutory.pension_scheme` and `settings.organization_kind_help` say *sirna* |
 | overtime | sa'aatii dabalataa | yeroo dabalataa | 52 existing keys |
-| overtime rates, contribution rates | gatiiwwan … | dhibbantaa … | `payroll_config.overtime_rates`, `pension_rules.description`; overtime rates are multipliers, not percentages |
+| overtime rates, contribution rates | gatiiwwan … | dhibbantaa … | `payroll_config.overtime_rates`, `pension_rules.locked_description`; overtime rates are multipliers, not percentages |
 | tax rate | dhibbeentaa gibiraa | dhibbantaa gibiraa | the spelling `payroll_config.rate_percent` uses |
 | version | vershinii | gosa | *gosa* means *type*; `operations_page` says *vershinii* |
 | preview | duraan ilaali | dursee / dursii ilaali | four existing keys; *dursii* is not a word |

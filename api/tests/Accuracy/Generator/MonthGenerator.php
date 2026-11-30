@@ -143,11 +143,16 @@ final class MonthGenerator
                 $works = $this->chance($onLeave ? 0.25 : 0.15);
                 $behaviour = $works ? $kind.'_'.$this->weighted(['late' => 40, 'on_time' => 25, 'overtime' => 20, 'early_leave' => 15]) : 'none';
             }
+            // Every third near entry is the far shape instead (AR-DAY-08). Chosen by the
+            // day, not drawn, so the random stream of every other behaviour is unchanged.
+            if ($behaviour === 'manual_near' && $i % 3 === 0) {
+                $behaviour = 'manual_far';
+            }
             $profile['behaviours'][$behaviour] = ($profile['behaviours'][$behaviour] ?? 0) + 1;
 
             foreach ($this->day($i, $behaviour, $start, $end, $grace, $early, $night) as $punch) {
                 // A manual entry arrives when it is entered: at its out time.
-                $arrives = $punch['type'] === 'manual' ? $punch['out'] : $punch['at'];
+                $arrives = $punch['arrives'] ?? ($punch['type'] === 'manual' ? $punch['out'] : $punch['at']);
                 $events[] = [$arrives, $order++, $punch];
             }
         }
@@ -313,6 +318,28 @@ final class MonthGenerator
                 $to = max($live[1]['at'] + $this->int(-300, 300), $from + 600);
 
                 return [...$live, ['type' => 'manual', 'date' => $i, 'in' => $from, 'out' => $to, 'method' => $this->pick(['manual', 'csv'])]];
+
+            case 'manual_far':
+                // A live day, then an entry more than 5 minutes from its check-in by
+                // its own check-in, but within 5 minutes of a live punch by its other
+                // punch (AR-DAY-08): checked in at check-ins only, it is a second record.
+                $live = [$in($arrive, $m()), $out(max($leave, $arrive + 30), $m())];
+                $near = $this->int(-300, 300);
+                $spread = $this->int(-300, 300);
+                if ($night || $i % 2 === 0) {
+                    // Its check-out lands by the live check-in, which is still open.
+                    $to = $live[0]['at'] + $near;
+                    $from = $to - 3600 - abs($spread);
+                    $arrives = $live[0]['at'] + 1;
+                } else {
+                    // Its check-in lands by the live check-out: the next session, not a repeat. Not on a night shift,
+                    // where a check-in after the live check-out is on the next work date.
+                    $from = $live[1]['at'] + $near;
+                    $to = $from + 1800 + abs($spread);
+                    $arrives = $to;
+                }
+
+                return [...$live, ['type' => 'manual', 'date' => $i, 'in' => $from, 'out' => $to, 'arrives' => $arrives, 'method' => $this->pick(['manual', 'csv'])]];
 
             case 'manual':
                 $from = $start + $this->int(-10, 90);

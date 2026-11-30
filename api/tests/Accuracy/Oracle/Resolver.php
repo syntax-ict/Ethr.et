@@ -274,7 +274,7 @@ final class Resolver
             if ($r['wd'] !== $wd) {
                 continue;
             }
-            if ($this->nearExisting($r, $in, $out)) {
+            if ($this->nearExisting($r, $in)) {
                 $this->hit($wd, 'AR-DAY-03');
                 $this->records[$i]['in'] = min($r['in'], $in);
                 $this->records[$i]['out'] = $r['out'] === null ? $out : max($r['out'], $out);
@@ -290,24 +290,16 @@ final class Resolver
     }
 
     /**
-     * Whether a manual entry is within 5 minutes of a punch of the record.
-     * Which pairs are measured is AR-DAY-08.
+     * AR-DAY-08: whether a manual entry is within 5 minutes of the record. The
+     * 5 minutes are between the entry's check-in and the record's check-in
+     * only; the entry's check-out and the record's check-out are not measured.
+     * Of several records within 5 minutes the first is taken: no rule says which.
      *
      * @param  array<string, mixed>  $r
      */
-    private function nearExisting(array $r, int $in, int $out): bool
+    private function nearExisting(array $r, int $in): bool
     {
-        if ($this->readings->flag('check_ins_only')) {
-            return $this->readings->atMost(abs($r['in'] - $in), self::MERGE);
-        }
-
-        foreach (array_filter([$r['in'], $r['out']], static fn (?int $t): bool => $t !== null) as $punch) {
-            if ($this->readings->atMost(abs($punch - $in), self::MERGE) || $this->readings->atMost(abs($punch - $out), self::MERGE)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->readings->atMost(abs($r['in'] - $in), self::MERGE);
     }
 
     // -- helpers ---------------------------------------------------------

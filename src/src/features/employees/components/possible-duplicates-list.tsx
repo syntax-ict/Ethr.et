@@ -69,7 +69,7 @@ export function PossibleDuplicatesList() {
           title={t("duplicates.none_title", "No possible duplicates")}
           description={t(
             "duplicates.none_desc",
-            "No two current employees share a national ID, an email, a phone number, a badge number, a name with a date of birth, or a full name.",
+            "No two current employees share a national ID, email, phone number, badge number, full name, or name and birth date.",
           )}
         />
       }

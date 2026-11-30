@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { KeyRound, Loader2, Printer } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -142,7 +143,7 @@ export function StartingPasswordDialog({
               {issued
                 ? t(
                     "starting_password.sheet_desc",
-                    "This is shown once and cannot be read back. Each person signs in with their employee code and this password, then must choose their own.",
+                    "Each person signs in with their employee code and this password, then must choose their own.",
                   )
                 : t(
                     "starting_password.description",
@@ -150,6 +151,17 @@ export function StartingPasswordDialog({
                   )}
             </DialogDescription>
           </DialogHeader>
+
+          {issued && (
+            <Alert variant="warning">
+              <AlertDescription>
+                {t(
+                  "starting_password.sheet_warning",
+                  "This is shown once and cannot be read back.",
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
 
           {issued ? (
             <div className="space-y-4">

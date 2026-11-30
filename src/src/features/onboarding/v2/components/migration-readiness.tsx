@@ -93,8 +93,12 @@ export function MigrationReadiness({
           <AlertDescription>
             {t(
               "migration_ready.warn_desc",
-              ":count people have no email or phone to reach, and your organisation does not let people sign in with their employee number, so a code handed over in person would not let them in. Turn on Employee number in the Sign-in step of the guided setup, or give them an email or a phone.",
+              ":count people cannot be invited, and employee number sign-in is off, so an in-person code would not let them in.",
               { count: code },
+            )}{" "}
+            {t(
+              "migration_ready.warn_fix",
+              "Turn on Employee number in the Sign-in step of the guided setup, or add an email for them.",
             )}{" "}
             <Link
               href="/setup/guided"
