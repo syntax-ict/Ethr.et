@@ -193,8 +193,9 @@ class ShiftController extends Controller
     /**
      * `AttendanceRecord::workedMinutes()` reads the shift live, so a changed
      * segment would rewrite the worked minutes of days already recorded, paid
-     * ones included. Setting, changing or clearing either split time is
-     * refused once the shift has any attendance record; the way forward is a
+     * ones included. Setting, changing or clearing either split time, or moving
+     * the start or end of a shift that is split, is refused once the shift has
+     * any attendance record; the way forward is a
      * new shift, assigned. Asked through the relation, so the tenant scope
      * applies.
      *
@@ -215,6 +216,24 @@ class ShiftController extends Controller
 
             if ($saved !== $sent) {
                 $changed[$field] = __('shift.split_locked');
+            }
+        }
+
+        // The start and end set where a split shift's segments roll over to
+        // the next day, so moving either rewrites split days already
+        // recorded. A plain shift is not guarded here (unchanged behaviour).
+        $splitAfter = (array_key_exists('split_out_time', $data) ? $data['split_out_time'] : $shift->split_out_time) !== null
+            && (array_key_exists('split_in_time', $data) ? $data['split_in_time'] : $shift->split_in_time) !== null;
+
+        if ($splitAfter) {
+            foreach (['start_time', 'end_time'] as $field) {
+                if (! array_key_exists($field, $data)) {
+                    continue;
+                }
+
+                if (substr((string) $shift->getAttribute($field), 0, 5) !== substr((string) $data[$field], 0, 5)) {
+                    $changed[$field] = __('shift.split_bounds_locked');
+                }
             }
         }
 

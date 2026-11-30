@@ -204,7 +204,7 @@ test('a split time with the wrong format is refused', function () {
 });
 
 test('the messages exist in english, amharic and afaan oromoo in house style', function (string $locale) {
-    foreach (['split_requires_both', 'split_out_outside', 'split_in_outside', 'split_segment_short', 'split_locked'] as $key) {
+    foreach (['split_requires_both', 'split_out_outside', 'split_in_outside', 'split_segment_short', 'split_locked', 'split_bounds_locked'] as $key) {
         $text = __("shift.{$key}", ['minutes' => 30], $locale);
 
         expect($text)->not->toBe("shift.{$key}")
@@ -346,4 +346,38 @@ test('attendance of another organisation does not lock this shift', function () 
 
     test()->putJson(segUrl($tenant, '/'.$shift->public_id), ['split_in_time' => '13:00'])
         ->assertOk();
+});
+
+test('moving the start or end of a split shift with attendance is refused', function (string $field, string $value) {
+    [$tenant, $shift] = segSavedShift();
+    segRecord($tenant, $shift);
+    $saved = substr((string) $shift->{$field}, 0, 5);
+
+    test()->putJson(segUrl($tenant, '/'.$shift->public_id), [$field => $value])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors($field)
+        ->assertJsonPath("errors.{$field}.0", __('shift.split_bounds_locked'));
+    expect(substr((string) $shift->fresh()->{$field}, 0, 5))->toBe($saved);
+})->with([
+    'start' => ['start_time', '07:30'],
+    'end' => ['end_time', '19:00'],
+]);
+
+test('moving the start of a plain shift with attendance is still allowed', function () {
+    [$tenant, $shift] = segSavedShift(['split_out_time' => null, 'split_in_time' => null]);
+    segRecord($tenant, $shift);
+
+    test()->putJson(segUrl($tenant, '/'.$shift->public_id), ['start_time' => '07:30'])
+        ->assertOk()
+        ->assertJsonPath('start_time', '07:30');
+});
+
+test('resending the same start and end of a split shift with attendance is allowed', function () {
+    [$tenant, $shift] = segSavedShift();
+    segRecord($tenant, $shift);
+
+    test()->putJson(segUrl($tenant, '/'.$shift->public_id), [
+        'start_time' => substr((string) $shift->start_time, 0, 5),
+        'end_time' => substr((string) $shift->end_time, 0, 5),
+    ])->assertOk();
 });

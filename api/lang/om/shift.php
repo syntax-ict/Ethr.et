@@ -14,4 +14,5 @@ return [
     'split_in_outside' => 'Kutaan lammaffaa erga kutaan jalqabaa xumuramee booda, osoo shiftiin hin xumuramin dura jalqabuu qaba.',
     'split_segment_short' => 'Kutaan tokkoon tokkoon isaa daqiiqaa :minutes ol ta\'uu qaba.',
     'split_locked' => 'Shiftiin kun galmeewwan hirmaannaa waan qabuuf kutaan isaa lammaffaa hin kaa\'amu, hin jijjiiramu, hin haqamus. Ammas shiftii haaraa uumaatii ramadaa.',
+    'split_bounds_locked' => 'Shiftiin kun galmeewwan hirmaannaa waan qabuuf jalqabni yookaan xumurri isaa hin jijjiiramu. Ammas shiftii haaraa uumaatii ramadaa.',
 ];

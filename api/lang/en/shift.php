@@ -14,4 +14,5 @@ return [
     'split_in_outside' => 'The second segment must start after the first ends and before the shift ends.',
     'split_segment_short' => 'Each segment must be at least :minutes minutes long.',
     'split_locked' => 'This shift already has attendance records, so its second segment cannot be set, changed or removed. Create a new shift and assign it instead.',
+    'split_bounds_locked' => 'This shift already has attendance records, so the start or end of a split shift cannot be changed. Create a new shift and assign it instead.',
 ];
