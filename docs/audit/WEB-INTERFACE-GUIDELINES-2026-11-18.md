@@ -212,6 +212,61 @@ open for the rest.*
 W-18's announcements site (`page.tsx:580`) was closed on 2026-11-22 by PR A2:
 the list pages through `PaginationControls` instead of fetching every page.
 
+### Status of every finding, 2026-11-30
+
+*Added 2026-11-30, against `main` at `6228bb7b67`. Each row was derived from the merged pull requests since 2026-11-18 (#801, #802, #946, #947, #948, #950, #956, #957, #959, #966, #967 and the settings and announcements work) and then read against the code. **Fixed** means every site the finding names is closed. **Partly** means a named part is closed and the rest, stated in the row, is not. **Open** means nothing in the finding was changed, or it could not be confirmed that it was. Where in doubt a row says Open. It includes the A1 and A2 rows above.*
+
+| ID | Status | PR | What is closed, and what is left |
+|---|---|---|---|
+| W-01 | Fixed | #802 | The tab links and More draw an inset focus ring (`mobile-bottom-nav.tsx`) |
+| W-02 | Fixed | #802 | Pin buttons show on `focus-visible` and always on coarse pointers |
+| W-03 | Fixed | #802 | Closed groups, the Recent list and the setup banner are `inert` while closed |
+| W-04 | Fixed | #801 | One real `one-time-code` input with a six-cell mirror, named by its label |
+| W-05 | Fixed | #801 | A pasted `09...`, `+251...` or `251...` number is normalised, not cut |
+| W-06 | Fixed | #801 | Loan amounts use `CurrencyInput`, which works in cents |
+| W-07 | Fixed | #801 | The attendance import zone has a real "Choose a file" button |
+| W-08 | Fixed | #947 | The 13 named sites ask first through `useConfirm` |
+| W-09 | Fixed | #802 | `@custom-variant dark (&:where(.dark, .dark *))` in `globals.css` |
+| W-10 | Open | | No skip link on the marketing, auth, kiosk or offline roots; none found in the code |
+| W-11 | Partly | #959 | Public site values (name, tagline, contact email and phone, address) now come from a build-time snapshot, so the contact details are in the static HTML. The metrics band, testimonial and trusted-by strip are not covered (the first two are unpublished; trusted-by has its own endpoint) |
+| W-12 | Partly | #861 | `useQueryTab` writes `?tab=` back. Page numbers, analytics and report filters, and the register and onboarding steps are still in component state; no `useQueryPage` exists |
+| W-13 | Open | | The hand-built radio and tab groups are still in `otp-form`, `vacancies`, `lifecycle-tab` and the rest; the new segmented `RadioGroup` (#950) is used only by the settings pages |
+| W-14 | Partly | #801 | The three loan labels are tied to their controls. The other sites (employee detail, leave, reconcile, attendance, corrections, the admin screens and the rest) are not changed |
+| W-15 | Partly | #801 | The shared search box has a screen-reader label. The heat map and calendar day buttons, the kiosk PIN, the note inputs and the audit explorer ids are not changed |
+| W-16 | Fixed | #956 | A `SimpleTable` row is no longer `role="button"`; a row with `href` gets a real link, a row with `onClick` a real button, and `admin/tenants` uses `href` |
+| W-17 | Open | | `isAnimationActive` appears nowhere under `src/src`. |
+| W-18 | Partly | A2 | The announcements list pages through `PaginationControls`. The other 12 sites (supervisor picker, reporting chart, payroll run entries, the staged migration, report preview, approvals, loans and the rest) are unchanged |
+| W-19 | Open | | The registration form is not changed |
+| W-20 | Open | | The show-password toggles still have `tabIndex={-1}` in all three forms |
+| W-21 | Partly | #956 | The default `QueryBoundary` skeleton is `role="status"` (81 consumers). The kiosk and scan results, the one-time secret cards, the loading screen, error pages and the other named sites are not changed |
+| W-22 | Partly | #865 | `useUnsavedChangesWarning` now also stops a click on an in-app link, and the settings pages (attendance, the hub, accounting, leave types, holidays and others) call it. The browser Back button is not covered, and the employee detail edit, the vacancy dialog, profile, the migration paste box and the registration steps are not checked |
+| W-23 | Open | | The five hand-rolled forms are not changed |
+| W-24 | Open | | Not changed by any merged pull request found; not re-read |
+| W-25 | Partly | A1 | The news attachment label reads `news.file_meta`. The other 11 sites are unchanged |
+| W-26 | Open | | No `autoComplete` on the device credential fields |
+| W-27 | Fixed | #801 | The radius is edited as text and clamped on blur or Enter |
+| W-28 | Partly | A1 | The two announcement file inputs carry `tabIndex={-1}`. The brand, logo and marketing image uploads are unchanged |
+| W-29 | Open | | The focal-point picker is not changed |
+| W-30 | Partly | A1 | The announcement story title breaks words. The other 12 sites are unchanged |
+| W-31 | Partly | #956 | `SimpleTable` gained `aria-sort` (`sorted`). Every site this finding names is `DataTable`, which still has none, no live region for its states and no `aria-expanded` on the expand toggle |
+| W-32 | Fixed | #802 | `tw-animate-css` is installed and imported, so the overlay animation classes match a rule |
+| W-33 | Partly | #802 | `overscroll-contain` on `DialogContent` and `Sheet`, `touch-manipulation` on `Button` and the punch button, `dvh` on the shell and kiosk, kiosk safe-area padding. 11 `h-screen` or `min-h-screen` uses remain under `src/src` |
+| W-34 | Fixed | #802 | The viewport metas match the page backgrounds and `ThemeColorSync` writes the resolved theme, including high contrast |
+| W-35 | Partly | #956 | `CardTitle` is an `h2` by default and `EmptyState` takes a `headingLevel` (default `h3`, not context-aware). SCIM, the API reference, the tenant journey card, the vacancies card, news story titles, the 404 `h1` and the kiosk heading are not checked and not claimed |
+| W-36 | Partly | #802 | The aside no longer repeats the nav's name, the theme picker is a `DropdownMenuRadioGroup`, and the bell's screen-reader text carries the count. `role="main"` remains on `<main>` in the dashboard shell, the sidebar trigger still says `aria-haspopup="menu"`, and the Columns toggle's `aria-pressed` is unchecked |
+| W-37 | Partly | #801 | The phone input is `type="tel"` with `autoComplete="tel"`. The other sites (contact form, profile, invite emails, year field, the search box and the rest) are not changed |
+| W-38 | Open | | `...` is still in the dictionaries (`en.json` has 23) and the loading labels have no ellipsis |
+| W-39 | Open | | No `text-wrap: balance` in the base layer |
+| W-40 | Partly | #802 | `transition-all` was replaced in tabs, progress and the sidebar, and the reduced-motion block zeroes `animation-delay`. 17 `transition-all` uses remain under `src/src`; the `scrollIntoView` smooth call is unchecked |
+| W-41 | Open | | Not changed by any merged pull request found; not re-read |
+| W-42 | Open | | `translate="no"` appears nowhere |
+| W-43 | Partly | #802 | `scroll-padding-top: 4rem` for the marketing header and `scroll-pb` on the dashboard `main`. The impersonation banner offset and the settings nav strip clipping are unchecked |
+| W-44 | Open | | The pill tab variant still has no `hover:` |
+| W-45 | Open | | `Avatar` still has no `loading="lazy"`; the other sites were not re-read |
+| W-46 | Open | | Not changed by any merged pull request found; not re-read |
+
+**Counts.** Of the 46 findings: **13 Fixed** (W-01 to W-09, W-16, W-27, W-32, W-34), **17 Partly** (W-11, W-12, W-14, W-15, W-18, W-21, W-22, W-25, W-28, W-30, W-31, W-33, W-35, W-36, W-37, W-40, W-43) and **16 Open** (W-10, W-13, W-17, W-19, W-20, W-23, W-24, W-26, W-29, W-38, W-39, W-41, W-42, W-44, W-45, W-46). Pull requests #946, #948, #957, #966 and #967 close none of the 46: #946 fixed UX-audit regressions, #948 is the browser-data exposure review, #957 is navigation, #966 and #967 are the status registry and the settings hub. Two statements in the #801 text did not match the code and the code is followed: it describes `type="search"` and `aria-label` on the search box (the box has an `sr-only` label instead), and `autoComplete="tel-national"` on the phone input (it is `tel`). Pull request #957 (navigation) was read and touches none of the 46.
+
 ## What this pass does not claim
 
 - Nothing was fixed in the pass itself. Every line above is a reading of `b452c55983`.
