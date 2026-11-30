@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { useT } from "@/lib/i18n/useT";
 import { localizedName } from "@/lib/i18n/localizedName";
 import {
@@ -210,20 +211,23 @@ export function OrgTree({ nodes }: { nodes: DepartmentTreeNode[] }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          <Stat
+          <StatCard
             icon={Network}
             label={t("org.structure.stat_departments", "Departments")}
             value={stats.departments}
+            className="min-w-36"
           />
-          <Stat
+          <StatCard
             icon={Users}
             label={t("org.structure.stat_employees", "Employees")}
             value={stats.employees}
+            className="min-w-36"
           />
-          <Stat
+          <StatCard
             icon={Layers}
             label={t("org.structure.stat_depth", "Levels deep")}
             value={stats.depth}
+            className="min-w-36"
           />
         </div>
 
@@ -257,26 +261,6 @@ export function OrgTree({ nodes }: { nodes: DepartmentTreeNode[] }) {
           </ul>
         </CardContent>
       </Card>
-    </div>
-  );
-}
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-1.5">
-      <Icon className="h-4 w-4 text-muted-foreground" />
-      <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-        {value}
-      </span>
-      <span className="text-xs text-muted-foreground">{label}</span>
     </div>
   );
 }

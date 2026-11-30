@@ -62,6 +62,11 @@ import en from "@/lib/i18n/locales/en.json";
  *    (S3, 2026-11-30). Three remain: `settings/webhooks/page.tsx` (a per-row
  *    toggle in a list, a row action and not a setting), and
  *    `landing-card.tsx` and `showcase-card.tsx` (another slice owns them).
+ * 11. A component declared in a page or feature file under one of the names the
+ *    shared kit already owns: `Field` (`FormField`), `StatCard`, `StatusCard`,
+ *    `Metric`, `Stat`, `Tile` (`StatCard`). 17 on main on 2026-11-30 (S4b), 3
+ *    after: the two settings panels called `StatusCard` and the clickable `Stat`
+ *    on the phone-registration page, each kept for a reason given in the PR.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -228,6 +233,9 @@ const NOT_APPLICATION_HELP = [
   "solutions",
 ];
 
+const LOCAL_SHARED_COPY =
+  /^s*(?:exports+)?(?:function|const)s+(?:Field|StatCard|StatusCard|Metric|Stat|Tile)/;
+
 const CEILINGS = {
   sub12pxText: 82,
   nativeConfirm: 0,
@@ -239,6 +247,7 @@ const CEILINGS = {
   helpTextLength: 59,
   localStatusMaps: 2,
   bareSettingSwitch: 3,
+  localSharedCopies: 3,
 };
 
 function walk(dir: string): string[] {
@@ -400,6 +409,19 @@ describe("design ratchets", () => {
       total,
       `A settings file renders a <Switch> without SettingRow, past the ceiling of ${CEILINGS.bareSettingSwitch}. Put each setting in <SettingRow> (title, one line of help, "How it works"). A per-row toggle in a list is not a setting. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.bareSettingSwitch);
+  });
+
+  it(`has no more than ${CEILINGS.localSharedCopies} locally declared copies of a shared component`, () => {
+    const { byFile } = tally((line) => (LOCAL_SHARED_COPY.test(line) ? 1 : 0));
+    const outside = byFile.filter((entry) => !entry.startsWith("components/"));
+    const count = outside.reduce(
+      (n, entry) => n + Number(entry.split(": ").pop()),
+      0,
+    );
+    expect(
+      count,
+      `A component named Field, StatCard, StatusCard, Metric, Stat or Tile was declared outside components/ past the ceiling of ${CEILINGS.localSharedCopies}. Use FormField (components/patterns) or StatCard (components/dashboard). Files:\n${outside.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.localSharedCopies);
   });
 
   it(`has no more than ${CEILINGS.helpTextLength} help lines over ${HELP_MAX_LENGTH} characters`, () => {

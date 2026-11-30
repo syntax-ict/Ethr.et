@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RoleGate } from "@/components/shared/role-gate";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { FormField } from "@/components/patterns/FormField";
 import {
   usePlatformSettings,
   useUpdatePlatformSettings,
@@ -172,14 +173,14 @@ function PaymentForm({ settings }: { settings: PlatformSettings }) {
               }
             />
           </div>
-          <Field
+          <TextField
             label={t("billing.account_number", "Account Number")}
             value={form.bank_account_number}
             onChange={set("bank_account_number")}
             placeholder="1000 0000 0000 00"
             mono
           />
-          <Field
+          <TextField
             label={t("billing.account_name", "Account Name")}
             value={form.bank_account_name}
             onChange={set("bank_account_name")}
@@ -385,40 +386,40 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field
+          <TextField
             label={t("site_content.platform_name", "Name")}
             value={form.platform_name}
             onChange={set("platform_name")}
             placeholder="ETHR"
           />
-          <Field
+          <TextField
             label={t("site_content.platform_name_am", "Name (Amharic)")}
             value={form.platform_name_am}
             onChange={set("platform_name_am")}
           />
-          <Field
+          <TextField
             label={t("site_content.platform_name_om", "Name (Afaan Oromo)")}
             value={form.platform_name_om}
             onChange={set("platform_name_om")}
           />
-          <Field
+          <TextField
             label={t("site_content.tagline", "Tagline")}
             value={form.tagline}
             onChange={set("tagline")}
           />
-          <Field
+          <TextField
             label={t("site_content.tagline_am", "Tagline (Amharic)")}
             value={form.tagline_am}
             onChange={set("tagline_am")}
           />
-          <Field
+          <TextField
             label={t("site_content.tagline_om", "Tagline (Afaan Oromo)")}
             value={form.tagline_om}
             onChange={set("tagline_om")}
           />
         </div>
 
-        <Field
+        <TextField
           label={t("site_content.logo_url", "Logo URL (https)")}
           value={form.logo_url}
           onChange={set("logo_url")}
@@ -426,23 +427,23 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
+          <TextField
             label={t("site_content.contact_email", "Contact email")}
             value={form.contact_email}
             onChange={set("contact_email")}
           />
-          <Field
+          <TextField
             label={t("site_content.contact_phone", "Contact phone")}
             value={form.contact_phone}
             onChange={set("contact_phone")}
             placeholder="+251 920 273 166, +251 920 212 200"
           />
-          <Field
+          <TextField
             label={t("site_content.office_address", "Office address")}
             value={form.office_address}
             onChange={set("office_address")}
           />
-          <Field
+          <TextField
             label={t(
               "site_content.office_address_am",
               "Office address (Amharic)",
@@ -450,7 +451,7 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
             value={form.office_address_am}
             onChange={set("office_address_am")}
           />
-          <Field
+          <TextField
             label={t(
               "site_content.office_address_om",
               "Office address (Afaan Oromo)",
@@ -461,17 +462,17 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field
+          <TextField
             label={t("site_content.social_linkedin", "LinkedIn URL")}
             value={form.social_linkedin}
             onChange={set("social_linkedin")}
           />
-          <Field
+          <TextField
             label={t("site_content.social_x", "X URL")}
             value={form.social_x}
             onChange={set("social_x")}
           />
-          <Field
+          <TextField
             label={t("site_content.social_facebook", "Facebook URL")}
             value={form.social_facebook}
             onChange={set("social_facebook")}
@@ -479,7 +480,7 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
         </div>
 
         <div className="space-y-2">
-          <Field
+          <TextField
             label={t(
               "site_content.google_maps_key",
               "Google Maps key (optional)",
@@ -503,12 +504,12 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
             )}
           </p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <Field
+            <TextField
               label={t("site_content.metric_organisations", "Organisations")}
               value={form.metric_organisations}
               onChange={set("metric_organisations")}
             />
-            <Field
+            <TextField
               label={t("site_content.metric_employees", "Employees")}
               value={form.metric_employees}
               onChange={set("metric_employees")}
@@ -524,17 +525,17 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
             )}
           </p>
           <div className="mt-3 space-y-4">
-            <Field
+            <TextField
               label={t("site_content.testimonial_quote", "Quote")}
               value={form.testimonial_quote}
               onChange={set("testimonial_quote")}
             />
-            <Field
+            <TextField
               label={t("site_content.testimonial_quote_am", "Quote (Amharic)")}
               value={form.testimonial_quote_am}
               onChange={set("testimonial_quote_am")}
             />
-            <Field
+            <TextField
               label={t(
                 "site_content.testimonial_quote_om",
                 "Quote (Afaan Oromo)",
@@ -543,12 +544,12 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
               onChange={set("testimonial_quote_om")}
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field
+              <TextField
                 label={t("site_content.testimonial_author", "Author")}
                 value={form.testimonial_author}
                 onChange={set("testimonial_author")}
               />
-              <Field
+              <TextField
                 label={t(
                   "site_content.testimonial_organisation",
                   "Organisation",
@@ -556,17 +557,17 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
                 value={form.testimonial_organisation}
                 onChange={set("testimonial_organisation")}
               />
-              <Field
+              <TextField
                 label={t("site_content.testimonial_role", "Role")}
                 value={form.testimonial_role}
                 onChange={set("testimonial_role")}
               />
-              <Field
+              <TextField
                 label={t("site_content.testimonial_role_am", "Role (Amharic)")}
                 value={form.testimonial_role_am}
                 onChange={set("testimonial_role_am")}
               />
-              <Field
+              <TextField
                 label={t(
                   "site_content.testimonial_role_om",
                   "Role (Afaan Oromo)",
@@ -575,7 +576,7 @@ function SiteContentForm({ settings }: { settings: PlatformSettings }) {
                 onChange={set("testimonial_role_om")}
               />
             </div>
-            <Field
+            <TextField
               type="date"
               label={t(
                 "site_content.testimonial_consented_on",
@@ -713,25 +714,25 @@ function ProductMarkForm({ settings }: { settings: PlatformSettings }) {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field
+          <TextField
             label={t("product_mark.label", "Wording")}
             value={form.product_mark_label}
             onChange={set("product_mark_label")}
             placeholder="Powered by ETHR"
           />
-          <Field
+          <TextField
             label={t("product_mark.label_am", "Wording (Amharic)")}
             value={form.product_mark_label_am}
             onChange={set("product_mark_label_am")}
             placeholder="በETHR የሚሰራ"
           />
-          <Field
+          <TextField
             label={t("product_mark.label_om", "Wording (Afaan Oromo)")}
             value={form.product_mark_label_om}
             onChange={set("product_mark_label_om")}
           />
         </div>
-        <Field
+        <TextField
           label={t("product_mark.url", "Link (https)")}
           value={form.product_mark_url}
           onChange={set("product_mark_url")}
@@ -794,7 +795,7 @@ function ProductMarkForm({ settings }: { settings: PlatformSettings }) {
   );
 }
 
-function Field({
+function TextField({
   label,
   value,
   onChange,
@@ -809,29 +810,28 @@ function Field({
   mono?: boolean;
   type?: string;
 }) {
-  // The label was previously unassociated here too. axe did not flag it because
-  // every call site passes a placeholder, which the accessible-name computation
-  // falls back to — so the control had a name by accident, and would have lost
-  // it the moment someone dropped a placeholder. Wire it properly instead.
   const id = useId();
 
   return (
-    <div className="space-y-1.5">
-      <Label className="text-xs" htmlFor={id}>
-        {label}
-      </Label>
-      {type === "date" ? (
-        <DualCalendarDateInput id={id} value={value} onChange={onChange} />
-      ) : (
-        <Input
-          id={id}
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className={mono ? "font-mono" : undefined}
-        />
-      )}
-    </div>
+    <FormField id={id} label={<span className="text-xs">{label}</span>}>
+      {(control) =>
+        type === "date" ? (
+          <DualCalendarDateInput
+            id={control.id}
+            value={value}
+            onChange={onChange}
+          />
+        ) : (
+          <Input
+            {...control}
+            type={type}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            className={mono ? "font-mono" : undefined}
+          />
+        )
+      }
+    </FormField>
   );
 }

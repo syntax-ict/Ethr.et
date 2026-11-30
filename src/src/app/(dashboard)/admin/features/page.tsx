@@ -19,10 +19,8 @@ import {
 import { RoleGate } from "@/components/shared/role-gate";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
-import {
-  FeatureReasonDialog,
-  fieldErrorsOf,
-} from "@/features/admin/components/feature-reason-dialog";
+import { ReasonDialog } from "@/components/shared/reason-dialog";
+import { fieldErrorsOf } from "@/features/admin/components/field-errors-of";
 import {
   FEATURE_LABEL_FALLBACK,
   featureLabelKey,
@@ -296,8 +294,15 @@ function ChangeStateDialog({
   }
 
   return (
-    <FeatureReasonDialog
+    <ReasonDialog
       open
+      label={t("admin_features.reason_label", "Reason")}
+      hint={t(
+        "admin_features.reason_hint",
+        "Recorded in the audit log with your name.",
+      )}
+      minLength={3}
+      maxLength={500}
       onOpenChange={(open) => !open && onClose()}
       title={t("admin_features.change_title", "Change :feature", {
         feature: label,
@@ -313,9 +318,9 @@ function ChangeStateDialog({
       )}
       confirmLabel={t("admin_features.confirm", "Change state")}
       destructive={state === "disabled" || state === "restricted"}
-      pending={update.isPending}
-      errors={errors}
-      onSubmit={submit}
+      loading={update.isPending}
+      error={errors.reason}
+      onConfirm={submit}
     >
       <div className="space-y-1.5">
         <Label htmlFor={stateId}>{t("admin_features.state", "State")}</Label>
@@ -338,6 +343,6 @@ function ChangeStateDialog({
           <p className="text-xs text-destructive">{errors.state}</p>
         )}
       </div>
-    </FeatureReasonDialog>
+    </ReasonDialog>
   );
 }

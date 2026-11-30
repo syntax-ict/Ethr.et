@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { FormField } from "@/components/patterns/FormField";
 import {
   useCreateMarketingItem,
   useReorderMarketingItems,
@@ -18,7 +19,7 @@ import {
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useT } from "@/lib/i18n/useT";
 import { fieldErrors } from "./field-errors";
-import { Field, ItemEditor } from "./item-editor";
+import { ItemEditor } from "./item-editor";
 import { MarketingImageUpload } from "./marketing-image-upload";
 
 /** What each kind is called on the screen. */
@@ -217,7 +218,7 @@ export function SectionCard({
 
       <CardContent className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field
+          <FormField
             id={ids.heading}
             label={t("admin_marketing.field.heading", "Heading")}
             error={errors.heading}
@@ -227,8 +228,8 @@ export function SectionCard({
               value={form.heading}
               onChange={(e) => set("heading", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.headingAm}
             label={t("admin_marketing.field.heading_am", "Heading (Amharic)")}
             error={errors.heading_am}
@@ -238,8 +239,8 @@ export function SectionCard({
               value={form.heading_am}
               onChange={(e) => set("heading_am", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.headingOm}
             label={t(
               "admin_marketing.field.heading_om",
@@ -252,8 +253,8 @@ export function SectionCard({
               value={form.heading_om}
               onChange={(e) => set("heading_om", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.subheading}
             label={t("admin_marketing.field.subheading", "Sentence under it")}
             error={errors.subheading}
@@ -264,8 +265,8 @@ export function SectionCard({
               value={form.subheading}
               onChange={(e) => set("subheading", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.subheadingAm}
             label={t(
               "admin_marketing.field.subheading_am",
@@ -279,8 +280,8 @@ export function SectionCard({
               value={form.subheading_am}
               onChange={(e) => set("subheading_am", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id={ids.subheadingOm}
             label={t(
               "admin_marketing.field.subheading_om",
@@ -294,10 +295,10 @@ export function SectionCard({
               value={form.subheading_om}
               onChange={(e) => set("subheading_om", e.target.value)}
             />
-          </Field>
+          </FormField>
           {section.spec.section_image && (
             <>
-              <Field
+              <FormField
                 id={ids.alt}
                 label={t("admin_marketing.field.alt", "Picture description")}
                 error={errors.image_alt}
@@ -307,8 +308,8 @@ export function SectionCard({
                   value={form.image_alt}
                   onChange={(e) => set("image_alt", e.target.value)}
                 />
-              </Field>
-              <Field
+              </FormField>
+              <FormField
                 id={ids.altAm}
                 label={t(
                   "admin_marketing.field.alt_am",
@@ -321,8 +322,8 @@ export function SectionCard({
                   value={form.image_alt_am}
                   onChange={(e) => set("image_alt_am", e.target.value)}
                 />
-              </Field>
-              <Field
+              </FormField>
+              <FormField
                 id={ids.altOm}
                 label={t(
                   "admin_marketing.field.alt_om",
@@ -335,7 +336,7 @@ export function SectionCard({
                   value={form.image_alt_om}
                   onChange={(e) => set("image_alt_om", e.target.value)}
                 />
-              </Field>
+              </FormField>
             </>
           )}
         </div>
@@ -382,7 +383,7 @@ export function SectionCard({
             {adding && (
               <div className="rounded-lg border border-dashed p-4">
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <Field
+                  <FormField
                     id={ids.slug}
                     label={t("admin_marketing.field.slug", "Key")}
                     hint={t(
@@ -398,8 +399,8 @@ export function SectionCard({
                         setDraft({ ...draft, slug: e.target.value })
                       }
                     />
-                  </Field>
-                  <Field
+                  </FormField>
+                  <FormField
                     id={ids.title}
                     label={t("admin_marketing.field.title", "Title")}
                     error={errors.title}
@@ -411,8 +412,8 @@ export function SectionCard({
                         setDraft({ ...draft, title: e.target.value })
                       }
                     />
-                  </Field>
-                  <Field
+                  </FormField>
+                  <FormField
                     id={ids.titleAm}
                     label={t(
                       "admin_marketing.field.title_am",
@@ -427,7 +428,7 @@ export function SectionCard({
                         setDraft({ ...draft, title_am: e.target.value })
                       }
                     />
-                  </Field>
+                  </FormField>
                 </div>
                 <div className="mt-3 flex justify-end gap-2">
                   <Button

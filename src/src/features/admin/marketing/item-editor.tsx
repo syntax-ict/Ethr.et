@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { FormField } from "@/components/patterns/FormField";
 import {
   useDeleteMarketingItem,
   useUpdateMarketingItem,
@@ -189,7 +190,7 @@ export function ItemEditor({
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Field
+        <FormField
           id={ids.title}
           label={t("admin_marketing.field.title", "Title")}
           error={errors.title}
@@ -199,8 +200,8 @@ export function ItemEditor({
             value={form.title}
             onChange={(e) => set("title", e.target.value)}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           id={ids.titleAm}
           label={t("admin_marketing.field.title_am", "Title (Amharic)")}
           error={errors.title_am}
@@ -210,8 +211,8 @@ export function ItemEditor({
             value={form.title_am}
             onChange={(e) => set("title_am", e.target.value)}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           id={ids.titleOm}
           label={t("admin_marketing.field.title_om", "Title (Afaan Oromo)")}
           error={errors.title_om}
@@ -221,11 +222,11 @@ export function ItemEditor({
             value={form.title_om}
             onChange={(e) => set("title_om", e.target.value)}
           />
-        </Field>
+        </FormField>
 
         {uses("body") && (
           <>
-            <Field
+            <FormField
               id={ids.body}
               label={t("admin_marketing.field.body", "Text")}
               error={errors.body}
@@ -236,8 +237,8 @@ export function ItemEditor({
                 value={form.body}
                 onChange={(e) => set("body", e.target.value)}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id={ids.bodyAm}
               label={t("admin_marketing.field.body_am", "Text (Amharic)")}
               error={errors.body_am}
@@ -248,8 +249,8 @@ export function ItemEditor({
                 value={form.body_am}
                 onChange={(e) => set("body_am", e.target.value)}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id={ids.bodyOm}
               label={t("admin_marketing.field.body_om", "Text (Afaan Oromo)")}
               error={errors.body_om}
@@ -260,13 +261,13 @@ export function ItemEditor({
                 value={form.body_om}
                 onChange={(e) => set("body_om", e.target.value)}
               />
-            </Field>
+            </FormField>
           </>
         )}
 
         {uses("detail") && (
           <>
-            <Field
+            <FormField
               id={ids.detail}
               label={t("admin_marketing.field.detail", "Detail")}
               hint={t(
@@ -281,8 +282,8 @@ export function ItemEditor({
                 value={form.detail}
                 onChange={(e) => set("detail", e.target.value)}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id={ids.detailAm}
               label={t("admin_marketing.field.detail_am", "Detail (Amharic)")}
               error={errors.detail_am}
@@ -293,8 +294,8 @@ export function ItemEditor({
                 value={form.detail_am}
                 onChange={(e) => set("detail_am", e.target.value)}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id={ids.detailOm}
               label={t(
                 "admin_marketing.field.detail_om",
@@ -308,7 +309,7 @@ export function ItemEditor({
                 value={form.detail_om}
                 onChange={(e) => set("detail_om", e.target.value)}
               />
-            </Field>
+            </FormField>
           </>
         )}
 
@@ -327,7 +328,7 @@ export function ItemEditor({
         )}
 
         {uses("link_path") && (
-          <Field
+          <FormField
             id={ids.link}
             label={t("admin_marketing.field.link", "Link")}
             hint={t(
@@ -341,12 +342,12 @@ export function ItemEditor({
               value={form.link_path}
               onChange={(e) => set("link_path", e.target.value)}
             />
-          </Field>
+          </FormField>
         )}
 
         {spec.images && (
           <>
-            <Field
+            <FormField
               id={ids.alt}
               label={t("admin_marketing.field.alt", "Picture description")}
               error={errors.image_alt}
@@ -356,8 +357,8 @@ export function ItemEditor({
                 value={form.image_alt}
                 onChange={(e) => set("image_alt", e.target.value)}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id={ids.altAm}
               label={t(
                 "admin_marketing.field.alt_am",
@@ -370,8 +371,8 @@ export function ItemEditor({
                 value={form.image_alt_am}
                 onChange={(e) => set("image_alt_am", e.target.value)}
               />
-            </Field>
-            <Field
+            </FormField>
+            <FormField
               id={ids.altOm}
               label={t(
                 "admin_marketing.field.alt_om",
@@ -384,7 +385,7 @@ export function ItemEditor({
                 value={form.image_alt_om}
                 onChange={(e) => set("image_alt_om", e.target.value)}
               />
-            </Field>
+            </FormField>
           </>
         )}
       </div>
@@ -454,33 +455,5 @@ export function ItemEditor({
         </div>
       </div>
     </li>
-  );
-}
-
-export function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {error ? (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : (
-        hint && <p className="text-xs text-muted-foreground">{hint}</p>
-      )}
-    </div>
   );
 }

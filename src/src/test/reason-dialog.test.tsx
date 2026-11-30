@@ -78,4 +78,47 @@ describe("ReasonDialog", () => {
       screen.getByRole("textbox", { name: /reason for rejection/i }),
     ).toHaveAttribute("maxLength", "1000");
   });
+
+  it("holds a short reason back, links the server's message to the field and keeps the step's own fields above it", async () => {
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ReasonDialog
+        open
+        onOpenChange={() => {}}
+        title="Change feature"
+        label="Reason"
+        hint="Recorded in the audit log."
+        confirmLabel="Change state"
+        minLength={3}
+        maxLength={500}
+        destructive={false}
+        consequence="Every organisation sees it on its next request."
+        error="The reason is too short."
+        onConfirm={onConfirm}
+      >
+        <p>State: Enabled</p>
+      </ReasonDialog>,
+    );
+
+    expect(screen.getByText("State: Enabled")).toBeInTheDocument();
+    expect(
+      screen.getByText("Every organisation sees it on its next request."),
+    ).toBeInTheDocument();
+
+    const field = screen.getByRole("textbox", { name: /reason/i });
+    expect(field).toHaveAttribute("maxLength", "500");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveAccessibleDescription(
+      "Recorded in the audit log. The reason is too short.",
+    );
+
+    const confirm = screen.getByRole("button", { name: "Change state" });
+    await user.type(field, "ab");
+    expect(confirm).toBeDisabled();
+    await user.type(field, "c");
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    expect(onConfirm).toHaveBeenCalledWith("abc");
+  });
 });

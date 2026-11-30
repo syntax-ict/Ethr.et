@@ -43,6 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { DnsRecord } from "@/components/shared/dns-record";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -1761,30 +1762,6 @@ function TenantDetail({ id }: { id: string }) {
         </Dialog>
       </div>
     </>
-  );
-}
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: string;
-}) {
-  return (
-    <Card>
-      <CardContent className="flex items-center gap-3 p-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-interactive-primary/8 ring-1 ring-interactive-primary/20">
-          <Icon className="h-5 w-5 text-interactive-primary" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="truncate font-semibold text-foreground">{value}</p>
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 

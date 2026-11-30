@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { ErrorState } from "@/components/shared/error-state";
 import { PageActions } from "@/components/shared/page-actions";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { PrintAction } from "@/components/shared/print-action";
 import { usePrintTitle } from "@/components/layouts/print-title";
 import { reportFieldLabel } from "@/features/reports/field-labels";
@@ -226,11 +227,7 @@ export function TimesheetView() {
                 />
               ))}
             </div>
-            <Pager
-              data={data}
-              page={filters.page}
-              onPage={(page) => setFilters({ page })}
-            />
+            <Pager data={data} onPage={(page) => setFilters({ page })} />
             <Totals data={data} />
             <Legend />
             <RulesApplied rules={data.rules_applied} />
@@ -658,47 +655,27 @@ function PersonCard({
 
 function Pager({
   data,
-  page,
   onPage,
 }: {
   data: Timesheet;
-  page: number;
   onPage: (page: number) => void;
 }) {
-  const { t } = useT();
-  if (data.meta.last_page <= 1) return null;
+  const { current_page, last_page, per_page, total } = data.meta;
+  const from = (current_page - 1) * per_page + 1;
   return (
-    <nav
-      className="mt-3 flex items-center justify-between text-sm print:hidden"
-      aria-label={t("reports_page.timesheet.pages", "Pages")}
-    >
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={page <= 1}
-        onClick={() => onPage(page - 1)}
-      >
-        {t("common.previous", "Previous")}
-      </Button>
-      <span className="text-muted-foreground">
-        {t("reports_page.timesheet.page_of", "Page :page of :last", {
-          page: data.meta.current_page,
-          last: data.meta.last_page,
-        })}{" "}
-        ·{" "}
-        {t("reports_page.timesheet.people", ":count people", {
-          count: data.meta.total,
-        })}
-      </span>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={page >= data.meta.last_page}
-        onClick={() => onPage(page + 1)}
-      >
-        {t("common.next", "Next")}
-      </Button>
-    </nav>
+    <div className="mt-3 print:hidden">
+      <PaginationControls
+        meta={{
+          current_page,
+          last_page,
+          per_page,
+          total,
+          from,
+          to: Math.min(total, from + per_page - 1),
+        }}
+        onPageChange={onPage}
+      />
+    </div>
   );
 }
 
