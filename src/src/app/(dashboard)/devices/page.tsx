@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -64,11 +63,9 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { cn } from "@/lib/utils";
 import { UnmatchedBadgesCard } from "@/features/devices/components/unmatched-badges-card";
-import {
-  deviceStatusBadgeClass,
-  deviceStatusDotClass,
-  deviceStatusLabelKey,
-} from "@/features/devices/status";
+import { deviceStatusLabelKey } from "@/features/devices/status";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { statusClasses, toneClasses } from "@/lib/status/registry";
 import {
   DeviceHeardLine,
   syncErrorHintKeys,
@@ -464,13 +461,12 @@ function DeviceCard({
     <WifiOff className="h-5 w-5 text-muted-foreground" />
   );
 
-  const statusBg = isOnline
-    ? "bg-success-soft"
-    : isError
-      ? "bg-destructive-soft"
-      : isQuiet
-        ? "bg-info-soft"
-        : "bg-neutral-soft";
+  // Any other status, pending included, keeps the grey tile the icon above
+  // already draws for it.
+  const statusBg =
+    isOnline || isError || isQuiet
+      ? statusClasses(device.status, "device").bg
+      : toneClasses("neutral").bg;
 
   return (
     <Card>
@@ -498,7 +494,7 @@ function DeviceCard({
             </div>
           </div>
           <div className="flex items-center gap-1">
-            <StatusBadge status={device.status} />
+            <DeviceStatusBadge status={device.status} />
             <DeviceActionsMenu
               device={device}
               onTest={onTest}
@@ -600,16 +596,18 @@ function DeviceCard({
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
+function DeviceStatusBadge({ status }: { status: string }) {
   const { t } = useT();
   const labelKey = deviceStatusLabelKey(status);
 
   return (
-    <Badge variant="outline" className={deviceStatusBadgeClass(status)}>
-      <span
-        className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full ${deviceStatusDotClass(status)}`}
-      />
-      {labelKey ? t(labelKey) : status}
-    </Badge>
+    <StatusBadge
+      status={status}
+      domain="device"
+      label={labelKey ? t(labelKey) : status}
+      dotClassName={status === "online" ? "animate-pulse" : undefined}
+      capitalize={false}
+      className="font-semibold"
+    />
   );
 }

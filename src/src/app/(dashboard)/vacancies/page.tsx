@@ -21,6 +21,7 @@ import { usePermissions } from "@/lib/hooks/usePermissions";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
@@ -97,12 +98,6 @@ const EMPTY_FORM: FormState = {
   apply_url: "",
   department_id: NONE,
   branch_id: NONE,
-};
-
-const statusStyles: Record<string, string> = {
-  open: "bg-success-soft text-success-on-soft",
-  draft: "bg-muted text-muted-foreground",
-  closed: "bg-warning-soft text-warning-on-soft",
 };
 
 /**
@@ -274,12 +269,14 @@ export default function VacanciesPage() {
                       {v.title}
                     </h3>
                     {can.manageVacancies && (
-                      <Badge
-                        variant="outline"
-                        className={`border-0 text-[10px] ${statusStyles[v.status] ?? ""}`}
-                      >
-                        {t(`vacancies.status_${v.status}`, v.status)}
-                      </Badge>
+                      <StatusBadge
+                        status={v.status}
+                        domain="vacancy"
+                        label={t(`vacancies.status_${v.status}`, v.status)}
+                        dot={false}
+                        capitalize={false}
+                        className="text-[10px] font-semibold"
+                      />
                     )}
                     {can.manageVacancies && v.visibility === "public" && (
                       <Badge variant="outline" className="gap-1 text-[10px]">

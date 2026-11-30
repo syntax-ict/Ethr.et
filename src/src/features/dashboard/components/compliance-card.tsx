@@ -22,6 +22,7 @@ import {
 import { AlertThresholdsDialog } from "@/features/dashboard/components/alert-thresholds-dialog";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
+import { statusClasses } from "@/lib/status/registry";
 
 /**
  * Real, defensible compliance signals — not a fabricated "score". Each figure
@@ -147,12 +148,6 @@ export function ComplianceCard({
                 : []),
             ];
 
-            const toneClass: Record<string, string> = {
-              ok: "bg-success-soft text-success-on-soft",
-              warning: "bg-warning-soft text-warning-on-soft",
-              error: "bg-destructive-soft text-destructive-on-soft",
-            };
-
             return (
               <div className="grid gap-3 sm:grid-cols-3">
                 {rows.map((row) => {
@@ -164,7 +159,7 @@ export function ComplianceCard({
                       className="flex items-start gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/40"
                     >
                       <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${toneClass[row.tone]}`}
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${statusClasses(row.tone, "compliance_check").badge}`}
                       >
                         <Icon className="h-4 w-4" />
                       </div>
