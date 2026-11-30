@@ -24,42 +24,47 @@ export const OG_IMAGE_SIZE = { width: 1200, height: 630 };
  * One card per public page, so a link shared on Telegram or LinkedIn names the
  * page and not only the product.
  *
- * Each is a static route handler of its own (`app/og-<page>.png/route.tsx`),
- * written out at build time like `og.png`. Two choices follow from the static
- * export. There is no dynamic `[page]` handler, because a path such as
- * `/og/pricing.png` would add a top-level `og` segment that a tenant slug could
- * collide with, and a param ending in `.png` is not something to trust without
- * a build to read. And the headline is English on every locale: the card is
- * drawn at build time with the default font set, which has no Ethiopic, so an
- * Amharic headline would render as boxes (see `og-card.tsx`).
+ * Each page has a route handler beside it, `[locale]/<page>/og.png/route.ts`,
+ * written out at build time like `app/og.png`, so the card is served at
+ * `/<locale>/<page>/og.png`. It sits under the locale segment on purpose: a new
+ * top-level entry in `app/` would have to be a reserved name, because
+ * `ethr.et/{slug}` shares that namespace with an organisation's slug.
  *
- * The home page keeps the product card at `OG_IMAGE_PATH`.
+ * The headline is English on every locale: the card is drawn at build time with
+ * the default font set, which has no Ethiopic (see `og-card.tsx`). The home page
+ * keeps the product card at `OG_IMAGE_PATH`.
  */
-export const OG_PAGE_CARDS: Record<string, { path: string; headline: string }> =
-  {
-    features: { path: "/og-features.png", headline: "Features" },
-    pricing: { path: "/og-pricing.png", headline: "Pricing" },
-    contact: { path: "/og-contact.png", headline: "Contact us" },
-    faq: {
-      path: "/og-faq.png",
-      headline: "Frequently asked questions",
-    },
-    privacy: { path: "/og-privacy.png", headline: "Privacy policy" },
-    terms: { path: "/og-terms.png", headline: "Terms of service" },
-    attendance_system: {
-      path: "/og-attendance-system.png",
-      headline: "Attendance system for Ethiopia",
-    },
-    leave_management: {
-      path: "/og-leave-management.png",
-      headline: "Leave management for Ethiopia",
-    },
-    payroll_software: {
-      path: "/og-payroll-software.png",
-      headline: "Payroll software for Ethiopia",
-    },
-    ethiopian_calendar_hr: {
-      path: "/og-ethiopian-calendar-hr.png",
-      headline: "HR with the Ethiopian calendar",
-    },
-  };
+export const OG_PAGE_CARDS: Record<
+  string,
+  { route: string; headline: string }
+> = {
+  features: { route: "/features", headline: "Features" },
+  pricing: { route: "/pricing", headline: "Pricing" },
+  contact: { route: "/contact", headline: "Contact us" },
+  faq: {
+    route: "/faq",
+    headline: "Frequently asked questions",
+  },
+  privacy: { route: "/privacy", headline: "Privacy policy" },
+  terms: { route: "/terms", headline: "Terms of service" },
+  attendance_system: {
+    route: "/attendance-system",
+    headline: "Attendance system for Ethiopia",
+  },
+  leave_management: {
+    route: "/leave-management",
+    headline: "Leave management for Ethiopia",
+  },
+  payroll_software: {
+    route: "/payroll-software",
+    headline: "Payroll software for Ethiopia",
+  },
+  ethiopian_calendar_hr: {
+    route: "/ethiopian-calendar-hr",
+    headline: "HR with the Ethiopian calendar",
+  },
+};
+
+export function ogCardPath(locale: string, route: string): string {
+  return `/${locale}${route}/og.png`;
+}

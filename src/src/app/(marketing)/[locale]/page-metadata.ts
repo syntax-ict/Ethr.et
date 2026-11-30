@@ -7,6 +7,7 @@ import {
 import { serverTranslate } from "@/lib/i18n/public-dictionary";
 import {
   OG_PAGE_CARDS,
+  ogCardPath,
   OG_IMAGE_ALT,
   OG_IMAGE_PATH,
   OG_IMAGE_SIZE,
@@ -76,7 +77,7 @@ export function marketingMetadata(
          it ships a card with no picture. */
       images: [
         {
-          url: card?.path ?? OG_IMAGE_PATH,
+          url: card ? ogCardPath(locale, card.route) : OG_IMAGE_PATH,
           width: OG_IMAGE_SIZE.width,
           height: OG_IMAGE_SIZE.height,
           alt: card ? `ETHR: ${card.headline}` : OG_IMAGE_ALT,

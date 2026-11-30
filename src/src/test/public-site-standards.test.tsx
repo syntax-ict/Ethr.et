@@ -14,7 +14,7 @@ import { MetricsBand } from "@/components/marketing/landing/metrics-band";
 import { RouteLocaleProvider } from "@/lib/i18n/route-locale";
 import { PLANS_SNAPSHOT } from "@/lib/marketing/plans";
 import { marketingMetadata } from "@/app/(marketing)/[locale]/page-metadata";
-import { OG_PAGE_CARDS } from "@/components/marketing/og-meta";
+import { OG_PAGE_CARDS, ogCardPath } from "@/components/marketing/og-meta";
 
 // The public layout is the one server component under test. Its shell, header
 // and footer are stubbed so only what it adds itself is rendered.
@@ -219,7 +219,7 @@ describe("a preview image per page", () => {
       description: "x",
     });
     expect(pricing.openGraph?.images).toEqual([
-      expect.objectContaining({ url: OG_PAGE_CARDS.pricing!.path }),
+      expect.objectContaining({ url: "/en/pricing/og.png" }),
     ]);
 
     const home = marketingMetadata("en", "/", "home", {
@@ -231,13 +231,23 @@ describe("a preview image per page", () => {
     ]);
   });
 
-  it("every card has a route file", () => {
+  it("every card has a route file under the locale segment, never at the top level", () => {
     for (const card of Object.values(OG_PAGE_CARDS)) {
       expect(
         existsSync(
-          join(__dirname, "..", "app", card.path.slice(1), "route.tsx"),
+          join(
+            __dirname,
+            "..",
+            "app",
+            "(marketing)",
+            "[locale]",
+            card.route.slice(1),
+            "og.png",
+            "route.ts",
+          ),
         ),
       ).toBe(true);
+      expect(ogCardPath("am", card.route)).toBe(`/am${card.route}/og.png`);
     }
   });
 });
