@@ -349,6 +349,10 @@ final class AttendanceEngine
      */
     private function isMiddayCheckOut(AttendanceRecord $record, ?string $zone): bool
     {
+        // A duplicate answered from a record found by its rejoin key arrives
+        // without its shift; loadMissing keeps this safe under preventLazyLoading.
+        $record->loadMissing('shift');
+
         if (! $record->shift?->isSplit() || ! $record->check_out) {
             return false;
         }
