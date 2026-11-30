@@ -389,3 +389,22 @@ describe("Back up now", () => {
     expect(screen.getByText(/did not complete/i)).toBeInTheDocument();
   });
 });
+
+describe("Backups page help text", () => {
+  it("keeps the key-loss consequence visible and the provider note behind How it works", async () => {
+    server.use(
+      http.get("*/api/v1/admin/backups", () => HttpResponse.json(state())),
+    );
+    renderPage();
+
+    const loss = await screen.findByText(
+      /copies cannot be opened if the server/i,
+    );
+    expect(loss.closest("details")).toBeNull();
+    const note = screen.getByText(/provider sees only encrypted files/i);
+    const details = note.closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toHaveTextContent("How it works");
+  });
+});

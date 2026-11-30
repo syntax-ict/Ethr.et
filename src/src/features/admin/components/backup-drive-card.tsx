@@ -471,7 +471,7 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
               <p className="text-sm text-muted-foreground">
                 {t(
                   "admin_backups.drive_key_help",
-                  "Copies on Google Drive use their own key. Keep a copy off this server: without it a copy cannot be opened.",
+                  "Copies on Google Drive use their own key. Keep that key off this server: without it a copy cannot be opened.",
                 )}
               </p>
               <HowItWorks>

@@ -347,3 +347,32 @@ describe("issuing a code (HR's side)", () => {
     expect(screen.queryByTestId("activation-code")).toBeNull();
   });
 });
+
+describe("activation dialog help text", () => {
+  it("keeps the once-only warning visible and the delivery note behind How it works", async () => {
+    server.use(
+      http.get("*/api/v1/employees/*/activation-code", () =>
+        HttpResponse.json({ state: "none" }),
+      ),
+    );
+    renderWithQuery(
+      <IssueActivationCodeButton
+        employeeId="01EMPLOYEE0000000000000000"
+        employeeName="Abebe Kebede"
+        email={null}
+        phone={null}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: /activate in person/i }),
+    );
+
+    const once = await screen.findByText(/shown once and cannot be read back/i);
+    expect(once.closest("details")).toBeNull();
+    const note = screen.getByText(/invitations are not sent by text/i);
+    const details = note.closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+  });
+});
