@@ -24,7 +24,6 @@ import {
 import { SimpleTable } from "@/components/shared/simple-table";
 import { RoleGate } from "@/components/shared/role-gate";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
-import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   journalCsv,
   journalFilename,
@@ -176,14 +175,8 @@ function ChartOfAccountsSection() {
               >
                 {t(
                   "accounting_page.read_only",
-                  "You can view the chart of accounts but not change it.",
+                  "View only. Changing the chart of accounts needs the Manage payroll configuration permission; ask your administrator.",
                 )}
-                <HowItWorks className="mt-1">
-                  {t(
-                    "accounting_page.read_only_details",
-                    "Changing it needs the Manage payroll configuration permission, so ask your organisation's administrator.",
-                  )}
-                </HowItWorks>
               </div>
             )}
             {/* The column headers are for wide screens; on a phone each row
