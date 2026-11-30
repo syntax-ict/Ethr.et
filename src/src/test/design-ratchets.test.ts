@@ -67,6 +67,12 @@ import en from "@/lib/i18n/locales/en.json";
  *    `Metric`, `Stat`, `Tile` (`StatCard`). 17 on main on 2026-11-30 (S4b), 3
  *    after: the two settings panels called `StatusCard` and the clickable `Stat`
  *    on the phone-registration page, each kept for a reason given in the PR.
+ * 12. The distinct class strings on `<h1>` elements, marketing included. Every
+ *    page title is `text-title` (`PageTitleBar`, the detail pages) and every
+ *    sign-in-side screen draws its heading through `AuthHeading`, so what is
+ *    counted is the deliberate exceptions: the marketing heads, the portal
+ *    hero, the 404 numeral and the heading of `global-error.tsx`, which has no
+ *    stylesheet. A new one-off h1 anywhere in `src/` fails it. S5, 2026-11-30.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -162,6 +168,21 @@ function countSpinnersInButtons(src: string): number {
   return count;
 }
 
+/** The class string of one `<h1>` opening tag, whitespace collapsed. */
+function h1ClassOf(tag: string): string {
+  const literal = /\bclassName\s*=\s*"([^"]*)"/.exec(tag);
+  if (literal) {
+    // Spacing around a heading is placement, not type: mt-4 is not a variant.
+    return literal[1]
+      .split(/\s+/)
+      .filter((c) => c && !/^-?m[trblxy]?-/.test(c))
+      .join(" ");
+  }
+  const expression = /\bclassName\s*=\s*(\{[\s\S]*\})/.exec(tag);
+  if (expression) return expression[1].replace(/\s+/g, " ").trim();
+  return tag.includes("style=") ? "(inline style)" : "(no class)";
+}
+
 function tallyFiles(count: (file: string, src: string) => number): {
   total: number;
   byFile: string[];
@@ -237,7 +258,7 @@ const LOCAL_SHARED_COPY =
   /^s*(?:exports+)?(?:function|const)s+(?:Field|StatCard|StatusCard|Metric|Stat|Tile)/;
 
 const CEILINGS = {
-  sub12pxText: 82,
+  sub12pxText: 1,
   nativeConfirm: 0,
   discardedErrors: 0,
   silentLoadFailures: 0,
@@ -248,6 +269,7 @@ const CEILINGS = {
   localStatusMaps: 2,
   bareSettingSwitch: 3,
   localSharedCopies: 3,
+  h1ClassVariants: 9,
 };
 
 function walk(dir: string): string[] {
@@ -292,6 +314,24 @@ describe("design ratchets", () => {
       total,
       `Text below 12px grew past the ceiling of ${CEILINGS.sub12pxText}. Use the type scale (text-xs is the 12px floor) and row height for density. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.sub12pxText);
+  });
+
+  it(`has no more than ${CEILINGS.h1ClassVariants} distinct class strings on <h1>`, () => {
+    const variants = new Map<string, Set<string>>();
+    tallyFiles((file, src) => {
+      for (const tag of openingTags(src, "h1")) {
+        const cls = h1ClassOf(tag.text);
+        variants.set(cls, (variants.get(cls) ?? new Set()).add(file));
+      }
+      return 0;
+    });
+    const listing = [...variants.entries()]
+      .map(([cls, files]) => `${cls}  (${[...files].join(", ")})`)
+      .sort();
+    expect(
+      variants.size,
+      `There are more h1 class strings than the ceiling of ${CEILINGS.h1ClassVariants}. A page title is text-title (PageTitleBar) and a sign-in-side heading is AuthHeading; do not size an h1 by hand. Variants:\n${listing.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.h1ClassVariants);
   });
 
   it(`has no more than ${CEILINGS.nativeConfirm} native confirm() calls`, () => {

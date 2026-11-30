@@ -101,7 +101,7 @@ export function ScheduledTab() {
                     <p className="font-semibold text-foreground truncate">
                       {s.report_name}
                     </p>
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-caption">
                       {frequencyLabel(t, s.frequency)}
                     </Badge>
                   </div>
@@ -142,7 +142,7 @@ export function ScheduledTab() {
                   )}
                   <div className="mt-2 flex flex-wrap gap-1">
                     {s.recipients.map((r) => (
-                      <Badge key={r} variant="outline" className="text-[10px]">
+                      <Badge key={r} variant="outline" className="text-caption">
                         {r}
                       </Badge>
                     ))}

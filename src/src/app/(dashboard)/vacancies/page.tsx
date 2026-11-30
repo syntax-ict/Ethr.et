@@ -275,11 +275,11 @@ export default function VacanciesPage() {
                         label={t(`vacancies.status_${v.status}`, v.status)}
                         dot={false}
                         capitalize={false}
-                        className="text-[10px] font-semibold"
+                        className="text-caption font-semibold"
                       />
                     )}
                     {can.manageVacancies && v.visibility === "public" && (
-                      <Badge variant="outline" className="gap-1 text-[10px]">
+                      <Badge variant="outline" className="gap-1 text-caption">
                         <Globe className="h-3 w-3" aria-hidden="true" />
                         {t("vacancies.visibility_public", "On website")}
                       </Badge>

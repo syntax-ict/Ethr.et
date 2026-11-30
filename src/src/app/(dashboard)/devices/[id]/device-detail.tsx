@@ -257,9 +257,7 @@ export function DeviceDetail({ routeId }: { routeId: string }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                {device.name}
-              </h1>
+              <h1 className="text-title text-foreground">{device.name}</h1>
               <Badge
                 variant="outline"
                 className={deviceStatusBadgeClass(device.status)}

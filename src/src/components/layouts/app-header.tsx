@@ -182,7 +182,7 @@ export function AppHeader() {
               "Search people, attendance, leave and pages",
             )}
           </span>
-          <kbd className="pointer-events-none hidden shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-muted-foreground xl:inline-block">
+          <kbd className="pointer-events-none hidden shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-caption font-medium leading-none text-muted-foreground xl:inline-block">
             {paletteShortcut}
           </kbd>
         </button>
@@ -255,7 +255,7 @@ export function AppHeader() {
                   <span className="max-w-[9rem] truncate text-sm font-medium">
                     {displayName}
                   </span>
-                  <span className="hidden max-w-[9rem] truncate text-[11px] text-muted-foreground xl:block">
+                  <span className="hidden max-w-[9rem] truncate text-caption text-muted-foreground xl:block">
                     {roleName}
                   </span>
                 </span>
@@ -281,7 +281,7 @@ export function AppHeader() {
                     <p className="truncate text-xs text-muted-foreground">
                       {user?.email}
                     </p>
-                    <Badge variant="outline" className="mt-1 text-[10px]">
+                    <Badge variant="outline" className="mt-1 text-caption">
                       {roleName}
                     </Badge>
                   </div>
@@ -332,7 +332,7 @@ export function AppHeader() {
                 <span className="flex-1">
                   {t("shortcuts.title", "Keyboard shortcuts")}
                 </span>
-                <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">
+                <kbd className="rounded border border-border bg-muted px-1.5 font-mono text-caption text-muted-foreground">
                   ?
                 </kbd>
               </DropdownMenuItem>

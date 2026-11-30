@@ -534,7 +534,10 @@ function PlanChangeDialog({
                           {plan.name}
                         </p>
                         {isCurrent && (
-                          <Badge variant="outline" className="mt-1 text-[10px]">
+                          <Badge
+                            variant="outline"
+                            className="mt-1 text-caption"
+                          >
                             {t("billing.current", "Current")}
                           </Badge>
                         )}

@@ -96,7 +96,7 @@ export function SettingsNav() {
           key={group.title}
           className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5"
         >
-          <p className="hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground lg:block">
+          <p className="hidden px-3 pb-1 text-caption font-semibold uppercase tracking-widest text-muted-foreground lg:block">
             {group.title}
           </p>
           {group.items.map((item) => {

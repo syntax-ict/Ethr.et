@@ -367,7 +367,7 @@ export default function RosterPage() {
                   {s.is_default && (
                     <Badge
                       variant="outline"
-                      className="text-[10px] px-1 py-0 h-4"
+                      className="text-caption px-1 py-0 h-4"
                     >
                       {t("shift_roster_page.default_lc")}
                     </Badge>

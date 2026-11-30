@@ -111,7 +111,7 @@ function Endpoint({
           variant={
             METHOD_VARIANT[method as keyof typeof METHOD_VARIANT] ?? "neutral"
           }
-          className="w-16 justify-center font-mono text-[10px]"
+          className="w-16 justify-center font-mono text-caption"
         >
           {method}
         </Badge>
@@ -123,7 +123,7 @@ function Endpoint({
         </span>
         <span className="ml-auto flex flex-wrap gap-1">
           {operation["x-abilities"].map((a) => (
-            <Badge key={a} variant="outline" className="text-[10px]">
+            <Badge key={a} variant="outline" className="text-caption">
               {a}
             </Badge>
           ))}
