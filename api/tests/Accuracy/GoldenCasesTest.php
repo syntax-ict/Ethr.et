@@ -55,15 +55,10 @@ it('gives the answer typed by hand', function (array $case) {
 
     $ctx = accuracyFixture($case);
 
-    $outcomes = [];
-    foreach ($case['punches'] ?? [] as $i => $punch) {
-        $outcomes[] = accuracyPunch($ctx, $punch, "acc-{$case['id']}-{$i}");
-    }
-
-    if (isset($case['setup']['auto_checkout'])) {
-        Carbon::setTestNow(accuracyMoment($ctx['day'], $ctx['zone'], $case['auto_run_at']));
-        test()->artisan('attendance:auto-checkout')->assertSuccessful();
-    }
+    // accuracySend sends the punches in order and runs the automatic check-out
+    // job where the case says: `auto_runs` between punches, `auto_run_at` after
+    // the last one. The oracle reads the same two keys.
+    $outcomes = accuracySend($case, $ctx, "acc-{$case['id']}");
 
     $misses = accuracyCompare($case, $ctx, $outcomes);
     Carbon::setTestNow();

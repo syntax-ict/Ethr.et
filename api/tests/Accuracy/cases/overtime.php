@@ -21,6 +21,7 @@ $case = fn (string $id, array|string $rule, string $source, ?string $shift, arra
 
 $in = fn (string $at, string $method = 'web'): array => ['type' => 'in', 'at' => $at, 'method' => $method];
 $out = fn (string $at, string $method = 'web'): array => ['type' => 'out', 'at' => $at, 'method' => $method];
+$manual = fn (string $in, string $out, string $method = 'manual'): array => ['type' => 'manual', 'in' => $in, 'out' => $out, 'method' => $method];
 
 return [
     $case('GC-OT-001', 'AR-OT-01', '07 PAY-031', 'S1', [$in('08:40'), $out('19:00')], ['live' => 1, 'status' => 'present', 'overtime' => ['normal' => 90], 'class' => 'workday']),
@@ -52,4 +53,9 @@ return [
     // record. Added 2026-11-28 after the generated run (BASELINE 25bt).
     $case('GC-REST-001', ['AR-MIN-06', 'AR-OT-02'], 'register', 'S1', [$in('09:00'), $out('13:00')], ['live' => 1, 'late' => 0, 'early' => 0, 'overtime' => ['rest_day' => 240], 'class' => 'rest_day'], ['day' => '2026-10-17'], '2026-10-17'),
     $case('GC-REST-002', ['AR-MIN-06', 'AR-OT-02'], 'register', 'S1', [$in('09:00'), $out('13:00')], ['live' => 1, 'late' => 0, 'early' => 0, 'overtime' => ['holiday' => 240], 'class' => 'holiday'], ['setup' => ['holiday' => true]]),
+    // Mutation survivors 1064 (MUTATION-RUN-2026-11-30). H-15. Added 2026-11-30, typed from the register by two
+    // authors who had not seen the engine (docs/audit/MUTATION-ENGINE-TRIAGE-2026-11-30.md).
+    // A manual entry on a rest day is rated as a day off, not as a late arrival: present, nothing late, nothing
+    // early (AR-STATUS-08, AR-STATUS-05).
+    $case('GC-REST-003', ['AR-STATUS-08', 'AR-STATUS-05', 'AR-MIN-06', 'AR-ABS-02'], 'register', 'S1', [$manual('09:00', '13:00')], ['status' => 'present', 'late' => 0, 'early' => 0], ['day' => '2026-10-17'], '2026-10-17'),
 ];
