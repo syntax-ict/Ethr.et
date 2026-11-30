@@ -5772,3 +5772,26 @@ Verified on SQLite, one process. `PayrollEntryUniquePerRunTest` and `PayrollDoub
 **A second fix was written and not used.** Another session wrote a fix for the same defect at the same time (branch `fix/leave-accrual-lock`, commit `5eb37fa9a0`, not pushed): a transaction per balance that locks the row, reads it again and writes the target if the gap is above zero. Both are safe under the race by reading the code, and its race case passed three times on the shared scratch database. This one was kept because it is one statement per balance on every daily run where that one is a transaction with a locking read, and it is the smaller change. Taken from it: the reported-count assertion in the race case, the single-process test "a second accrual run reports nothing credited, and the month is credited once", going through the query builder so that no scope bypass is added, and the sentence added to LVR-ACC-02.
 
 No production data was read or corrected, and nothing was deployed.
+
+### 25bz. The first mutation run of the accuracy suite: scores, and 992 survivors listed (2026-11-30)
+
+**What ran.** The manual mutation workflow ran for the first time against the accuracy suite on 2026-11-30, [run 46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947), on `main` at `6228bb7b67`: eight jobs, one per class group, `--covered-only`, four parallel processes. Pest's mutation plugin makes one small change to a class at a time and reruns the tests that cover that line. Its three outcomes, read from the plugin's own source (`pest-plugin-mutate` v3.0.5): `untested` is a mutant whose test process succeeded, so no test failed (a survivor); `tested` is one whose process failed; `timeout` is one that ran past the first pass's duration plus the larger of 5 seconds and 20%, and the plugin's score counts it as caught.
+
+| Group | Mutants | Survived | Timeout | Caught by a failing test | Score as printed | tested / mutants |
+|---|---:|---:|---:|---:|---:|---:|
+| engine | 480 | 251 | 3 | 226 | 47.71% | 47.08% |
+| days | 425 | 184 | 5 | 236 | 56.71% | 55.53% |
+| calendar | 406 | 142 | 27 | 237 | 65.02% | 58.37% |
+| leave | 264 | 86 | 6 | 172 | 67.42% | 65.15% |
+| shifts | 231 | 35 | 73 | 123 | 84.85% | 53.25% |
+| overtime | 207 | 1 | 66 | 140 | 99.52% | 67.63% |
+| payroll-engine | 721 | 293 | 5 | 423 | 59.36% | 58.67% |
+| payroll-parts | not measured | | | | | |
+
+**Three limits.** A timeout counts as caught in the printed score, so the last column is the figure with timeouts left out. `--covered-only` never mutates a line the suite does not execute, so every score is an upper bound on what the suite protects. A survivor is not proof of a defect and not proof of a missing case: some changes cannot alter a result, and nobody has decided which. Together the seven groups ran 2,734 mutants in 19 files (as the logs count them) and 992 survived, in 14 classes.
+
+**What is in the report.** [`MUTATION-RUN-2026-11-30.md`](MUTATION-RUN-2026-11-30.md) has the results, the survivors counted by method and by mutator for each of the 14 classes that had survivors, a triage of every survivor by mutator name alone (A, arithmetic, comparison and boolean logic: 638; B, data shape: 304; C, removed calls and the rest: 50), observations with their numbers, and the cross-check of log counts against the list. [`MUTATION-RUN-2026-11-30-survivors.md`](MUTATION-RUN-2026-11-30-survivors.md) lists all 992 with line, method, mutator, source line and id. The earlier one-group proof run (46226531495, 2026-11-29, `overtime`) agrees: 207 mutants, 1 survivor, 66 timeouts, 99.52% on the accuracy suite; the ordinary tests measured 268 mutants, 47 survivors, 20 timeouts, 82.46% (not a like-for-like comparison, the mutant sets differ).
+
+**`payroll-parts` measured nothing.** Its first pass, the whole suite run once before any mutant, failed: `Tests\Accuracy\Restated\PayslipRestatedTest` read "[GR-PAYSLIP-006] GP-PEN-004 E1 payslip: no row for 'basic' was printed (rows read: [])" and the same for five more row names, at `tests/Accuracy/Restated/RestatedEntries.php:74`. The same first pass succeeded in the other seven jobs of the run. A session on 2026-11-28 recorded the same kind of one-off failure for `GR-PAYSLIP-004` and could not reproduce it in 25 repeats. The job was being re-run when this was written; the failure is not diagnosed.
+
+**Not done.** No survivor was judged, no golden case was added and no code or test was changed. The ordinary-test suite was not run for comparison beyond the proof run. Why `AttendanceRules` produced no mutants, and why the `shifts` group reported six files for three named classes, was not looked into.
