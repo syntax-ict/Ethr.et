@@ -16,7 +16,7 @@ export async function generateMetadata({
   return marketingMetadata(locale, "/payroll-software", "payroll_software", {
     title: TITLE,
     description:
-      "Payroll software for Ethiopian organizations: income tax under Proclamation 1395/2025, 7% and 11% pension, loan and cost-sharing deductions, and payslips on every phone.",
+      "Payroll under Proclamation 1395/2025, with 7% and 11% pension, loan and cost-sharing deductions, and payslips.",
   });
 }
 

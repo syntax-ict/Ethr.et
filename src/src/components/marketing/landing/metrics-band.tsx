@@ -3,6 +3,7 @@
 import { Building2, CheckCircle2, type LucideIcon } from "lucide-react";
 import type { SiteContent } from "@/features/marketing/api";
 import { useCountUp } from "@/lib/hooks/useCountUp";
+import { intlLocale } from "@/lib/i18n/config";
 import { useT } from "@/lib/i18n/useT";
 
 /**
@@ -13,7 +14,7 @@ import { useT } from "@/lib/i18n/useT";
  * hydration; the prerendered HTML carries the final values.
  */
 export function MetricsBand({ site }: { site: SiteContent }) {
-  const { t } = useT();
+  const { t, locale } = useT();
 
   const figures = [
     site.metric_organisations !== null
@@ -54,6 +55,7 @@ export function MetricsBand({ site }: { site: SiteContent }) {
               key={figure.key}
               Icon={figure.Icon}
               value={figure.value}
+              locale={locale}
               label={figure.label}
             />
           ))}
@@ -67,10 +69,12 @@ function Figure({
   Icon,
   value,
   label,
+  locale,
 }: {
   Icon: LucideIcon;
   value: number;
   label: string;
+  locale: string;
 }) {
   const shown = useCountUp(value);
 
@@ -80,7 +84,7 @@ function Figure({
         <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
       </div>
       <p className="text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-3xl">
-        {new Intl.NumberFormat("en-ET").format(shown)}
+        {new Intl.NumberFormat(intlLocale(locale, "en-ET")).format(shown)}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">{label}</p>
     </div>
