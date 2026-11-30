@@ -185,7 +185,7 @@ final class CaseAdapter
         $days = [];
         foreach ($dates as $date) {
             $mine = self::recordsOn($records, $date);
-            $days[$date] = self::day($date, $classes[$date], $mine, $rated, $paying, $tz)
+            $days[$date] = self::day($date, $classes[$date], $mine, $rated, $paying, $tz, $readings)
                 + ['absent' => $classifier->absent($date, $classes[$date], $mine !== [], $organisationRecords, $now, $tz, $traces[$date])]
                 + ['trace' => ['decided' => $traces[$date]->decidedRules(), 'implemented' => $traces[$date]->implementedRules(), 'undecided' => []]];
         }
@@ -212,7 +212,7 @@ final class CaseAdapter
      * @param  list<int>  $paying
      * @return array<string, mixed>
      */
-    private static function day(string $date, string $class, array $mine, array $rated, array $paying, DateTimeZone $tz): array
+    private static function day(string $date, string $class, array $mine, array $rated, array $paying, DateTimeZone $tz, Readings $readings): array
     {
         $notEmployed = $class === 'not_employed';
         $records = [];
@@ -225,7 +225,10 @@ final class CaseAdapter
             foreach ($buckets as $bucket => $minutes) {
                 $overtime[$bucket] = ($overtime[$bucket] ?? 0) + $minutes;
             }
-            $workedDay += $rated[$i]['worked'];
+            // AR-MIN-09: every record's own minutes, or only those of a record that pays.
+            if ($pays || ! $readings->flag('worked_paying_only')) {
+                $workedDay += $rated[$i]['worked'];
+            }
 
             $records[] = [
                 'status' => $rated[$i]['status'],

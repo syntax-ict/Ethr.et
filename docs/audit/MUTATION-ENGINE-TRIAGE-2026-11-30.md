@@ -8,12 +8,12 @@ The triage proposed scenarios S-001 to S-027 (section 3). Seventeen of them were
 
 | Scenario | Case id | File | Survivor lines it is aimed at | Fields asserted |
 |---|---|---|---|---|
-| H-01 (S-001) | GC-DAY-013 | `cases/day.php` | 654, 696 | outcomes, check-out, worked, overtime |
-| H-02 (S-002) | GC-DAY-014 | `cases/day.php` | 887 | live, check-in, status, late |
+| H-01 (S-001) | GC-DAY-017 | `cases/day.php` | 654, 696 | outcomes, check-out, worked, overtime |
+| H-02 (S-002) | GC-DAY-018 | `cases/day.php` | 887 | live, check-in, status, late |
 | H-03 (S-003) | GC-STATUS-010 | `cases/status.php` | 1111 | late |
 | H-04 (S-004) | GC-EARLY-006 | `cases/status.php` | 1124 | early |
-| H-05 (S-005) | GC-DAY-015 | `cases/day.php` | 818 | live, conflicts, check-in and check-out of both records |
-| H-06 (S-006) | GC-DAY-016 | `cases/day.php` | 818 | live, conflicts, the day's live count, check-in, check-out |
+| H-05 (S-005) | GC-DAY-019 | `cases/day.php` | 818 | live, conflicts, check-in and check-out of both records |
+| H-06 (S-006) | GC-DAY-020 | `cases/day.php` | 818 | live, conflicts, the day's live count, check-in, check-out |
 | H-07 (S-007) | GC-NIGHT-005 | `cases/night.php` | 703, 707 | outcomes, check-out, worked, overtime |
 | H-08 (S-008) | GC-NIGHT-006 | `cases/night.php` | 707 | outcomes, check-out, worked, overtime |
 | H-09 (S-009) | GC-NIGHT-007 | `cases/night.php` | 707 | outcomes, check-out |
@@ -22,7 +22,7 @@ The triage proposed scenarios S-001 to S-027 (section 3). Seventeen of them were
 | H-13 (S-013) | GC-AUTO-006 | `cases/day.php` | 726 | outcomes, check-out, worked, overtime |
 | H-14 (S-014) | GC-BREAK-006 | `cases/day.php` | 184, 975 | outcomes, live, check-out, status, worked, breaks |
 | H-15 (S-018) | GC-REST-003 | `cases/overtime.php` | 1064 | status, late, early |
-| H-16 (S-019) | GC-DAY-017 | `cases/day.php` | 161, 169, 975 | outcomes, check-out |
+| H-16 (S-019) | GC-DAY-021 | `cases/day.php` | 161, 169, 975 | outcomes, check-out |
 | H-17 (S-020) | GC-BREAK-007 | `cases/day.php` | 488 | outcomes, live, the live count of 2026-10-15 |
 
 **Left unasserted, and why** (the authors' disagreement or "not settled", in every case):
