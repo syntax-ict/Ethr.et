@@ -34,6 +34,7 @@ final class Readings
             ['AR-OT-14', new self(['longest' => 'worked'])],
             ['AR-OT-14', new self(['longest' => 'overtime'])],
             ['AR-MIN-08', new self(['break_once_per_day' => true])],
+            ['AR-MIN-09', new self(['worked_paying_only' => true])],
         ];
     }
 

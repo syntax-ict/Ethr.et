@@ -150,4 +150,14 @@ return [
         'conflicts' => 1,
         'days' => [$d => ['live' => 2]],
     ]),
+    // Two records that overlap on one day: a far entry kept by AR-DAY-07 and AR-DAY-08
+    // beside a live record. Per record, AR-MIN-04 gives the entry 1 worked minute
+    // (61 less the 60 minute break) and the live record 481, or 541 if the break is
+    // taken once a day (AR-MIN-08); the case format compares a records list whole, so
+    // they are not asserted here. What the DAY is worth is AR-MIN-09, which is
+    // Undecided, so worked_day is not asserted either.
+    $case('GC-DAY-016', ['AR-DAY-07', 'AR-DAY-08', 'AR-MIN-09'], 'register', [$in('08:20:00'), $out('17:21:19'), $manual('07:21:23', '08:23:06')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
 ];

@@ -64,6 +64,7 @@ All times below are wall-clock times in the organisation's zone unless a row say
 | AR-MIN-06 | Late and early minutes are zero on a day that is not a working day for the person: on the record, in payroll's reconciliation and in a lateness decision, as on the timesheet. Since 2026-11-28 also for a record stored before then, and for a holiday added after the punch. | `api/app/Services/Attendance/TimesheetLedger.php`, `AttendanceEngine::lateMinutes()`; BASELINE 25bu | Implemented |
 | AR-MIN-07 | Arriving before shift start is not overtime: on a working day only time after the shift's end counts (AR-OT-01). It earns nothing else either; no document gives it a value. | 07 section 1.3 ("only time after the shift ends counts") | Decided |
 | AR-MIN-08 | Whether a day with two records (a second session, AR-BREAK-02) has the shift's break subtracted once per record or once for the day. | none | Undecided |
+| AR-MIN-09 | What a day's worked minutes are when two of its records overlap (a far entry kept by AR-DAY-07 and AR-DAY-08 that overlaps a live record). Each record counts its own (AR-MIN-04), only the record that pays overtime by AR-OT-07 counts, or the time covered is counted once, less the break once. In 08:20:00 to 17:21:19 with an entry 07:21:23 to 08:23:06 on S1: 482, 481 or 539. The second reading is what the timesheet ledger does today (`TimesheetLedger::build` leaves the shorter overlapping record out, so its worked minutes are dropped). It depends on AR-OT-14's open meaning of "longest". The same question governs the day's late and early minutes on the timesheet: the skipped record's early minutes are left out. | none | Undecided |
 
 ## 5. One record a day
 
@@ -168,6 +169,7 @@ These are the Undecided rows, in the order they matter to pay. Each needs the ow
 8. **AR-CLOCK-07**, seconds when a span is split into kinds of overtime: at most one minute a span.
 9. **AR-ABS-07**, half-day leave.
 10. **AR-OT-10**, the legal limits, which wait on reading Art. 67 of Proclamation 1156/2019 from an official copy.
+11. **AR-MIN-09**, what a day's worked minutes are when two of its records overlap. The owner decides, and the accountant too if the timesheet's hours are ever used for pay. It reaches the timesheet's hours only (grid, workbook, PDF); no pay figure was found to read it.
 
 Two rows were Undecided in the first edition and are not: AR-MIN-07 (early arrival) and AR-OT-09 (no overtime floor) follow from rules already Decided, which an independent review found on 2026-11-28 (BASELINE 25bq).
 

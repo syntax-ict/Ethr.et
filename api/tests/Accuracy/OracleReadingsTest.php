@@ -258,3 +258,24 @@ it('answers check-in and check-out with their date, and compares a hand value of
     expect($compare(['check_out' => '2026-10-13 06:05'])['mismatches'])->not->toBe([]);
     expect($compare(['check_out' => '06:06'])['mismatches'])->not->toBe([]);
 });
+
+/*
+ * AR-MIN-09: what a day's worked minutes are when two of its records overlap.
+ * Each record's own, or only the record that pays overtime by AR-OT-07. The
+ * day is Undecided with both readings, and an ordinary second session (no
+ * overlap) is answered.
+ */
+it('blanks worked_day of two overlapping records and answers it for a second session (AR-MIN-09)', function (): void {
+    $shifts = oracleReadingsShifts();
+    $d = '2026-10-13';
+
+    $overlap = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:20'), oracleReadingsOut('17:21'), oracleReadingsManual('07:21', '08:23')]], $shifts)['days'][$d]['worked_day'];
+    expect($overlap)->toBeInstanceOf(Undecided::class);
+    expect($overlap->rules)->toContain('AR-MIN-09');
+    // the day counts both records (2 and 481), or only the longer one (481)
+    expect($overlap->literal)->toBe(483);
+    expect($overlap->values)->toContain(483)->toContain(481);
+
+    $session = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('12:00'), oracleReadingsIn('13:00'), oracleReadingsOut('17:30')]], $shifts)['days'][$d]['worked_day'];
+    expect($session)->not->toBeInstanceOf(Undecided::class);
+});

@@ -190,8 +190,8 @@ Generated from the case files and the register on 2026-11-28. The State column i
 | AR-DAY-04 | Decided | GC-DAY-002 | 05 PUNCH-007 | `cases/day.php` |
 | AR-DAY-05 | Decided | GC-DAY-003, GC-DAY-004 | 05 PUNCH-007; 05 ATT-006 | `cases/day.php` |
 | AR-DAY-06 | Decided | GC-DAY-011 | 05 PUNCH-004 | `cases/day.php` |
-| AR-DAY-07 | Decided | GC-DAY-008, GC-DAY-009, GC-DAY-013, GC-DAY-014, GC-DAY-015 | 05 CON-001; 05 MAN-003 | `cases/day.php` |
-| AR-DAY-08 | Decided | GC-DAY-009, GC-DAY-013, GC-DAY-014, GC-DAY-015 | 05 MAN-003 | `cases/day.php` |
+| AR-DAY-07 | Decided | GC-DAY-008, GC-DAY-009, GC-DAY-013, GC-DAY-014, GC-DAY-015, GC-DAY-016 | 05 CON-001; 05 MAN-003 | `cases/day.php` |
+| AR-DAY-08 | Decided | GC-DAY-009, GC-DAY-013, GC-DAY-014, GC-DAY-015, GC-DAY-016 | 05 MAN-003 | `cases/day.php` |
 | AR-DAY-09 | Decided | GC-DAY-012 | register only | `cases/day.php` |
 | AR-MIN-01 | Decided | GC-BREAK-001, GC-CHAN-004, GC-LATE4-001, GC-MIN-001, GC-NIGHT-002, GC-OT-008, GC-STATUS-001, GC-STATUS-002, GC-STATUS-004, GC-STATUS-009 | 05 PUNCH-011; 05 SHF-004; 05 ATT-001; 05 ATT-002; 07 LATE-004; 05 CAP-002 | `cases/day.php`, `cases/night.php`, `cases/overtime.php`, `cases/status.php` |
 | AR-MIN-02 | Decided | GC-EARLY-001, GC-EARLY-003, GC-LATE4-002 | 05 ATT-005; 07 LATE-004 | `cases/status.php` |
@@ -200,6 +200,7 @@ Generated from the case files and the register on 2026-11-28. The State column i
 | AR-MIN-05 | Implemented | GC-SHIFT-001, GC-WORK-003 | 05 ATT-009 | `cases/status.php` |
 | AR-MIN-06 | Implemented | GC-REST-001, GC-REST-002 | register only | `cases/overtime.php` |
 | AR-MIN-07 | Decided | GC-STATUS-008 | register only | `cases/status.php` |
+| AR-MIN-09 | Undecided | GC-DAY-016 | register only | `cases/day.php` |
 | AR-NIGHT-01 | Decided | GC-CHAN-001, GC-CHAN-002, GC-CHAN-003, GC-NIGHT-001, GC-NIGHT-002, GC-OT-005, GC-OT-013 | 05 SHF-003; 05 SHF-004; 05 CAP-001; 05 CAP-001, MAN-002; 05 CAP-001, AIMP-002 | `cases/night.php`, `cases/overtime.php` |
 | AR-NIGHT-02 | Decided | GC-NIGHT-003, GC-NIGHT-004 | 05 SHF-013 | `cases/night.php` |
 | AR-NIGHT-04 | Decided | GC-CHAN-002, GC-CHAN-003 | 05 CAP-001, MAN-002; 05 CAP-001, AIMP-002 | `cases/night.php` |
