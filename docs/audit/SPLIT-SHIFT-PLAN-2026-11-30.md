@@ -40,6 +40,20 @@ Also found: `SplitDayJoiner` (the Conflicts page's "Join split days") has no gap
 
 Where an item below disagrees with R1 to R5, R1 to R5 win.
 
+## Revision 3 (same day)
+
+A second read, looking for what the consumer list missed and for places the plan trusted itself.
+
+- **The consumer list was built by grep and was incomplete.** `Console/Commands/AutoCheckoutCommand` closes an open record at the shift's end and appears in no earlier table: it works the end out for itself and matched none of the patterns searched. It needs no change (a split shift still ends at its last segment's end), but it proves the method leaks. Before the engine is touched, the implementer lists every read of `start_time`, `end_time` and `break_minutes` again, across `api/app` (commands and jobs included), `api/resources/views` (PDF and mail templates, never searched), `api/database/seeders`, `api/lang`, `src/src` and `docs/`, and writes each hit and its decision into this file. A hit with no decision blocks the PR.
+- **`ShiftMatcher::forPunch` checked.** It picks the shift by the person's assignment for the date, not by which start time is nearest the punch, so an afternoon check-in cannot be matched to a different shift. No change beyond R2.
+- **The oracle stays independent.** The accuracy programme's oracle is written from the register alone. The split rules go into `docs/ATTENDANCE-RULES.md` first; the oracle's split-shift part is then written by a separate agent that is given the register text and not the engine diff. A disagreement goes to `findings.php`, as the programme requires; neither side is bent to match.
+- **Working through the gap is not paid, and that needs the owner's eye.** By R1 a person in at 08:00 and out at 18:00 with no midday punches is paid 480, whether they rested or worked. That is what "unpaid by definition" means, and it is also what a forgotten pair of midday punches looks like. The PR lists it as a ruling to accept or correct, next to R2's afternoon-only ruling. Paying such time would go through an overtime request, not the engine.
+- **A patch is validated against the saved shift.** `PUT /shifts/{id}` may send only `end_time`; the split rule (`start < split_out < split_in < end`) is checked on the merged result, or a changed end could leave a saved second segment outside the shift. A test sends each field alone.
+- **Clearing the segment is guarded like setting it.** Both are refused once the shift has attendance, since either rewrites worked minutes.
+- **The phone and kiosk after the midday check-out.** Between the midday out and the return, the punch screen must offer check in, not "day complete". The rejoin of #794 already needed this for a lunch; a frontend test pins it for a split shift, and the day strip shows the second segment's start as the next expected punch.
+- **Mutation testing.** The new `Shift` methods are covered by the `shifts` group's class list in `scripts/gates.sh` when `Shift` is already in it; if it is not, it is added. The owner starts mutation runs, so the PR only says which group now covers the change.
+- **Out of scope, named so it is not assumed done:** a reminder to check in for the second segment; more than two segments; a per-segment grace; changing how a plain shift's lunch shows as early leave until the return (it does today, since #794, and a split shift keeps that behaviour by R4).
+
 ## The engine
 
 1. **Worked minutes** (`AttendanceRecord::workedMinutes`): plain shift unchanged (span - `break_minutes`). Split shift only: span - `break_minutes` - the length of the **union** of the scheduled gap with every recorded absence (a `breaks` out to in pair) that overlaps it. Not max(scheduled, measured): out 11:30 and back 13:45 is 210 + 240 = 450 worked, where max gives 465. A day punched only in and out (08:00 / 18:00) still loses the scheduled gap. This is the split-shift reading of "a measured gap is stored, not paid": on a split shift a measured absence around the gap does reduce pay, and the PR says so plainly. Absences that do not touch the gap (a tea break) stay covered by `break_minutes`, as on a plain shift.
