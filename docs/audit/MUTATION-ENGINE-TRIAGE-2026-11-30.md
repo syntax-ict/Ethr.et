@@ -46,7 +46,25 @@ The triage proposed scenarios S-001 to S-027 (section 3). Seventeen of them were
 
 **Result.** The sixteen cases were run against the engine and against the oracle. All sixteen agree with the engine and with the oracle: no hand value had to be left disagreeing, so `findings.php` and `oracle-findings.php` stay empty and nothing is recorded as a finding. A case that agrees with the engine does not by itself show that it kills the mutant it was written for (see below); it shows only that the hand value, the engine and the oracle say the same.
 
-**Not done.** The mutation run was not repeated (it needs a coverage driver and 14 jobs), so whether the sixteen cases kill the 28 survivors they target is read from the code, not measured. `docs/ATTENDANCE-RULES.md` was not edited; the register gaps below wait for a ruling.
+**Measured.** The `engine` group was run again on this branch with the sixteen cases in place ([run 46442904361](https://github.com/syntax-ict/Ethr.et/actions/runs/46442904361), accuracy suite, the same 480 mutants of the same unchanged `AttendanceEngine.php`). Before the run, the ids the cases were meant to kill were written down: 24, all of them CATCH survivors of scenarios that became cases. The two runs' survivor ids were then compared.
+
+| | First run (46379625947) | This branch (46442904361) |
+|---|---:|---:|
+| Mutants | 480 | 480 |
+| Survived (untested) | 251 | 216 |
+| Timeout | 3 | 5 |
+| Caught by a failing test (tested) | 226 | 259 |
+| Score as printed | 47.71% | 55.00% |
+| Caught by a failing test, tested / mutants | 47.08% | 53.96% |
+
+- **23 of the 24 expected ids died.** The one left, `e83e8cce126a80e1` on line 271, is one of the two `processAuto` flag mutants; the triage aimed one of them at S-010 (now GC-NIGHT-008) and the other at S-011, which was dropped because the register does not settle it. So it was expected to survive.
+- **The automatic check-out job really runs between punches.** Both line 726 survivors (`a126068ccef1a536`, `336f5ddbd09370f2`) died. Only GC-AUTO-006 aims at them, and it can kill them only if the job closed the record before the later check-out, so `auto_runs` fired.
+- **13 further survivors died that were not aimed at:** one OUTSIDE (line 1165) and twelve from buckets B and C (lines 161, 169, 177, 560, 566, 887, 888, 969, 995, 1043, 1103, 1105: removed array items, removed fallbacks, a removed early return and a removed call).
+- **One id survives now that did not appear among the first run's survivors:** `a48751452401ec2b`, `RemoveNot` on line 70, the photo clean-up after a punch. No accuracy test sends a photo, so the change has no effect there; in the first run it was counted as caught, by a failing run or a timeout (the log lists neither by id; timeouts went from 3 to 5). It is photo handling, which the triage classes as outside a golden case, and it is not a loss of coverage by these cases.
+
+36 survivors died and 1 appeared, so 251 became 216.
+
+**Not done.** The 27 survivors that need the punch's answer, the four blocked on the register, and the 46 outside a golden case are untouched. Only the `engine` group was re-run. `docs/ATTENDANCE-RULES.md` was not edited; the register gaps below wait for a ruling.
 
 ## The two authors' shared assumptions
 
