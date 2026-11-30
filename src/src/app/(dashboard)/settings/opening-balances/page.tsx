@@ -117,6 +117,11 @@ function BalanceCard({ kind }: { kind: BalanceKind }) {
         <p className="text-sm text-muted-foreground">
           {t(`opening_balances.${kind}.description`)}
         </p>
+        {kind === "leave" && (
+          <p className="text-sm text-muted-foreground">
+            {t("opening_balances.leave.entitled_details")}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">

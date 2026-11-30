@@ -82,6 +82,9 @@ describe("<OpeningBalancesPage>", () => {
 
     expect(screen.getByText("Leave balances")).toBeInTheDocument();
     expect(screen.queryByText("Loans")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/entitled_days is the balance/),
+    ).toBeInTheDocument();
   });
 
   it("lists each row's problems and will not import while any remain", async () => {
