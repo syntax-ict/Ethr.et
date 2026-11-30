@@ -1,10 +1,9 @@
 "use client";
 
-import { useId } from "react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SettingRow } from "@/components/patterns/SettingRow";
 import { useSettings, useUpdateSettings } from "@/features/settings/api";
 import { toastError } from "@/lib/errors";
 import { usePermissions } from "@/lib/hooks/usePermissions";
@@ -17,7 +16,6 @@ import { useT } from "@/lib/i18n/useT";
 export function InvitationRemindersSetting() {
   const { t } = useT();
   const { can } = usePermissions();
-  const id = useId();
   const settings = useSettings();
   const update = useUpdateSettings();
 
@@ -45,24 +43,25 @@ export function InvitationRemindersSetting() {
 
   return (
     <Card>
-      <CardContent className="flex items-start justify-between gap-4 p-4">
-        <div className="space-y-1">
-          <Label htmlFor={id} className="text-sm font-medium">
-            {t("users_page.reminders", "Remind people who have not activated")}
-          </Label>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "users_page.reminders_hint",
-              "Another invitation goes out three days after the last one, at most twice.",
-            )}
-          </p>
-        </div>
-        <Switch
-          id={id}
-          checked={enabled}
-          disabled={update.isPending}
-          onCheckedChange={change}
-        />
+      <CardContent className="p-4">
+        <SettingRow
+          id="invitation-reminders"
+          title={t("users_page.reminders", "Invitation reminders")}
+          description={t(
+            "users_page.reminders_hint",
+            "Re-invites people who have not activated, three days after the last invitation.",
+          )}
+          details={t(
+            "users_page.reminders_details",
+            "At most twice. Only people invited in the last 30 days are reminded, and only after an invitation was sent.",
+          )}
+        >
+          <Switch
+            checked={enabled}
+            disabled={update.isPending}
+            onCheckedChange={change}
+          />
+        </SettingRow>
       </CardContent>
     </Card>
   );

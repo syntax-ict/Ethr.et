@@ -177,6 +177,44 @@ describe("AllowanceRulesCard", () => {
   });
 });
 
+describe("AllowanceRulesCard help standard", () => {
+  it("names and describes the taxable and active switches, and posts the same payload", async () => {
+    const posted = vi.fn();
+    server.use(
+      http.get(RULES_URL, () => rulesResponse([])),
+      http.post(RULES_URL, async ({ request }) => {
+        posted(await request.json());
+        return HttpResponse.json(FIXED_RULE, { status: 201 });
+      }),
+    );
+    renderWithClient(<AllowanceRulesCard />);
+
+    fireEvent.click(await screen.findByText("Add allowance"));
+
+    const taxable = screen.getByRole("switch", { name: "Taxable" });
+    expect(taxable).toHaveAccessibleDescription(
+      "Counts this allowance as taxable income.",
+    );
+    expect(
+      screen.getByRole("switch", { name: "Active" }),
+    ).toHaveAccessibleDescription(
+      "Pays this allowance to every employee in each run.",
+    );
+
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Transport Allowance" },
+    });
+    fireEvent.change(screen.getByLabelText("Amount (ETB)"), {
+      target: { value: "1000" },
+    });
+    fireEvent.click(taxable);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(posted).toHaveBeenCalled());
+    expect(posted.mock.calls[0][0]).toMatchObject({ is_taxable: false });
+  });
+});
+
 // ── Tax brackets ──────────────────────────────────────────────────────────────
 
 describe("TaxBracketsCard", () => {

@@ -3,6 +3,7 @@
 import { Lock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { useT } from "@/lib/i18n/useT";
 import { formatETB } from "@/lib/utils/currency";
@@ -29,9 +30,15 @@ export function TaxBracketsCard() {
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
             "payroll_config.tax_brackets_locked",
-            "Monthly employment income tax as the law sets it. Payroll applies it as it stands; an organisation cannot change it.",
+            "Monthly employment income tax as the law sets it.",
           )}
         </p>
+        <HowItWorks className="mt-1">
+          {t(
+            "payroll_config.tax_brackets_locked_details",
+            "Payroll applies it as it stands; an organisation cannot change it.",
+          )}
+        </HowItWorks>
       </CardHeader>
 
       <CardContent>

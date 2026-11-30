@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Loader2, LockKeyhole, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { SettingRow } from "@/components/patterns/SettingRow";
+import { SettingsSection } from "@/components/patterns/SettingsSection";
+import { InputWithUnit } from "@/components/shared/input-with-unit";
 import { useSaveStatus } from "@/components/shared/save-status";
 import { fieldErrors, toastError, type FieldErrors } from "@/lib/errors";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
@@ -124,43 +124,36 @@ export function PasswordPolicyCard({ policy }: { policy: PasswordPolicy }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center gap-2">
-          <LockKeyhole className="h-4 w-4 text-muted-foreground" />
-          <CardTitle as="h2" className="text-base">
-            {t("settings.password_rules_title", "Password rules")}
-          </CardTitle>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "settings.password_rules_help",
-            "A stricter rule applies to the next password someone sets. Passwords already set are not checked again.",
-          )}
-        </p>
-      </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <Label htmlFor="password-min-length">
-            {t("settings.password_min_length", "Minimum length")}
-          </Label>
-          <Input
-            id="password-min-length"
-            type="number"
-            min={MIN_LENGTH_FLOOR}
-            max={MIN_LENGTH_CEILING}
-            value={lengthDraft ?? String(policy.min_length)}
-            onChange={(e) => setLengthDraft(e.target.value)}
-            aria-invalid={showLengthError ? true : undefined}
-            aria-describedby={
-              showLengthError ? "password-min-length-error" : undefined
-            }
-            className="mt-1 sm:max-w-40"
-          />
-          {showLengthError && (
+    <SettingsSection
+      icon={<LockKeyhole className="h-4 w-4 text-muted-foreground" />}
+      title={t("settings.password_rules_title", "Password rules")}
+      intro={t(
+        "settings.password_rules_help",
+        "A stricter rule applies to the next password someone sets.",
+      )}
+      details={t(
+        "settings.password_rules_details",
+        "Passwords already set are not checked again.",
+      )}
+      contentClassName="grid gap-4 space-y-0 sm:grid-cols-2"
+    >
+      <SettingRow
+        id="password-min-length"
+        className="sm:col-span-2"
+        title={t("settings.password_min_length", "Minimum length")}
+        description={t(
+          "settings.password_min_length_help",
+          "The shortest password someone can set.",
+        )}
+        details={t(
+          "settings.password_min_length_details",
+          "From 8 to 128 characters. 8 is the lowest ETHR allows.",
+        )}
+        error={
+          showLengthError && (
             <p
               id="password-min-length-error"
-              className="mt-1 text-xs text-destructive"
+              className="text-xs text-destructive"
               role="alert"
             >
               {lengthInvalid
@@ -170,38 +163,47 @@ export function PasswordPolicyCard({ policy }: { policy: PasswordPolicy }) {
                   )
                 : lengthError}
             </p>
+          )
+        }
+      >
+        <InputWithUnit
+          id="password-min-length"
+          unit={t("common.unit_characters", "characters")}
+          type="number"
+          min={MIN_LENGTH_FLOOR}
+          max={MIN_LENGTH_CEILING}
+          value={lengthDraft ?? String(policy.min_length)}
+          onChange={(e) => setLengthDraft(e.target.value)}
+          aria-invalid={showLengthError ? true : undefined}
+          aria-describedby={
+            showLengthError
+              ? "password-min-length-error password-min-length-desc"
+              : "password-min-length-desc"
+          }
+          className="w-36"
+        />
+      </SettingRow>
+      {rules.map(({ key, label }) => (
+        <SettingRow key={key} id={`password-${key}`} title={label}>
+          <Switch
+            checked={flags[key] ?? policy[key]}
+            onCheckedChange={(v) => setFlags((p) => ({ ...p, [key]: v }))}
+          />
+        </SettingRow>
+      ))}
+      <div className="flex justify-end sm:col-span-2">
+        <Button
+          onClick={save}
+          disabled={!dirty || lengthInvalid || update.isPending}
+        >
+          {update.isPending ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="mr-2 h-4 w-4" />
           )}
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t(
-              "settings.password_min_length_help",
-              "From 8 to 128 characters. 8 is the lowest ETHR allows.",
-            )}
-          </p>
-        </div>
-        {rules.map(({ key, label }) => (
-          <div key={key} className="flex items-center justify-between gap-3">
-            <Label htmlFor={`password-${key}`}>{label}</Label>
-            <Switch
-              id={`password-${key}`}
-              checked={flags[key] ?? policy[key]}
-              onCheckedChange={(v) => setFlags((p) => ({ ...p, [key]: v }))}
-            />
-          </div>
-        ))}
-        <div className="flex justify-end sm:col-span-2">
-          <Button
-            onClick={save}
-            disabled={!dirty || lengthInvalid || update.isPending}
-          >
-            {update.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            {t("settings.save_password_rules", "Save password rules")}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+          {t("settings.save_password_rules", "Save password rules")}
+        </Button>
+      </div>
+    </SettingsSection>
   );
 }
