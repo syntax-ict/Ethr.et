@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Clock, Loader2, Users } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,14 +19,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
 import { PaginationControls } from "@/components/shared/pagination-controls";
-
-const STATUS_STYLES: Record<string, string> = {
-  pending: "bg-warning-soft text-warning-on-soft border-0",
-  sent: "bg-info-soft text-info-on-soft border-0",
-  done: "bg-success-soft text-success-on-soft border-0",
-  failed: "bg-destructive-soft text-destructive-on-soft border-0",
-  cancelled: "bg-muted text-muted-foreground border-0",
-};
+import { StatusBadge } from "@/components/shared/status-badge";
 
 /**
  * What ETHR has asked a device to do — set its clock, add or remove a person —
@@ -175,9 +167,14 @@ export function DeviceCommandsTab({
                       )}
                     </span>,
                     <div key="s" className="space-y-1">
-                      <Badge className={STATUS_STYLES[command.status] ?? ""}>
-                        {statusLabel(command.status)}
-                      </Badge>
+                      <StatusBadge
+                        status={command.status}
+                        domain="device_command"
+                        label={statusLabel(command.status)}
+                        dot={false}
+                        capitalize={false}
+                        className="font-semibold"
+                      />
                       {command.last_error && (
                         <p className="max-w-xs text-xs text-muted-foreground">
                           {command.last_error}

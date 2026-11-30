@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { statusClasses } from "@/lib/status/registry";
 import {
   Dialog,
   DialogContent,
@@ -48,15 +49,12 @@ const ALLOWED_TRANSITIONS: Record<string, string[]> = {
   retired: [],
 };
 
-const STATUS_DOT_COLOR: Record<string, string> = {
-  hired: "bg-info",
-  probation: "bg-brand-accent",
-  confirmed: "bg-success",
-  suspended: "bg-warning",
-  resigned: "bg-muted-foreground",
-  terminated: "bg-destructive",
-  retired: "bg-primary",
-};
+/** The status's solid colour, from the registry; nothing for a status it does not name. */
+function statusDot(status: string | null | undefined): string | undefined {
+  return status && status in STATUS_LABEL
+    ? statusClasses(status).solid
+    : undefined;
+}
 
 const STATUS_LABEL: Record<string, string> = {
   hired: "Hired",
@@ -180,10 +178,7 @@ export function LifecycleTab({
           {/* Current status as the top of the timeline */}
           <div className="flex items-center gap-3 rounded-lg border-2 border-primary bg-primary/5 p-3">
             <div
-              className={cn(
-                "h-3 w-3 rounded-full",
-                STATUS_DOT_COLOR[currentStatus],
-              )}
+              className={cn("h-3 w-3 rounded-full", statusDot(currentStatus))}
             />
             <div className="flex-1">
               <p className="text-sm font-semibold">
@@ -237,7 +232,7 @@ export function LifecycleTab({
                         <div
                           className={cn(
                             "z-10 mt-1 h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-background",
-                            STATUS_DOT_COLOR[tr.to_status ?? ""],
+                            statusDot(tr.to_status),
                           )}
                         />
                         <div className="flex-1 min-w-0 rounded-lg border p-3">
@@ -254,7 +249,7 @@ export function LifecycleTab({
                               variant="outline"
                               className={cn(
                                 "text-[10px] font-mono border-0",
-                                STATUS_DOT_COLOR[tr.to_status ?? ""],
+                                statusDot(tr.to_status),
                                 "text-text-inverse",
                               )}
                             >
@@ -344,7 +339,7 @@ export function LifecycleTab({
                     <div
                       className={cn(
                         "h-2.5 w-2.5 rounded-full",
-                        STATUS_DOT_COLOR[status],
+                        statusDot(status),
                       )}
                     />
                     <span className="text-sm font-medium">

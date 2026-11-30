@@ -55,6 +55,7 @@ import {
 } from "@/features/leave/api";
 import { sickNextTierLabel } from "@/features/leave/sick-leave";
 import { cn } from "@/lib/utils";
+import { statusClasses } from "@/lib/status/registry";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
@@ -754,12 +755,6 @@ const WEEKDAY_KEYS = [
   { key: "weekday.sun", fallback: "Sun" },
 ];
 
-const STATUS_COLORS: Record<string, string> = {
-  approved: "bg-success-soft text-success-on-soft",
-  pending: "bg-warning-soft text-warning-on-soft",
-  rejected: "bg-destructive-soft text-destructive-on-soft",
-};
-
 function TeamLeaveCalendar({ requests }: { requests: LeaveRequest[] }) {
   const { t, locale } = useT();
   const { calendar, timeZone, formatDate } = useDateFormatters();
@@ -925,7 +920,7 @@ function TeamLeaveCalendar({ requests }: { requests: LeaveRequest[] }) {
                         variant="outline"
                         className={cn(
                           "block truncate px-1 py-0 text-[10px] leading-4 border-0 font-normal",
-                          STATUS_COLORS[leave.status] ?? STATUS_COLORS.pending,
+                          statusClasses(leave.status, "leave_request").badge,
                         )}
                         title={`${name}: ${leaveTypeName(leave.leave_type, t("leave_page.unknown"))} (${leave.status})`}
                       >

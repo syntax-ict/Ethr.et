@@ -9,7 +9,7 @@ import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -42,21 +42,17 @@ import {
 } from "@/features/support/api";
 import { collectSupportContext } from "@/features/support/context";
 
-const statusStyles: Record<SupportStatus, string> = {
-  open: "bg-info-soft text-info-on-soft",
-  answered: "bg-warning-soft text-warning-on-soft",
-  resolved: "bg-success-soft text-success-on-soft",
-};
-
 export function SupportStatusBadge({ status }: { status: SupportStatus }) {
   const { t } = useT();
   return (
-    <Badge
-      variant="outline"
-      className={cn("shrink-0 border-0 text-xs", statusStyles[status])}
-    >
-      {t(`support.status.${status}`, status)}
-    </Badge>
+    <StatusBadge
+      status={status}
+      domain="support_request"
+      label={t(`support.status.${status}`, status)}
+      dot={false}
+      capitalize={false}
+      className="shrink-0 font-semibold"
+    />
   );
 }
 

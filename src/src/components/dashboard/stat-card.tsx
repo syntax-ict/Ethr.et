@@ -10,30 +10,18 @@ import { Sparkline } from "./sparkline";
 export type StatTone =
   "primary" | "info" | "success" | "warning" | "error" | "brand" | "neutral";
 
-/** Icon chip colours: the soft-container tokens, so both themes and high contrast hold. */
-const TONE: Record<StatTone, { chip: string; spark: string }> = {
-  primary: {
-    chip: "bg-primary-soft text-primary-on-soft",
-    spark: "var(--chart-1)",
-  },
-  info: { chip: "bg-info-soft text-info-on-soft", spark: "var(--status-info)" },
-  success: {
-    chip: "bg-success-soft text-success-on-soft",
-    spark: "var(--status-success)",
-  },
-  warning: {
-    chip: "bg-warning-soft text-warning-on-soft",
-    spark: "var(--status-warning)",
-  },
-  error: {
-    chip: "bg-destructive-soft text-destructive-on-soft",
-    spark: "var(--status-error)",
-  },
-  brand: { chip: "bg-brand-soft text-brand-on-soft", spark: "var(--chart-3)" },
-  neutral: {
-    chip: "bg-neutral-soft text-neutral-on-soft",
-    spark: "var(--chart-6)",
-  },
+/**
+ * The sparkline colour per tone. The icon chip this table once also coloured
+ * is gone (QA 2026-10-13), and the dead `chip` classes with it.
+ */
+const TONE: Record<StatTone, { spark: string }> = {
+  primary: { spark: "var(--chart-1)" },
+  info: { spark: "var(--status-info)" },
+  success: { spark: "var(--status-success)" },
+  warning: { spark: "var(--status-warning)" },
+  error: { spark: "var(--status-error)" },
+  brand: { spark: "var(--chart-3)" },
+  neutral: { spark: "var(--chart-6)" },
 };
 
 export interface StatDelta {
