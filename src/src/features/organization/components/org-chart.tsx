@@ -130,13 +130,16 @@ function OrgNode({
         )}
 
         {node.branch?.name && (
-          <Badge variant="outline" className="shrink-0 text-[10px] font-normal">
+          <Badge
+            variant="outline"
+            className="shrink-0 text-caption font-normal"
+          >
             {node.branch.name}
           </Badge>
         )}
 
         {!node.is_active && (
-          <Badge variant="outline" className="shrink-0 text-[10px]">
+          <Badge variant="outline" className="shrink-0 text-caption">
             {t("org.inactive", "Inactive")}
           </Badge>
         )}

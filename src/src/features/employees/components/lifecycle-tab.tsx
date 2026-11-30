@@ -239,7 +239,7 @@ export function LifecycleTab({
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge
                               variant="outline"
-                              className="text-[10px] font-mono"
+                              className="text-caption font-mono"
                             >
                               {STATUS_LABEL[tr.from_status ?? ""] ??
                                 tr.from_status}
@@ -248,7 +248,7 @@ export function LifecycleTab({
                             <Badge
                               variant="outline"
                               className={cn(
-                                "text-[10px] font-mono border-0",
+                                "text-caption font-mono border-0",
                                 statusDot(tr.to_status),
                                 "text-text-inverse",
                               )}

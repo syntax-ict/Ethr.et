@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { Loader2, Printer, QrCode } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -144,7 +145,7 @@ export function ActivationCodeSheetDialog({
                 : sheet
                   ? t(
                       "code_sheet.sheet_desc",
-                      "These are shown once and cannot be read back. Print the sheet, cut it into slips, and hand each person their own after checking who they are.",
+                      "Print the sheet, cut it into slips, and hand each person their own after checking who they are.",
                     )
                   : t(
                       "code_sheet.description",
@@ -152,6 +153,17 @@ export function ActivationCodeSheetDialog({
                     )}
             </DialogDescription>
           </DialogHeader>
+
+          {sheet && sheet.issued !== 0 && (
+            <Alert variant="warning">
+              <AlertDescription>
+                {t(
+                  "code_sheet.sheet_warning",
+                  "These are shown once and cannot be read back.",
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
 
           {sheet ? (
             <div className="space-y-4">

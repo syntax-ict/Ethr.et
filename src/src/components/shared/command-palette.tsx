@@ -506,7 +506,7 @@ export function CommandPalette() {
 
       <div
         id="command-palette-hint"
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-muted/30 px-3 py-2 text-caption text-muted-foreground"
       >
         <span className="flex items-center gap-1">
           <Kbd>↑</Kbd>
@@ -546,7 +546,7 @@ export function CommandPalette() {
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-background px-1 font-mono text-[10px] font-medium text-foreground">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-background px-1 font-mono text-caption font-medium text-foreground">
       {children}
     </kbd>
   );

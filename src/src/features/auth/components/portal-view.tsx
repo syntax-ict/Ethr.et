@@ -594,7 +594,7 @@ function PortalSectionFrame({
           <div className="min-w-0">
             <h2
               id={headingId}
-              className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground"
+              className="flex items-center gap-2.5 text-wrap text-2xl font-bold tracking-tight text-foreground"
             >
               <Icon
                 className="h-6 w-6 shrink-0 text-primary"

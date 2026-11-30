@@ -168,7 +168,7 @@ export function ImportColumnGuide() {
       <p className="mt-1 text-xs text-muted-foreground">
         {t(
           "employees_import_page.loose_headers_hint",
-          "Headers such as Full Name, Start Date or Department are recognised, and a file exported from the employee list imports as it is.",
+          "Headers such as Full Name, Start Date or Department are recognised, and an exported employee list imports as it is.",
         )}
       </p>
       <dl className="mt-2 space-y-1.5 text-xs">

@@ -150,7 +150,7 @@ export function SetupStatusPanel({ compact = false }: { compact?: boolean }) {
       ),
       detail: t(
         "setup_status.presence_unreachable_desc",
-        "No notifications on their phone, or no place set for their branch. Ask them to allow notifications, or put the branch on the map.",
+        "No phone notifications, or their branch has no place set. Ask them to allow notifications, or put the branch on the map.",
       ),
     },
     kiosk_none: {

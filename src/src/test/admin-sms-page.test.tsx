@@ -104,6 +104,17 @@ describe("SMS delivery page", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the gateway warning on the visible success line", async () => {
+    server.use(
+      http.get("*/api/v1/admin/sms", () => HttpResponse.json(state())),
+    );
+    renderPage();
+
+    const line = await screen.findByText(/Many gateways answer 200/);
+    expect(line.closest("details")).toBeNull();
+    expect(line).toHaveTextContent("The answer is HTTP 2xx");
+  });
+
   it("allows the switch once the gateway is verified", async () => {
     server.use(
       http.get("*/api/v1/admin/sms", () =>

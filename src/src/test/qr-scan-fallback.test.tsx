@@ -69,9 +69,7 @@ describe("QR scan page — camera fallback (GAP-FIX-7)", () => {
       await screen.findByText(/camera access denied/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /check your browser settings to allow camera permission/i,
-      ),
+      screen.getByText(/allow it for this site in your browser settings/i),
     ).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText(/type or paste the qr code text/i),

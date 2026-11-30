@@ -205,7 +205,7 @@ function Timeline({
                       {actionTypeLabel(action.type, t)}
                     </Badge>
                     {action.is_temporary && (
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge variant="outline" className="text-caption">
                         {t("employee.history.temporary", "Temporary")}
                       </Badge>
                     )}

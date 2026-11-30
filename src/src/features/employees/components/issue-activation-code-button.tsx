@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { Label } from "@/components/ui/label";
 import {
   ACTIVATION_DOCUMENTS,
@@ -165,9 +166,15 @@ export function IssueActivationCodeButton({
             <DialogDescription>
               {t(
                 "activation_code.description",
-                "Nothing can be sent to this person: they have no email, and invitations are not sent by text. Check their identity document in person first. The code is shown once and cannot be read back.",
+                "Check their identity document in person first. The code is shown once and cannot be read back.",
               )}
             </DialogDescription>
+            <HowItWorks>
+              {t(
+                "activation_code.description_details",
+                "Nothing can be sent to this person: they have no email, and invitations are not sent by text.",
+              )}
+            </HowItWorks>
           </DialogHeader>
 
           {issued ? (
@@ -191,13 +198,21 @@ export function IssueActivationCodeButton({
                   {issued.code}
                 </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  "activation_code.code_hint",
-                  "They scan the QR code on their own phone, or open the sign-in page and type the code with their employee code :code. Let them type their own password. Do not photograph or save this screen.",
-                  { code: issued.employee_code ?? "" },
-                )}
-              </p>
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "activation_code.code_hint",
+                    "They scan the QR code, or type this code with their employee code :code. Do not photograph or save this screen.",
+                    { code: issued.employee_code ?? "" },
+                  )}
+                </p>
+                <HowItWorks>
+                  {t(
+                    "activation_code.code_hint_details",
+                    "They scan the QR code on their own phone, or open the sign-in page and type the code. Let them type their own password.",
+                  )}
+                </HowItWorks>
+              </div>
               <p className="text-xs text-muted-foreground">
                 {t("activation_code.expires", "Expires :time", {
                   time: formatDateTime(issued.expires_at),

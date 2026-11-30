@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   backupErrorDetail,
   useCompleteBackupDrive,
@@ -245,12 +246,20 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "admin_backups.drive_help",
-            "Used only when the main storage is off or a copy to it fails. Files are encrypted before they leave this server. Google Drive stores them outside Ethiopia, so it is a fallback, not a replacement.",
-          )}
-        </p>
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground">
+            {t(
+              "admin_backups.drive_help",
+              "Used only when the main storage is off or a copy to it fails. Google Drive stores files outside Ethiopia.",
+            )}
+          </p>
+          <HowItWorks>
+            {t(
+              "admin_backups.drive_details",
+              "Files are encrypted before they leave this server. Because Google Drive stores them outside Ethiopia, it is a fallback, not a replacement.",
+            )}
+          </HowItWorks>
+        </div>
 
         {refusedHere && (
           <p
@@ -315,9 +324,15 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
           <p className="text-xs text-muted-foreground">
             {t(
               "admin_backups.drive_redirect_help",
-              "Add this under Authorized redirect URIs on the OAuth client in Google Cloud. Check that the consent screen reads In production: a Testing app loses its access after 7 days.",
+              "Add under Authorized redirect URIs. Set the consent screen to In production: a Testing app loses access after 7 days.",
             )}
           </p>
+          <HowItWorks>
+            {t(
+              "admin_backups.drive_redirect_details",
+              "Add it on the OAuth client in Google Cloud.",
+            )}
+          </HowItWorks>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -452,12 +467,20 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
 
         {state.saved && (
           <div className="space-y-4 border-t pt-5">
-            <p className="text-sm text-muted-foreground">
-              {t(
-                "admin_backups.drive_key_help",
-                "Copies on Google Drive use their own key, different from the main storage's. Keep a copy of it somewhere other than this server, such as a password manager. Without it a copy cannot be opened.",
-              )}
-            </p>
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  "admin_backups.drive_key_help",
+                  "Copies on Google Drive use their own key. Save a copy of it off this server: without it a copy cannot be opened.",
+                )}
+              </p>
+              <HowItWorks>
+                {t(
+                  "admin_backups.drive_key_details",
+                  "The key is different from the main storage's. Keep it somewhere other than this server, such as a password manager.",
+                )}
+              </HowItWorks>
+            </div>
             {key === null ? (
               <Button
                 variant="outline"

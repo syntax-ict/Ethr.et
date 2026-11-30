@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useT } from "@/lib/i18n/useT";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { AcceptDifferences } from "./accept-differences";
 import { apiErrorMessage } from "@/lib/api/error-message";
@@ -201,6 +202,7 @@ function refusedLines(err: unknown): string[] {
  *   organisation; the guided setup passes false (owner decision 2026-11-16).
  * @param title Heading, where the page is not the guided setup.
  * @param description The line under it.
+ * @param details What sits behind the description's "How it works".
  */
 export function MigrationStep({
   onCommitted,
@@ -212,6 +214,7 @@ export function MigrationStep({
   inviteByDefault = true,
   title,
   description,
+  details,
 }: {
   onCommitted?: () => void;
   initialBatchId?: string | null;
@@ -222,6 +225,7 @@ export function MigrationStep({
   inviteByDefault?: boolean;
   title?: string;
   description?: string;
+  details?: string;
 }) {
   const { t } = useT();
   const archiveReasons = useArchiveReasonText();
@@ -839,7 +843,11 @@ export function MigrationStep({
       ),
       description: t(
         "setup2.same_name_all_desc",
-        "Each row held because someone here has the same name, and that names only one person, is set to This is them. Rows that name more than one person, and rows you have already decided, are left as they are. You can still change any row before adding the list.",
+        "Each held row whose name matches exactly one person here is set to This is them.",
+      ),
+      consequence: t(
+        "setup2.same_name_all_consequence",
+        "Rows that name more than one person, and rows you have already decided, stay as they are. You can change any row before adding the list.",
       ),
       confirmLabel: t("setup2.same_name_all_confirm", "Link them"),
     });
@@ -947,6 +955,7 @@ export function MigrationStep({
                 "Discover people from an attendance device or a list. We match them to existing employees so nobody is duplicated.",
               )}
           </p>
+          {details && <HowItWorks className="mt-1">{details}</HowItWorks>}
         </div>
       </div>
 
@@ -1038,9 +1047,15 @@ export function MigrationStep({
               <p className="text-xs text-muted-foreground">
                 {t(
                   "setup2.sheet_hint",
-                  "Choose an Excel or CSV file, or copy the rows from Excel or Google Sheets and paste them here. A first row of column names is recognised, in any order.",
+                  "Choose an Excel or CSV file, or paste rows copied from Excel or Google Sheets.",
                 )}
               </p>
+              <HowItWorks>
+                {t(
+                  "setup2.sheet_details",
+                  "A first row of column names is recognised, in any order.",
+                )}
+              </HowItWorks>
               {canComplete && (
                 <fieldset className="space-y-1 text-sm">
                   <legend className="sr-only">
@@ -1519,9 +1534,12 @@ export function MigrationStep({
               <p className="text-xs text-muted-foreground">
                 {t(
                   "setup2.csv_hint",
-                  "Without column names, the order is: name, email, phone, employee number, hire date (YYYY-MM-DD), department. Only the name is required.",
+                  "Without column names the order is name, email, phone, employee number, hire date (YYYY-MM-DD), department.",
                 )}
               </p>
+              <HowItWorks>
+                {t("setup2.csv_details", "Only the name is required.")}
+              </HowItWorks>
               {pending && (
                 <div
                   role="alert"
@@ -1676,9 +1694,15 @@ export function MigrationStep({
                 <p className="text-xs">
                   {t(
                     "setup2.same_name_most_hint",
-                    "This list may have been brought in before. Each of them is held until you say whether it is the person already here. Adding the list as it stands adds none of them again.",
+                    "This list may have been brought in before. Each of them is held until you say whether it is the person already here.",
                   )}
                 </p>
+                <HowItWorks>
+                  {t(
+                    "setup2.same_name_most_details",
+                    "Adding the list as it stands adds none of them again.",
+                  )}
+                </HowItWorks>
               </div>
             )}
 
@@ -1744,7 +1768,7 @@ export function MigrationStep({
                       </span>
                       {batch.mode === "complete" &&
                         row.match_outcome === "new" && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-caption text-muted-foreground">
                             {t(
                               "setup2.not_found_left_out",
                               "Not found in ETHR, left out",
@@ -1760,7 +1784,7 @@ export function MigrationStep({
                             return (
                               <li
                                 key={c.employee_public_id}
-                                className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground"
+                                className="flex flex-wrap items-center gap-1 text-caption text-muted-foreground"
                               >
                                 <span
                                   className={
@@ -1796,7 +1820,7 @@ export function MigrationStep({
                                         ? "default"
                                         : "outline"
                                     }
-                                    className="h-6 px-2 text-[11px]"
+                                    className="h-6 px-2 text-caption"
                                     aria-pressed={
                                       chosen && row.action === "merge"
                                     }
@@ -1844,7 +1868,7 @@ export function MigrationStep({
                           variant={
                             row.action === "create" ? "default" : "outline"
                           }
-                          className="h-6 px-2 text-[11px]"
+                          className="h-6 px-2 text-caption"
                           aria-pressed={row.action === "create"}
                           onClick={() => changeAction(row.public_id, "create")}
                         >
@@ -1859,7 +1883,7 @@ export function MigrationStep({
                         (!row.restore.possible ||
                           (row.action === "restore" &&
                             batch.mode !== "complete")) && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-caption text-muted-foreground">
                             {row.restore.possible
                               ? t(
                                   "setup2.restore_note",
@@ -1877,7 +1901,7 @@ export function MigrationStep({
                           </p>
                         )}
                       {(row.warnings ?? []).length > 0 && (
-                        <ul className="space-y-0.5 text-[11px] text-warning-on-soft">
+                        <ul className="space-y-0.5 text-caption text-warning-on-soft">
                           {row.warnings!.map((warning) => (
                             <li key={warning.code}>{warning.message}</li>
                           ))}

@@ -73,6 +73,7 @@ import { EmployeeAvatar } from "@/components/shared/employee-avatar";
 import { PrintAction } from "@/components/shared/print-action";
 import { usePrintTitle } from "@/components/layouts/print-title";
 import { formatPhone } from "@/lib/phone";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 
 /** A 404 means the record is gone; anything else means the request failed. */
 function isNotFound(error: unknown): boolean {
@@ -254,9 +255,7 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
             fallbackClassName="bg-primary-soft text-lg font-semibold text-primary-on-soft"
           />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {employee.name}
-            </h1>
+            <h1 className="text-title text-foreground">{employee.name}</h1>
             <p className="text-sm text-muted-foreground">
               {employee.employee_code}
             </p>
@@ -423,6 +422,9 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
                       <p className="mt-1 text-xs text-muted-foreground">
                         {t("employee.badge_number_hint")}
                       </p>
+                      <HowItWorks className="mt-1">
+                        {t("employee.badge_number_details")}
+                      </HowItWorks>
                     </div>
                     <div>
                       <Label htmlFor="edit-nationality-status">
@@ -438,6 +440,9 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
                       <p className="mt-1 text-xs text-muted-foreground">
                         {t("employee.nationality_status_hint")}
                       </p>
+                      <HowItWorks className="mt-1">
+                        {t("employee.nationality_status_details")}
+                      </HowItWorks>
                     </div>
                     <fieldset className="space-y-3">
                       <legend className="text-sm font-medium">
