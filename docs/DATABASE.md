@@ -396,6 +396,7 @@ Standard CRUD tables with tenant_id, employee_id FK. See full column details in 
 | tenant_id | BIGINT FK | |
 | name, name_am | VARCHAR(100) | |
 | start_time, end_time | TIME | |
+| split_out_time, split_in_time | TIME NULL | Optional second work segment: where the first ends and the second begins. Both null is a plain shift; one alone reads as plain. See `docs/audit/SPLIT-SHIFT-PLAN-2026-11-30.md` |
 | break_minutes | INT DEFAULT 60 | |
 | grace_minutes | SMALLINT UNSIGNED DEFAULT 15 | Minutes after the start before a check-in is late. *(Corrected 2026-11-28: this row said `grace_period_minutes`, which is the retired column on `attendance_settings`.)* |
 | early_departure_minutes | SMALLINT UNSIGNED DEFAULT 15 | Minutes before the end that a check-out may come without counting as an early leave |
