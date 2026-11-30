@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { FormField } from "@/components/patterns/FormField";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   useMyProfile,
@@ -157,13 +158,13 @@ function ProfileRequests({ profile }: { profile: ProfileResponse }) {
             </p>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field
+              <CurrentValueField
                 id="name"
                 label={t("profile.legal_name", "Legal name")}
                 current={employee.name}
                 {...register("name")}
               />
-              <Field
+              <CurrentValueField
                 id="name_am"
                 label={t("profile.name_amharic", "Name (Amharic)")}
                 current={employee.name_am}
@@ -192,19 +193,19 @@ function ProfileRequests({ profile }: { profile: ProfileResponse }) {
                   </div>
                 )}
               />
-              <Field
+              <CurrentValueField
                 id="tin"
                 label={t("profile.tin", "TIN")}
                 current={employee.tin_masked}
                 {...register("tin")}
               />
-              <Field
+              <CurrentValueField
                 id="bank_name"
                 label={t("profile.bank_name", "Bank name")}
                 current={profile.bank_details?.[0]?.bank_name ?? null}
                 {...register("bank_name")}
               />
-              <Field
+              <CurrentValueField
                 id="bank_account_number"
                 label={t("profile.bank_account", "Bank account number")}
                 current={
@@ -358,32 +359,40 @@ function DecidedRow({ request }: { request: ProfileUpdateRequest }) {
  * Showing the current value is the point — an employee cannot tell whether their
  * TIN needs correcting if the form is blank.
  */
-const Field = forwardRef<
+const CurrentValueField = forwardRef<
   HTMLInputElement,
   {
     id: string;
     label: string;
     current: string | null | undefined;
   } & React.ComponentPropsWithoutRef<typeof Input>
->(function Field({ id, label, current, type = "text", ...inputProps }, ref) {
+>(function CurrentValueField(
+  { id, label, current, type = "text", ...inputProps },
+  ref,
+) {
   const { t } = useT();
+  const currentId = `${id}-current`;
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <p className="text-xs text-muted-foreground">
-        {t("profile.on_record", "On record")}:{" "}
-        <span className="font-medium text-foreground">
-          {current || t("common.not_set", "Not set")}
-        </span>
-      </p>
-      <Input
-        id={id}
-        type={type}
-        ref={ref}
-        placeholder={t("profile.new_value", "New value")}
-        {...inputProps}
-      />
-    </div>
+    <FormField id={id} label={label}>
+      {(control) => (
+        <>
+          <p id={currentId} className="text-xs text-muted-foreground">
+            {t("profile.on_record", "On record")}:{" "}
+            <span className="font-medium text-foreground">
+              {current || t("common.not_set", "Not set")}
+            </span>
+          </p>
+          <Input
+            {...control}
+            aria-describedby={currentId}
+            type={type}
+            ref={ref}
+            placeholder={t("profile.new_value", "New value")}
+            {...inputProps}
+          />
+        </>
+      )}
+    </FormField>
   );
 });

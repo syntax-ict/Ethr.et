@@ -18,10 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SimpleTable } from "@/components/shared/simple-table";
-import {
-  FeatureReasonDialog,
-  fieldErrorsOf,
-} from "@/features/admin/components/feature-reason-dialog";
+import { ReasonDialog } from "@/components/shared/reason-dialog";
+import { fieldErrorsOf } from "@/features/admin/components/field-errors-of";
 import {
   FEATURE_LABEL_FALLBACK,
   featureLabelKey,
@@ -293,8 +291,15 @@ function SetExceptionDialog({
   }
 
   return (
-    <FeatureReasonDialog
+    <ReasonDialog
       open
+      label={t("admin_features.reason_label", "Reason")}
+      hint={t(
+        "admin_features.reason_hint",
+        "Recorded in the audit log with your name.",
+      )}
+      minLength={3}
+      maxLength={500}
       onOpenChange={(open) => !open && onClose()}
       title={t("admin_features.exception_title", ":feature for :name", {
         feature: label,
@@ -319,9 +324,9 @@ function SetExceptionDialog({
       }
       confirmLabel={t("admin_features.save_exception", "Save exception")}
       destructive={mode === "revoke"}
-      pending={set.isPending}
-      errors={errors}
-      onSubmit={submit}
+      loading={set.isPending}
+      error={errors.reason}
+      onConfirm={submit}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
@@ -364,7 +369,7 @@ function SetExceptionDialog({
           )}
         </div>
       </div>
-    </FeatureReasonDialog>
+    </ReasonDialog>
   );
 }
 
@@ -412,8 +417,15 @@ function RemoveExceptionDialog({
   }
 
   return (
-    <FeatureReasonDialog
+    <ReasonDialog
       open
+      label={t("admin_features.reason_label", "Reason")}
+      hint={t(
+        "admin_features.reason_hint",
+        "Recorded in the audit log with your name.",
+      )}
+      minLength={3}
+      maxLength={500}
       onOpenChange={(open) => !open && onClose()}
       title={t(
         "admin_features.remove_title",
@@ -426,9 +438,10 @@ function RemoveExceptionDialog({
         { name },
       )}
       confirmLabel={t("admin_features.remove", "Remove")}
-      pending={remove.isPending}
-      errors={errors}
-      onSubmit={submit}
+      destructive={false}
+      loading={remove.isPending}
+      error={errors.reason}
+      onConfirm={submit}
     />
   );
 }
