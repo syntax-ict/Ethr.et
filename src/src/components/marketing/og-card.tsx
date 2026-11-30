@@ -29,7 +29,7 @@ import { OG_IMAGE_SIZE } from "./og-meta";
  * that forced that, which is that the file convention silently dropped the image
  * from every page that declares its own `openGraph`, and all of them do.
  */
-export async function renderOgCard() {
+export async function renderOgCard(headline?: string) {
   return new ImageResponse(
     <div
       style={{
@@ -91,7 +91,7 @@ export async function renderOgCard() {
           maxWidth: 900,
         }}
       >
-        The complete HR platform for Ethiopian organizations
+        {headline ?? "The complete HR platform for Ethiopian organizations"}
       </div>
 
       <div
