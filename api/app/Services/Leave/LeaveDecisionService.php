@@ -32,7 +32,10 @@ class LeaveDecisionService
 {
     use DispatchesWebhooks, SendsNotifications;
 
-    public function __construct(private readonly ApprovalEngine $engine) {}
+    public function __construct(
+        private readonly ApprovalEngine $engine,
+        private readonly LeaveBalanceService $balances,
+    ) {}
 
     /** The state checks that follow authorisation, or null when the decision may go ahead. */
     public function refusal(LeaveRequest $leaveRequest, User $by, bool $approving): ?ApprovalRefusal
@@ -136,7 +139,14 @@ class LeaveDecisionService
 
     public function reject(LeaveRequest $leaveRequest, User $by, string $reason): void
     {
-        $decided = DB::transaction(function () use ($leaveRequest, $by, $reason): bool {
+        // Before the transaction (see planCarryRaise): the days a rejection gives
+        // back to the year just ended raise that year's carry, in the same
+        // transaction, so the decision and the carry stand or fall together.
+        $carry = $leaveRequest->status === LeaveStatus::PENDING
+            ? $this->balances->planCarryRaise($leaveRequest, (float) $leaveRequest->days)
+            : null;
+
+        $decided = DB::transaction(function () use ($leaveRequest, $by, $reason, $carry): bool {
             $locked = LeaveRequest::query()->whereKey($leaveRequest->getKey())->lockForUpdate()->first();
             if ($locked === null || $locked->status !== LeaveStatus::PENDING) {
                 return false;
@@ -154,6 +164,10 @@ class LeaveDecisionService
 
             if ($balance) {
                 $balance->decrement('pending_days', (float) $locked->days);
+
+                if ($carry !== null) {
+                    $this->balances->raiseCarry($carry);
+                }
             }
 
             return true;
