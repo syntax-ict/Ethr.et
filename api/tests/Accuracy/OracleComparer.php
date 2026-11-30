@@ -51,6 +51,7 @@ final class OracleComparer
                     'code' => self::check($result, $date.' absent', $hand === 'A', $day['absent']),
                     'overtime' => self::check($result, $field, self::buckets($hand), self::bucketsOf($day['overtime'])),
                     'metadata' => self::metadata($result, $date, $hand, $day['metadata']),
+                    'records' => self::records($result, $date, $hand, $day['records'] ?? new NoOpinion('no records produced')),
                     'check_in', 'check_out' => self::check($result, $field, $hand, self::clock($hand, $day[$key])),
                     default => self::check($result, $field, $hand, array_key_exists($key, $day) ? $day[$key] : new NoOpinion('not produced')),
                 };
@@ -117,6 +118,38 @@ final class OracleComparer
         }
 
         $result['mismatches'][] = sprintf('%s expected %s, oracle said %s', $field, self::show($hand), self::show($mine));
+    }
+
+    /**
+     * A hand list of records, one entry per live record in order, each naming
+     * only the fields it asserts: compared field by field with the oracle's
+     * record at the same position, as the engine side reads the same list. A
+     * hand list may be shorter than the oracle's; an entry the oracle has no
+     * record for is a disagreement.
+     *
+     * @param  array<string, mixed>  $result
+     * @param  list<array<string, mixed>>  $hand
+     */
+    private static function records(array &$result, string $date, array $hand, mixed $mine): void
+    {
+        foreach ($hand as $i => $fields) {
+            $label = $date.' record #'.($i + 1);
+            $record = $mine instanceof NoOpinion ? $mine : ($mine[$i] ?? null);
+            foreach ($fields as $key => $want) {
+                $got = match (true) {
+                    $record === null => new NoOpinion('no such record'),
+                    $record instanceof NoOpinion => $record,
+                    $key === 'check_in', $key === 'check_out' => self::clock($want, $record[$key] ?? null),
+                    default => array_key_exists($key, $record) ? $record[$key] : new NoOpinion('not produced'),
+                };
+                if ($record === null) {
+                    $result['mismatches'][] = sprintf('%s %s expected %s, oracle has no such record', $label, $key, self::show($want));
+
+                    continue;
+                }
+                self::check($result, $label.' '.$key, $want, $got);
+            }
+        }
     }
 
     /**

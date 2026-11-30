@@ -67,6 +67,18 @@ return [
     // A punch at 01:30 is dated that local day (05 ATT-008).
     $case('GC-DATE-001', 'AR-CLOCK-02', '05 ATT-008', [$in('01:30')], ['live' => 1]),
 
+    // Added 2026-11-30 from the triage of the mutation run (docs/audit/MUTATION-ENGINE-TRIAGE-2026-11-30.md).
+    // S4 is S1 with no grace and no early-departure allowance (fixtures/shifts.php). Typed from the register by
+    // two authors who had not seen the engine. The status is not asserted in either case: AR-STATUS-07 and
+    // AR-CLOCK-06 are Undecided, and neither reading changes the minutes.
+
+    // Mutation survivors 1111 (MUTATION-RUN-2026-11-30). H-03.
+    // Thirty seconds after the start of a shift with no grace: late minutes are cut down to 0, not rounded up.
+    $case('GC-STATUS-010', ['AR-MIN-01', 'AR-CLOCK-04'], 'register', [$in('08:30:30')], ['late' => 0], ['shift' => 'S4']),
+    // Mutation survivors 1124 (MUTATION-RUN-2026-11-30). H-04.
+    // Thirty seconds before the end of a shift with no early-departure allowance: early minutes are 0.
+    $case('GC-EARLY-006', ['AR-MIN-02', 'AR-CLOCK-04'], 'register', [$in('08:30'), $out('17:29:30')], ['early' => 0], ['shift' => 'S4']),
+
     // No shift at all (05 ATT-009): pending, nothing late, nothing early, no break taken off.
     [
         'id' => 'GC-SHIFT-001',

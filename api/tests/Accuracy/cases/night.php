@@ -49,4 +49,35 @@ return [
     $case('GC-CHAN-003', ['AR-NIGHT-01', 'AR-NIGHT-04', 'AR-STATUS-05', 'AR-MIN-04'], '05 CAP-001, AIMP-002', [$manual('21:55', '+1 06:05', 'csv')], [
         'days' => [$d => ['live' => 1, 'status' => 'present', 'worked' => 430, 'check_in' => '21:55', 'check_out' => '06:05']],
     ]),
+
+    // Added 2026-11-30 from the triage of the mutation run (docs/audit/MUTATION-ENGINE-TRIAGE-2026-11-30.md).
+    // Typed from the register by two authors who had not seen the engine; only the fields they agreed on are asserted.
+    // Both authors read the "or" of AR-NIGHT-02 as "either window is enough".
+
+    // Mutation survivors 703, 707 (MUTATION-RUN-2026-11-30). H-07.
+    // The record belongs to the night that began at 22:00 on 2026-10-13 and closes at 13:00 on 2026-10-14,
+    // 12 h 30 after the check-in and 7 h after the shift's end.
+    $case('GC-NIGHT-005', ['AR-SHIFT-05', 'AR-NIGHT-01', 'AR-NIGHT-02', 'AR-MIN-04', 'AR-OT-01', 'AR-OT-03'], 'register', [$in('+1 00:30'), $out('+1 13:00')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['check_out' => '13:00', 'worked' => 690, 'overtime' => ['normal' => 420]]],
+    ]),
+    // Mutation survivors 707 (MUTATION-RUN-2026-11-30). H-08. 13 h 50 after the check-in.
+    $case('GC-NIGHT-006', ['AR-NIGHT-02', 'AR-MIN-04', 'AR-OT-01'], 'register', [$in('+1 00:30'), $out('+1 14:20')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['check_out' => '14:20', 'worked' => 770, 'overtime' => ['normal' => 500]]],
+    ]),
+    // Mutation survivors 707 (MUTATION-RUN-2026-11-30). H-09. 14 h 10 after the check-in.
+    // The register names no reason code for the refusal. `no_open_check_in` is the wording GC-NIGHT-003 and
+    // GC-DAY-003 already use for a check-out with nothing open to close; it is those cases' value, not one the
+    // register gives.
+    $case('GC-NIGHT-007', ['AR-NIGHT-02', 'AR-DAY-05'], 'register', [$in('+1 00:30'), $out('+1 14:40')], [
+        'outcomes' => ['ok', 'refused:no_open_check_in'],
+        'days' => [$d => ['check_out' => null]],
+    ]),
+    // Mutation survivors 271, 703 (MUTATION-RUN-2026-11-30). H-10.
+    // An Automatic punch 7 h after the shift's end is a new arrival, not the check-out of the night's record.
+    $case('GC-NIGHT-008', ['AR-NIGHT-03', 'AR-DAY-09', 'AR-MIN-05'], 'register', [$in('+1 00:30'), ['type' => 'auto', 'at' => '+1 13:00', 'method' => 'kiosk']], [
+        'live' => 2,
+        'days' => [$d => ['check_out' => null, 'worked' => 0]],
+    ]),
 ];
