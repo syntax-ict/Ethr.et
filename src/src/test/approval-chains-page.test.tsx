@@ -173,3 +173,24 @@ describe("<ApprovalChainsPage>", () => {
     await waitFor(() => expect(deleted).toBe(true));
   });
 });
+
+describe("<ApprovalChainsPage> help standard", () => {
+  it("keeps every fact of the explanation behind one How it works", async () => {
+    const user = userEvent.setup();
+    setup([CHAIN]);
+
+    expect(
+      await screen.findByText(
+        "A chain sends a request through up to five approval steps, in order.",
+      ),
+    ).toBeVisible();
+    const rule = screen.getByText(/nobody approves their own request/);
+    expect(rule).not.toBeVisible();
+    await user.click(screen.getAllByText("How it works")[0]);
+    expect(rule).toBeVisible();
+    expect(screen.getByText(/Without a chain, a leave request/)).toBeVisible();
+    expect(
+      screen.getByText(/Changes apply to requests submitted afterwards/),
+    ).toBeVisible();
+  });
+});

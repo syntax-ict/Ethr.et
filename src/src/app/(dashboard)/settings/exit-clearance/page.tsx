@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { RoleGate } from "@/components/shared/role-gate";
 import {
   useExitClearanceTemplate,
@@ -118,12 +119,20 @@ function TemplateEditor({ template }: { template: ExitClearanceTemplate }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        {t(
-          "exit_clearance.template_intro",
-          "When someone resigns, is terminated or retires, their exit clearance starts with these lines. HR can tick any line, finance its own, and the leaver's supervisor theirs. Changes apply to clearances started afterwards.",
-        )}
-      </p>
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "exit_clearance.template_intro",
+            "When someone resigns, is terminated or retires, their exit clearance starts with these lines.",
+          )}
+        </p>
+        <HowItWorks>
+          {t(
+            "exit_clearance.template_details",
+            "HR can tick any line, finance its own, and the leaver's supervisor theirs. Changes apply to clearances started afterwards.",
+          )}
+        </HowItWorks>
+      </div>
 
       <Card>
         <CardHeader>

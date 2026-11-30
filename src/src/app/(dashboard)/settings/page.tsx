@@ -28,6 +28,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { SettingRow } from "@/components/patterns/SettingRow";
+import { SettingsSection } from "@/components/patterns/SettingsSection";
+import { InputWithUnit } from "@/components/shared/input-with-unit";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { RoleGate } from "@/components/shared/role-gate";
@@ -282,6 +286,22 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
 
   const hasDirty = Object.keys(dirty).length > 0;
 
+  // One line per policy, shown for the selected one only.
+  const mfaPolicyHelp: Record<string, string> = {
+    disabled: t(
+      "settings.mfa_policy_help_disabled",
+      "Stops new set-ups. Existing ones are kept.",
+    ),
+    optional: t(
+      "settings.mfa_policy_help_optional",
+      "Each person decides whether to set it up.",
+    ),
+    required: t(
+      "settings.mfa_policy_help_required",
+      "Everyone sets it up before using ETHR.",
+    ),
+  };
+
   // Differs from what was loaded, not merely touched: a value typed or
   // chosen back to the saved one is not a change. The certificate is
   // write-only (the server never returns it), so anything typed counts.
@@ -337,19 +357,31 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
               </div>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="org-calendar">
-                  {t("settings.calendar_system", "Calendar system")}
-                </Label>
+              <SettingRow
+                id="org-calendar"
+                title={t("settings.calendar_system", "Calendar system")}
+                description={t(
+                  "settings.calendar_help",
+                  "The default for everyone in your organisation.",
+                )}
+                details={t(
+                  "settings.calendar_details",
+                  "Each person can choose their own under Profile, Preferences.",
+                )}
+                stacked
+              >
                 <Select
                   value={pendingDisplay.calendar ?? data.display.calendar}
                   onValueChange={(v) => saveCalendar(v as CalendarSystem)}
                   disabled={updateSettings.isPending}
                 >
+                  {/* SettingRow clones the ids onto the Select root, which
+                      renders no element; the trigger is the control. */}
                   <SelectTrigger
                     id="org-calendar"
-                    className="mt-1"
                     aria-busy={pendingDisplay.calendar ? true : undefined}
+                    aria-labelledby="org-calendar-title"
+                    aria-describedby="org-calendar-desc"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -368,13 +400,7 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t(
-                    "settings.calendar_help",
-                    "The default for everyone in your organisation. Each person can choose their own under Profile, Preferences.",
-                  )}
-                </p>
-              </div>
+              </SettingRow>
               <div>
                 <Label htmlFor="org-clock">
                   {t("settings.clock_system", "Time of day")}
@@ -430,80 +456,50 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
           forceMount={keep("security")}
           className="mt-6 space-y-6 data-[state=inactive]:hidden"
         >
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4 text-muted-foreground" />
-                <CardTitle as="h2" className="text-base">
-                  {t("settings.security_settings", "Sign-in security")}
-                </CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="mfa-policy">
-                  {t("settings.mfa_policy", "Two-factor authentication")}
-                </Label>
-                <Select
-                  value={getSecurityValue("mfa_policy")}
-                  onValueChange={(v) =>
-                    updateField("mfa_policy", v as MfaPolicy)
-                  }
-                >
-                  <SelectTrigger id="mfa-policy" className="mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="disabled">
-                      {t("settings.mfa_disabled", "Disabled")}
-                    </SelectItem>
-                    <SelectItem value="optional">
-                      {t("settings.mfa_optional", "Optional")}
-                    </SelectItem>
-                    <SelectItem value="required">
-                      {t("settings.mfa_required", "Required")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t(
-                    "settings.mfa_policy_help",
-                    "Required: everyone sets up two-factor authentication before using ETHR. Optional: each person decides. Disabled: no new set-ups; existing ones are kept.",
-                  )}
-                </p>
-              </div>
-              <div>
-                <Label htmlFor="session-timeout">
-                  {t("settings.session_timeout", "Session timeout (minutes)")}
-                </Label>
-                <Input
-                  id="session-timeout"
-                  type="number"
-                  min={5}
-                  max={480}
-                  value={getSecurityValue("session_timeout_minutes")}
-                  onChange={(e) =>
-                    updateField("session_timeout_minutes", e.target.value)
-                  }
-                  aria-invalid={
-                    timeoutInvalid ||
-                    securityErrors["settings.session_timeout_minutes"]
-                      ? true
-                      : undefined
-                  }
-                  aria-describedby={
-                    timeoutInvalid ||
-                    securityErrors["settings.session_timeout_minutes"]
-                      ? "session-timeout-error"
-                      : undefined
-                  }
-                  className="mt-1"
-                />
-                {(timeoutInvalid ||
+          <SettingsSection
+            icon={<Shield className="h-4 w-4 text-muted-foreground" />}
+            title={t("settings.security_settings", "Sign-in security")}
+            contentClassName="grid gap-6 space-y-0 sm:grid-cols-2"
+          >
+            <SettingRow
+              id="mfa-policy"
+              title={t("settings.mfa_policy", "Two-factor authentication")}
+              description={mfaPolicyHelp[getSecurityValue("mfa_policy")]}
+              stacked
+            >
+              <RadioGroup
+                variant="segmented"
+                value={getSecurityValue("mfa_policy")}
+                onValueChange={(v) => updateField("mfa_policy", v as MfaPolicy)}
+              >
+                <RadioGroupItem value="disabled">
+                  {t("settings.mfa_disabled", "Disabled")}
+                </RadioGroupItem>
+                <RadioGroupItem value="optional">
+                  {t("settings.mfa_optional", "Optional")}
+                </RadioGroupItem>
+                <RadioGroupItem value="required">
+                  {t("settings.mfa_required", "Required")}
+                </RadioGroupItem>
+              </RadioGroup>
+            </SettingRow>
+            <SettingRow
+              id="session-timeout"
+              title={t("settings.session_timeout", "Session timeout")}
+              description={t(
+                "settings.session_timeout_help",
+                "Signs people out after this long without activity.",
+              )}
+              details={t(
+                "settings.session_timeout_details",
+                "Choose from 5 to 480 minutes.",
+              )}
+              error={
+                (timeoutInvalid ||
                   securityErrors["settings.session_timeout_minutes"]) && (
                   <p
                     id="session-timeout-error"
-                    className="mt-1 text-xs text-destructive"
+                    className="text-xs text-destructive"
                     role="alert"
                   >
                     {timeoutInvalid
@@ -513,31 +509,49 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                         )
                       : securityErrors["settings.session_timeout_minutes"]}
                   </p>
+                )
+              }
+            >
+              <InputWithUnit
+                id="session-timeout"
+                unit={t("common.unit_min", "min")}
+                type="number"
+                min={5}
+                max={480}
+                value={getSecurityValue("session_timeout_minutes")}
+                onChange={(e) =>
+                  updateField("session_timeout_minutes", e.target.value)
+                }
+                aria-invalid={
+                  timeoutInvalid ||
+                  securityErrors["settings.session_timeout_minutes"]
+                    ? true
+                    : undefined
+                }
+                aria-describedby={
+                  timeoutInvalid ||
+                  securityErrors["settings.session_timeout_minutes"]
+                    ? "session-timeout-error session-timeout-desc"
+                    : "session-timeout-desc"
+                }
+              />
+            </SettingRow>
+            <div className="flex justify-end sm:col-span-2">
+              <Button
+                onClick={saveSettings}
+                disabled={
+                  !hasDirty || timeoutInvalid || updateSettings.isPending
+                }
+              >
+                {updateSettings.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="mr-2 h-4 w-4" />
                 )}
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t(
-                    "settings.session_timeout_help",
-                    "Sign people out after this many minutes without activity (5 to 480).",
-                  )}
-                </p>
-              </div>
-              <div className="flex justify-end sm:col-span-2">
-                <Button
-                  onClick={saveSettings}
-                  disabled={
-                    !hasDirty || timeoutInvalid || updateSettings.isPending
-                  }
-                >
-                  {updateSettings.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="mr-2 h-4 w-4" />
-                  )}
-                  {t("settings.save_security", "Save security settings")}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                {t("settings.save_security", "Save security settings")}
+              </Button>
+            </div>
+          </SettingsSection>
           <LoginIdentifiersCard />
           <PasswordPolicyCard policy={data.security.password_policy} />
           <ActivationCodeCard hours={data.security.activation_code_hours} />
@@ -589,24 +603,20 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                   )}
                 </p>
               )}
-              <div className="flex items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <Label htmlFor="sso-toggle">
-                    {t("settings.enable_sso", "Enable SSO")}
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    {t(
-                      "settings.enable_sso_help",
-                      "Let people sign in with your identity provider.",
-                    )}
-                  </p>
-                </div>
+              <SettingRow
+                id="sso-toggle"
+                className="rounded-lg border p-4"
+                title={t("settings.enable_sso", "Enable SSO")}
+                description={t(
+                  "settings.enable_sso_help",
+                  "Lets people sign in with your identity provider.",
+                )}
+              >
                 <Switch
-                  id="sso-toggle"
                   checked={!!getSsoValue("is_enabled")}
                   onCheckedChange={(v) => updateSsoField("is_enabled", v)}
                 />
-              </div>
+              </SettingRow>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -667,12 +677,27 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                 </div>
               </div>
 
-              <div>
-                <Label htmlFor="idp-certificate">
-                  {t("settings.idp_certificate", "IdP certificate (PEM)")}
-                </Label>
+              <SettingRow
+                id="idp-certificate"
+                title={t("settings.idp_certificate", "IdP certificate (PEM)")}
+                description={t(
+                  "settings.idp_certificate_help",
+                  "Paste the X.509 certificate from your identity provider.",
+                )}
+                details={t(
+                  "settings.idp_certificate_details",
+                  "It is stored encrypted and not shown again; paste a new one to replace it.",
+                )}
+                error={
+                  ssoError("idp_certificate") && (
+                    <p className="text-xs text-destructive" role="alert">
+                      {ssoError("idp_certificate")}
+                    </p>
+                  )
+                }
+                stacked
+              >
                 <Textarea
-                  id="idp-certificate"
                   placeholder={
                     "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
                   }
@@ -680,26 +705,11 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                   onChange={(e) =>
                     updateSsoField("idp_certificate", e.target.value)
                   }
-                  className="mt-1 font-mono text-xs"
+                  className="font-mono text-xs"
                   rows={5}
                   aria-invalid={ssoError("idp_certificate") ? true : undefined}
-                  aria-describedby="idp-certificate-help"
                 />
-                {ssoError("idp_certificate") && (
-                  <p className="mt-1 text-xs text-destructive" role="alert">
-                    {ssoError("idp_certificate")}
-                  </p>
-                )}
-                <p
-                  id="idp-certificate-help"
-                  className="mt-1 text-xs text-muted-foreground"
-                >
-                  {t(
-                    "settings.idp_certificate_help",
-                    "Paste the X.509 certificate from your identity provider. It is stored encrypted and not shown again; paste a new one to replace it.",
-                  )}
-                </p>
-              </div>
+              </SettingRow>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -737,24 +747,20 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border p-4 sm:self-end">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="auto-provision">
-                      {t("settings.auto_provision", "Auto-provision")}
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      {t(
-                        "settings.auto_provision_help",
-                        "Create an account the first time someone signs in through SSO.",
-                      )}
-                    </p>
-                  </div>
+                <SettingRow
+                  id="auto-provision"
+                  className="rounded-lg border p-4 sm:self-end"
+                  title={t("settings.auto_provision", "Auto-provision")}
+                  description={t(
+                    "settings.auto_provision_help",
+                    "Creates an account the first time someone signs in through SSO.",
+                  )}
+                >
                   <Switch
-                    id="auto-provision"
                     checked={!!getSsoValue("auto_provision")}
                     onCheckedChange={(v) => updateSsoField("auto_provision", v)}
                   />
-                </div>
+                </SettingRow>
               </div>
 
               {data.sso.metadata_url && (

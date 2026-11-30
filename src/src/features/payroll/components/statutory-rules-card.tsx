@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
@@ -284,9 +285,15 @@ export function StatutoryRulesCard({ onEdit }: { onEdit?: () => void }) {
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
             "statutory_rules.description",
-            "What payroll applies today, and where each rule comes from. Rules the law sets are locked; the rest follow your kind of organisation unless you change them.",
+            "What payroll applies today, and where each rule comes from.",
           )}
         </p>
+        <HowItWorks className="mt-1">
+          {t(
+            "statutory_rules.details",
+            "Rules the law sets are locked; the rest follow your kind of organisation unless you change them.",
+          )}
+        </HowItWorks>
       </CardHeader>
       <CardContent>
         <QueryBoundary

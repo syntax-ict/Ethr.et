@@ -169,15 +169,15 @@ function ChartOfAccountsSection() {
           </CardHeader>
           <CardContent className="space-y-4">
             {!canEdit && (
-              <p
+              <div
                 role="note"
                 className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground"
               >
                 {t(
                   "accounting_page.read_only",
-                  "You can view the chart of accounts but not change it. Changing it needs the Manage payroll configuration permission, so ask your organisation's administrator.",
+                  "View only. Changing the chart of accounts needs the Manage payroll configuration permission; ask your administrator.",
                 )}
-              </p>
+              </div>
             )}
             {/* The column headers are for wide screens; on a phone each row
                 stacks and carries its own visible labels instead. */}
