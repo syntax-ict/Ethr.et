@@ -118,12 +118,12 @@ export function StagedChanges({
 
   return (
     <div className="space-y-1 border-t border-dashed pt-1">
-      <p className="text-[11px] font-medium text-foreground">
+      <p className="text-caption font-medium text-foreground">
         {t("setup2.changes_title", "Changes to their record")}
       </p>
 
       {held && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           {row.scheduled_action
             ? t(
                 "setup2.changes_scheduled",
@@ -144,7 +144,7 @@ export function StagedChanges({
           return (
             <li
               key={change.field}
-              className="text-[11px] text-muted-foreground"
+              className="text-caption text-muted-foreground"
             >
               <span>{describe(change, t)}</span>
               {change.kind === "locked" && (

@@ -255,9 +255,7 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
             fallbackClassName="bg-primary-soft text-lg font-semibold text-primary-on-soft"
           />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {employee.name}
-            </h1>
+            <h1 className="text-title text-foreground">{employee.name}</h1>
             <p className="text-sm text-muted-foreground">
               {employee.employee_code}
             </p>

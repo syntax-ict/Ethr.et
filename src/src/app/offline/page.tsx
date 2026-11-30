@@ -12,7 +12,7 @@ export default function OfflinePage() {
       <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted">
         <WifiOff className="h-10 w-10 text-muted-foreground" />
       </div>
-      <h1 className="mt-6 text-2xl font-bold">
+      <h1 className="mt-6 text-title text-foreground">
         {t("offline.page_title", "You are offline")}
       </h1>
       <p className="mt-2 max-w-sm text-muted-foreground">

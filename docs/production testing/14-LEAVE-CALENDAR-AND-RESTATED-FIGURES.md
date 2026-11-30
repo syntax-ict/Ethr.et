@@ -212,7 +212,7 @@ The payslip cases are payroll accuracy cases, built by `PayrollFixture` and run 
 
 ### How hours are compared
 
-The timesheet outputs print hours as minutes divided by 60, rounded to one decimal place, with a trailing `.0` dropped (`7`, not `7.0`). A ledger figure in minutes is put through that format and then compared as text. Days and minutes are whole numbers and are compared as they are. A footer is compared as the ledger's minutes of everyone added first and the same format applied once. Overtime is compared under each rate column, with the ledger's overtime types that share a rate added together (holiday and holiday at night share 2.5).
+The timesheet outputs print hours as minutes divided by 60, rounded to one decimal place, with a trailing `.0` dropped (`7`, not `7.0`). A ledger figure in minutes is put through that format and then compared as text. Days and minutes are whole numbers and are compared as they are. A footer is compared as the ledger's minutes of everyone added first and the same format applied once. That is the owner's rule of 2026-11-30 (GR-TIMESHEET-001), and the product follows it: **a total of hours is computed from the minutes it covers and rounded once for display; a footer never adds rows that were already rounded.** It covers every summed hours figure of the timesheet (worked, scheduled, short, overtime in all, overtime of each kind and under each rate column, unapproved overtime) at every level of total (the grand total and each department subtotal). A row's own figure is still rounded once from its own minutes. `TimesheetReport::grid()` keeps the minutes beside the rounded figures and the footer is rounded from those; the workbook and the PDF read the grid, so all three agree. `TimesheetTotalFromMinutesTest` asserts the rule without the findings list. Overtime is compared under each rate column, with the ledger's overtime types that share a rate added together (holiday and holiday at night share 2.5).
 
 ### Figures compared in the last run
 
@@ -227,9 +227,11 @@ The timesheet outputs print hours as minutes divided by 60, rounded to one decim
 
 The Restated folder ran as 10 passed and 3 incomplete (38 assertions). `RegisterConsistencyTest` and `PayrollCaseFormatTest` ran together as 17 passed. `--list-tests` lists 694 tests for the accuracy suite.
 
-### A difference found
+### A difference found, and its ruling
 
-The three incomplete tests are one recorded finding, `GR-TIMESHEET-001`, listed in `api/tests/Accuracy/Restated/findings.php` for the grid, the workbook and the PDF. **The total of the worked hours is 0.1 hour more than the ledger gives.** The ledger holds 9050 worked minutes for the three people, which is 150.8 hours at one decimal. The footer of the grid, the Grand total row of the workbook's Summary sheet and the Grand total line of the PDF's summary table all show 150.9. That is the three rows (34.5, 84.2 and 32.2) each rounded to one decimal and then added. Every other column of the fortnight agrees with the ledger, in the rows and in the footers. Nothing was adjusted to make it pass. Whether a footer should add the printed rows or the minutes is a decision for the owner. A listed finding must name the field of every difference the check finds, so it cannot hide a second one, and it fails once the output agrees.
+The three timesheet checks were once incomplete, on one recorded finding, `GR-TIMESHEET-001`. **The total of the worked hours was 0.1 hour more than the ledger gives.** The ledger holds 9050 worked minutes for the three people, which is 150.8 hours at one decimal. The footer of the grid, the Grand total row of the workbook's Summary sheet and the Grand total line of the PDF's summary table all showed 150.9: the three rows (34.5, 84.2 and 32.2) each rounded to one decimal and then added. Every other column of the fortnight agreed with the ledger, in the rows and in the footers.
+
+**Ruled on 2026-11-30 by the owner: a total of hours is computed from the minutes it covers and rounded once for display; a footer never adds rows that were already rounded.** It is fixed: `TimesheetReport::grid()` takes each total and each department subtotal of an hours figure from integer minutes, and the three entries are removed from `findings.php`, so the three checks now assert the figure instead of reporting it. A listed finding must name the field of every difference the check finds, so it cannot hide a second one, and it fails once the output agrees.
 
 ### Already covered, so not repeated
 

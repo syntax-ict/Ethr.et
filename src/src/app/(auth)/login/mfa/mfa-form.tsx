@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Lightbulb, ShieldCheck, Loader2 } from "lucide-react";
@@ -103,9 +104,9 @@ export function MfaForm() {
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
           <ShieldCheck className="h-6 w-6 text-primary" />
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-foreground">
+        <AuthHeading className="mt-4">
           {t("auth.mfa_title", "Two-factor authentication")}
-        </h1>
+        </AuthHeading>
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
             "auth.mfa_subtitle",

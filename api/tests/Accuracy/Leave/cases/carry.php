@@ -47,13 +47,13 @@ return [
         '2025: entitled 16, used 0, pending 5 on 31 December, cap 16',
         'remaining 16 - 0 - 5 = 11; carried = smaller of 11 and 16 = 11',
         'rejected on 10 January: the 2025 balance gives the 5 days back, remaining 16',
-        'the run of days 1 to 7 is over, so 2026\'s carried stays 11',
+        'LVR-CARRY-05 (ruled 2026-11-30, reading B): the late rejection recomputes the carry: the smaller of 16 and the cap 16 = 16',
     ], [$row(160, 0, 0, 50)], ['max_carry_days' => 16], [
         $carry(),
         ['at' => '2026-01-10 09:00', 'do' => 'reject', 'key' => 'R1', 'by' => 'hr'],
     ], [
         ['balance' => [2026 => ['carried_tenths' => 110], 2025 => ['remaining_tenths' => 110]]],
-        ['balance' => [2026 => ['carried_tenths' => 110], 2025 => ['remaining_tenths' => 160, 'pending_tenths' => 0]]],
+        ['balance' => [2026 => ['carried_tenths' => 160], 2025 => ['remaining_tenths' => 160, 'pending_tenths' => 0]]],
     ], [
         'requests' => [['key' => 'R1', 'from' => '2025-12-22', 'to' => '2025-12-26', 'days' => 5, 'status' => 'pending', 'year' => 2025]],
     ]),

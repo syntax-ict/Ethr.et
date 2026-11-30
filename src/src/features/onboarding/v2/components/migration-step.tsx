@@ -1768,7 +1768,7 @@ export function MigrationStep({
                       </span>
                       {batch.mode === "complete" &&
                         row.match_outcome === "new" && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-caption text-muted-foreground">
                             {t(
                               "setup2.not_found_left_out",
                               "Not found in ETHR, left out",
@@ -1784,7 +1784,7 @@ export function MigrationStep({
                             return (
                               <li
                                 key={c.employee_public_id}
-                                className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground"
+                                className="flex flex-wrap items-center gap-1 text-caption text-muted-foreground"
                               >
                                 <span
                                   className={
@@ -1820,7 +1820,7 @@ export function MigrationStep({
                                         ? "default"
                                         : "outline"
                                     }
-                                    className="h-6 px-2 text-[11px]"
+                                    className="h-6 px-2 text-caption"
                                     aria-pressed={
                                       chosen && row.action === "merge"
                                     }
@@ -1868,7 +1868,7 @@ export function MigrationStep({
                           variant={
                             row.action === "create" ? "default" : "outline"
                           }
-                          className="h-6 px-2 text-[11px]"
+                          className="h-6 px-2 text-caption"
                           aria-pressed={row.action === "create"}
                           onClick={() => changeAction(row.public_id, "create")}
                         >
@@ -1883,7 +1883,7 @@ export function MigrationStep({
                         (!row.restore.possible ||
                           (row.action === "restore" &&
                             batch.mode !== "complete")) && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-caption text-muted-foreground">
                             {row.restore.possible
                               ? t(
                                   "setup2.restore_note",
@@ -1901,7 +1901,7 @@ export function MigrationStep({
                           </p>
                         )}
                       {(row.warnings ?? []).length > 0 && (
-                        <ul className="space-y-0.5 text-[11px] text-warning-on-soft">
+                        <ul className="space-y-0.5 text-caption text-warning-on-soft">
                           {row.warnings!.map((warning) => (
                             <li key={warning.code}>{warning.message}</li>
                           ))}

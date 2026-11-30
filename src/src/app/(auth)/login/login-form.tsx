@@ -33,6 +33,7 @@ import { clearSessionData } from "@/lib/session-cleanup";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useAuthHostContext } from "@/lib/auth/use-auth-host-context";
 import { TenantLookupErrorState } from "@/components/shared/tenant-lookup-error-state";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { cn } from "@/lib/utils";
 import { EthrSymbol } from "@/components/shared/ethr-logo";
 
@@ -506,9 +507,7 @@ export function LoginForm() {
             line of its own and pushed the form down. */}
         <div className="flex items-center gap-3">
           {showMark && <EthrSymbol className="h-10 w-10 lg:hidden" />}
-          <h1 className="min-w-0 text-title text-balance text-foreground">
-            {heading}
-          </h1>
+          <AuthHeading>{heading}</AuthHeading>
         </div>
         <p className="mt-1.5 text-body text-muted-foreground">{subtitle}</p>
         {showAddress && (

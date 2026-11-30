@@ -170,7 +170,7 @@ export function BankDetailsTab({ employeeId }: { employeeId: string }) {
                       <p className="text-sm font-medium">
                         {b.bank_name}{" "}
                         {b.is_primary && (
-                          <span className="ml-1 text-[10px] text-primary">
+                          <span className="ml-1 text-caption text-primary">
                             {t("employee.bank.primary", "PRIMARY")}
                           </span>
                         )}

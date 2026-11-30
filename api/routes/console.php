@@ -117,7 +117,9 @@ Schedule::call(function () {
 // Carry unused leave into the new leave year — 01:00 UTC (04:00 EAT), on each of
 // the first seven days of the organisation's leave year (1 January, or Meskerem 1
 // on the Ethiopian year), so a missed run is caught up. The carry is assigned,
-// not added, so a repeat changes nothing.
+// not added, so a repeat changes nothing. After the first week a rejection, a
+// cancellation or a recall of the old year's leave raises the carry itself
+// (LVR-CARRY-05, LeaveBalanceService::recarry()), so the run is not needed for it.
 Schedule::call(function () {
     Tenant::operational()->each(function (Tenant $tenant) {
         $leaveYear = LeaveYear::forTenant($tenant);

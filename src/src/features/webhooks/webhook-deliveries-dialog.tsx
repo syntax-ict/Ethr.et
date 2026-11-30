@@ -139,7 +139,7 @@ function DeliveryStatusBadge({ status }: { status: number | null }) {
         label={t("webhooks_page.no_response", "No response")}
         dot={false}
         capitalize={false}
-        className="text-[10px]"
+        className="text-caption"
       />
     );
   }
@@ -153,7 +153,7 @@ function DeliveryStatusBadge({ status }: { status: number | null }) {
       label={String(status)}
       dot={false}
       capitalize={false}
-      className="text-[10px] tabular-nums"
+      className="text-caption tabular-nums"
     />
   );
 }

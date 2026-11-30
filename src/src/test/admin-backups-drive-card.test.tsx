@@ -254,6 +254,19 @@ describe("Google Drive card", () => {
     expect(screen.getByText(/can still be restored/i)).toBeInTheDocument();
   });
 
+  it("keeps the key warning and the redirect remedy visible, not behind How it works", async () => {
+    serve(CONNECTED);
+    renderPage();
+
+    const keyLine = await screen.findByText(
+      /Save a copy of it off this server: without it a copy cannot be opened/,
+    );
+    expect(keyLine.closest("details")).toBeNull();
+    const remedy = screen.getByText(/Set the consent screen to In production/);
+    expect(remedy.closest("details")).toBeNull();
+    expect(remedy).toHaveTextContent("a Testing app loses access after 7 days");
+  });
+
   it("shows the key only when asked for", async () => {
     serve(CONNECTED);
     server.use(

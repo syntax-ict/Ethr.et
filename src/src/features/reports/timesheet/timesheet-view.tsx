@@ -430,7 +430,7 @@ function Grid({
                 )}
                 title={weekday(day.date, "long")}
               >
-                <span className="block text-[10px] text-muted-foreground">
+                <span className="block text-caption text-muted-foreground">
                   {weekday(day.date, "short").slice(0, 3)}
                 </span>
                 {dayNumber(day.date, ethiopian)}
@@ -484,7 +484,7 @@ function Grid({
                     locale,
                   )}
                 </span>
-                <span className="block text-[10px] text-muted-foreground">
+                <span className="block text-caption text-muted-foreground">
                   {[row.employee_code, row.department?.name, row.shift?.name]
                     .filter(Boolean)
                     .join(" · ")}
@@ -496,7 +496,7 @@ function Grid({
                     type="button"
                     onClick={() => onOpen(row, cell)}
                     className={cn(
-                      "h-7 w-8 rounded text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-interactive-focus",
+                      "h-7 w-8 rounded text-caption font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-interactive-focus",
                       codeTone(cell.code),
                       cell.locked && "ring-1 ring-inset ring-border",
                     )}
@@ -567,7 +567,7 @@ function Head({ label }: { label: string }) {
   return (
     <th
       scope="col"
-      className="min-w-14 px-1 py-1 text-center text-[10px] font-medium leading-tight"
+      className="min-w-14 px-1 py-1 text-center text-caption font-medium leading-tight"
     >
       {label}
     </th>
@@ -613,12 +613,12 @@ function PersonCard({
             type="button"
             onClick={() => onOpen(cell)}
             className={cn(
-              "h-8 w-8 rounded text-[11px] font-semibold",
+              "h-8 w-8 rounded text-caption font-semibold",
               codeTone(cell.code),
             )}
             aria-label={`${cell.date}: ${cell.code ? codeLabel(t, cell.code) : ""}`}
           >
-            <span className="block text-[9px] font-normal leading-none opacity-70">
+            <span className="block text-caption font-normal leading-none opacity-70">
               {dayNumber(cell.date, ethiopian)}
             </span>
             {cell.short ?? "·"}

@@ -654,6 +654,12 @@
     font-feature-settings: normal;
   }
 
+  /* Short headings break evenly instead of leaving a one-word last line. */
+  h1,
+  h2 {
+    @apply text-balance;
+  }
+
   /* The marketing site sits on Paper. Both names are set because Tailwind
      resolves --color-background at :root, so overriding --background alone
      would not repaint `bg-background` below this element. */

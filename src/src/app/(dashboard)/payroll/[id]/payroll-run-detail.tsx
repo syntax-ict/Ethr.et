@@ -588,9 +588,7 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {periodTitle}
-            </h1>
+            <h1 className="text-title text-foreground">{periodTitle}</h1>
             <StatusBadge status={run.status} domain="payroll_run" />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
