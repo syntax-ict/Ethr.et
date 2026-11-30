@@ -190,7 +190,8 @@ Generated from the case files and the register on 2026-11-28. The State column i
 | AR-DAY-04 | Decided | GC-DAY-002 | 05 PUNCH-007 | `cases/day.php` |
 | AR-DAY-05 | Decided | GC-DAY-003, GC-DAY-004 | 05 PUNCH-007; 05 ATT-006 | `cases/day.php` |
 | AR-DAY-06 | Decided | GC-DAY-011 | 05 PUNCH-004 | `cases/day.php` |
-| AR-DAY-07 | Decided | GC-DAY-008, GC-DAY-009 | 05 CON-001; 05 MAN-003 | `cases/day.php` |
+| AR-DAY-07 | Decided | GC-DAY-008, GC-DAY-009, GC-DAY-013, GC-DAY-014, GC-DAY-015 | 05 CON-001; 05 MAN-003 | `cases/day.php` |
+| AR-DAY-08 | Decided | GC-DAY-009, GC-DAY-013, GC-DAY-014, GC-DAY-015 | 05 MAN-003 | `cases/day.php` |
 | AR-DAY-09 | Decided | GC-DAY-012 | register only | `cases/day.php` |
 | AR-MIN-01 | Decided | GC-BREAK-001, GC-CHAN-004, GC-LATE4-001, GC-MIN-001, GC-NIGHT-002, GC-OT-008, GC-STATUS-001, GC-STATUS-002, GC-STATUS-004, GC-STATUS-009 | 05 PUNCH-011; 05 SHF-004; 05 ATT-001; 05 ATT-002; 07 LATE-004; 05 CAP-002 | `cases/day.php`, `cases/night.php`, `cases/overtime.php`, `cases/status.php` |
 | AR-MIN-02 | Decided | GC-EARLY-001, GC-EARLY-003, GC-LATE4-002 | 05 ATT-005; 07 LATE-004 | `cases/status.php` |
@@ -218,4 +219,4 @@ Generated from the case files and the register on 2026-11-28. The State column i
 | AR-STATUS-05 | Decided | GC-CHAN-002, GC-CHAN-003, GC-CHAN-004, GC-LATE4-001, GC-LATE4-002, GC-LATE4-003 | 05 CAP-001, MAN-002; 05 CAP-001, AIMP-002; 07 LATE-004; 05 CAP-002 | `cases/night.php`, `cases/status.php` |
 | AR-STATUS-07 | Undecided | GC-STATUS-005 | register only | `cases/status.php` |
 
-Rules with no golden case yet: AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-AUTO-03, AR-BREAK-04, AR-BREAK-05, AR-CLOCK-03, AR-CLOCK-05, AR-CLOCK-06 (undecided), AR-CLOCK-07 (undecided), AR-DAY-08 (undecided), AR-DAY-10, AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-08 (undecided), AR-NIGHT-03, AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-10 (undecided), AR-OT-13 (undecided), AR-OT-14 (undecided), AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06.
+Rules with no golden case yet: AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-AUTO-03, AR-BREAK-04, AR-BREAK-05, AR-CLOCK-03, AR-CLOCK-05, AR-CLOCK-06 (undecided), AR-CLOCK-07 (undecided), AR-DAY-10, AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-08 (undecided), AR-NIGHT-03, AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-10 (undecided), AR-OT-13 (undecided), AR-OT-14 (undecided), AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06.

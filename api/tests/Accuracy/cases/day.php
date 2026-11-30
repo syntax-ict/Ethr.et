@@ -131,4 +131,23 @@ return [
             '2026-10-14' => ['live' => 1, 'status' => 'present', 'check_in' => '08:25'],
         ],
     ]),
+    // The 5 minutes of AR-DAY-07 are measured between check-ins only (AR-DAY-08,
+    // ruled 2026-11-30). A check-out near a punch of the day does not make an
+    // entry the same record. Each of these three would merge under an any-punch
+    // reading, which was built and rejected; the near case is GC-DAY-009.
+    // An entered check-out 2 minutes from a live check-in that is still open.
+    $case('GC-DAY-013', ['AR-DAY-07', 'AR-DAY-08'], 'register', [$in('08:30'), $manual('06:00', '08:28')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
+    // An entered check-in 4 minutes after a record's check-out: the next session.
+    $case('GC-DAY-014', ['AR-DAY-07', 'AR-DAY-08'], 'register', [$in('08:00'), $out('12:00'), $manual('12:04', '17:00')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
+    // The departures match and the arrivals are 30 minutes apart.
+    $case('GC-DAY-015', ['AR-DAY-07', 'AR-DAY-08'], 'register', [$in('08:30'), $out('17:00'), $manual('08:00', '17:00')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
 ];

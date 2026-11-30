@@ -21,4 +21,11 @@ declare(strict_types=1);
  * more fails until it is removed.
  */
 
-return [];
+return [
+    // Found 2026-11-30 by the manual_far behaviour (AR-DAY-08): an entry whose check-out is within 5 minutes of
+    // a live check-in is, by check-ins only, a second record that overlaps the live one. The engine's worked_day for
+    // the two overlapping records is outside every reading of AR-MIN-08 the oracle gives (2 days in 70 months).
+    // Not triaged to a cause: which side is right is open (BASELINE 25cc).
+    '20261147/2026-04-07/worked_day' => 'overlapping records from an entry near a live check-in: engine 481, oracle readings 482 or 542',
+    '20261161/2026-05-19/worked_day' => 'overlapping records from an entry near a live check-in: engine 492, oracle readings 495 or 555',
+];

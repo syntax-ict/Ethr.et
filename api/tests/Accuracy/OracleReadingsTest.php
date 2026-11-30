@@ -110,12 +110,6 @@ function oracleReadingsDataset(): array
             'path' => ['days', $d, 'worked_day'], 'rule' => 'AR-MIN-08', 'baseline' => 470, 'values' => [470, 530],
             'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25'), oracleReadingsOut('17:30')]],
         ],
-        'AR-DAY-08 manual out 08:33 against an in at 08:30' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsManual('08:00', '08:33')]],
-            'path' => ['live'], 'rule' => 'AR-DAY-08', 'baseline' => 1, 'values' => [1, 2],
-            // out 10 minutes from the in: far under either reading
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsManual('08:00', '08:40')]],
-        ],
         'AR-OT-14 a chain of overlapping records' => [
             'case' => ['shift' => 'S1', 'punches' => [oracleReadingsManual('08:00', '18:00'), oracleReadingsManual('17:50', '21:00', 'csv'), oracleReadingsManual('20:50', '23:30')]],
             'path' => ['days', $d, 'overtime'], 'rule' => 'AR-OT-14', 'baseline' => ['normal' => 30], 'values' => [['normal' => 30], ['normal' => 100, 'night' => 90], ['normal' => 190]],
