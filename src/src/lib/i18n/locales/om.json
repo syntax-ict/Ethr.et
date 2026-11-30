@@ -1376,6 +1376,7 @@
   "attendance.punch.needs_area": "Seensa galmeessuuf naannoo damee keessanii keessa seenaa.",
   "attendance.punch.needs_location": "Bakka argama keessanii eeggachaa jira…",
   "attendance.punch.needs_selfie": "Seensa galmeessuuf suuraa ofii kaasaa.",
+  "attendance.punch.next_check_in_at": "Sa'aatii :time irra deebi'ii seensa galmeessi",
   "attendance.punch.no_answer": "Sarvariin deebii hin kennine. :type yeroo :time ammaaf hin galmaa'ne.",
   "attendance.punch.no_employee_body": "Seensi bilbilaa hojjettootaaf. Herrega kana galmee hojjetaa keessanii wajjin akka walqabsiisu Qabeenya Namaa (HR) gaafadhaa.",
   "attendance.punch.no_employee_title": "Herregni kun galmee hojjetaa hin qabu",

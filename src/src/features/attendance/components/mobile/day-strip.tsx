@@ -64,6 +64,8 @@ export function DayStrip({
           checkIn: railIn,
           checkOut: railOut,
           now,
+          betweenSegments: !pendingPunch && shift.attendance.between_segments,
+          nextSegmentStart: shift.shift.split_in_time,
         })
       : null;
 
@@ -141,7 +143,7 @@ export function DayStrip({
           </div>
           {moment && (
             <p className="mt-1 text-sm tabular-nums text-muted-foreground">
-              {shiftMomentText(moment, t)}
+              {shiftMomentText(moment, t, formatTimeOfDay)}
             </p>
           )}
         </>

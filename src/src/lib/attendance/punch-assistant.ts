@@ -131,7 +131,7 @@ export function reminderPlan(shift: MyShift, now: Date): Reminder[] {
     });
   }
 
-  if (status !== "checked_out") {
+  if (status !== "checked_out" || shift.attendance.between_segments) {
     plan.push({ kind: "shift_end", at: end });
   }
 

@@ -541,6 +541,43 @@ describe("Shift rotations page", () => {
     );
   });
 
+  it("shows both segments of a split shift in the preview", async () => {
+    serve({ rotations: [rotation()] });
+    server.use(
+      http.get("*/api/v1/shift-rotations/:id/preview", () =>
+        HttpResponse.json({
+          rotation: {},
+          anchor_date: "2026-10-07",
+          days: [
+            {
+              date: "2026-10-07",
+              is_rest_day: false,
+              shift: {
+                public_id: "S1",
+                name: "Split day",
+                start_time: "08:00",
+                end_time: "18:00",
+                split_out_time: "12:00",
+                split_in_time: "14:00",
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(<ShiftRotationsPage />);
+
+    await screen.findByText("Four on four off");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+
+    expect(
+      await screen.findByText(
+        /8:00.*12:00.*2:00.*6:00|08:00.*12:00.*14:00.*18:00/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("does not offer Delete to a role without shift.delete", async () => {
     serve({ permissions: HR_ADMIN, rotations: [rotation()] });
     renderPage(<ShiftRotationsPage />);

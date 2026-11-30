@@ -1376,6 +1376,7 @@
   "attendance.punch.needs_area": "Move inside your branch area to check in.",
   "attendance.punch.needs_location": "Waiting for your location…",
   "attendance.punch.needs_selfie": "Take a selfie to check in.",
+  "attendance.punch.next_check_in_at": "Check in again at :time",
   "attendance.punch.no_answer": "No answer from the server. Your :type at :time is not recorded yet.",
   "attendance.punch.no_employee_body": "Phone check-in is for employees. Ask HR to link this account to your employee record.",
   "attendance.punch.no_employee_title": "This account has no employee record",

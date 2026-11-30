@@ -1376,6 +1376,7 @@
   "attendance.punch.needs_area": "ለመግባት ወደ ቅርንጫፍዎ ክልል ይግቡ።",
   "attendance.punch.needs_location": "አካባቢዎን በመጠበቅ ላይ…",
   "attendance.punch.needs_selfie": "ለመግባት የራስዎን ፎቶ ያንሱ።",
+  "attendance.punch.next_check_in_at": ":time ላይ እንደገና ግባ",
   "attendance.punch.no_answer": "ከአገልጋዩ ምላሽ አልተገኘም። በ:time የነበረው :type ገና አልተመዘገበም።",
   "attendance.punch.no_employee_body": "የስልክ መግቢያ ለሠራተኞች ነው። ይህን መለያ ከሠራተኛ መዝገብዎ ጋር እንዲያገናኝ የሰው ሀብትን ይጠይቁ።",
   "attendance.punch.no_employee_title": "ይህ መለያ የሠራተኛ መዝገብ የለውም",
