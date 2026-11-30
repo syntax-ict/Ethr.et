@@ -192,7 +192,7 @@ describe("<SettingsPage> security tab", () => {
     // The reason first, then the one line of help and the unit.
     expect(timeout).toHaveAccessibleDescription(
       expect.stringMatching(
-        /^The session timeout field must be between 5 and 480. /,
+        /^The session timeout field must be between 5 and 480\. /,
       ),
     );
     expect(toast.error).not.toHaveBeenCalled();

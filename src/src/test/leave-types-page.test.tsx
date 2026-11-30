@@ -290,7 +290,7 @@ describe("<LeaveTypesPage> help standard", () => {
 
     expect(
       await screen.findByRole("switch", { name: "Paid leave" }),
-    ).toHaveAccessibleDescription("Pays the days taken as normal.");
+    ).toHaveAccessibleDescription("Marks the days taken as paid leave.");
     expect(
       screen.getByRole("switch", { name: "Offered to employees" }),
     ).toHaveAccessibleDescription("Lets employees request this leave type.");

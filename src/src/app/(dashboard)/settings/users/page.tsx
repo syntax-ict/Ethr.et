@@ -980,7 +980,7 @@ export default function UsersSettingsPage() {
                       {editForm.follows && (
                         <HowItWorks>
                           {t(
-                            "users_page.custom_role_note_follows",
+                            "users_page.custom_role_follows_details",
                             "While it is set, the position does not change the built-in role. Remove the custom role to have the position apply again.",
                           )}
                         </HowItWorks>

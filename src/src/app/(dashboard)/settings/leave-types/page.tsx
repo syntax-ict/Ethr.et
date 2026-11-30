@@ -587,11 +587,11 @@ export default function LeaveTypesPage() {
                       title={t("leave_types_page.is_paid", "Paid leave")}
                       description={t(
                         "leave_types_page.is_paid_help",
-                        "Pays the days taken as normal.",
+                        "Marks the days taken as paid leave.",
                       )}
                       details={t(
                         "leave_types_page.is_paid_details",
-                        "Days taken on an unpaid type are deducted from pay.",
+                        "Days taken on an unpaid type are deducted from pay. Sick leave under Article 85 is paid in its own steps, whatever this says.",
                       )}
                     >
                       <Switch

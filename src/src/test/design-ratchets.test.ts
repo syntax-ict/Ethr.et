@@ -35,11 +35,15 @@ import en from "@/lib/i18n/locales/en.json";
  *    setting is on; the law, the limits and the edge cases go in a `_details`
  *    key, behind SettingRow's "How it works", and `_details` is not counted.
  *    Public page copy is out of scope. 116 on 2026-11-28 (frontend plan S3),
- *    96 after /settings/attendance, 85 after the rest of the settings hub;
+ *    96 after /settings/attendance, 83 after the rest of the settings hub;
  *    it must reach 0.
  * 7. A hand-placed spinner inside a `<Button>` (`Loader2` with `animate-spin`).
  *    `<Button loading>` draws it, sets `aria-busy` and disables the button
  *    (S2, 2026-11-28).
+ * 8. A raw `<button className=...>` outside `components/ui`. `<Button>` carries
+ *    the focus ring, the 44px phone target and `loading`; a raw button has to
+ *    remember each. Counted with a tag parser, because most put `className` on
+ *    a later line than `<button` (S2, 2026-11-28).
  * 9. A `.tsx` file under `app/(dashboard)/settings/` or
  *    `features/settings/components/` that renders a `<Switch` and does not
  *    import `SettingRow`. A settings switch sits in a labelled row with one
@@ -47,10 +51,6 @@ import en from "@/lib/i18n/locales/en.json";
  *    (S3, 2026-11-30). Three remain: `settings/webhooks/page.tsx` (a per-row
  *    toggle in a list, a row action and not a setting), and
  *    `landing-card.tsx` and `showcase-card.tsx` (another slice owns them).
- * 8. A raw `<button className=...>` outside `components/ui`. `<Button>` carries
- *    the focus ring, the 44px phone target and `loading`; a raw button has to
- *    remember each. Counted with a tag parser, because most put `className` on
- *    a later line than `<button` (S2, 2026-11-28).
  */
 
 const SRC = join(process.cwd(), "src");
@@ -187,7 +187,7 @@ const CEILINGS = {
   gluedSentences: 0,
   rawSpinner: 221,
   rawButton: 104,
-  helpTextLength: 85,
+  helpTextLength: 83,
   bareSettingSwitch: 3,
 };
 

@@ -146,7 +146,7 @@ export function StartingPasswordDialog({
                   )
                 : t(
                     "starting_password.description",
-                    "For people with no email. ETHR makes one password for all of them. Each person signs in with their employee code and must choose their own password first.",
+                    "For people with no email. One password for all; each signs in with their employee code, then must choose their own.",
                   )}
             </DialogDescription>
           </DialogHeader>

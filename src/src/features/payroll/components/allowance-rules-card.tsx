@@ -440,55 +440,55 @@ export function AllowanceRulesCard() {
               />
             </FormField>
 
-            <SettingRow
-              id="allowance_taxable"
-              className="rounded-md border p-3"
-              title={t("payroll_config.taxable", "Taxable")}
-              description={t(
-                "payroll_config.taxable_hint",
-                "Counts this allowance as taxable income.",
-              )}
-              details={t(
-                "payroll_config.taxable_details",
-                "When off, this allowance is paid without income tax deducted.",
-              )}
-            >
-              <Controller
-                name="is_taxable"
-                control={control}
-                render={({ field }) => (
+            <Controller
+              name="is_taxable"
+              control={control}
+              render={({ field }) => (
+                <SettingRow
+                  id="allowance_taxable"
+                  className="rounded-md border p-3"
+                  title={t("payroll_config.taxable", "Taxable")}
+                  description={t(
+                    "payroll_config.taxable_hint",
+                    "Counts this allowance as taxable income.",
+                  )}
+                  details={t(
+                    "payroll_config.taxable_details",
+                    "When off, this allowance is paid without income tax deducted.",
+                  )}
+                >
                   <Switch
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
-                )}
-              />
-            </SettingRow>
+                </SettingRow>
+              )}
+            />
 
-            <SettingRow
-              id="allowance_active"
-              className="rounded-md border p-3"
-              title={t("common.active", "Active")}
-              description={t(
-                "payroll_config.active_hint",
-                "Pays this allowance on each payroll run.",
-              )}
-              details={t(
-                "payroll_config.active_details",
-                "Inactive allowances are kept but not paid.",
-              )}
-            >
-              <Controller
-                name="is_active"
-                control={control}
-                render={({ field }) => (
+            <Controller
+              name="is_active"
+              control={control}
+              render={({ field }) => (
+                <SettingRow
+                  id="allowance_active"
+                  className="rounded-md border p-3"
+                  title={t("common.active", "Active")}
+                  description={t(
+                    "payroll_config.active_hint",
+                    "Pays this allowance to every employee in each run.",
+                  )}
+                  details={t(
+                    "payroll_config.active_details",
+                    "Inactive allowances are kept but not paid.",
+                  )}
+                >
                   <Switch
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
-                )}
-              />
-            </SettingRow>
+                </SettingRow>
+              )}
+            />
 
             <DialogFooter>
               <Button

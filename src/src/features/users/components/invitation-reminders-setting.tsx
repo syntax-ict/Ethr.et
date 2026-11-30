@@ -49,7 +49,7 @@ export function InvitationRemindersSetting() {
           title={t("users_page.reminders", "Invitation reminders")}
           description={t(
             "users_page.reminders_hint",
-            "Sends another invitation three days after the last one.",
+            "Re-invites people who have not activated, three days after the last invitation.",
           )}
           details={t(
             "users_page.reminders_details",
