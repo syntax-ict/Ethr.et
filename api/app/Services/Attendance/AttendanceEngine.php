@@ -1244,7 +1244,7 @@ final class AttendanceEngine
         if ($record->shift->isSplit()) {
             $left = 0;
             foreach ($record->shift->segmentsOn($record->workDate($zone), $zone) as [$from, $to]) {
-                $left += max(0, (int) max($from, $record->check_out)->diffInMinutes($to, false));
+                $left += max(0, (int) ($record->check_out->gt($from) ? $record->check_out : $from)->diffInMinutes($to, false));
             }
 
             return $left;

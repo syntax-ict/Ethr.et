@@ -6206,6 +6206,18 @@
                                                 "end_time": {
                                                     "type": "string"
                                                 },
+                                                "split_out_time": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "split_in_time": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "crosses_midnight": {
                                                     "type": "boolean"
                                                 },
@@ -6227,6 +6239,8 @@
                                                 "name",
                                                 "start_time",
                                                 "end_time",
+                                                "split_out_time",
+                                                "split_in_time",
                                                 "crosses_midnight",
                                                 "grace_minutes",
                                                 "early_departure_minutes",

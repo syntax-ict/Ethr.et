@@ -174,6 +174,8 @@ final class MyShiftService
             'name' => $shift->name,
             'start_time' => substr((string) $shift->start_time, 0, 5),
             'end_time' => substr((string) $shift->end_time, 0, 5),
+            'split_out_time' => $shift->isSplit() ? substr((string) $shift->split_out_time, 0, 5) : null,
+            'split_in_time' => $shift->isSplit() ? substr((string) $shift->split_in_time, 0, 5) : null,
             'crosses_midnight' => (bool) $shift->crosses_midnight,
             'grace_minutes' => (int) $shift->grace_minutes,
             'early_departure_minutes' => (int) $shift->early_departure_minutes,

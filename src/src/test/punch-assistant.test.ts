@@ -36,6 +36,8 @@ function shift(
       name: "Regular",
       start_time: "08:30",
       end_time: "17:30",
+      split_out_time: null,
+      split_in_time: null,
       crosses_midnight: false,
       grace_minutes: 10,
       early_departure_minutes: 15,

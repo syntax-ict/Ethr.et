@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use App\Enums\AttendanceSource;
 use App\Enums\AttendanceStatus;
+use App\Enums\EmployeeStatus;
+use App\Enums\UserRole;
 use App\Exceptions\NoOpenCheckIn;
 use App\Models\AttendanceConflict;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceSetting;
+use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\ShiftAssignment;
@@ -15,9 +18,13 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Attendance\AttendanceEngine;
 use App\Services\Attendance\AttendanceInput;
+use App\Services\Attendance\AttendanceIntelligence;
 use App\Services\Attendance\EnteredAttendance;
+use App\Services\Attendance\MyShiftService;
+use App\Services\Attendance\PresenceChecks;
 use App\Services\Attendance\SplitDayJoiner;
 use Carbon\Carbon;
+use Illuminate\Support\Arr;
 
 /**
  * Two-segment shifts through the attendance engine
@@ -415,3 +422,101 @@ it('keeps the scheduled figure of a plain shift at the window less the break', f
     'night' => ['22:00', '06:00', 60, 420],
     'no break' => ['09:00', '13:00', 0, 240],
 ]);
+
+// ── What reads a split shift besides the engine ─────────────────────────────
+
+it('keeps the presence checks of a split shift out of the gap', function () {
+    [$tenant, $employee, $shift] = sseSetup();
+    $service = app(PresenceChecks::class);
+    $at = fn (string $time) => Carbon::parse("2026-10-12 {$time}", SSE_ZONE)->utc();
+    $before = $after = false;
+
+    // In at 07:55, the shift starts 08:00: from 08:30. It ends 18:00, less 30
+    // and the 15 minute answer window: until 17:15. The gap, 12:00 to 14:00, is clear.
+    for ($i = 0; $i < 20; $i++) {
+        $record = AttendanceRecord::factory()->create([
+            'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'shift_id' => $shift->id,
+            'date' => '2026-10-12', 'check_in' => $at('07:55'), 'check_out' => null,
+        ])->load('shift');
+
+        foreach ($service->times($record, 3, SSE_ZONE) as $moment) {
+            expect($moment->gte($at('08:30')))->toBeTrue()
+                ->and($moment->lte($at('17:15')))->toBeTrue()
+                ->and($moment->gt($at('12:00')) && $moment->lt($at('14:00')))->toBeFalse();
+            $before = $before || $moment->lte($at('12:00'));
+            $after = $after || $moment->gte($at('14:00'));
+        }
+    }
+
+    expect($before)->toBeTrue()->and($after)->toBeTrue();
+});
+
+it('plans a split shift at its scheduled 480 and counts the gap out of what was covered', function () {
+    $tenant = createTenant(['timezone' => SSE_ZONE]);
+    actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+    $department = Department::factory()->create(['tenant_id' => $tenant->id]);
+    $shift = Shift::factory()->create([
+        'tenant_id' => $tenant->id, 'start_time' => '08:00', 'end_time' => '18:00',
+        'split_out_time' => '12:00', 'split_in_time' => '14:00', 'break_minutes' => 0, 'working_days' => '1,2,3,4,5',
+    ]);
+    ShiftAssignment::factory()->create([
+        'tenant_id' => $tenant->id, 'shift_id' => $shift->id,
+        'assignable_type' => Department::class, 'assignable_id' => $department->id, 'effective_from' => '2026-01-01',
+    ]);
+    $person = Employee::factory()->create([
+        'tenant_id' => $tenant->id, 'department_id' => $department->id,
+        'status' => EmployeeStatus::CONFIRMED, 'hire_date' => '2025-01-01',
+    ]);
+    // Monday 2 November 2026, 08:00 to 18:00 Addis, no midday punches.
+    AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $person->id, 'shift_id' => $shift->id, 'date' => '2026-11-02',
+        'check_in' => Carbon::parse('2026-11-02 05:00:00', 'UTC'), 'check_out' => Carbon::parse('2026-11-02 15:00:00', 'UTC'),
+    ]);
+
+    $row = test()->getJson("http://{$tenant->subdomain}.ethr.test/api/v1/shifts/coverage?from=2026-11-02&to=2026-11-08")
+        ->assertOk()->json('shifts.0');
+
+    // One person, five working days of 480; covered 600 - 120.
+    expect($row['planned_minutes'])->toBe(5 * 480)->and($row['covered_minutes'])->toBe(480);
+});
+
+it('reads a split late arrival against the segment it arrived in and by its late return', function () {
+    [$tenant, $employee] = sseSetup();
+    $engine = app(AttendanceEngine::class);
+    $punch = function (string $type, string $time, string $key) use ($engine, $tenant, $employee): void {
+        $at = Carbon::parse("2026-10-12 {$time}", SSE_ZONE)->utc();
+        Carbon::setTestNow($at);
+        $engine->record(new AttendanceInput(employeeId: $employee->id, tenantId: $tenant->id, source: AttendanceSource::BIOMETRIC, type: $type, idempotencyKey: $key, occurredAt: $at->toIso8601String()));
+    };
+    $other = Employee::factory()->create(['tenant_id' => $tenant->id, 'employee_code' => 'SSE-2']);
+    ShiftAssignment::factory()->create([
+        'tenant_id' => $tenant->id, 'shift_id' => Shift::withoutGlobalScopes()->where('tenant_id', $tenant->id)->value('id'),
+        'assignable_type' => Employee::class, 'assignable_id' => $other->id, 'effective_from' => '2026-10-01',
+    ]);
+
+    // One person works only the afternoon (in 14:20), the other is back at 14:30.
+    $punch('check_in', '14:20', 'a-in');
+    foreach ([['check_in', '08:00', 'b-1'], ['check_out', '12:00', 'b-2'], ['check_in', '14:30', 'b-3']] as [$type, $time, $key]) {
+        $at = Carbon::parse("2026-10-12 {$time}", SSE_ZONE)->utc();
+        Carbon::setTestNow($at);
+        $engine->record(new AttendanceInput(employeeId: $other->id, tenantId: $tenant->id, source: AttendanceSource::BIOMETRIC, type: $type, idempotencyKey: $key, occurredAt: $at->toIso8601String()));
+    }
+
+    $late = app(AttendanceIntelligence::class)->getLateArrivals($tenant->id, '2026-10-12')
+        ->mapWithKeys(fn (array $row) => [$row['record']->employee_id => [$row['minutes_late'], $row['shift_start']]]);
+
+    expect($late[$employee->id])->toBe([20, '14:00:00'])
+        ->and($late[$other->id])->toBe([30, '08:00:00']);
+});
+
+it('tells the punch assistant a split shift is two segments and a plain one is not', function () {
+    [, , $split] = sseSetup();
+    $plain = Shift::factory()->create(['tenant_id' => $split->tenant_id, 'start_time' => '08:00', 'end_time' => '17:00']);
+    $service = app(MyShiftService::class);
+    $day = Carbon::parse('2026-10-12', SSE_ZONE);
+
+    expect(Arr::only($service->shiftWindow($split, $day), ['start_time', 'end_time', 'split_out_time', 'split_in_time']))
+        ->toBe(['start_time' => '08:00', 'end_time' => '18:00', 'split_out_time' => '12:00', 'split_in_time' => '14:00'])
+        ->and(Arr::only($service->shiftWindow($plain, $day), ['split_out_time', 'split_in_time']))
+        ->toBe(['split_out_time' => null, 'split_in_time' => null]);
+});

@@ -29171,6 +29171,8 @@ export interface operations {
                             name: string;
                             start_time: string;
                             end_time: string;
+                            split_out_time: string | null;
+                            split_in_time: string | null;
                             crosses_midnight: boolean;
                             grace_minutes: number;
                             early_departure_minutes: number;
