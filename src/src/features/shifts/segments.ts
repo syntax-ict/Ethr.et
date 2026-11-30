@@ -84,11 +84,10 @@ export function shiftWorkedMinutes(
   shift: ShiftHours,
   breakMinutes: number,
 ): number {
-  const window = minutesBetween(
-    shift.start_time,
-    shift.end_time,
-    Boolean(shift.crosses_midnight),
-  );
+  // Derived from the times, as the server's `Shift::crossesMidnight()` does:
+  // an end at or before the start is the next day. The stored flag is not read.
+  const wraps = minutesOf(shift.end_time) <= minutesOf(shift.start_time);
+  const window = minutesBetween(shift.start_time, shift.end_time, wraps);
   return window - breakMinutes - shiftGapMinutes(shift);
 }
 

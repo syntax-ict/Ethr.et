@@ -353,6 +353,22 @@ describe("Shift hours helpers", () => {
     expect(shiftWorkedMinutes(both, 30)).toBe(450);
   });
 
+  it("derives the overnight wrap from the times, not the crosses_midnight flag", () => {
+    const flagged = {
+      start_time: "08:00",
+      end_time: "17:00",
+      crosses_midnight: true,
+    };
+    expect(shiftWorkedMinutes(flagged, 0)).toBe(540);
+    // The server's rule: an end at or before the start is the next day.
+    const overnight = {
+      start_time: "22:00",
+      end_time: "06:00",
+      crosses_midnight: false,
+    };
+    expect(shiftWorkedMinutes(overnight, 0)).toBe(480);
+  });
+
   it("a payload without the split fields reads as ordinary", () => {
     expect(
       formatShiftHours({ start_time: "08:00", end_time: "17:00" }, (t) => t),
