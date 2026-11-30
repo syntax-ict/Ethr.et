@@ -571,7 +571,7 @@ function GatewayCard({
           <p className="text-xs text-muted-foreground">
             {t(
               "admin_sms.success_help",
-              "The answer is HTTP 2xx and, if set, the JSON value or text below appears. Many gateways answer 200 to a rejected message.",
+              "The answer is HTTP 2xx and, if set, the JSON value or text below. Many gateways answer 200 to a rejected message.",
             )}
           </p>
           <div className="grid gap-4 sm:grid-cols-3">

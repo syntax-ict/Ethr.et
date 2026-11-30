@@ -65,12 +65,12 @@ export function NewsMeta({ item }: { item: NewsMetaItem }) {
         </time>
       )}
       {item.category && (
-        <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-on-soft">
+        <span className="rounded-full bg-primary-soft px-2 py-0.5 text-caption font-medium text-primary-on-soft">
           {t(`news.category_${item.category}`, item.category)}
         </span>
       )}
       {item.featured && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-on-soft">
+        <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-caption font-medium text-brand-on-soft">
           <Star className="h-3 w-3" aria-hidden="true" />
           {t("news.featured", "Featured")}
         </span>
@@ -78,7 +78,7 @@ export function NewsMeta({ item }: { item: NewsMetaItem }) {
       {(item.priority === "urgent" || item.priority === "high") && (
         <span
           className={cn(
-            "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+            "rounded-full px-2 py-0.5 text-caption font-semibold",
             item.priority === "urgent"
               ? "bg-destructive-soft text-destructive-on-soft"
               : "bg-warning-soft text-warning-on-soft",

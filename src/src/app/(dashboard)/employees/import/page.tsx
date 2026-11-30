@@ -53,7 +53,11 @@ function ImportList() {
       title={t("employees_import_page.title", "Import employees from a file")}
       description={t(
         "employees_import_page.description",
-        "Choose an Excel or CSV file, or paste the rows. Everyone is matched to the employees already in ETHR and shown to you before anyone is added, so nobody is added twice.",
+        "Choose an Excel or CSV file, or paste the rows. Nobody is added until you have reviewed the matches.",
+      )}
+      details={t(
+        "employees_import_page.details",
+        "Everyone is matched to the employees already in ETHR and shown to you before anyone is added, so nobody is added twice.",
       )}
       onCommitted={() => {
         keepInAddress(null);

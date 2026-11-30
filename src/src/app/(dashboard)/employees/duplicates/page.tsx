@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { RoleGate } from "@/components/shared/role-gate";
 import { PossibleDuplicatesList } from "@/features/employees/components/possible-duplicates-list";
 import { useT } from "@/lib/i18n/useT";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 
 /**
  * Employees who may be one person recorded twice.
@@ -34,9 +35,15 @@ export default function PossibleDuplicatesPage() {
           <p className="max-w-3xl text-sm text-muted-foreground">
             {t(
               "duplicates.description",
-              "Current employees who share something a person has only one of. They may be one person recorded twice, or two people with a detail entered wrongly. Open each profile to check. Nothing is changed here.",
+              "Current employees who share something a person has only one of. Open each profile to check. Nothing is changed here.",
             )}
           </p>
+          <HowItWorks className="mt-1">
+            {t(
+              "duplicates.details",
+              "They may be one person recorded twice, or two people with a detail entered wrongly.",
+            )}
+          </HowItWorks>
         </div>
 
         <PossibleDuplicatesList />

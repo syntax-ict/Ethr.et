@@ -707,7 +707,7 @@ function FlagCard({
               label={t(`integrity.severity_${flag.severity}`, flag.severity)}
               dot={false}
               capitalize={false}
-              className="text-[10px] font-semibold uppercase"
+              className="text-caption font-semibold uppercase"
             />
             <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           </div>

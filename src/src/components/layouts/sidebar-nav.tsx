@@ -328,7 +328,7 @@ export function SidebarNav({
           are explained rather than mysterious (Nielsen #2, #6). */}
       {favoriteItems.length > 0 && !collapsed && (
         <div className="flex flex-col gap-px">
-          <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+          <p className="px-3 pb-1 pt-2 text-caption font-semibold uppercase tracking-wider text-sidebar-foreground/60">
             {t("nav.section.pinned", "Pinned")}
           </p>
           {favoriteItems.map((item) => (
@@ -360,7 +360,7 @@ export function SidebarNav({
                 <div className="mx-auto my-2 h-px w-6 bg-sidebar-border" />
               )
             ) : (
-              <p className="mb-1 mt-4 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+              <p className="mb-1 mt-4 px-3 text-caption font-semibold uppercase tracking-wider text-sidebar-foreground/60">
                 {section.title}
               </p>
             ))}
@@ -414,7 +414,7 @@ export function SidebarNav({
                 recentExpanded && "rotate-90",
               )}
             />
-            <span className="text-[11px] font-semibold uppercase tracking-wider">
+            <span className="text-caption font-semibold uppercase tracking-wider">
               {t("nav.section.recent", "Recent")}
             </span>
           </button>
@@ -678,7 +678,7 @@ function CountBadge({
   return (
     <span
       className={cn(
-        "flex h-5 min-w-5 items-center justify-center rounded-full bg-status-error px-1.5 text-[11px] font-semibold tabular-nums leading-none text-text-inverse",
+        "flex h-5 min-w-5 items-center justify-center rounded-full bg-status-error px-1.5 text-caption font-semibold tabular-nums leading-none text-text-inverse",
         className,
       )}
     >
@@ -746,7 +746,7 @@ function NavGroup({
         </button>
         <div className="pointer-events-none absolute left-full top-0 z-50 hidden pl-2 group-focus-within/fly:pointer-events-auto group-focus-within/fly:block group-hover/fly:pointer-events-auto group-hover/fly:block">
           <div className="min-w-52 rounded-lg border border-sidebar-border bg-sidebar p-1.5 shadow-xl">
-            <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+            <p className="px-2 py-1 text-caption font-semibold uppercase tracking-wider text-sidebar-foreground/60">
               {group.label}
             </p>
             {group.children.map((child) => {
@@ -934,7 +934,7 @@ function SetupBanner({
           <p className="min-w-0 flex-1 truncate text-xs font-semibold text-sidebar-foreground">
             {t("sidebar.getting_started", "Getting Started")}
           </p>
-          <span className="shrink-0 text-[11px] tabular-nums text-sidebar-foreground/70">
+          <span className="shrink-0 text-caption tabular-nums text-sidebar-foreground/70">
             {completedCount}/{totalSteps}
           </span>
         </Link>
@@ -964,7 +964,7 @@ function SetupBanner({
       >
         <div className="overflow-hidden">
           <div className="px-2.5 pb-2.5">
-            <p className="truncate pb-1.5 text-[11px] tabular-nums text-sidebar-foreground/70">
+            <p className="truncate pb-1.5 text-caption tabular-nums text-sidebar-foreground/70">
               {t("sidebar.steps_completed", ":done of :total completed", {
                 done: completedCount,
                 total: totalSteps,

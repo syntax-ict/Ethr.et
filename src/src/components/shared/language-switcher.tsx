@@ -105,7 +105,7 @@ export function LanguageSwitcher() {
                       onSelect={(e) => e.preventDefault()}
                     >
                       <span>{loc.nativeName}</span>
-                      <span className="rounded-full bg-neutral-soft px-1.5 py-0.5 text-[10px] font-medium text-neutral-on-soft">
+                      <span className="rounded-full bg-neutral-soft px-1.5 py-0.5 text-caption font-medium text-neutral-on-soft">
                         {t("language.coming_soon", "Coming soon")}
                       </span>
                     </DropdownMenuItem>

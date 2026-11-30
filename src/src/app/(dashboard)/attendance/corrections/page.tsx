@@ -344,7 +344,7 @@ function PayrollImpactBadge({ correctionId }: { correctionId: string }) {
 
   return (
     <div
-      className={`flex items-center gap-1 text-[10px] font-medium ${colorClass}`}
+      className={`flex items-center gap-1 text-caption font-medium ${colorClass}`}
     >
       <Icon className="h-3 w-3" />
       <span>{label}</span>
@@ -449,13 +449,13 @@ function PendingReviewsTab({ canDecide }: { canDecide: boolean }) {
                       {c.employee?.employee_code && (
                         <Badge
                           variant="outline"
-                          className="text-[10px] font-mono"
+                          className="text-caption font-mono"
                         >
                           {c.employee.employee_code}
                         </Badge>
                       )}
                       {p.date && (
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-caption">
                           {formatDate(p.date)}
                         </Badge>
                       )}

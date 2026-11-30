@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -136,9 +137,9 @@ export function SsoReturn() {
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10">
         <AlertTriangle className="h-6 w-6 text-destructive" />
       </div>
-      <h1 className="mt-4 text-xl font-semibold text-foreground">
+      <AuthHeading className="mt-4">
         {t("auth.sso_return.title", "Single sign-on did not complete")}
-      </h1>
+      </AuthHeading>
       <p role="alert" className="mt-2 text-sm text-muted-foreground">
         {message}
       </p>

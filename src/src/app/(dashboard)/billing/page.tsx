@@ -231,7 +231,7 @@ function PaymentInstructions({ details }: { details: PaymentDetails | null }) {
               {instructions ??
                 t(
                   "billing.payment_instructions_desc",
-                  "Transfer the invoice amount to the account below and reference your invoice ID. Your subscription will be marked active once payment is verified.",
+                  "Pay the invoice amount into the account below, quoting the invoice ID. Subscription is active once payment is verified.",
                 )}
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -534,7 +534,10 @@ function PlanChangeDialog({
                           {plan.name}
                         </p>
                         {isCurrent && (
-                          <Badge variant="outline" className="mt-1 text-[10px]">
+                          <Badge
+                            variant="outline"
+                            className="mt-1 text-caption"
+                          >
                             {t("billing.current", "Current")}
                           </Badge>
                         )}

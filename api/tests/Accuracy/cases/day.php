@@ -131,4 +131,33 @@ return [
             '2026-10-14' => ['live' => 1, 'status' => 'present', 'check_in' => '08:25'],
         ],
     ]),
+    // The 5 minutes of AR-DAY-07 are measured between check-ins only (AR-DAY-08,
+    // ruled 2026-11-30). A check-out near a punch of the day does not make an
+    // entry the same record. Each of these three would merge under an any-punch
+    // reading, which was built and rejected; the near case is GC-DAY-009.
+    // An entered check-out 2 minutes from a live check-in that is still open.
+    $case('GC-DAY-013', ['AR-DAY-07', 'AR-DAY-08'], 'register', [$in('08:30'), $manual('06:00', '08:28')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
+    // An entered check-in 4 minutes after a record's check-out: the next session.
+    $case('GC-DAY-014', ['AR-DAY-07', 'AR-DAY-08'], 'register', [$in('08:00'), $out('12:00'), $manual('12:04', '17:00')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
+    // The departures match and the arrivals are 30 minutes apart.
+    $case('GC-DAY-015', ['AR-DAY-07', 'AR-DAY-08'], 'register', [$in('08:30'), $out('17:00'), $manual('08:00', '17:00')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
+    // Two records that overlap on one day: a far entry kept by AR-DAY-07 and AR-DAY-08
+    // beside a live record. Per record, AR-MIN-04 gives the entry 1 worked minute
+    // (61 less the 60 minute break) and the live record 481, or 541 if the break is
+    // taken once a day (AR-MIN-08); the case format compares a records list whole, so
+    // they are not asserted here. What the DAY is worth is AR-MIN-09, which is
+    // Undecided, so worked_day is not asserted either.
+    $case('GC-DAY-016', ['AR-DAY-07', 'AR-DAY-08', 'AR-MIN-09'], 'register', [$in('08:20:00'), $out('17:21:19'), $manual('07:21:23', '08:23:06')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
 ];

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import Link from "next/link";
 import { ArrowLeft, Loader2, MailCheck } from "lucide-react";
 import { z } from "zod";
@@ -79,9 +80,9 @@ export function FindOrganisationForm() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-success-soft">
           <MailCheck className="h-7 w-7 text-success" />
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-foreground">
+        <AuthHeading className="mt-4">
           {t("auth.find_org_sent_title", "Check your email")}
-        </h1>
+        </AuthHeading>
         <p className="mt-2 text-sm text-muted-foreground">
           {t(
             "auth.find_org_sent_body",
@@ -104,9 +105,9 @@ export function FindOrganisationForm() {
     <div className="w-full max-w-sm">
       <div className="mb-8 text-center">
         <EthrSymbol className="mx-auto h-12 w-12" />
-        <h1 className="mt-4 text-2xl font-bold text-foreground">
+        <AuthHeading className="mt-4">
           {t("auth.find_org_title", "Find your organisation")}
-        </h1>
+        </AuthHeading>
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
             "auth.find_org_subtitle",

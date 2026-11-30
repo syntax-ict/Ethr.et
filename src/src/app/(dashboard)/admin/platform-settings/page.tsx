@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RoleGate } from "@/components/shared/role-gate";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   usePlatformSettings,
   useUpdatePlatformSettings,
@@ -682,9 +683,15 @@ function ProductMarkForm({ settings }: { settings: PlatformSettings }) {
         <p className="text-sm text-muted-foreground">
           {t(
             "product_mark.description",
-            "The ETHR mark at the foot of every organisation's sidebar. Organisations cannot change it. Changes are recorded in the audit log.",
+            "The ETHR mark at the foot of every organisation's sidebar. Organisations cannot change it.",
           )}
         </p>
+        <HowItWorks>
+          {t(
+            "product_mark.description_details",
+            "Changes are recorded in the audit log.",
+          )}
+        </HowItWorks>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border/60 p-4">

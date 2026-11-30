@@ -141,9 +141,7 @@ export function PageTitleBar() {
 
         {!entity && (
           <>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-2xl">
-              {label}
-            </h1>
+            <h1 className="text-title text-foreground">{label}</h1>
             {description && (
               <p className="mt-1 text-sm text-muted-foreground">
                 {description}

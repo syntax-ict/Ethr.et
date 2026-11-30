@@ -108,7 +108,9 @@ describe("<MigrationLogins>", () => {
 
     expect(await screen.findByText("Abebe Kebede")).toBeInTheDocument();
     expect(screen.getByText("Check the hire dates")).toBeInTheDocument();
-    expect(screen.getByText(/2 people were given today/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/2 people got today as their hire date/),
+    ).toBeInTheDocument();
     expect(screen.getByText("In person")).toBeInTheDocument();
 
     await userEvent.click(

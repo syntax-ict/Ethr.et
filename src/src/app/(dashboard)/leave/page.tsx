@@ -930,7 +930,7 @@ function TeamLeaveCalendar({ requests }: { requests: LeaveRequest[] }) {
                         key={j}
                         variant="outline"
                         className={cn(
-                          "block truncate px-1 py-0 text-[10px] leading-4 border-0 font-normal",
+                          "block truncate px-1 py-0 text-caption leading-4 border-0 font-normal",
                           statusClasses(leave.status, "leave_request").badge,
                         )}
                         title={`${name}: ${leaveTypeName(leave.leave_type, t("leave_page.unknown"))} (${leave.status})`}
@@ -940,7 +940,7 @@ function TeamLeaveCalendar({ requests }: { requests: LeaveRequest[] }) {
                     );
                   })}
                   {leaves.length > 3 && (
-                    <span className="block text-[10px] text-muted-foreground px-1">
+                    <span className="block text-caption text-muted-foreground px-1">
                       +{leaves.length - 3} {t("leave_page.more")}
                     </span>
                   )}

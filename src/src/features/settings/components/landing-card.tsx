@@ -36,6 +36,7 @@ import {
 } from "@/lib/auth/landing-text";
 import type { LandingBackground } from "@/lib/auth/landing-background";
 import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks, SettingRow } from "@/components/patterns/SettingRow";
 import { useSaveStatus } from "@/components/shared/save-status";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
 import { useT } from "@/lib/i18n/useT";
@@ -665,19 +666,22 @@ export function LandingCard({
                 </Select>
               </FormField>
             </div>
-            <SwitchRow
+            <SettingRow
               id="landing-branch-count"
-              label={t(
+              title={t(
                 "settings.landing_show_branch_count",
                 "Show how many branches we have",
               )}
-              help={t(
+              description={t(
                 "settings.landing_show_branch_count_help",
                 "Counts your active branches; nothing else about them.",
               )}
-              checked={form.show_branch_count}
-              onCheckedChange={(v) => set("show_branch_count", v)}
-            />
+            >
+              <Switch
+                checked={form.show_branch_count}
+                onCheckedChange={(v) => set("show_branch_count", v)}
+              />
+            </SettingRow>
           </TabsContent>
 
           <TabsContent value="contact" className="mt-4 space-y-4">
@@ -751,25 +755,36 @@ export function LandingCard({
                 />
               </FormField>
             </div>
-            <SwitchRow
+            <SettingRow
               id="landing-branches"
-              label={t("settings.landing_show_branches", "List our branches")}
-              help={t(
+              title={t("settings.landing_show_branches", "List our branches")}
+              description={t(
                 "settings.landing_show_branches_help",
                 "Your active branches with their city, address and phone, from the branches you already keep.",
               )}
-              checked={form.show_branches}
-              onCheckedChange={(v) => set("show_branches", v)}
-            />
+            >
+              <Switch
+                checked={form.show_branches}
+                onCheckedChange={(v) => set("show_branches", v)}
+              />
+            </SettingRow>
           </TabsContent>
 
           <TabsContent value="links" className="mt-4 space-y-4">
-            <p className="text-xs text-muted-foreground">
-              {t(
-                "settings.landing_links_help",
-                "https links only. Each network link must be on that network's own site. Privacy and terms fall back to ETHR's when empty.",
-              )}
-            </p>
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "settings.landing_links_help",
+                  "https links only. Privacy and terms fall back to ETHR's when empty.",
+                )}
+              </p>
+              <HowItWorks>
+                {t(
+                  "settings.landing_links_details",
+                  "Each network link must be on that network's own site.",
+                )}
+              </HowItWorks>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {LINKS.map((key) => (
                 <FormField
@@ -818,7 +833,11 @@ export function LandingCard({
               }
               help={t(
                 "settings.landing_services_help",
-                "What your organisation offers the public, such as its products, services or programmes. Each needs a name in at least one of English, Amharic or Afaan Oromo; a description is optional.",
+                "What your organisation offers the public, such as its products, services or programmes.",
+              )}
+              details={t(
+                "settings.landing_services_details",
+                "Each needs a name in at least one of English, Amharic or Afaan Oromo; a description is optional.",
               )}
               empty={t("settings.landing_services_empty", "No services yet.")}
               add={t("settings.landing_services_add", "Add a service")}
@@ -855,7 +874,11 @@ export function LandingCard({
               }
               help={t(
                 "settings.landing_faq_help",
-                "Answer the questions people ask most, such as payday, working hours or how to apply. Each needs a question and an answer in at least one of English, Amharic or Afaan Oromo.",
+                "Answer the questions people ask most, such as payday, working hours or how to apply.",
+              )}
+              details={t(
+                "settings.landing_faq_details",
+                "Each needs a question and an answer in at least one of English, Amharic or Afaan Oromo.",
               )}
               empty={t("settings.landing_faq_empty", "No questions yet.")}
               add={t("settings.landing_faq_add", "Add a question")}
@@ -920,19 +943,26 @@ export function LandingCard({
                 "A section with nothing to show stays hidden even when it is on.",
               )}
             </p>
-            <SwitchRow
+            <SettingRow
               id="landing-listed"
-              label={t(
+              title={t(
                 "settings.landing_listed",
                 "List this page in search engines",
               )}
-              help={t(
+              description={t(
                 "settings.landing_listed_help",
-                "On by default while your organisation is active, so people who search for its name find this page. Turn it off to keep the page out of search results. Nothing behind sign-in is ever listed.",
+                "Lets people who search your organisation's name find this page. Turn it off to keep it out of search results.",
               )}
-              checked={form.listed}
-              onCheckedChange={(v) => set("listed", v)}
-            />
+              details={t(
+                "settings.landing_listed_details",
+                "On by default while your organisation is active. Nothing behind sign-in is ever listed.",
+              )}
+            >
+              <Switch
+                checked={form.listed}
+                onCheckedChange={(v) => set("listed", v)}
+              />
+            </SettingRow>
           </TabsContent>
         </Tabs>
 
@@ -1054,6 +1084,7 @@ function BilingualList({
   fields,
   itemName,
   help,
+  details,
   empty,
   add,
   full,
@@ -1072,6 +1103,7 @@ function BilingualList({
   }>;
   itemName: (n: number) => string;
   help: string;
+  details?: string;
   empty: string;
   add: string;
   full: string;
@@ -1103,7 +1135,10 @@ function BilingualList({
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">{help}</p>
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">{help}</p>
+        {details && <HowItWorks>{details}</HowItWorks>}
+      </div>
       {items.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
           {empty}
@@ -1230,29 +1265,5 @@ function BilingualList({
         )}
       </div>
     </>
-  );
-}
-
-function SwitchRow({
-  id,
-  label,
-  help,
-  checked,
-  onCheckedChange,
-}: {
-  id: string;
-  label: string;
-  help: string;
-  checked: boolean;
-  onCheckedChange: (checked: boolean) => void;
-}) {
-  return (
-    <div className="flex items-start gap-3 rounded-lg border p-3">
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
-      <div className="min-w-0">
-        <Label htmlFor={id}>{label}</Label>
-        <p className="mt-0.5 text-xs text-muted-foreground">{help}</p>
-      </div>
-    </div>
   );
 }
