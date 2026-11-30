@@ -843,11 +843,11 @@ export function MigrationStep({
       ),
       description: t(
         "setup2.same_name_all_desc",
-        "Each row held for a same name that matches one person here is set to This is them. Other rows stay as they are.",
+        "Each held row whose name matches exactly one person here is set to This is them.",
       ),
       consequence: t(
         "setup2.same_name_all_consequence",
-        "Rows that name more than one person, and rows you have already decided, are left alone. You can still change any row before adding the list.",
+        "Rows that name more than one person, and rows you have already decided, stay as they are. You can change any row before adding the list.",
       ),
       confirmLabel: t("setup2.same_name_all_confirm", "Link them"),
     });

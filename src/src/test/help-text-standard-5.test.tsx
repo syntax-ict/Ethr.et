@@ -43,6 +43,15 @@ describe("a confirmation's consequence", () => {
     ).toBeVisible();
     expect(within(dialog).queryByText("How it works")).not.toBeInTheDocument();
   });
+
+  it("is part of the dialog's accessible description", async () => {
+    render(<Ask consequence="The new run pays those months a second time." />);
+    await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAccessibleDescription(
+      "Two differences were settled by hand. The new run pays those months a second time.",
+    );
+  });
 });
 
 describe("FormField details", () => {

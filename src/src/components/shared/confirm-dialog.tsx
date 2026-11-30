@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -46,21 +47,32 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   const { t } = useT();
+  const descriptionId = useId();
+  const consequenceId = useId();
+  // The consequence sits outside the description element, so a screen reader
+  // hears it only if aria-describedby names it as well.
+  const describedBy =
+    [description ? descriptionId : null, consequence ? consequenceId : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* With no description, say so: Radix otherwise warns that the dialog
           points aria-describedby at nothing. */}
-      <DialogContent
-        {...(description ? {} : { "aria-describedby": undefined })}
-      >
+      <DialogContent aria-describedby={describedBy}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
+          {description && (
+            <DialogDescription id={descriptionId}>
+              {description}
+            </DialogDescription>
+          )}
         </DialogHeader>
         {consequence && (
           <Alert
-            variant={variant === "destructive" ? "destructive" : "neutral"}
+            id={consequenceId}
+            variant={variant === "destructive" ? "destructive" : "warning"}
           >
             <AlertDescription>{consequence}</AlertDescription>
           </Alert>

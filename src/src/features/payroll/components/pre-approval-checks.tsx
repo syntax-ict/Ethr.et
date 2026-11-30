@@ -221,7 +221,7 @@ export function SharedBankAccountsBanner({
           <p>
             {t(
               "payroll_checks.shared_hint",
-              "Two people paid into one account may mean a bank details mistake, or pay going to the wrong person. Check before approving.",
+              "Two people paid into one account may mean wrong bank details, or pay going to the wrong person. Check before approving.",
             )}
           </p>
           <ShortList
