@@ -107,7 +107,7 @@ final class EmployeeDashboardService
             ->map(fn ($b) => [
                 'type' => $b->leaveType?->name,
                 'type_am' => $b->leaveType?->name_am,
-                'entitled' => (float) $b->entitled_days,
+                'entitled' => round((float) $b->entitled_days + (float) $b->carried_days + (float) $b->imported_excess_days, 1),
                 'used' => (float) $b->used_days,
                 'remaining' => $b->remainingDays(),
                 'sick_leave' => $this->sickLeave($b, $employee),
