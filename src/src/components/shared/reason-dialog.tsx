@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/patterns/FormField";
@@ -96,7 +97,6 @@ export function ReasonDialog({
       }}
     >
       <DialogContent
-        className="max-h-[90vh] overflow-y-auto"
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         <DialogHeader>
@@ -105,27 +105,10 @@ export function ReasonDialog({
         </DialogHeader>
 
         {children}
-
         {consequence && (
-          <div
-            className={
-              destructive
-                ? "rounded-lg border border-destructive/30 bg-destructive/5 p-3"
-                : "rounded-lg border border-border bg-muted p-3"
-            }
-          >
-            <div className="flex items-start gap-2">
-              <AlertTriangle
-                className={
-                  destructive
-                    ? "mt-0.5 h-4 w-4 shrink-0 text-destructive"
-                    : "mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                }
-                aria-hidden="true"
-              />
-              <p className="text-sm text-foreground">{consequence}</p>
-            </div>
-          </div>
+          <Alert variant={destructive ? "destructive" : "neutral"}>
+            <AlertDescription>{consequence}</AlertDescription>
+          </Alert>
         )}
 
         <FormField id={id} label={label} required hint={hint} error={error}>
