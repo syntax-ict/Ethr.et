@@ -24,7 +24,10 @@ use Throwable;
  * 1 January or from Meskerem 1. It ran on 1 January for everyone.
  *
  * Dispatched per-tenant. Re-running is safe: the destination balance's
- * `carried_days` is assigned, not incremented.
+ * `carried_days` is assigned, not incremented. A request decided after the
+ * first week still moves the carry, but not through this job: the decision
+ * recomputes it and raises it, never lowers it (LVR-CARRY-05,
+ * `LeaveBalanceService::recarry()`).
  */
 class CarryForwardLeaveBalancesJob implements ShouldQueue
 {
