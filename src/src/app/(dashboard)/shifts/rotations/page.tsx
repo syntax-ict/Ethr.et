@@ -10,6 +10,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
 import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks } from "@/components/patterns/SettingRow";
+import { InputWithUnit } from "@/components/shared/input-with-unit";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
@@ -359,10 +362,11 @@ export default function ShiftRotationsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="rotation-cycle">
-                  {t("rotations_page.cycle_days", "Cycle length (days)")}
+                  {t("rotations_page.cycle_length", "Cycle length")}
                 </Label>
-                <Input
+                <InputWithUnit
                   id="rotation-cycle"
+                  unit={t("common.unit_days", "days")}
                   type="number"
                   min={1}
                   max={366}
@@ -625,21 +629,29 @@ function RotationAssignDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="assign-anchor">
-              {t("rotations_page.anchor_date", "Cycle start (optional)")}
-            </Label>
-            <DualCalendarDateInput
+          <div className="space-y-1">
+            <FormField
               id="assign-anchor"
-              value={anchorDate}
-              onChange={setAnchorDate}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t(
-                "rotations_page.anchor_hint",
-                "Which date counts as day 1 of the pattern. Leave it empty to start at the effective date; set it only when someone joins a team already part-way through its cycle.",
+              label={t("rotations_page.anchor_date", "Cycle start (optional)")}
+              hint={t(
+                "rotations_page.anchor_help",
+                "The date that counts as day 1 of the pattern.",
               )}
-            </p>
+            >
+              {(control) => (
+                <DualCalendarDateInput
+                  {...control}
+                  value={anchorDate}
+                  onChange={setAnchorDate}
+                />
+              )}
+            </FormField>
+            <HowItWorks>
+              {t(
+                "rotations_page.anchor_details",
+                "Leave it empty to start at the effective date. Set it only when someone joins a team already part-way through its cycle.",
+              )}
+            </HowItWorks>
           </div>
         </div>
 
