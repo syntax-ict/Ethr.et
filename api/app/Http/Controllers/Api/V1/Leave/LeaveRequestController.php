@@ -379,13 +379,33 @@ class LeaveRequestController extends Controller
         // Only from pending, read again under a lock: an approval landing at
         // the same moment wins or loses as a whole (A-Z review E-01). Through
         // the model, so its approval is closed as before.
-        $cancelled = DB::transaction(function () use ($leaveRequest): bool {
+        // The pending days go back to the balance in the same transaction, and
+        // with them the raise of the carry into the year after a year just ended
+        // (LVR-CARRY-05): the cancellation, the decrement and the raise stand or
+        // fall together. Planned first, outside the transaction (planCarryRaise).
+        $carry = app(LeaveBalanceService::class)->planCarryRaise($leaveRequest, (float) $leaveRequest->days);
+
+        $cancelled = DB::transaction(function () use ($leaveRequest, $carry): bool {
             $locked = LeaveRequest::query()->whereKey($leaveRequest->getKey())->lockForUpdate()->first();
             if ($locked === null || $locked->status !== LeaveStatus::PENDING) {
                 return false;
             }
 
             $locked->update(['status' => LeaveStatus::CANCELLED]);
+
+            $balance = LeaveBalance::query()
+                ->where('employee_id', $locked->employee_id)
+                ->where('leave_type_id', $locked->leave_type_id)
+                ->where('year', LeaveYear::forTenantId($locked->tenant_id)->yearOf($locked->start_date))
+                ->first();
+
+            if ($balance) {
+                $balance->decrement('pending_days', (float) $locked->days);
+
+                if ($carry !== null) {
+                    app(LeaveBalanceService::class)->raiseCarry($carry);
+                }
+            }
 
             return true;
         });
@@ -400,16 +420,6 @@ class LeaveRequestController extends Controller
         }
 
         $leaveRequest->refresh();
-
-        $balance = LeaveBalance::query()
-            ->where('employee_id', $leaveRequest->employee_id)
-            ->where('leave_type_id', $leaveRequest->leave_type_id)
-            ->where('year', LeaveYear::forTenantId($leaveRequest->tenant_id)->yearOf($leaveRequest->start_date))
-            ->first();
-
-        if ($balance) {
-            $balance->decrement('pending_days', (float) $leaveRequest->days);
-        }
 
         AuditLog::record('leave.cancelled', $leaveRequest);
 

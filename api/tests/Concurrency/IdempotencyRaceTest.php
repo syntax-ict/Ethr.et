@@ -411,3 +411,47 @@ it('carries the old year once when two carry-forward runs for the same tenant re
         ->and($wrong)->toBe(0, 'to-year balances not holding 5.0 carried days')
         ->and($actual)->toBe($expected);
 });
+
+it('ends at the decided carry when a carry-forward run and a rejection overlap', function () {
+    // LVR-CARRY-05: pending 5 of 16 on the last day carries 11; a rejection gives the 5
+    // days back and the carry is 16. This checks the end state when the two overlap. Both
+    // serial orders also end at 16, so it is not proof of the lock: it has not been run.
+    $pairs = [];
+    foreach (range(1, 4) as $i) {
+        $f = Leave::tenant();
+        $f['type']->update(['carry_forward' => true, 'max_carry_days' => 16, 'is_active' => true]);
+        $leaveYear = LeaveYear::forTenantId($f['tenant']->id);
+        $to = $leaveYear->current();
+        $start = $leaveYear->starts($to - 1)->addDays(10)->toDateString();
+        $end = $leaveYear->starts($to - 1)->addDays(14)->toDateString();
+
+        $make = fn (int $year, float $entitled, float $carried, float $pending): LeaveBalance => LeaveBalance::query()->create([
+            'tenant_id' => $f['tenant']->id, 'employee_id' => $f['employee']->id, 'leave_type_id' => $f['type']->id,
+            'year' => $year, 'entitled_days' => $entitled, 'used_days' => 0, 'carried_days' => $carried, 'pending_days' => $pending,
+        ]);
+        $make($to - 1, 16, 0, 5);
+        $new = $make($to, 0, 11, 0);
+        $request = Leave::request($f['employee'], $f['type'], LeaveStatus::PENDING, 5, $start, $end);
+
+        $pairs[] = $f + ['from' => $to - 1, 'to' => $to, 'new' => $new, 'request' => $request];
+    }
+
+    $jobs = [];
+    foreach ($pairs as $p) {
+        $jobs[] = Race::http('PUT', Leave::url($p['tenant'], "leave/{$p['request']->public_id}/reject"), $p['hr']->id, ['reason' => 'Busy week'], Leave::url($p['tenant'], "leave/{$p['request']->public_id}"));
+        $jobs[] = ['action' => 'carry_forward', 'tenant_id' => $p['tenant']->id, 'from_year' => $p['from'], 'to_year' => $p['to']];
+    }
+
+    $results = Race::run($jobs);
+    expect(Race::failures($results))->toBe([]);
+
+    foreach ($pairs as $p) {
+        $status = DB::table('leave_requests')->where('id', $p['request']->id)->value('status');
+        $carried = (float) DB::table('leave_balances')->where('id', $p['new']->id)->value('carried_days');
+        $pending = (float) DB::table('leave_balances')->where('tenant_id', $p['tenant']->id)->where('year', $p['from'])->value('pending_days');
+
+        expect($status)->toBe('rejected')
+            ->and($pending)->toBe(0.0)
+            ->and($carried)->toBe(16.0);
+    }
+});
