@@ -486,7 +486,7 @@ function RecordActionDialog({
           <FormErrorSummary message={rootError} />
 
           <div className="grid grid-cols-2 gap-3">
-            <Field
+            <FormField
               id="action_type"
               label={t("employee.history.field.type", "Action type")}
               required
@@ -512,9 +512,9 @@ function RecordActionDialog({
                   )}
                 />
               )}
-            </Field>
+            </FormField>
 
-            <Field
+            <FormField
               id="action_reference"
               label={t("employee.history.field.reference", "Reference no.")}
               error={fieldMessage(t, errors.reference_number?.message)}
@@ -523,9 +523,9 @@ function RecordActionDialog({
                 {...register("reference_number")}
                 placeholder="HR/PROM/2026/014"
               />
-            </Field>
+            </FormField>
 
-            <Field
+            <FormField
               id="action_effective_date"
               label={t("employee.history.field.effective", "Effective date")}
               required
@@ -544,9 +544,9 @@ function RecordActionDialog({
                   )}
                 />
               )}
-            </Field>
+            </FormField>
 
-            <Field
+            <FormField
               id="action_end_date"
               label={t("employee.history.field.end", "End date")}
               required={isTemporary}
@@ -565,7 +565,7 @@ function RecordActionDialog({
                   )}
                 />
               )}
-            </Field>
+            </FormField>
 
             <div className="col-span-2 empty:hidden">
               <PaidMonthNotice
@@ -575,7 +575,7 @@ function RecordActionDialog({
               />
             </div>
 
-            <Field
+            <FormField
               id="action_grade"
               label={t("employee.history.field.grade", "Grade")}
               error={fieldMessage(t, errors.grade_public_id?.message)}
@@ -598,9 +598,9 @@ function RecordActionDialog({
                   )}
                 />
               )}
-            </Field>
+            </FormField>
 
-            <Field
+            <FormField
               id="action_position"
               label={t("employee.history.field.position", "Position")}
               error={fieldMessage(t, errors.position_public_id?.message)}
@@ -623,9 +623,9 @@ function RecordActionDialog({
                   )}
                 />
               )}
-            </Field>
+            </FormField>
 
-            <Field
+            <FormField
               id="action_department"
               label={t("employee.history.field.department", "Department")}
               error={fieldMessage(t, errors.department_public_id?.message)}
@@ -648,9 +648,9 @@ function RecordActionDialog({
                   )}
                 />
               )}
-            </Field>
+            </FormField>
 
-            <Field
+            <FormField
               id="action_branch"
               label={t("employee.history.field.branch", "Branch")}
               error={fieldMessage(t, errors.branch_public_id?.message)}
@@ -673,9 +673,9 @@ function RecordActionDialog({
                   )}
                 />
               )}
-            </Field>
+            </FormField>
 
-            <Field
+            <FormField
               id="action_new_salary"
               label={t("employee.history.field.new_salary", "New salary (ETB)")}
               error={fieldMessage(t, errors.new_salary?.message)}
@@ -686,24 +686,24 @@ function RecordActionDialog({
                 step="0.01"
                 min="0"
               />
-            </Field>
+            </FormField>
 
-            <Field
+            <FormField
               id="action_salary_step"
               label={t("employee.history.field.step", "Salary step")}
               error={fieldMessage(t, errors.salary_step?.message)}
             >
               <Input {...register("salary_step")} type="number" min="1" />
-            </Field>
+            </FormField>
           </div>
 
-          <Field
+          <FormField
             id="action_reason"
             label={t("employee.history.field.reason", "Reason / remarks")}
             error={fieldMessage(t, errors.reason?.message)}
           >
             <Textarea {...register("reason")} rows={2} />
-          </Field>
+          </FormField>
 
           <DialogFooter>
             <Button
@@ -758,40 +758,5 @@ function ResourceSelect({
         ))}
       </SelectContent>
     </Select>
-  );
-}
-
-/**
- * Every control in the record-action dialog goes through this, so delegating to
- * `FormField` fixes the whole dialog at once: before, the `<Label>` had no
- * `htmlFor` and nothing carried `aria-invalid`, so a rejected field was
- * announced exactly like a valid one.
- *
- * `id` is required rather than optional — a label pointing at nothing is the
- * defect this replaces, and making it optional would let a call site silently
- * reintroduce it.
- */
-function Field({
-  id,
-  label,
-  required,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  required?: boolean;
-  error?: string;
-  children: React.ReactNode | ((control: FormControlProps) => React.ReactNode);
-}) {
-  return (
-    <FormField
-      id={id}
-      label={<span className="text-xs">{label}</span>}
-      required={required}
-      error={error}
-    >
-      {children}
-    </FormField>
   );
 }

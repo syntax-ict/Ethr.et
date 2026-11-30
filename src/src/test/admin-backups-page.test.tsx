@@ -230,6 +230,39 @@ describe("Backups page", () => {
     await waitFor(() => expect(saved?.located_in_ethiopia).toBe(true));
   });
 
+  it("shows a refused field's message as an alert linked to its labelled input", async () => {
+    server.use(
+      http.get("*/api/v1/admin/backups", () => HttpResponse.json(state())),
+      http.put("*/api/v1/admin/backups/storage", () =>
+        HttpResponse.json(
+          {
+            title: "Validation Failed",
+            errors: { bucket: ["The bucket name is not valid."] },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+
+    renderPage();
+
+    const bucket = await screen.findByLabelText("Bucket");
+    expect(bucket).not.toHaveAttribute("aria-invalid");
+
+    await user.click(screen.getByRole("button", { name: /save storage/i }));
+
+    const alert = await screen.findByText("The bucket name is not valid.");
+    expect(alert).toHaveAttribute("role", "alert");
+    expect(screen.getByLabelText("Bucket")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByLabelText("Bucket")).toHaveAccessibleDescription(
+      "The bucket name is not valid.",
+    );
+  });
+
   it("shows what the storage answered to the last test", async () => {
     server.use(
       http.get("*/api/v1/admin/backups", () => HttpResponse.json(state())),

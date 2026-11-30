@@ -22,6 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { RoleGate } from "@/components/shared/role-gate";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { FormField } from "@/components/patterns/FormField";
 import {
   backupErrorDetail,
   useBackupConsole,
@@ -415,33 +416,33 @@ function StorageCard({ state }: { state: BackupConsoleState }) {
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
+          <TextField
             label={t("admin_backups.endpoint", "Endpoint URL")}
             value={form.endpoint}
             onChange={set("endpoint")}
             placeholder="https://"
             error={errors.endpoint}
           />
-          <Field
+          <TextField
             label={t("admin_backups.region", "Region")}
             value={form.region}
             onChange={set("region")}
             error={errors.region}
           />
-          <Field
+          <TextField
             label={t("admin_backups.bucket", "Bucket")}
             value={form.bucket}
             onChange={set("bucket")}
             error={errors.bucket}
           />
-          <Field
+          <TextField
             label={t("admin_backups.access_key_id", "Access key ID")}
             value={form.access_key_id}
             onChange={set("access_key_id")}
             autoComplete="off"
             error={errors.access_key_id}
           />
-          <Field
+          <TextField
             label={t("admin_backups.secret", "Secret access key")}
             type="password"
             value={form.secret_access_key}
@@ -672,7 +673,7 @@ function KeyCard({ state }: { state: BackupConsoleState }) {
   );
 }
 
-function Field({
+function TextField({
   label,
   value,
   onChange,
@@ -686,16 +687,12 @@ function Field({
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value">) {
   const id = useId();
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+    <FormField id={id} label={label} error={error?.[0]}>
       <Input
-        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-invalid={error ? true : undefined}
         {...rest}
       />
-      {error?.[0] && <p className="text-xs text-destructive">{error[0]}</p>}
-    </div>
+    </FormField>
   );
 }
