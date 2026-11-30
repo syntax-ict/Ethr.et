@@ -63,8 +63,8 @@ return [
         'days' => [$d => ['live' => 1, 'status' => 'late', 'late' => 11, 'early' => 0, 'worked' => 469]],
     ]),
 
-    // In and out only: the whole gap is taken, 600 - 120 = 480 (AR-SPLIT-02), whether they rested or worked (AR-SPLIT-09); nothing is overtime.
-    $case('GC-SPLIT-008', ['AR-SPLIT-02', 'AR-SPLIT-09', 'AR-SPLIT-12'], 'register', 'S4', [$in('08:00'), $out('18:00')], [
+    // In and out only: the whole gap is taken, 600 - 120 = 480 (AR-SPLIT-02), whether they rested or worked (AR-SPLIT-09, AR-SPLIT-10); nothing is overtime.
+    $case('GC-SPLIT-008', ['AR-SPLIT-02', 'AR-SPLIT-09', 'AR-SPLIT-10', 'AR-SPLIT-12'], 'register', 'S4', [$in('08:00'), $out('18:00')], [
         'conflicts' => 0,
         'days' => [$d => ['live' => 1, 'status' => 'present', 'late' => 0, 'early' => 0, 'worked' => 480, 'breaks' => [], 'overtime' => []]],
     ]),
@@ -86,7 +86,7 @@ return [
         'days' => [$d => ['live' => 1, 'status' => 'early_leave', 'late' => 0, 'early' => 60, 'worked' => 420]],
     ]),
 
-    // Afternoon only (AR-SPLIT-03, AR-SPLIT-11, an owner ruling open): in 14:20 is late 20, worked 220.
+    // Afternoon only (AR-SPLIT-03, AR-SPLIT-11): in 14:20 is late 20, worked 220.
     $case('GC-SPLIT-013', ['AR-SPLIT-03', 'AR-SPLIT-11'], 'register', 'S4', [$in('14:20'), $out('18:00')], [
         'days' => [$d => ['live' => 1, 'status' => 'late', 'late' => 20, 'early' => 0, 'worked' => 220, 'check_in' => '14:20']],
     ]),
@@ -98,7 +98,7 @@ return [
     $case('GC-SPLIT-015', ['AR-SPLIT-03', 'AR-STATUS-01', 'AR-MIN-01'], 'register', 'S4', [$in('08:11'), $out('18:00')], [
         'days' => [$d => ['live' => 1, 'status' => 'late', 'late' => 11, 'early' => 0, 'worked' => 469]],
     ]),
-    // In at 08:05 (within grace) and back at 14:30: late 30, not 35 (AR-SPLIT-13, an owner ruling open). 595 - 150 = 445.
+    // In at 08:05 (within grace) and back at 14:30: late 30, not 35 (AR-SPLIT-13). 595 - 150 = 445.
     $case('GC-SPLIT-016', ['AR-SPLIT-13', 'AR-SPLIT-04'], 'register', 'S4', [$in('08:05'), $out('12:00'), $in('14:30'), $out('18:00')], [
         'days' => [$d => ['live' => 1, 'status' => 'late', 'late' => 30, 'early' => 0, 'worked' => 445]],
     ]),
