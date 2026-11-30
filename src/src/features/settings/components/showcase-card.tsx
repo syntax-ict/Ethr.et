@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { SettingRow } from "@/components/patterns/SettingRow";
 import { useSaveStatus } from "@/components/shared/save-status";
 import { useT } from "@/lib/i18n/useT";
 import { useCalendar } from "@/lib/calendar/calendar-context";
@@ -70,28 +70,27 @@ export function ShowcaseCard() {
           <Skeleton className="h-16 w-full" />
         ) : (
           <>
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <Label htmlFor="showcase-listed">
-                  {t(
-                    "settings.showcase.label",
-                    "Show our organisation on the ETHR website",
-                  )}
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  {t(
-                    "settings.showcase.description",
-                    "On by default. Under Trusted by on ethr.et: your organisation's name, its logo and a link to its public page. Nothing else is shown, and you can turn it off at any time.",
-                  )}
-                </p>
-              </div>
+            <SettingRow
+              id="showcase-listed"
+              title={t(
+                "settings.showcase.label",
+                "Show our organisation on the ETHR website",
+              )}
+              description={t(
+                "settings.showcase.description",
+                "Shows your organisation's name, logo and a link to its public page under Trusted by on ethr.et. Nothing else is shown.",
+              )}
+              details={t(
+                "settings.showcase.details",
+                "On by default. You can turn it off at any time.",
+              )}
+            >
               <Switch
-                id="showcase-listed"
                 checked={data.listed}
                 disabled={update.isPending}
                 onCheckedChange={toggle}
               />
-            </div>
+            </SettingRow>
             {data.listed && data.consented_at && (
               <p className="text-xs text-muted-foreground">
                 {t("settings.showcase.since", "Listed since :date.", {

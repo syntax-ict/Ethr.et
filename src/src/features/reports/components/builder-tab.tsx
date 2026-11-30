@@ -272,7 +272,7 @@ export function BuilderTab() {
           <CardHeader className="pb-3 flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-base">
               <Columns3 className="h-4 w-4" /> {t("reports_page.columns")}
-              <Badge variant="outline" className="ml-1 text-[10px]">
+              <Badge variant="outline" className="ml-1 text-caption">
                 {selectedColumns.length || t("reports_page.all")}
               </Badge>
             </CardTitle>

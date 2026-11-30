@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -528,7 +529,7 @@ function TenantDetail({ id }: { id: string }) {
             passing a title to it would have shown nothing. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold tracking-tight text-foreground">
+            <h1 className="truncate text-title text-foreground">
               {tenant.name}
             </h1>
             <p className="mt-0.5 font-mono text-sm text-muted-foreground">
@@ -1331,7 +1332,7 @@ function TenantDetail({ id }: { id: string }) {
                     <span
                       key="s"
                       className={cn(
-                        "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium capitalize",
+                        "inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium capitalize",
                         inv.status === "paid" &&
                           "bg-success-soft text-success-on-soft",
                         inv.status === "pending" &&
@@ -1615,6 +1616,9 @@ function TenantDetail({ id }: { id: string }) {
               <DialogDescription>
                 {t("admin_tenant_detail_page.custom_domain_description")}
               </DialogDescription>
+              <HowItWorks>
+                {t("admin_tenant_detail_page.custom_domain_details")}
+              </HowItWorks>
             </DialogHeader>
             <form onSubmit={handleSaveDomain} className="space-y-4">
               {!tenant.custom_domain_allowed && (

@@ -239,12 +239,12 @@ export default function AnnouncementsPage() {
                       status={status}
                       domain="announcement"
                       label={statusLabel(a)}
-                      className="text-[11px]"
+                      className="text-caption"
                     />
                     {a.show_on_landing && (
                       <Badge
                         variant="outline"
-                        className="gap-1 border-0 bg-primary-soft text-[11px] text-primary-on-soft"
+                        className="gap-1 border-0 bg-primary-soft text-caption text-primary-on-soft"
                       >
                         <Globe className="h-3 w-3" aria-hidden="true" />
                         {t("announcements.on_website", "On website")}

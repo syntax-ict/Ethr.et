@@ -213,7 +213,7 @@ export function PositionsSection() {
                 <p className="text-sm text-muted-foreground">
                   {t(
                     "org.position.access_note",
-                    ":count people hold this position. Accounts that follow the position change when you save. Accounts given a role by hand stay as they are.",
+                    ":count people hold this position. Accounts that follow it change when you save; accounts given a role by hand keep it.",
                     { count: holders },
                   )}
                 </p>

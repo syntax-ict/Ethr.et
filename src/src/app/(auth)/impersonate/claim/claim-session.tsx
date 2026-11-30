@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 
 import { claimImpersonationSession } from "@/features/auth/sign-in";
 import { useT } from "@/lib/i18n/useT";
@@ -88,9 +89,9 @@ export function ClaimSession() {
     <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-4 text-center">
       {failed ? (
         <>
-          <h1 className="text-lg font-semibold text-foreground">
+          <AuthHeading>
             {t("impersonation.handoff_failed_title", "Sign-in link expired")}
-          </h1>
+          </AuthHeading>
           <p className="text-sm text-muted-foreground">
             {t(
               "impersonation.handoff_failed_body",

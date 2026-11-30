@@ -322,6 +322,21 @@ describe("<PayrollRunDetail> confirmation before approving", () => {
 
     await waitFor(() => expect(approvals).toEqual(["approve"]));
   });
+
+  it("says in the open that approving cannot be undone from here", async () => {
+    server.use(me("finance_admin", ["payroll.viewAll", "payroll.approve"]));
+    renderDetail();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Approve Payroll/ }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/This cannot be undone from here/),
+    ).toBeVisible();
+    expect(within(dialog).queryByText("How it works")).not.toBeInTheDocument();
+  });
 });
 
 describe("<PayrollRunDetail> pension exemptions", () => {

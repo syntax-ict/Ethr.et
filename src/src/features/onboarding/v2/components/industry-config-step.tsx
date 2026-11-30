@@ -17,6 +17,7 @@ import { EMPTY_REFERENCE, type ReferenceValue } from "@/features/reference/api";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/useT";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { toast } from "sonner";
 import {
@@ -395,9 +396,12 @@ export function IndustryConfigStep({ onApplied }: { onApplied?: () => void }) {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {t(
             "setup2.config_desc",
-            "Choose the kind of organisation you run. ETHR proposes departments, shifts, leave and pay settings for you to review. Nothing is created until you apply.",
+            "Choose the kind of organisation you run. ETHR proposes departments, shifts, leave and pay settings for you to review.",
           )}
         </p>
+        <HowItWorks className="mt-1">
+          {t("setup2.config_details", "Nothing is created until you apply.")}
+        </HowItWorks>
       </header>
 
       {!plan && (

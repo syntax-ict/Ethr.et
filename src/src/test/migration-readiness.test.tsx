@@ -87,9 +87,7 @@ describe("<MigrationReadiness>", () => {
     expect(
       screen.getByText("Some people can only be activated in person"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/4 people cannot be reached by an invitation/),
-    ).toBeVisible();
+    expect(screen.getByText(/4 people cannot be invited/)).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Open the Sign-in step" }),
     ).toHaveAttribute("href", "/setup/guided");

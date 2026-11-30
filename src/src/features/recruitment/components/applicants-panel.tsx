@@ -629,7 +629,7 @@ function ApplicationBody({ application }: { application: JobApplication }) {
         title={t("recruitment.erase_title", "Erase this applicant's details?")}
         description={t(
           "recruitment.erase_description",
-          "Their name, contact details and every note are removed for good. The stages and dates stay, so the selection record still adds up.",
+          "Their name, contact details and every note are removed for good. Stages and dates stay, so the selection record adds up.",
         )}
         confirmLabel={t("recruitment.erase", "Erase personal details")}
         loading={erase.isPending}

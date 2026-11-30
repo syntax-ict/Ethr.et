@@ -299,7 +299,7 @@ export default function AttendanceIntelligencePage() {
                             <span className="font-medium">
                               {r.employee?.name ?? "—"}
                             </span>
-                            <Badge variant="outline" className="text-[10px]">
+                            <Badge variant="outline" className="text-caption">
                               {r.date
                                 ? formatDate(dateFromIso(r.date), locale)
                                 : "—"}

@@ -469,16 +469,16 @@ function ConflictCard({
                 </span>
               )}
               {conflict.employee?.employee_code && (
-                <Badge variant="outline" className="font-mono text-[10px]">
+                <Badge variant="outline" className="font-mono text-caption">
                   {conflict.employee.employee_code}
                 </Badge>
               )}
-              <Badge variant="warning" className="text-[10px]">
+              <Badge variant="warning" className="text-caption">
                 {conflictTypeLabel(conflict.conflict_type, t)}
               </Badge>
               <Badge
                 variant={isPending ? "secondary" : "success"}
-                className="text-[10px]"
+                className="text-caption"
               >
                 {resolutionLabel(conflict.resolution, t)}
               </Badge>
@@ -568,7 +568,7 @@ function RecordSummary({
       <div className="flex items-center justify-between gap-2">
         <p className="font-medium text-foreground">{label}</p>
         {record.source_label && (
-          <Badge variant="outline" className="text-[10px]">
+          <Badge variant="outline" className="text-caption">
             {record.source_label}
           </Badge>
         )}

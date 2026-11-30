@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/lib/i18n/useT";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
   Dialog,
   DialogContent,
@@ -35,9 +36,15 @@ export function AnnouncementPreviewDialog({
           <DialogDescription>
             {t(
               "announcements.preview_desc",
-              "This is how the story reads on your organisation's news page. Only stories marked for the website and published appear there.",
+              "This is how the story reads on your organisation's news page.",
             )}
           </DialogDescription>
+          <HowItWorks>
+            {t(
+              "announcements.preview_details",
+              "Only stories marked for the website and published appear there.",
+            )}
+          </HowItWorks>
         </DialogHeader>
         {article && (
           <div className="@container rounded-lg border border-border p-5">

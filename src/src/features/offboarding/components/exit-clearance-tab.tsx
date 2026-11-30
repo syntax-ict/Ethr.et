@@ -166,7 +166,7 @@ function ClearanceCard({
             <p className="mt-1">
               {t(
                 "exit_clearance.owed_desc",
-                "Loans :loans and cost sharing :cost_sharing. Finance can tick the balance line with a note saying how it is being settled.",
+                "Loans :loans and cost sharing :cost_sharing. Finance can tick the balance line with a note on how it is settled.",
                 {
                   loans: formatETB(data.obligations.loans_cents),
                   cost_sharing: formatETB(data.obligations.cost_sharing_cents),

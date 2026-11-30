@@ -221,7 +221,7 @@ export function MigrationLogins({
           <AlertDescription>
             {t(
               "migration_logins.hire_date_desc",
-              ":count people were given today as their hire date, because the source did not have one. Leave and severance are counted from it, so correct it on each profile.",
+              ":count people got today as their hire date, as the source had none. Leave and severance count from it: fix each profile.",
               { count: defaulted },
             )}
           </AlertDescription>

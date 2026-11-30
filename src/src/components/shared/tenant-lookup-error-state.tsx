@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
+import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { useT } from "@/lib/i18n/useT";
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.trim() || "ethr.et";
@@ -43,7 +44,7 @@ export function TenantLookupErrorState({
           aria-hidden="true"
         />
       </div>
-      <h1 className="mt-4 text-2xl font-bold text-foreground">{title}</h1>
+      <AuthHeading className="mt-4">{title}</AuthHeading>
       <p className="mt-2 text-sm text-muted-foreground">{body}</p>
       <a
         href={`https://${ROOT_DOMAIN}`}
