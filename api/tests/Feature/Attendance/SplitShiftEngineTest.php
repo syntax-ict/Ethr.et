@@ -520,3 +520,26 @@ it('tells the punch assistant a split shift is two segments and a plain one is n
         ->and(Arr::only($service->shiftWindow($plain, $day), ['split_out_time', 'split_in_time']))
         ->toBe(['split_out_time' => null, 'split_in_time' => null]);
 });
+
+// ── An absence after the gap opened is not a return from it ─────────────────
+
+it('does not read a break taken in the afternoon as a late return from the gap', function () {
+    // In at 08:00 and on site through the gap without punching, out 15:00 and
+    // back 15:30. The absence starts after the second segment's start (14:00),
+    // so it is no return from the gap (AR-SPLIT-04): present, late 0. Worked:
+    // span 600 less the scheduled gap 120 (AR-SPLIT-02) is 480. The 30 minute
+    // absence lies outside the gap and break_minutes is 0 on this shift, so
+    // only the gap comes off (the engine does not deduct recorded absences
+    // beyond the gap; break_minutes is the shift's own allowance for them).
+    $result = sseRun([['check_in', '08:00'], ['check_out', '15:00'], ['check_in', '15:30'], ['check_out', '18:00']]);
+
+    expect($result['records'])->toBe([
+        sseRecord('2026-10-12 08:00', '2026-10-12 18:00', 'present', 480, 0, 0),
+    ]);
+});
+
+it('still rates a genuine late return at 14:30 as 30 late after a gap absence', function () {
+    expect(sseRun([['check_in', '08:00'], ['check_out', '12:00'], ['check_in', '14:30'], ['check_out', '18:00']])['records'])->toBe([
+        sseRecord('2026-10-12 08:00', '2026-10-12 18:00', 'late', 450, 30, 0),
+    ]);
+});

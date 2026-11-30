@@ -1182,8 +1182,9 @@ final class AttendanceEngine
     /**
      * The first return from the gap of a split shift's record that was checked
      * in before the gap opened: the first `in` of its breaks at or after the
-     * first segment's end. Null for a plain shift, a record that arrived in
-     * the second segment, or one that never came back.
+     * first segment's end, of an absence that began before the second
+     * segment. Null for a plain shift, a record that arrived in the second
+     * segment, or one that never came back.
      */
     private function returnFromGap(AttendanceRecord $record, string $zone): ?Carbon
     {
@@ -1191,17 +1192,33 @@ final class AttendanceEngine
             return null;
         }
 
-        [[, $out]] = $record->shift->segmentsOn($record->workDate($zone), $zone);
+        [[, $out], [$in]] = $record->shift->segmentsOn($record->workDate($zone), $zone);
         if ($record->check_in->gte($out)) {
             return null;
         }
 
-        return collect((array) ($record->metadata['breaks'] ?? []))
-            ->filter(fn ($entry) => is_array($entry) && ($entry['type'] ?? null) === 'in' && isset($entry['at']))
-            ->map(fn (array $entry): Carbon => Carbon::parse((string) $entry['at']))
-            ->filter(fn (Carbon $at): bool => $at->gte($out))
-            ->sort()
-            ->first();
+        // Pair each `out` with the `in` that follows it. Only an absence that
+        // began before the second segment is a return from the gap; one that
+        // begins at or after it is an ordinary break (AR-SPLIT-04).
+        $left = null;
+        $returns = [];
+        foreach ((array) ($record->metadata['breaks'] ?? []) as $entry) {
+            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
+                continue;
+            }
+
+            $at = Carbon::parse((string) $entry['at']);
+            if ($entry['type'] === 'out') {
+                $left = $at;
+            } elseif ($entry['type'] === 'in') {
+                if ($at->gte($out) && ($left === null || $left->lt($in))) {
+                    $returns[] = $at;
+                }
+                $left = null;
+            }
+        }
+
+        return collect($returns)->sort()->first();
     }
 
     /** Minutes from the second segment's start to the return, 0 when on time or not applicable. No grace taken off. */
