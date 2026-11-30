@@ -101,6 +101,24 @@ class Shift extends Model
     }
 
     /**
+     * Whether a check-out at this moment, on this work date, is a midday one:
+     * from the first segment's end less the early-departure minutes up to the
+     * second segment's start, so the person is going to the gap (AR-SPLIT-06).
+     * False on a plain shift.
+     */
+    public function isMiddayCheckOutAt(CarbonInterface $at, string $date, string $zone): bool
+    {
+        if (! $this->isSplit()) {
+            return false;
+        }
+
+        [[, $out], [$in]] = $this->segmentsOn($date, $zone);
+
+        return $at->gte($out->copy()->subMinutes((int) $this->early_departure_minutes))
+            && $at->lte($in);
+    }
+
+    /**
      * The work segments of $date as instants in $zone: one element equal to
      * `windowOn()` for a plain shift, two for a split shift (start to split
      * out, split in to end). A split time at or before the shift's start on

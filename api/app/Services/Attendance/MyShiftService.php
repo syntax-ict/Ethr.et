@@ -185,7 +185,8 @@ final class MyShiftService
 
         $segments = $shift->segmentsOn($day->format('Y-m-d'), $day->getTimezone()->getName());
 
-        return $now->lt($segments[count($segments) - 1][1]);
+        return $now->lt($segments[count($segments) - 1][1])
+            && $shift->isMiddayCheckOutAt($record->check_out, $day->format('Y-m-d'), $day->getTimezone()->getName());
     }
 
     /**

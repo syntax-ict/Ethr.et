@@ -166,3 +166,20 @@ it('is false for a voided record', function () {
 
     expect(bsRead($tenant, $employee)['between_segments'])->toBeFalse();
 });
+
+it('is false after the day\'s real final check-out, even before the shift end', function () {
+    // Returned at 14:00 and out at 17:50, seen at 17:55: the day is done.
+    Carbon::setTestNow(bsAt('17:55'));
+    [$tenant, $employee, $shift] = bsSetup();
+    bsRecord($tenant, $employee, $shift, '08:00', '17:50');
+
+    expect(bsRead($tenant, $employee)['between_segments'])->toBeFalse();
+});
+
+it('is false for a check-out in the second segment, out at 16:00', function () {
+    Carbon::setTestNow(bsAt('16:05'));
+    [$tenant, $employee, $shift] = bsSetup();
+    bsRecord($tenant, $employee, $shift, '08:00', '16:00');
+
+    expect(bsRead($tenant, $employee)['between_segments'])->toBeFalse();
+});

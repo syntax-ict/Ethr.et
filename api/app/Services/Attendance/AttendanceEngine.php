@@ -354,10 +354,8 @@ final class AttendanceEngine
         }
 
         $zone ??= TenantTime::zone(Tenant::query()->find($record->tenant_id));
-        [[, $out], [$in]] = $record->shift->segmentsOn($record->workDate($zone), $zone);
 
-        return $record->check_out->gte($out->copy()->subMinutes((int) $record->shift->early_departure_minutes))
-            && $record->check_out->lte($in);
+        return $record->shift->isMiddayCheckOutAt($record->check_out, $record->workDate($zone), $zone);
     }
 
     /** The day is already open: who opened it, and when. */
