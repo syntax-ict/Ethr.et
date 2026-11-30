@@ -25,7 +25,7 @@ A number for one of them says nothing about the others. A conformance figure of 
 | Independent oracle | A second implementation of the rules, written from the register alone, run on the same cases | Conformance | Built: section 3a |
 | Generated run | Seeded employee-months, engine against oracle, every field of every day | Conformance | Built: section 3b |
 | Properties | Replay, zone, delayed arrival and method do not change the answer; invariants on every day | Robustness | Built: section 3c (methods through the engine, not through each HTTP channel: that is the simulated month) |
-| Mutation testing | Whether the tests notice a deliberately wrong engine | Strength of the tests | Not built yet |
+| Mutation testing | Whether the tests notice a deliberately wrong engine | Strength of the tests | The job exists and ran once on 2026-11-30: [scores and survivors](../audit/MUTATION-RUN-2026-11-30.md) |
 | Simulated month over HTTP | A seeded month through the real device webhook and queue | Robustness | Not built yet |
 | Displayed figures | The numbers on each screen compared with the expected ones | Conformance | Not built yet |
 | Production check | A read-only look at one known day on the QA organisation | Real-world agreement | Not built yet |
