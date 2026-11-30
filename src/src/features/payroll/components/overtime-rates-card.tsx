@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { FormField } from "@/components/patterns/FormField";
 import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
@@ -182,9 +183,15 @@ export function OvertimeRatesCard() {
         <p className="mt-1 text-sm text-muted-foreground">
           {t(
             "payroll_config.overtime_rates_desc",
-            "Multipliers applied to the hourly rate. The Labour Proclamation minimums cannot be reduced.",
+            "Multipliers applied to the hourly rate.",
           )}
         </p>
+        <HowItWorks className="mt-1">
+          {t(
+            "payroll_config.overtime_rates_details",
+            "The Labour Proclamation minimums cannot be reduced.",
+          )}
+        </HowItWorks>
       </CardHeader>
 
       <CardContent>

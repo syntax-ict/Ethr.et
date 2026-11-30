@@ -1,6 +1,7 @@
 "use client";
 
 import { RoleGate } from "@/components/shared/role-gate";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { PlanFeatureNotice } from "@/components/shared/plan-feature-notice";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePlanFeatures } from "@/features/auth/api";
@@ -35,15 +36,21 @@ export default function PayrollConfigPage() {
       <div className="space-y-4">
         {!hasPayroll && <PlanFeatureNotice feature="payroll" />}
         {!can.managePayrollConfig && (
-          <p
+          <div
             role="note"
             className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground"
           >
             {t(
               "payroll_config.read_only",
-              "You can view the allowance, tax, pension, overtime and statutory rules but not change them. Changing them needs the Manage payroll configuration permission, so ask your organisation's administrator.",
+              "You can view the allowance, tax, pension, overtime and statutory rules but not change them.",
             )}
-          </p>
+            <HowItWorks className="mt-1">
+              {t(
+                "payroll_config.read_only_details",
+                "Changing them needs the Manage payroll configuration permission, so ask your organisation's administrator.",
+              )}
+            </HowItWorks>
+          </div>
         )}
         <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList>

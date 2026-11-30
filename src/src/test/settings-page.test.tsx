@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -121,10 +121,8 @@ describe("<SettingsPage> security tab", () => {
     );
     renderPage();
 
-    expect(
-      await screen.findByLabelText("Session timeout (minutes)"),
-    ).toHaveValue(30);
-    expect(screen.getByRole("combobox")).toHaveTextContent("Required");
+    expect(await screen.findByLabelText("Session timeout")).toHaveValue(30);
+    expect(screen.getByRole("radio", { name: "Required" })).toBeChecked();
   });
 
   it("saves an edited timeout as a number under settings", async () => {
@@ -140,7 +138,7 @@ describe("<SettingsPage> security tab", () => {
     const user = userEvent.setup();
     renderPage();
 
-    const timeout = await screen.findByLabelText("Session timeout (minutes)");
+    const timeout = await screen.findByLabelText("Session timeout");
     await user.clear(timeout);
     await user.type(timeout, "45");
     await user.click(
@@ -178,7 +176,7 @@ describe("<SettingsPage> security tab", () => {
     const user = userEvent.setup();
     renderPage();
 
-    const timeout = await screen.findByLabelText("Session timeout (minutes)");
+    const timeout = await screen.findByLabelText("Session timeout");
     await user.clear(timeout);
     await user.type(timeout, "60");
     await user.click(
@@ -191,8 +189,11 @@ describe("<SettingsPage> security tab", () => {
       ),
     ).toBeInTheDocument();
     expect(timeout).toHaveAttribute("aria-invalid", "true");
+    // The reason first, then the one line of help and the unit.
     expect(timeout).toHaveAccessibleDescription(
-      "The session timeout field must be between 5 and 480.",
+      expect.stringMatching(
+        /^The session timeout field must be between 5 and 480. /,
+      ),
     );
     expect(toast.error).not.toHaveBeenCalled();
   });
@@ -212,7 +213,7 @@ describe("<SettingsPage> security tab", () => {
     const user = userEvent.setup();
     renderPage();
 
-    const timeout = await screen.findByLabelText("Session timeout (minutes)");
+    const timeout = await screen.findByLabelText("Session timeout");
     await user.clear(timeout);
     await user.type(timeout, "3");
 
@@ -233,9 +234,7 @@ describe("<SettingsPage> security tab", () => {
     );
     renderPage();
 
-    expect(
-      await screen.findByLabelText("Session timeout (minutes)"),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText("Session timeout")).toBeInTheDocument();
     expect(screen.queryByTestId("role-gate-denied")).not.toBeInTheDocument();
   });
 });
@@ -376,5 +375,121 @@ describe("<SettingsPage> SSO tab", () => {
 
     expect(await screen.findByText("Disabled")).toBeInTheDocument();
     expect(screen.queryByText("Not ready")).not.toBeInTheDocument();
+  });
+});
+
+// The settings and help-text standard (frontend plan S3): one line of help,
+// the rest behind a closed "How it works", the unit inside the field.
+// Radix moves focus a tick after the keydown and selects only while the arrow
+// is still held, so hold the key across that tick as a person's finger does.
+async function pressArrow(
+  user: ReturnType<typeof userEvent.setup>,
+  key: "ArrowRight" | "ArrowLeft",
+) {
+  await user.keyboard(`{${key}>}`);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await user.keyboard(`{/${key}}`);
+}
+
+describe("<SettingsPage> help standard", () => {
+  it("moves the two-factor policy with the arrow keys and saves the same payload", async () => {
+    let body: unknown = null;
+    server.use(
+      me(["settings.manage"]),
+      http.get("*/api/v1/settings", () => HttpResponse.json(SETTINGS)),
+      http.put("*/api/v1/settings", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const group = await screen.findByRole("radiogroup", {
+      name: "Two-factor authentication",
+    });
+    expect(within(group).getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("radio", { name: "Required" })).toBeChecked();
+    expect(
+      screen.getByText("Everyone sets it up before using ETHR."),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("radio", { name: "Required" }));
+    await pressArrow(user, "ArrowLeft");
+    expect(screen.getByRole("radio", { name: "Optional" })).toBeChecked();
+    expect(
+      screen.getByText("Each person decides whether to set it up."),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Everyone sets it up before using ETHR."),
+    ).toBeNull();
+
+    await pressArrow(user, "ArrowLeft");
+    expect(screen.getByRole("radio", { name: "Disabled" })).toBeChecked();
+    expect(
+      screen.getByText("Stops new set-ups. Existing ones are kept."),
+    ).toBeVisible();
+
+    await user.click(
+      screen.getByRole("button", { name: "Save security settings" }),
+    );
+    await waitFor(() => expect(body).not.toBeNull());
+    expect(body).toEqual({ settings: { mfa_policy: "disabled" } });
+  });
+
+  it("puts the timeout's unit in the field and its range behind How it works", async () => {
+    server.use(
+      me(["settings.manage"]),
+      http.get("*/api/v1/settings", () => HttpResponse.json(SETTINGS)),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const timeout = await screen.findByRole("spinbutton", {
+      name: "Session timeout",
+    });
+    expect(timeout).toHaveAccessibleDescription(
+      "Signs people out after this long without activity. min",
+    );
+    const range = screen.getByText("Choose from 5 to 480 minutes.");
+    expect(range).not.toBeVisible();
+    const summary = range.closest("details")?.querySelector("summary");
+    await user.click(summary as HTMLElement);
+    expect(range).toBeVisible();
+  });
+
+  it("labels the SSO switches and saves the same payload", async () => {
+    tab = "sso";
+    let body: unknown = null;
+    server.use(
+      me(["settings.manage"]),
+      http.get("*/api/v1/settings", () => HttpResponse.json(SETTINGS)),
+      http.put("*/api/v1/settings/sso", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const enable = await screen.findByRole("switch", { name: "Enable SSO" });
+    expect(enable).toHaveAccessibleDescription(
+      "Lets people sign in with your identity provider.",
+    );
+    expect(
+      screen.getByRole("switch", { name: "Auto-provision" }),
+    ).toHaveAccessibleDescription(
+      "Creates an account the first time someone signs in through SSO.",
+    );
+    expect(
+      screen.getByRole("textbox", { name: "IdP certificate (PEM)" }),
+    ).toHaveAccessibleDescription(
+      "Paste the X.509 certificate from your identity provider.",
+    );
+
+    await user.click(screen.getByRole("switch", { name: "Auto-provision" }));
+    await user.click(screen.getByRole("button", { name: "Save SSO settings" }));
+    await waitFor(() => expect(body).not.toBeNull());
+    expect(body).toEqual({ auto_provision: true });
   });
 });

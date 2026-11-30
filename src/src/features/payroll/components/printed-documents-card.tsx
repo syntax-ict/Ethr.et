@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { useSettings, useUpdateSettings } from "@/features/settings/api";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useSaveStatus } from "@/components/shared/save-status";
@@ -85,6 +86,7 @@ export function PrintedDocumentsCard() {
           <p className="mt-1 text-sm text-muted-foreground">
             {t("printed_docs.desc")}
           </p>
+          <HowItWorks className="mt-1">{t("printed_docs.details")}</HowItWorks>
         </div>
         {isDirty && !isError && (
           <Button onClick={submit} disabled={save.isPending} size="sm">

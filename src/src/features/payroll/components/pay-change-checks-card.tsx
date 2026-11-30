@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Loader2, Save, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks, SettingRow } from "@/components/patterns/SettingRow";
+import { InputWithUnit } from "@/components/shared/input-with-unit";
 import { ErrorState } from "@/components/shared/error-state";
 import { useSettings, useUpdateSettings } from "@/features/settings/api";
 import { apiErrorMessage } from "@/lib/api/error-message";
@@ -121,9 +121,15 @@ export function PayChangeChecksCard() {
           <p className="mt-1 text-sm text-muted-foreground">
             {t(
               "payroll_checks.card_desc",
-              "A run lists each employee whose net pay moved by both of these since their last released payslip. Approval is never blocked by it.",
+              "A run lists each employee whose net pay moved by both of these.",
             )}
           </p>
+          <HowItWorks className="mt-1">
+            {t(
+              "payroll_checks.card_details",
+              "Moved since their last released payslip. Approval is never blocked by it.",
+            )}
+          </HowItWorks>
         </div>
         {isDirty && !isError && (
           <Button onClick={submit} disabled={save.isPending} size="sm">
@@ -150,47 +156,76 @@ export function PayChangeChecksCard() {
           />
         ) : (
           <>
-            <FormField
+            <SettingRow
               id="pay_change_alert_percent"
-              label={t(
-                "payroll_checks.percent_label",
-                "Change of at least (%)",
-              )}
-              hint={t(
+              title={t("payroll_checks.percent_label", "Change of at least")}
+              description={t(
                 "payroll_checks.percent_help",
                 "Of the employee's last released net pay.",
               )}
-              error={errors.percent}
+              error={
+                errors.percent && (
+                  <p
+                    id="pay_change_alert_percent-error"
+                    role="alert"
+                    className="text-xs font-medium text-destructive"
+                  >
+                    {errors.percent}
+                  </p>
+                )
+              }
             >
-              <Input
+              <InputWithUnit
+                id="pay_change_alert_percent"
+                unit={t("common.unit_percent", "%")}
                 type="number"
-                inputMode="numeric"
                 min={PERCENT.min}
                 max={PERCENT.max}
                 value={form.percent}
                 onChange={(e) => update("percent", e.target.value)}
-                className="mt-1"
+                aria-invalid={errors.percent ? true : undefined}
+                aria-describedby={
+                  errors.percent
+                    ? "pay_change_alert_percent-error pay_change_alert_percent-desc"
+                    : "pay_change_alert_percent-desc"
+                }
               />
-            </FormField>
-            <FormField
+            </SettingRow>
+            <SettingRow
               id="pay_change_alert_min_birr"
-              label={t("payroll_checks.min_label", "And of at least (ETB)")}
-              hint={t(
+              title={t("payroll_checks.min_label", "And of at least")}
+              description={t(
                 "payroll_checks.min_help",
                 "So a large percent of a small payslip is not listed.",
               )}
-              error={errors.minBirr}
+              error={
+                errors.minBirr && (
+                  <p
+                    id="pay_change_alert_min_birr-error"
+                    role="alert"
+                    className="text-xs font-medium text-destructive"
+                  >
+                    {errors.minBirr}
+                  </p>
+                )
+              }
             >
-              <Input
+              <InputWithUnit
+                id="pay_change_alert_min_birr"
+                unit={t("common.unit_etb", "ETB")}
                 type="number"
-                inputMode="numeric"
                 min={0}
                 max={MIN_BIRR_MAX}
                 value={form.minBirr}
                 onChange={(e) => update("minBirr", e.target.value)}
-                className="mt-1"
+                aria-invalid={errors.minBirr ? true : undefined}
+                aria-describedby={
+                  errors.minBirr
+                    ? "pay_change_alert_min_birr-error pay_change_alert_min_birr-desc"
+                    : "pay_change_alert_min_birr-desc"
+                }
               />
-            </FormField>
+            </SettingRow>
           </>
         )}
       </CardContent>

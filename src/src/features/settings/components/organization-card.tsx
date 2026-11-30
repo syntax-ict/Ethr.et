@@ -33,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { orgTypeLabel } from "@/features/settings/org-type-label";
 import { OrgKindSelect } from "@/features/settings/components/org-kind-select";
@@ -340,10 +341,16 @@ export function OrganizationCard({ organization }: OrganizationCardProps) {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t(
                     "settings.organization_kind_from_help",
-                    "Payroll has been approved under the current kind, so the change starts on the first day of a later month: :date or after.",
+                    "The change starts on the first day of a later month: :date or after.",
                     { date: formatDate(dateFromIso(earliestChange)) },
                   )}
                 </p>
+                <HowItWorks className="mt-1">
+                  {t(
+                    "settings.organization_kind_from_details",
+                    "Payroll has been approved under the current kind.",
+                  )}
+                </HowItWorks>
               </div>
             )}
             {pending && (

@@ -35,10 +35,18 @@ import en from "@/lib/i18n/locales/en.json";
  *    setting is on; the law, the limits and the edge cases go in a `_details`
  *    key, behind SettingRow's "How it works", and `_details` is not counted.
  *    Public page copy is out of scope. 116 on 2026-11-28 (frontend plan S3),
- *    96 after /settings/attendance; it must reach 0.
+ *    96 after /settings/attendance, 85 after the rest of the settings hub;
+ *    it must reach 0.
  * 7. A hand-placed spinner inside a `<Button>` (`Loader2` with `animate-spin`).
  *    `<Button loading>` draws it, sets `aria-busy` and disables the button
  *    (S2, 2026-11-28).
+ * 9. A `.tsx` file under `app/(dashboard)/settings/` or
+ *    `features/settings/components/` that renders a `<Switch` and does not
+ *    import `SettingRow`. A settings switch sits in a labelled row with one
+ *    line of help, so its name and its description are wired, not hand-placed
+ *    (S3, 2026-11-30). Three remain: `settings/webhooks/page.tsx` (a per-row
+ *    toggle in a list, a row action and not a setting), and
+ *    `landing-card.tsx` and `showcase-card.tsx` (another slice owns them).
  * 8. A raw `<button className=...>` outside `components/ui`. `<Button>` carries
  *    the focus ring, the 44px phone target and `loading`; a raw button has to
  *    remember each. Counted with a tag parser, because most put `className` on
@@ -179,7 +187,8 @@ const CEILINGS = {
   gluedSentences: 0,
   rawSpinner: 221,
   rawButton: 104,
-  helpTextLength: 96,
+  helpTextLength: 85,
+  bareSettingSwitch: 3,
 };
 
 function walk(dir: string): string[] {
@@ -305,6 +314,24 @@ describe("design ratchets", () => {
       total,
       `A raw <button className=...> grew past the ceiling of ${CEILINGS.rawButton}. Use <Button> (variant, size) so it carries the focus ring and the 44px phone target. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.rawButton);
+  });
+
+  it(`has no more than ${CEILINGS.bareSettingSwitch} settings files with a Switch outside a SettingRow`, () => {
+    const settingsDirs = [
+      "app/(dashboard)/settings/",
+      "features/settings/components/",
+    ];
+    const { total, byFile } = tallyFiles((file, src) =>
+      settingsDirs.some((dir) => file.startsWith(dir)) &&
+      /<Switch\b/.test(src) &&
+      !/\bSettingRow\b/.test(src)
+        ? 1
+        : 0,
+    );
+    expect(
+      total,
+      `A settings file renders a <Switch> without SettingRow, past the ceiling of ${CEILINGS.bareSettingSwitch}. Put each setting in <SettingRow> (title, one line of help, "How it works"). A per-row toggle in a list is not a setting. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.bareSettingSwitch);
   });
 
   it(`has no more than ${CEILINGS.helpTextLength} help lines over ${HELP_MAX_LENGTH} characters`, () => {

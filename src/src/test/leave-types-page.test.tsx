@@ -275,3 +275,26 @@ describe("<LeaveTypesPage>", () => {
     expect(screen.queryByTestId("role-gate-denied")).not.toBeInTheDocument();
   });
 });
+
+describe("<LeaveTypesPage> help standard", () => {
+  it("describes the paid and offered switches by one line of help", async () => {
+    serveLeaveTypes([ANNUAL]);
+    server.use(me(["leave.manageTypes", "leave.viewTypes"]));
+    const user = userEvent.setup();
+    renderPage();
+
+    const row = (await screen.findByText(ANNUAL.name)).closest("tr")!;
+    await user.click(
+      within(row).getByRole("button", { name: `Edit ${ANNUAL.name}` }),
+    );
+
+    expect(
+      await screen.findByRole("switch", { name: "Paid leave" }),
+    ).toHaveAccessibleDescription("Pays the days taken as normal.");
+    expect(
+      screen.getByRole("switch", { name: "Offered to employees" }),
+    ).toHaveAccessibleDescription("Lets employees request this leave type.");
+    const law = screen.getByText(/Labour Proclamation 1156\/2019 adds 1 day/);
+    expect(law).not.toBeVisible();
+  });
+});

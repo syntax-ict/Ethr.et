@@ -42,6 +42,7 @@ import { RoleGate } from "@/components/shared/role-gate";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks, SettingRow } from "@/components/patterns/SettingRow";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import {
   useApprovalWorkflows,
@@ -440,7 +441,7 @@ export default function ApprovalChainsPage() {
       }),
       description: t(
         "approval_chains.delete_desc",
-        "Requests already submitted keep the steps they started with. New requests are decided in one step unless another chain applies.",
+        "Requests already submitted keep their steps. New ones take one step unless another chain applies.",
       ),
       confirmLabel: t("common.delete", "Delete"),
       variant: "destructive",
@@ -479,31 +480,37 @@ export default function ApprovalChainsPage() {
         />
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-2">
             <CardTitle className="text-base">
               {t("approval_chains.how_title", "How approval chains work")}
             </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "approval_chains.how_intro",
+                "A chain sends a request through up to five approval steps, in order.",
+              )}
+            </p>
+            <HowItWorks>
+              <p>
+                {t(
+                  "approval_chains.how_default",
+                  "Without a chain, a leave request, attendance correction, profile change or overtime request is decided in one step by anyone who may approve it for that employee.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "approval_chains.how_rules",
+                  "Each step still needs the approve permission and access to the employee, and nobody approves their own request or two steps of the same one. A step that names no one who can decide passes to HR, and the request's history says so.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "approval_chains.how_changes",
+                  "Changes apply to requests submitted afterwards. Requests already waiting keep the steps they started with.",
+                )}
+              </p>
+            </HowItWorks>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>
-              {t(
-                "approval_chains.how_default",
-                "Without a chain, a leave request, attendance correction, profile change or overtime request is decided in one step by anyone who may approve it for that employee.",
-              )}
-            </p>
-            <p>
-              {t(
-                "approval_chains.how_steps",
-                "A chain sends it through up to five steps in order. Each step still needs the approve permission and access to the employee, and nobody approves their own request or two steps of the same one. A step that names no one who can decide passes to HR, and the request's history says so.",
-              )}
-            </p>
-            <p>
-              {t(
-                "approval_chains.how_changes",
-                "Changes apply to requests submitted afterwards. Requests already waiting keep the steps they started with.",
-              )}
-            </p>
-          </CardContent>
         </Card>
 
         <QueryBoundary
@@ -985,19 +992,20 @@ export default function ApprovalChainsPage() {
                   name="is_active"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3 self-end rounded-lg border p-3 text-sm">
-                      <span>
-                        {t("approval_chains.is_active", "Use this chain")}
-                      </span>
+                    <SettingRow
+                      id="chain_is_active"
+                      className="self-end rounded-lg border p-3"
+                      title={t("approval_chains.is_active", "Use this chain")}
+                      description={t(
+                        "approval_chains.is_active_help",
+                        "Applies this chain to the requests it matches.",
+                      )}
+                    >
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
-                        aria-label={t(
-                          "approval_chains.is_active",
-                          "Use this chain",
-                        )}
                       />
-                    </label>
+                    </SettingRow>
                   )}
                 />
               </div>

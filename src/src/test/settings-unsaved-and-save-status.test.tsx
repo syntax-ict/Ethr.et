@@ -58,7 +58,7 @@ describe("unsaved changes in a settings card", () => {
 
     expect(leavePage().defaultPrevented).toBe(false);
 
-    const input = screen.getByLabelText("Code lifetime (hours)");
+    const input = screen.getByLabelText("Code lifetime");
     await user.clear(input);
     await user.type(input, "48");
     expect(leavePage().defaultPrevented).toBe(true);
@@ -74,7 +74,7 @@ describe("unsaved changes in a settings card", () => {
     const user = userEvent.setup();
     renderCard(<ActivationCodeCard hours={24} />);
 
-    const input = screen.getByLabelText("Code lifetime (hours)");
+    const input = screen.getByLabelText("Code lifetime");
     await user.clear(input);
     await user.type(input, "48");
     expect(leavePage().defaultPrevented).toBe(true);
@@ -92,7 +92,7 @@ describe("unsaved changes in a settings card", () => {
     const user = userEvent.setup();
     renderCard(<ActivationCodeCard hours={24} />);
 
-    const input = screen.getByLabelText("Code lifetime (hours)");
+    const input = screen.getByLabelText("Code lifetime");
     await user.clear(input);
     await user.type(input, "48");
     await user.click(
@@ -140,7 +140,7 @@ describe("the settings save status", () => {
     expect(region).toHaveClass("sr-only");
     expect(region).toHaveTextContent("");
 
-    const input = screen.getByLabelText("Code lifetime (hours)");
+    const input = screen.getByLabelText("Code lifetime");
     await user.clear(input);
     await user.type(input, "48");
     await user.click(
@@ -158,7 +158,7 @@ describe("the settings save status", () => {
     const user = userEvent.setup();
     renderCard(<ActivationCodeCard hours={24} />);
 
-    const input = screen.getByLabelText("Code lifetime (hours)");
+    const input = screen.getByLabelText("Code lifetime");
     await user.clear(input);
     await user.type(input, "48");
     await user.click(
@@ -209,7 +209,7 @@ describe("the settings save status", () => {
       </QueryClientProvider>,
     );
 
-    const input = screen.getByLabelText("Code lifetime (hours)");
+    const input = screen.getByLabelText("Code lifetime");
     await user.clear(input);
     await user.type(input, "48");
     await user.click(

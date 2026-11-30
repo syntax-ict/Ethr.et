@@ -37,6 +37,7 @@ import { PageActions } from "@/components/shared/page-actions";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { FormField } from "@/components/patterns/FormField";
+import { HowItWorks } from "@/components/patterns/SettingRow";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { RoleGate } from "@/components/shared/role-gate";
 import { useSaveStatus } from "@/components/shared/save-status";
@@ -963,23 +964,28 @@ export default function UsersSettingsPage() {
                     </SelectContent>
                   </Select>
                   {editForm.customRole !== NO_CUSTOM_ROLE && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {editUser?.custom_role?.is_active === false &&
-                      editForm.customRole === editUser.custom_role.public_id
-                        ? t(
-                            "users_page.custom_role_note_off",
-                            "This custom role is inactive, so it grants nothing and the built-in role applies.",
-                          )
-                        : editForm.follows
+                    <div className="mt-2 space-y-1">
+                      <p className="text-caption text-muted-foreground">
+                        {editUser?.custom_role?.is_active === false &&
+                        editForm.customRole === editUser.custom_role.public_id
                           ? t(
-                              "users_page.custom_role_note_follows",
-                              "The custom role's permissions replace the built-in role's. While it is set, the position does not change the built-in role. Remove the custom role to have the position apply again.",
+                              "users_page.custom_role_note_off",
+                              "This custom role is inactive, so it grants nothing and the built-in role applies.",
                             )
                           : t(
                               "users_page.custom_role_note",
                               "The custom role's permissions replace the built-in role's while it is set.",
                             )}
-                    </p>
+                      </p>
+                      {editForm.follows && (
+                        <HowItWorks>
+                          {t(
+                            "users_page.custom_role_note_follows",
+                            "While it is set, the position does not change the built-in role. Remove the custom role to have the position apply again.",
+                          )}
+                        </HowItWorks>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
@@ -1067,7 +1073,7 @@ export default function UsersSettingsPage() {
               <DialogDescription>
                 {t(
                   "users_page.reset_mfa_desc",
-                  "Use this when someone has lost the phone with their authenticator app. They sign in with their password and set it up again, and they are emailed that it was reset.",
+                  "For a lost authenticator phone. They sign in with their password, set it up again, and are emailed about the reset.",
                 )}
               </DialogDescription>
             </DialogHeader>
