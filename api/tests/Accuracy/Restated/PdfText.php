@@ -7,8 +7,8 @@ namespace Tests\Accuracy\Restated;
 use RuntimeException;
 
 /**
- * Reads the words a PDF prints, the way tests/Feature/Documents/DocumentPdfsTest.php
- * reads one (`inflatedStreams()`): every Flate stream is inflated with gzuncompress.
+ * Reads the words a PDF prints: every Flate stream, taken by the /Length its
+ * dictionary declares, is inflated with gzuncompress.
  * It goes one step further than that test, because a figure needs its place on the
  * page: each `BT x y Td ... [(text)] TJ ET` line DomPDF writes becomes a run with
  * its position. DomPDF writes the text as UTF-16BE, one NUL byte before each ASCII
@@ -29,13 +29,17 @@ final class PdfText
             throw new RuntimeException('not a PDF: it starts '.json_encode(substr($pdf, 0, 8)));
         }
 
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
-
         $runs = [];
         $page = 0;
-        foreach ($streams[1] as $raw) {
-            $text = @gzuncompress($raw);
-            if ($text === false || ! str_contains($text, ' Td ')) {
+        foreach (self::streams($pdf) as $stream) {
+            if (! $stream['flate']) {
+                continue;
+            }
+            $text = @gzuncompress($stream['data']);
+            if ($text === false) {
+                throw new RuntimeException("a FlateDecode stream of {$stream['object']} did not inflate");
+            }
+            if (! str_contains($text, ' Td ')) {
                 continue;
             }
             $page++;
@@ -49,8 +53,48 @@ final class PdfText
                 ];
             }
         }
+        // A page that draws nothing is a reader defect, never an empty payslip:
+        // said here, it cannot come back as "rows read: []" (BASELINE §25cg).
+        if ($page === 0) {
+            throw new RuntimeException('the PDF has no content stream that draws text');
+        }
 
         return $runs;
+    }
+
+    /**
+     * Every stream of the PDF, read by the `/Length` its own dictionary declares.
+     *
+     * Never by searching for `endstream`: the bytes are binary, and a pattern that
+     * allows `\r\n` before `endstream` takes a last data byte of `\r` as part of the
+     * line break. About one compressed stream in 256 ends that way (BASELINE §25cg).
+     *
+     * @return list<array{object: string, flate: bool, data: string}>
+     */
+    private static function streams(string $pdf): array
+    {
+        $streams = [];
+        $offset = 0;
+        while (($matched = preg_match('/(\d+ \d+) obj\s*<<((?:(?!endobj).)*?)>>\s*stream\r?\n/s', $pdf, $m, PREG_OFFSET_CAPTURE, $offset)) === 1) {
+            $object = $m[1][0];
+            if (preg_match('/\/Length\s+(\d+)(?!\s+\d+\s+R)/', $m[2][0], $length) !== 1) {
+                throw new RuntimeException("the stream of object {$object} declares no direct /Length");
+            }
+            $start = $m[0][1] + strlen($m[0][0]);
+            $data = substr($pdf, $start, (int) $length[1]);
+            $offset = $start + strlen($data);
+            if (preg_match('/\G\r?\n?endstream/', $pdf, $end, 0, $offset) !== 1) {
+                throw new RuntimeException("the stream of object {$object} does not end where its /Length {$length[1]} says");
+            }
+            $streams[] = ['object' => "object {$object}", 'flate' => str_contains($m[2][0], '/FlateDecode'), 'data' => $data];
+        }
+        // A pattern that gives up (a backtrack or JIT limit) returns false, not 0:
+        // stopping there would read the rest of the file as nothing.
+        if ($matched === false) {
+            throw new RuntimeException('the PDF could not be searched for streams: '.preg_last_error_msg());
+        }
+
+        return $streams;
     }
 
     /** A literal string of the content stream as plain UTF-8 text. */
