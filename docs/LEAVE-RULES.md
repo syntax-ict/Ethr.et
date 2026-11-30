@@ -78,7 +78,7 @@ Dates are Gregorian unless a row says Ethiopian. Every example assumes no holida
 | LVR-CARRY-02 | The setup wizard's annual type carries forward, capped at 16. A type the wizard creates otherwise carries nothing. | 06 LT-001; `LeaveTypeCatalog.php` lines 33 to 34, 230 to 231 | Decided |
 | LVR-CARRY-03 | Carried days never expire. Remaining includes the old year's own carried days, so they are carried again, inside the cap, and with no cap they pile up. 2025: entitled 16, carried 16, used 0: remaining 32, carried into 2026 is 16 with the cap of 16 and 32 with none. AZ E-11 expects carried days to be used first and then to lapse. | `api/app/Models/LeaveBalance.php` lines 63 to 70; AZ E-11, U-E7 | Undecided |
 | LVR-CARRY-04 | How long postponed annual leave may be kept, and whether it may be postponed at all (Art. 79). The law register has no row for Art. 79; its only mention is AZ U-E7, which asks for it to be confirmed. Nothing in the code applies it. | AZ U-E7 | Undecided (legal) |
-| LVR-CARRY-05 | Pending days on the last day of the year reduce what is carried. A run on days 1 to 7 recomputes, so a decision in that week moves the carry; a decision after day 7 does not. 2025: entitled 16, used 0, pending 5 on 31 December: carried 11. Rejected on 10 January: the 2025 balance's remaining goes back to 16, and 2026's carried stays 11. | `LeaveBalance.php` `remainingDays()`; `console.php` line 124 | Implemented |
+| LVR-CARRY-05 | Pending days on the last day of the year reduce what is carried. When a request charged to the year just ended is later rejected or cancelled, or approved leave of that year is recalled, at any date, the carry into the following year is recomputed, inside the same transaction as the decision, as the smaller of remaining and the cap, and is raised to it. The recompute runs on any such decision, whether or not the request was pending on the last day; it is harmless on others because it only raises. "Never lowered" is true of the recompute only: the first-week run still assigns the carry, and an import still replaces it. 2025: entitled 16, used 0, pending 5 on 31 December: carried 11. Rejected on 10 January: carried becomes 16 (capped). An approval moves pending to used and leaves the carry as it is. Only the year just ended is recomputed; an older year changes nothing. Ruled by the owner on 2026-11-30 (Reading B, item 21). | `LeaveBalanceService.php` `planCarryRaise()`, `raiseCarry()`, `carryForward()`; `LeaveDecisionService.php` `reject()`; `LeaveRequestController.php` `cancel()`; `LeaveRecallService.php` `recall()`; `LeaveBalance.php` `remainingDays()` | Decided |
 | LVR-CARRY-06 | Carry is computed for every balance row of the old year, including a person who has left, as long as the employee row exists. | `LeaveBalanceService.php` lines 184 to 208 | Implemented |
 
 ## 5. Counting the days a request charges
@@ -177,7 +177,7 @@ Dates are Gregorian unless a row says Ethiopian. Every example assumes no holida
 
 ## Waiting for a decision
 
-These are the Undecided rows, in the order they matter to pay and to the law, with two Implemented rows the owner should confirm (LVR-ACC-08 in item 7, LVR-CARRY-05 in item 21), and four questions for counsel that no row of the law register covers (items 17 to 20). Each can be handed to HR or counsel as it stands. Until an item is ruled on, a golden case that depends on it reports "rule undecided", and only when the readings give different answers for that input. Items marked **legal** need counsel or HR to read the law in writing.
+These are the Undecided rows, in the order they matter to pay and to the law, with one Implemented row the owner should confirm (LVR-ACC-08 in item 7), and four questions for counsel that no row of the law register covers (items 17 to 20). Each can be handed to HR or counsel as it stands. Until an item is ruled on, a golden case that depends on it reports "rule undecided", and only when the readings give different answers for that input. Items marked **legal** need counsel or HR to read the law in writing.
 
 1. **Annual leave seniority step (LVR-ENT-03). Legal. Counsel.**
    Question: after how many completed years does an employee first earn the extra day of Art. 77(1)?
@@ -288,11 +288,12 @@ These are the Undecided rows, in the order they matter to pay and to the law, wi
     Question: is a public holiday that falls inside annual leave not charged, as the code does (LVR-DAYS-01)?
     Example: annual leave Monday 2027-03-01 to Friday 2027-03-05 with Adwa on 2 March recorded. Reading A (the code): 4 days charged. Reading B: 5 days charged.
 
-21. **Pending days at the year end (LVR-CARRY-05). Owner.**
+21. **Pending days at the year end (LVR-CARRY-05). Owner.** Ruled 2026-11-30 by the owner: Reading B.
     Question: should a request decided after the first week of the new year still move the carry?
-    Example: pending 5 on 31 December, rejected on 10 January. Reading A (the code): carried stays 11. Reading B: carried becomes 16 (capped).
+    Example: pending 5 on 31 December, rejected on 10 January. Reading A (the code before the ruling): carried stays 11. Reading B (ruled): carried becomes 16 (capped).
+    Built with two decisions of the lead, for the owner to see: the recompute only ever raises the carry (the first-week run still assigns it and an import still replaces it); and a recall of approved leave of the year just ended recomputes the carry as a rejection does.
 
-22. **Imported opening balances (LVR-ACC-10). Owner.**
+22. **Imported opening balances (LVR-ACC-10). Owner.** Ruled 2026-11-30 by the owner: Reading B. Not built yet: the excess needs a figure of its own, so that the year-end carry, which assigns carried days, cannot overwrite it.
     Example: 10.0 imported in March for a 16-day monthly type. Reading A (the code): nothing accrues until 1 August. Reading B (AZ U-E8): the import above the target goes to carried, and accrual continues: entitled 4.0 from 1 March (16 x 3 / 12) plus 6.0 carried.
 
 23. **A request counted before its year's holiday rows existed (LVR-DAYS-10). Owner. Product question, not legal.**
@@ -326,8 +327,8 @@ One row for each item: the reading chosen (A, B, C or another, written out), the
 | 18 | | | | | |
 | 19 | | | | | |
 | 20 | | | | | |
-| 21 | | | | | |
-| 22 | | | | | |
+| 21 | B: a request decided after day 7 still moves the carry, which is raised and never lowered | not a legal item | Owner | 2026-11-30 | accepted in the development session of 2026-11-30 |
+| 22 | B: an import above the month's target is split, the target as entitled and the excess as carried days, and accrual continues | not a legal item | Owner | 2026-11-30 | accepted in the development session of 2026-11-30 |
 | 23 | | | | | |
 
 Leave accuracy is not certified until every item marked legal above is signed.
