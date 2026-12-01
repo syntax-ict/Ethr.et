@@ -497,9 +497,10 @@ final class ReportEngine
      * 11 October to 9 November): the Reports page sends the bounds of the
      * month in the viewer's calendar. `month` (`YYYY-MM`) still works for API
      * callers and saved reports. With neither, the month of yesterday. The
-     * span stops at yesterday, since today is not over. An organisation that
-     * recorded no attendance in the span is not using attendance, so its
-     * absent days are 0 rather than every workday, as on the payroll run.
+     * span stops at yesterday, since today is not over. Absent days come only
+     * from AbsenceWindow, as on the payroll run (AR-ABS-10, AR-ABS-11): 0 for an
+     * organisation that recorded no attendance in the span, and none before its
+     * attendance start date, rather than every workday.
      *
      * The pay-moving figures (payable days, unpaid leave) are read one person
      * at a time and are on the grid, not here.
