@@ -60,7 +60,7 @@ return [
         'title_access_held' => 'Herregni :count gita hojii isaanii hordofan gahee gitni hojii kennu eegaa jiru.',
         'leave_approved' => 'Gaaffiin boqonnaa keessan raggaasifameera.',
         'leave_changed' => 'Boqonnaan keessan raggaasifame HR\'n jijjiirameera.',
-        'leave_recount_summary' => 'Boqonnaan ayyaanota haaraa booda irra deebi\'amee lakkaa\'ameera. Gaaffilee jijjiiraman: :changed. Guyyoonni deebi\'an: :days. Isin ilaaluuf kan hafe: :other.',
+        'leave_recount_summary' => 'Boqonnaan ayyaanota haaraa booda irra deebi\'amee lakkaa\'ameera. Gaaffilee jijjiiraman: :changed. Guyyoonni deebi\'an: :days. Akka isin ilaaltaniif kan hafan: :other.',
         'leave_recounted' => 'Boqonnaan keessan :start jalqabu sababa ayyaanota haaraatiin amma guyyaa :days fudhata. Guyyoonni :given gara haftee keessanitti deebi\'aniiru.',
         'leave_recounted_cancelled' => 'Boqonnaan keessan :start jalqabu guyyoonni keessa jiran hundi ayyaana waan ta\'aniif haqameera. Guyyoonni :given gara haftee keessanitti deebi\'aniiru.',
         'leave_rejected' => 'Gaaffiin boqonnaa keessan didameera.',
