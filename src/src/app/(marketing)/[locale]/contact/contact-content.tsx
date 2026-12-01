@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mail, Phone, MapPin, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MarketingHeading } from "@/components/marketing/marketing-heading";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -122,9 +123,9 @@ export function ContactContent() {
             <p className="text-sm font-semibold uppercase tracking-wider text-primary">
               {t("marketing.contact.overline", "Contact")}
             </p>
-            <h1 className="mt-2 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+            <MarketingHeading className="mt-2">
               {t("marketing.contact.title", "Contact Us")}
-            </h1>
+            </MarketingHeading>
             <p className="mt-6 text-lg text-muted-foreground">
               {t(
                 "marketing.contact.subtitle",
