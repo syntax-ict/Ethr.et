@@ -85,16 +85,16 @@ class LeaveRecountSummaryNotification extends Notification implements BulkMail, 
         $taken = array_values(array_filter($this->started, fn (array $l): bool => (bool) ($l['ended'] ?? false)));
 
         foreach ([
-            ['summary_changed_heading', $this->changed],
-            ['summary_skipped_heading', $this->skipped],
-            ['summary_started_heading', $running],
-            ['summary_ended_heading', $taken],
+            [__('leave.recount.summary_changed_heading'), $this->changed],
+            [__('leave.recount.summary_skipped_heading'), $this->skipped],
+            [__('leave.recount.summary_started_heading'), $running],
+            [__('leave.recount.summary_ended_heading'), $taken],
         ] as [$heading, $lines]) {
             if ($lines === [] || $room <= 0) {
                 continue;
             }
 
-            $mail->line(__('leave.recount.'.$heading));
+            $mail->line($heading);
 
             foreach (array_slice($lines, 0, $room) as $line) {
                 $mail->line($this->describe($line, $dates));
@@ -129,10 +129,17 @@ class LeaveRecountSummaryNotification extends Notification implements BulkMail, 
             'after' => self::number((float) ($line['after'] ?? 0)),
         ];
 
+        // Every key written out whole, so the translation-key check can see each one.
         return match ($line['outcome']) {
-            'changed' => __(($line['cancelled'] ?? false) ? 'leave.recount.line_cancelled' : 'leave.recount.line_changed', $params),
+            'changed' => ($line['cancelled'] ?? false)
+                ? __('leave.recount.line_cancelled', $params)
+                : __('leave.recount.line_changed', $params),
             'started' => __('leave.recount.line_started', $params),
-            default => __('leave.recount.line_skipped_'.($line['reason'] ?? 'error'), $params),
+            default => match ($line['reason'] ?? 'error') {
+                'payroll_closed' => __('leave.recount.line_skipped_payroll_closed', $params),
+                'employee_missing' => __('leave.recount.line_skipped_employee_missing', $params),
+                default => __('leave.recount.line_skipped_error', $params),
+            },
         };
     }
 
