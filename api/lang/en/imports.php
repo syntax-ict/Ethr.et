@@ -13,6 +13,7 @@ return [
         'invalid_year' => 'year must be a four-digit year.',
         'invalid_days' => ':field must be a number of days, with at most one decimal.',
         'used_exceeds' => 'used_days is more than entitled_days and carried_days together.',
+        'whole_year_figure' => 'This looks like the whole year\'s entitlement (:yearly days), not a balance. This month\'s target is :target days, and every day above it is kept on top of accrual.',
         'duplicate_row' => 'The same employee, leave type and year is already on line :line.',
         'invalid_amount' => ':field must be an amount in birr, such as 12500 or 12500.50.',
         'principal_positive' => 'principal_etb must be more than zero.',

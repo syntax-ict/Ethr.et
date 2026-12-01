@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Holiday\StoreHolidayRequest;
 use App\Http\Requests\Holiday\UpdateHolidayRequest;
 use App\Http\Resources\HolidayResource;
+use App\Jobs\RecountLeaveForHolidaysJob;
 use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\Holiday;
@@ -104,7 +105,13 @@ class HolidayController extends Controller
             unset($data['branch_public_id']);
         }
 
-        $holiday->update($data);
+        $holiday->fill($data);
+        // A row HR moves, re-assigns or re-activates is HR's row from then on: the leave
+        // recount reads only what a run made and left alone (LVR-DAYS-10).
+        if ($holiday->isDirty(['date', 'branch_id', 'is_active'])) {
+            $holiday->source = null;
+        }
+        $holiday->save();
 
         AuditLog::record('holiday.updated', $holiday);
 
@@ -136,6 +143,11 @@ class HolidayController extends Controller
             'year' => $year,
             'created' => $created,
         ]);
+
+        // Every time, not only when rows were made: a request the last recount had to
+        // skip (a closed payroll period) is counted again when HR presses Detect
+        // holidays again, and the job is idempotent through each request's marker.
+        RecountLeaveForHolidaysJob::dispatch($tenant->id, $year);
 
         return response()->json([
             'year' => $year,

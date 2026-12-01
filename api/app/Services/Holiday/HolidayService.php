@@ -7,7 +7,10 @@ namespace App\Services\Holiday;
 use App\Models\Holiday;
 use App\Services\Calendar\EthiopianCalendar;
 use App\Services\CurrentTenant;
+use App\Services\Leave\LeaveHolidayRecount;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class HolidayService
 {
@@ -195,12 +198,28 @@ final class HolidayService
         return $holidays;
     }
 
-    public function autoDetect(int $tenantId, int $gregorianYear): int
+    /**
+     * $source is what the rows are marked with (`holidays.source`): `auto_detect`
+     * for HR's request and for sign-up, `roll_forward` when the monthly run asks
+     * for the same rows.
+     */
+    public function autoDetect(int $tenantId, int $gregorianYear, string $source = 'auto_detect'): int
     {
         $holidays = $this->getEthiopianHolidays($gregorianYear);
         $created = 0;
 
         foreach ($holidays as $holidayData) {
+            // An estimated feast (Hijri, by moon sighting) is moved by HR to the day it was seen.
+            // Its computed date is then free again, and a run that matched on the date alone
+            // would add the computed one back beside it. So an estimated feast is not made again
+            // when the organisation already has a row of that name within ten days of the
+            // computed date, wherever HR put it. Near, not anywhere in the year: a feast can
+            // fall twice in one Gregorian year, and a row for the first must not suppress the
+            // second (they are about 354 days apart).
+            if (($holidayData['is_estimated'] ?? false) && $this->hasMovedCopy($tenantId, $holidayData)) {
+                continue;
+            }
+
             // Match on the date alone, not name + date: a tenant that already
             // recorded "Ethiopian Christmas" must not gain a second row when
             // auto-detect proposes "Ethiopian Christmas (Genna)" for the same
@@ -226,12 +245,37 @@ final class HolidayService
                 'recurring' => $holidayData['recurring'],
                 'is_estimated' => $holidayData['is_estimated'] ?? false,
                 'is_active' => true,
+                'source' => $source,
             ]);
 
             $created++;
         }
 
         return $created;
+    }
+
+    /**
+     * Whether a row with this feast's name (English or Amharic) sits within ten days of its
+     * computed date: the row HR moved.
+     *
+     * @param  array<string, mixed>  $feast
+     */
+    private function hasMovedCopy(int $tenantId, array $feast): bool
+    {
+        $date = Carbon::parse($feast['date']);
+
+        return Holiday::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenantId)
+            ->whereDate('date', '>=', $date->copy()->subDays(10)->format('Y-m-d'))
+            ->whereDate('date', '<=', $date->copy()->addDays(10)->format('Y-m-d'))
+            ->where(function ($q) use ($feast): void {
+                $q->where('name', $feast['name']);
+                if (is_string($feast['name_am'] ?? null) && $feast['name_am'] !== '') {
+                    $q->orWhere('name_am', $feast['name_am']);
+                }
+            })
+            ->exists();
     }
 
     /**
@@ -280,6 +324,9 @@ final class HolidayService
      * branch, is skipped. Runs for the coming year only, never the current
      * one, so a holiday a tenant removed this year does not come back.
      *
+     * Then recounts the requests in $toYear that were counted before these rows
+     * existed (LeaveHolidayRecount), so it is the run's last step.
+     *
      * Requires $tenantId to be the current tenant (RollForwardHolidaysJob sets
      * it), so these queries need no scope bypass.
      */
@@ -289,7 +336,7 @@ final class HolidayService
             throw new \LogicException('rollForward() needs the tenant it rolls forward to be current.');
         }
 
-        $created = $this->autoDetect($tenantId, $toYear);
+        $created = $this->autoDetect($tenantId, $toYear, 'roll_forward');
 
         $recurring = Holiday::query()
             ->where('recurring', true)
@@ -325,8 +372,28 @@ final class HolidayService
                 'recurring' => true,
                 'is_estimated' => false,
                 'is_active' => $holiday->is_active,
+                'source' => 'roll_forward',
             ]);
             $created++;
+        }
+
+        // Last, so every row this run made is there to be counted. A request in
+        // $toYear that was counted before these rows existed is counted again
+        // (LVR-DAYS-10). Every run asks, not only one that created rows: a
+        // recount that stopped part way is finished by the next one.
+        //
+        // Guarded: the rows are committed, and a failure here must not fail the job. A retry
+        // would run the recount again from the start, and the requests it had already
+        // changed would get no summary. A request not reached keeps its marker, and the next
+        // Detect holidays for the year counts it.
+        try {
+            app(LeaveHolidayRecount::class)->forYear($tenantId, $toYear);
+        } catch (Throwable $e) {
+            Log::error('HolidayService: the leave recount after the roll-forward failed', [
+                'tenant_id' => $tenantId,
+                'year' => $toYear,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         return $created;
