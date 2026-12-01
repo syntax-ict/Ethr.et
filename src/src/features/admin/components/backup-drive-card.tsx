@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useId, useRef, useState } from "react";
 import { Copy, Eye, Link2, PlugZap, Save, Unplug } from "lucide-react";
 import { toast } from "sonner";
@@ -263,35 +264,26 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
         </div>
 
         {refusedHere && (
-          <p
-            role="status"
-            className="rounded-lg bg-warning-soft p-3 text-sm text-warning-on-soft"
-          >
+          <Alert variant="warning" role="status">
             {t(
               "admin_backups.drive_refused_here",
               "Production does not copy backups to Google Drive, because it stores them outside Ethiopia (Proclamation 1321/2024, Art. 22). Archives already on Drive can still be restored.",
             )}
-          </p>
+          </Alert>
         )}
 
         {outcome?.ok === true && (
-          <p
-            role="status"
-            className="rounded-lg bg-success-soft p-3 text-sm text-success-on-soft"
-          >
+          <Alert variant="success" role="status">
             {t(
               "admin_backups.drive_connected_message",
               "Google Drive is connected. Test the connection next.",
             )}
-          </p>
+          </Alert>
         )}
         {outcome?.ok === false && (
-          <p
-            role="alert"
-            className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
-          >
+          <Alert variant="destructive" role="alert">
             {outcome.reason}
-          </p>
+          </Alert>
         )}
 
         <div className="space-y-2">

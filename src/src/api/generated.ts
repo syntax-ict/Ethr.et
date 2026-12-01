@@ -12206,6 +12206,10 @@ export interface components {
             payment_instructions_am: string | null;
             payment_instructions_om: string | null;
             is_configured: boolean;
+            seller_legal_name: string | null;
+            seller_tin: string | null;
+            seller_vat_number: string | null;
+            charges_vat: boolean;
             platform_name: string | null;
             platform_name_am: string | null;
             platform_name_om: string | null;
@@ -14397,6 +14401,9 @@ export interface components {
              */
             bank_account_number?: string | null;
             bank_account_name?: string | null;
+            seller_legal_name?: string | null;
+            seller_tin?: string | null;
+            seller_vat_number?: string | null;
             payment_instructions?: string | null;
             payment_instructions_am?: string | null;
             payment_instructions_om?: string | null;
@@ -21075,6 +21082,7 @@ export interface operations {
                     "application/json": {
                         plan: string | null;
                         plan_price_cents: number | null;
+                        vat_rate_bps: number;
                         subscription_status: string | null;
                         /** Format: date-time */
                         current_period_end: string | null;

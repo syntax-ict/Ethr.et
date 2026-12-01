@@ -110,8 +110,9 @@ final class PlatformAnalyticsService
     }
 
     /**
-     * Paid invoice totals by `Y-m`, from the start of the month `$monthsBack`
-     * months ago. One query, grouped here, where it was twelve plus one for the
+     * Paid invoice amounts by `Y-m`, from the start of the month `$monthsBack`
+     * months ago. The amount before VAT: since 2026-12-01 an invoice adds VAT
+     * at 15%, which is owed to the Ministry of Revenues and is not revenue. One query, grouped here, where it was twelve plus one for the
      * current month; the month is formatted in PHP so SQLite and MariaDB agree.
      *
      * @return array<string, int>
@@ -123,10 +124,10 @@ final class PlatformAnalyticsService
         Invoice::withoutGlobalScopes()
             ->whereNotNull('paid_at')
             ->where('paid_at', '>=', Carbon::now()->subMonths($monthsBack)->startOfMonth())
-            ->get(['paid_at', 'total_cents'])
+            ->get(['paid_at', 'amount_cents'])
             ->each(function (Invoice $invoice) use (&$totals): void {
                 $month = Carbon::parse($invoice->getAttribute('paid_at'))->format('Y-m');
-                $totals[$month] = ($totals[$month] ?? 0) + (int) $invoice->getAttribute('total_cents');
+                $totals[$month] = ($totals[$month] ?? 0) + (int) $invoice->getAttribute('amount_cents');
             });
 
         return $totals;

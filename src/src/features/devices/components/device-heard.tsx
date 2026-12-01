@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import Link from "next/link";
 import { HowItWorks } from "@/components/patterns/SettingRow";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -112,24 +113,26 @@ export function WebhookRejectedLine({
   }
 
   return (
-    <div
-      role="status"
-      className="mt-2 space-y-1 rounded-md border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-    >
-      <p className="font-medium">
-        {t("devices_page.rejected.title", undefined, {
-          time: timeAgo(rejected.at),
-        })}
-      </p>
-      <p>
-        {t(`devices_page.rejected.${rejected.reason}`, undefined, {
-          ip: rejected.ip ?? "?",
-        })}
-      </p>
-      {rejected.reason === "ip_not_allowed" && devicePublicId && (
-        <AllowAddressButton devicePublicId={devicePublicId} ip={rejected.ip} />
-      )}
-    </div>
+    <Alert variant="warning" role="status" className="mt-2">
+      <div className="space-y-1">
+        <p className="font-medium">
+          {t("devices_page.rejected.title", undefined, {
+            time: timeAgo(rejected.at),
+          })}
+        </p>
+        <p>
+          {t(`devices_page.rejected.${rejected.reason}`, undefined, {
+            ip: rejected.ip ?? "?",
+          })}
+        </p>
+        {rejected.reason === "ip_not_allowed" && devicePublicId && (
+          <AllowAddressButton
+            devicePublicId={devicePublicId}
+            ip={rejected.ip}
+          />
+        )}
+      </div>
+    </Alert>
   );
 }
 

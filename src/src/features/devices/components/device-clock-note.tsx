@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import type { Device } from "@/features/devices/api";
 import {
   clockFinding,
@@ -71,11 +71,7 @@ export function DeviceClockNote({
   const drift = driftText(finding.seconds, t);
 
   return (
-    <div
-      role="status"
-      className="flex gap-2 rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-    >
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+    <Alert variant="warning" role="status">
       <div className="space-y-1">
         <p className="font-medium">
           {finding.seconds > 0
@@ -95,6 +91,6 @@ export function DeviceClockNote({
           <p>{t("device_clock.hint_set_clock")}</p>
         )}
       </div>
-    </div>
+    </Alert>
   );
 }
