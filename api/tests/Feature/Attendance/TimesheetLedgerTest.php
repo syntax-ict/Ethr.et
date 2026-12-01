@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use App\Enums\AttendanceStatus;
+use App\Enums\ConflictResolutionStatus;
+use App\Enums\ConflictType;
 use App\Enums\ExpectedDay;
 use App\Enums\LeaveStatus;
 use App\Enums\TimesheetCode;
+use App\Models\AttendanceConflict;
 use App\Models\AttendanceRecord;
+use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
@@ -14,6 +18,9 @@ use App\Models\LeaveType;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Shift;
+use App\Models\ShiftAssignment;
+use App\Models\ShiftRotation;
+use App\Models\ShiftRotationStep;
 use App\Models\Tenant;
 use App\Services\Attendance\TimesheetLedger;
 use App\Services\CurrentTenant;
@@ -108,6 +115,13 @@ function tlLedger(Tenant $tenant, $employees, bool $withPay = true): array
     return app(TimesheetLedger::class)->build(collect($employees), Carbon::parse(TL_FROM), Carbon::parse(TL_TO), $rules, $withPay);
 }
 
+function tlBuild(Tenant $tenant, $employees, string $from, string $to): array
+{
+    $rules = app(StatutoryRules::class)->for($tenant, Carbon::parse($from));
+
+    return app(TimesheetLedger::class)->build(collect($employees), Carbon::parse($from), Carbon::parse($to), $rules, false);
+}
+
 function tlRow(array $ledger, Employee $employee): array
 {
     return $ledger['employees'][$employee->id];
@@ -155,12 +169,22 @@ it('counts a late day by its minutes and an early day by its own', function () {
 it('does not rate a punch on a rest day late or early, and carries its overtime in the cell', function () {
     ['tenant' => $tenant, 'employee' => $employee] = tlFortnight();
 
-    $saturday = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee)['cells']['2026-10-17'];
+    $cells = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee)['cells'];
+    $saturday = $cells['2026-10-17'];
 
     expect($saturday['code'])->toBe(TimesheetCode::REST_DAY)
         ->and($saturday['worked'])->toBeTrue()
         ->and($saturday['late_minutes'])->toBe(0)
         ->and($saturday['overtime'])->toBe(['rest_day' => 180]);
+
+    // AR-STATUS-08, AR-MIN-06: on a day off no cell is late or early, with a record (Saturday
+    // the 17th), without one (Sunday the 18th) or on a public holiday (Thursday the 15th).
+    foreach (['2026-10-15', '2026-10-17', '2026-10-18'] as $day) {
+        expect($cells[$day]['late'])->toBeFalse($day)
+            ->and($cells[$day]['early'])->toBeFalse($day)
+            ->and($cells[$day]['late_minutes'])->toBe(0, $day)
+            ->and($cells[$day]['early_minutes'])->toBe(0, $day);
+    }
 });
 
 it('measures a shift\'s scheduled minutes the way worked minutes are measured', function () {
@@ -172,7 +196,24 @@ it('measures a shift\'s scheduled minutes the way worked minutes are measured', 
     expect($shift->scheduledMinutesOn('2026-10-12', 'Africa/Addis_Ababa'))->toBe(480)
         ->and($row['cells']['2026-10-12']['scheduled_minutes'])->toBe(480)
         ->and($row['cells']['2026-10-15']['scheduled_minutes'])->toBe(0) // a holiday schedules nothing
-        ->and($row['cells']['2026-10-12']['worked_minutes'])->toBe(550 - 60);
+        ->and($row['cells']['2026-10-12']['worked_minutes'])->toBe(550 - 60)
+        // AR-SPLIT-01, AR-ABS-01: seven workdays in the fortnight, 480 minutes each.
+        ->and($row['totals']['scheduled_days'])->toBe(7)
+        ->and($row['totals']['scheduled_minutes'])->toBe(7 * 480);
+});
+
+it('totals one workday\'s scheduled minutes as the shift schedules them (AR-SPLIT-01)', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $shift = Shift::factory()->default()->create(['tenant_id' => $tenant->id]);
+    tlRecord($tenant, $employee, $shift, '2026-10-13', '08:30', '17:30');
+
+    $totals = tlRow(tlBuild($tenant, [$employee], '2026-10-13', '2026-10-13'), $employee)['totals'];
+
+    // 08:30 to 17:30 less the 60 minute break, worked in full.
+    expect($totals['scheduled_days'])->toBe(1)
+        ->and($totals['scheduled_minutes'])->toBe(480)
+        ->and($totals['worked_minutes'])->toBe(480);
 });
 
 it('names leave by the type\'s own fields, and a single part-day request as a half day', function () {
@@ -205,6 +246,17 @@ it('shows days before hire as not employed', function () {
 
     expect($cells['2026-10-12']['code'])->toBe(TimesheetCode::NOT_EMPLOYED)
         ->and($cells['2026-10-12']['kind'])->toBe(ExpectedDay::NOT_EMPLOYED);
+});
+
+it('counts the days employed from the hire date to the end of the period, both included (AR-ABS-01, PYR-PRO-01)', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2026-10-14']);
+
+    $totals = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee)['totals'];
+
+    // 2026-10-12 and 2026-10-13 are before the hire date; 2026-10-14 to 2026-10-25 is 12 days.
+    expect($totals['not_employed_days'])->toBe(2)
+        ->and($totals['employed_days'])->toBe(12);
 });
 
 it('calls nobody absent in an organisation that recorded no attendance at all', function () {
@@ -394,7 +446,11 @@ it('counts the hours of a shift recorded twice once, and still lists both record
         ->and($cell['worked_minutes'])->toBe(570 - 60) // the longer record: 08:30-18:00 less the break
         ->and($cell['overtime'])->toBe(['normal' => 30])
         ->and($row['totals']['present_days'])->toBe(1)
-        ->and($row['check_ok'])->toBeTrue();
+        ->and($row['check_ok'])->toBeTrue()
+        // AR-OT-07: the longer record pays; the other is listed as passed over.
+        ->and($row['totals']['overtime_skipped'])->toBe([
+            ['record' => $second->public_id, 'kept' => $first->public_id, 'date' => '2026-10-13'],
+        ]);
 });
 
 it('counts a late day that is also a missing punch as both, and as one present day', function () {
@@ -471,4 +527,185 @@ it('takes the leave that started first when two requests cover one day', functio
 
     expect($cells['2026-10-13']['code'])->toBe(TimesheetCode::ANNUAL_LEAVE)
         ->and($cells['2026-10-14']['code'])->toBe(TimesheetCode::ANNUAL_LEAVE);
+});
+
+// ── What a mutation run showed no test pinned ──
+
+it('counts each workday of an approved request as a leave day under its code (AR-ABS-01)', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    Shift::factory()->default()->create(['tenant_id' => $tenant->id]);
+    $annual = LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'annual']);
+    tlLeave($tenant, $employee, $annual, '2026-10-12', '2026-10-13', 2);
+
+    $totals = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee)['totals'];
+
+    expect($totals['leave_days'])->toBe(2)
+        ->and($totals['leave_by_code'])->toBe(['annual_leave' => 2]);
+});
+
+it('gives a person with no branch the national holidays only, beside a person in branch 1 (AR-ABS-03, AR-OT-01, AR-OT-11)', function () {
+    $tenant = createTenant();
+    // Branch id 1 is forced: the key the ledger gives "no branch" must be able to collide with a real
+    // branch, and an auto-increment id is not 1 on every database.
+    $branch = Branch::factory()->create(['tenant_id' => $tenant->id, 'id' => 1]);
+    Holiday::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'date' => '2026-10-14', 'is_active' => true, 'recurring' => false]);
+    $shift = Shift::factory()->default()->create(['tenant_id' => $tenant->id]); // 08:30-17:30
+    $inBranch = Employee::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'hire_date' => '2025-01-01']);
+    $noBranch = Employee::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => null, 'hire_date' => '2025-01-01']);
+    tlRecord($tenant, $noBranch, $shift, '2026-10-14', '08:30', '19:00');
+
+    $ledger = tlLedger($tenant, [$inBranch, $noBranch], withPay: false);
+    $cell = tlRow($ledger, $noBranch)['cells']['2026-10-14'];
+
+    // Wednesday the 14th is a holiday in branch 1 only, so a workday for the person with no branch:
+    // overtime is the time after 17:30 (AR-OT-01), 90 minutes, not the whole 630 (AR-OT-02, AR-OT-11).
+    expect(tlRow($ledger, $inBranch)['cells']['2026-10-14']['kind'])->toBe(ExpectedDay::HOLIDAY)
+        ->and($cell['kind'])->toBe(ExpectedDay::WORKDAY)
+        ->and($cell['overtime'])->toBe(['normal' => 90])
+        ->and(tlRow($ledger, $noBranch)['totals']['overtime']['holiday'])->toBe(0)
+        ->and(tlRow($ledger, $noBranch)['totals']['overtime']['normal'])->toBe(90);
+});
+
+it('pays work on a rotation\'s rest day as rest day overtime (AR-SHIFT-03, AR-OT-02, AR-OT-12)', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $shift = Shift::factory()->default()->create(['tenant_id' => $tenant->id]); // works Monday to Friday
+    $rotation = ShiftRotation::factory()->create(['tenant_id' => $tenant->id, 'cycle_days' => 3, 'is_active' => true]);
+    foreach ([0, 1] as $offset) {
+        ShiftRotationStep::factory()->create(['tenant_id' => $tenant->id, 'shift_rotation_id' => $rotation->id, 'day_offset' => $offset, 'shift_id' => $shift->id]);
+    }
+    // Anchored Monday the 12th: work, work, rest. Wednesday the 14th is the rest day, though the shift works Wednesdays.
+    ShiftAssignment::factory()->create([
+        'tenant_id' => $tenant->id,
+        'shift_id' => null,
+        'shift_rotation_id' => $rotation->id,
+        'assignable_type' => Employee::class,
+        'assignable_id' => $employee->id,
+        'effective_from' => '2026-10-12',
+        'effective_to' => null,
+        'anchor_date' => '2026-10-12',
+    ]);
+    tlRecord($tenant, $employee, $shift, '2026-10-14', '08:30', '17:30');
+
+    $row = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee);
+
+    // The whole span, 08:30 to 17:30, no break taken off.
+    expect($row['cells']['2026-10-14']['kind'])->toBe(ExpectedDay::REST_DAY)
+        ->and($row['cells']['2026-10-14']['overtime'])->toBe(['rest_day' => 540])
+        ->and($row['totals']['overtime']['rest_day'])->toBe(540)
+        ->and($row['totals']['overtime']['normal'])->toBe(0);
+});
+
+it('does not call a day with a record that holds no punch attended (AR-ABS-04)', function () {
+    ['tenant' => $tenant, 'employee' => $employee, 'shift' => $shift] = tlFortnight();
+    tlRecord($tenant, $employee, $shift, '2026-10-20', null, null, AttendanceStatus::PENDING);
+
+    $row = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee);
+    $cell = $row['cells']['2026-10-20'];
+
+    expect($cell['code'])->toBe(TimesheetCode::ABSENT)
+        ->and($cell['worked'])->toBeFalse()
+        ->and($row['totals']['absent_days'])->toBe(1)
+        ->and($row['check_ok'])->toBeTrue();
+});
+
+it('counts a record with a check-out and no check-in as a punch, so the day is not absent (AR-ABS-04)', function () {
+    ['tenant' => $tenant, 'employee' => $employee, 'shift' => $shift] = tlFortnight();
+    tlRecord($tenant, $employee, $shift, '2026-10-20', null, '17:30');
+
+    $row = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee);
+    $cell = $row['cells']['2026-10-20'];
+
+    expect($cell['code'])->not->toBe(TimesheetCode::ABSENT)
+        ->and($cell['worked'])->toBeTrue()
+        ->and($row['totals']['absent_days'])->toBe(0)
+        ->and($row['check_ok'])->toBeTrue();
+});
+
+it('adds no overtime day for a record that was never checked out, as payroll\'s own tally does not', function () {
+    ['tenant' => $tenant, 'employee' => $employee] = tlFortnight();
+
+    $from = Carbon::parse(TL_FROM);
+    $to = Carbon::parse(TL_TO);
+    $rules = app(StatutoryRules::class)->for($tenant, $from);
+    $byDay = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee)['totals']['overtime_by_day'];
+
+    // Characterisation, no register rule: the open record of Monday the 19th earns nothing and adds no key.
+    expect($byDay)->not->toHaveKey('2026-10-19')
+        ->and($byDay)->toBe(app(PayrollEngine::class)->gatherOvertimeByType($employee, $from, $to, $rules)['by_day']);
+});
+
+it('returns the days and no rows when it is given no employees', function () {
+    $tenant = createTenant();
+    $rules = app(StatutoryRules::class)->for($tenant, Carbon::parse(TL_FROM));
+
+    $ledger = app(TimesheetLedger::class)->build(collect(), Carbon::parse(TL_FROM), Carbon::parse(TL_TO), $rules, false);
+
+    expect($ledger['employees'])->toBe([])
+        ->and($ledger['days'])->toHaveCount(14)
+        ->and($ledger['days'][0])->toBe(TL_FROM)
+        ->and($ledger['days'][13])->toBe(TL_TO);
+});
+
+it('counts the minutes short of the schedule day by day, an absent day in full and a full day as none', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $shift = Shift::factory()->default()->create(['tenant_id' => $tenant->id]);
+    tlRecord($tenant, $employee, $shift, '2026-10-13', '08:30', '17:30'); // 480 worked of 480
+    tlRecord($tenant, $employee, $shift, '2026-10-14', '08:30', '16:30'); // 420 worked of 480
+    // Thursday the 15th: no record, a past workday in an organisation that records attendance.
+
+    $totals = tlRow(tlBuild($tenant, [$employee], '2026-10-13', '2026-10-15'), $employee)['totals'];
+
+    // Characterisation, no register rule: short minutes are scheduled less worked per past workday,
+    // never negative, and an absent day is short its scheduled minutes in full: 0 + 60 + 480.
+    expect($totals['absent_days'])->toBe(1)
+        ->and($totals['scheduled_minutes'])->toBe(1440)
+        ->and($totals['short_minutes'])->toBe(540);
+});
+
+it('counts a day that is late and leaves early as an early day too', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $shift = Shift::factory()->default()->create(['tenant_id' => $tenant->id, 'grace_minutes' => 0, 'early_departure_minutes' => 0]);
+    tlRecord($tenant, $employee, $shift, '2026-10-13', '08:31', '17:29', AttendanceStatus::LATE);
+
+    $row = tlRow(tlBuild($tenant, [$employee], '2026-10-13', '2026-10-13'), $employee);
+    $cell = $row['cells']['2026-10-13'];
+
+    // AR-MIN-03, AR-STATUS-04: one late minute and one early minute, the status stays late.
+    // Characterisation, no register rule: the same day carries both flags and counts in both totals, its code is L.
+    expect($cell['late_minutes'])->toBe(1)
+        ->and($cell['early_minutes'])->toBe(1)
+        ->and($cell['code'])->toBe(TimesheetCode::LATE)
+        ->and($cell['late'])->toBeTrue()
+        ->and($cell['early'])->toBeTrue()
+        ->and($row['totals']['late_days'])->toBe(1)
+        ->and($row['totals']['early_days'])->toBe(1);
+});
+
+it('reads a missed punch before a conflict on the same day', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $shift = Shift::factory()->default()->create(['tenant_id' => $tenant->id]);
+    $morning = tlRecord($tenant, $employee, $shift, '2026-10-13', '08:30', '12:00');
+    $afternoon = tlRecord($tenant, $employee, $shift, '2026-10-13', '15:45', null, AttendanceStatus::PENDING); // never checked out
+    AttendanceConflict::create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'record_a_id' => $morning->id,
+        'record_b_id' => $afternoon->id,
+        'conflict_type' => ConflictType::TIME_OVERLAP,
+        'resolution' => ConflictResolutionStatus::PENDING,
+    ]);
+
+    $row = tlRow(tlBuild($tenant, [$employee], '2026-10-13', '2026-10-13'), $employee);
+    $cell = $row['cells']['2026-10-13'];
+
+    // Characterisation, no register rule: the day lists a missed punch and an unresolved conflict;
+    // the missed punch outranks the conflict, so the day reads M and counts as a missing day.
+    expect($cell['exception']['type'])->toBe('missed_punch')
+        ->and($cell['code'])->toBe(TimesheetCode::MISSING_PUNCH)
+        ->and($row['totals']['missing_days'])->toBe(1);
 });
