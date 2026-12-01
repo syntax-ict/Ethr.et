@@ -32,7 +32,11 @@ use RuntimeException;
  *
  *   e2e-att    punches by several methods, read back from the API
  *   e2e-pay    a month of attendance paid through a payroll run
- *   e2e-other  somebody else's organisation, for the cross-tenant journey
+ *   e2e-other  somebody else's organisation, for the cross-tenant journey,
+ *              and the person the terminal-token journey punches. That one
+ *              is not in e2e-pay: its punches, a few hours back, fall in last
+ *              month in the first hours of a month (Addis time), and
+ *              month-to-payslip pays e2e-pay's whole last month.
  *   e2e-dev    one Hikvision terminal that only sends its punches (push mode),
  *              for the journeys that turn an unrecognised badge into a person
  *              and for the roster such a terminal refuses. An organisation of
@@ -91,6 +95,8 @@ class E2eAttendanceSeeder extends Seeder
             'name' => 'E2E Other Organisation',
             'people' => [
                 ['code' => 'OTH-0001', 'name' => 'Meron Tadesse', 'badge' => '9201', 'login' => null, 'salary_cents' => 1000000],
+                // Punched only by the terminal-token journey (device-webhook-address).
+                ['code' => 'OTH-0002', 'name' => 'Tsion Bekele', 'badge' => '9202', 'login' => null, 'salary_cents' => 1000000],
             ],
             'staff' => ['admin' => UserRole::TENANT_ADMIN],
         ],
