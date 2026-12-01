@@ -203,7 +203,7 @@ final class BalanceImporter
                     $row['split_excess_days'] = number_format($excess, 1, '.', '');
 
                     $type = $leaveTypes->get(strtolower((string) $row['leave_type_code']));
-                    $yearly = $type === null ? 0.0 : $this->balances->yearlyEntitlement($employee, $type, $leaveYear->monthEnds((int) $row['year'], $leaveYear->monthOf($today)));
+                    $yearly = $type === null ? 0.0 : $this->balances->yearlyEntitlement($employee, $type, $leaveYear->monthEnds((int) $row['year'], 12));
                     if ($yearly > 0 && (float) $row['entitled_days'] >= $yearly) {
                         $warnings[] = __('imports.balances.whole_year_figure', ['yearly' => number_format($yearly, 1, '.', ''), 'target' => number_format($entitled, 1, '.', '')]);
                     }

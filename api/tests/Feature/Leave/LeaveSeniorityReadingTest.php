@@ -111,6 +111,8 @@ it('cancels a move back before it has taken effect', function () {
     $base = "http://{$tenant->subdomain}.ethr.test/api/v1/leave-types/{$type->public_id}";
 
     test()->putJson($base, ['seniority_first_step_after_years' => 1])->assertOk();
+    // The move is pending until 2027: the stored reading is 1, and 2026 still reads 0.
+    expect($type->fresh()->seniority_first_step_changes_from_year)->toBe(2027);
     test()->putJson($base, ['seniority_first_step_after_years' => 0])->assertOk();
 
     $type = $type->fresh();

@@ -111,8 +111,10 @@ final class LeaveBalanceService
 
     /**
      * What a monthly-accrual type has earned `$employee` by the end of `$month`
-     * of leave year `$year`: the yearly entitlement their service had reached
-     * then, for the months they were employed so far, to one decimal. The one
+     * of leave year `$year`: the yearly entitlement of the whole leave year (a
+     * step reached during it counts for all of it, LVR-ACC-07, counted to the
+     * termination date if that is earlier), for the months they were employed so
+     * far, to one decimal. The one
      * formula behind both the monthly run and the split of an imported balance
      * (importSplit).
      */
@@ -121,7 +123,7 @@ final class LeaveBalanceService
         $months = $this->monthsEmployed($employee, $year, $month, $leaveYear);
 
         return round(
-            $this->yearlyEntitlement($employee, $leaveType, $leaveYear->monthEnds($year, $month), $leaveYear) * $months / 12,
+            $this->yearlyEntitlement($employee, $leaveType, $leaveYear->monthEnds($year, 12), $leaveYear) * $months / 12,
             1,
         );
     }

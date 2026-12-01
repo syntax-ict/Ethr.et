@@ -140,13 +140,13 @@ return [
 
     $c('GL-ACC-014', ['LVR-ACC-07', 'LVR-ENT-03'], 'register, items 1 and 7 (ruled 2026-12-01), reading A', [
         'hired 2024-03-15, Gregorian 2026, annual 16 with the step (every 2, extra 1), monthly accrual',
-        'reading A (the code), the entitlement is taken at the last day of the month:',
-        '1 February: 16 x 2 / 12 = 2.67 -> 2.7 (2 months, 1 completed year at 28 February)',
-        '1 March: 17 x 3 / 12 = 4.25 -> 4.3 (2 completed years on 31 March, so 17)',
+        'item 7 is ruled (2026-12-01): a step reached in the year counts for the whole year, for a monthly type too, so every run takes the entitlement at the year\'s last day, 2026-12-31',
+        'item 1 reading A (offset 0, an existing type): 2 completed years at 2026-12-31 (the second anniversary is 2026-03-15), 16 + intdiv(2, 2) = 17',
+        '1 February: 17 x 2 / 12 = 2.833 -> 2.8 (not 16 x 2 / 12 = 2.7, the figure before the ruling)',
+        '1 March: 17 x 3 / 12 = 4.25 -> 4.3',
         '1 December: 17 x 12 / 12 = 17.0',
-        'item 7 is ruled (2026-12-01): a step reached in the year counts for the whole year; weighting each month by the rate in force (16.8) is not the rule',
-        'item 1 reading A (offset 0, an existing type)',
-    ], [$acc('2026-02-01'), $acc('2026-03-01'), $acc('2026-12-01')], [$ent(2026, 27), $ent(2026, 43), $ent(2026, 170)], [
+        'weighting each month by the rate in force (16.8) is not the rule; accrual never lowers a balance, so no one loses anything',
+    ], [$acc('2026-02-01'), $acc('2026-03-01'), $acc('2026-12-01')], [$ent(2026, 28), $ent(2026, 43), $ent(2026, 170)], [
         'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1],
         'employee' => ['hire_date' => '2024-03-15'],
     ]),
@@ -169,6 +169,17 @@ return [
     ], [$acc('2026-02-01'), $acc('2026-03-01'), $acc('2026-12-01')], [$ent(2026, 27), $ent(2026, 40), $ent(2026, 160)], [
         'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
         'employee' => ['hire_date' => '2024-03-15'],
+    ]),
+
+    $c('GL-ACC-040', ['LVR-ACC-07', 'LVR-ACC-01', 'LVR-ENT-03'], 'register, item 7 (ruled 2026-12-01, monthly types too), reading B', [
+        'hired 2023-02-10, monthly 16 with the step (every 2, extra 1), offset 1 (the law), Gregorian 2026',
+        'the third anniversary is 2026-02-10, so 3 completed years at 2026-12-31: 16 + intdiv(2, 2) = 17 for the whole year',
+        '1 January: 17 x 1 / 12 = 1.417 -> 1.4 (at 2026-01-31 it would be 2 years: 16 x 1 / 12 = 1.3)',
+        '1 February: 17 x 2 / 12 = 2.833 -> 2.8 (16 x 2 / 12 = 2.7 before the ruling)',
+        '1 December: 17.0',
+    ], [$acc('2026-01-01'), $acc('2026-02-01'), $acc('2026-12-01')], [$ent(2026, 14), $ent(2026, 28), $ent(2026, 170)], [
+        'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2023-02-10'],
     ]),
 
     $c('GL-ACC-031', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-03'], 'register, items 1 and 7 (ruled 2026-12-01), reading B', [
@@ -286,10 +297,11 @@ return [
 
     $c('GL-ACC-021', ['LVR-YEAR-02', 'LVR-ACC-01'], '06 LB-010', [
         'Ethiopian year, wizard\'s annual type (16, step every 2 extra 1), hired 2025-03-01 (before 2026-09-11, under 2 years)',
-        '2026-10-11 is Tikimt 1 of year 2019 (month 2): 16 x 2 / 12 = 2.7, balance year 2019 (not 2026)',
-        '2026-11-10 is Hidar 1 (month 3): 16 x 3 / 12 = 4.0 (the Gregorian November would give 14.7)',
-        '1 completed year at either entitlement date, so no step under either reading',
-    ], [$acc('2026-10-11'), $acc('2026-11-10')], [$ent(2019, 27), $ent(2019, 40)], [
+        'the entitlement is taken at the leave year\'s last day, 2027-09-11 (Pagume 6): hired 2025-03-01, the second anniversary 2027-03-01 falls in the year, so 2 completed years, offset 0: 16 + intdiv(2, 2) = 17',
+        '2026-10-11 is Tikimt 1 of year 2019 (month 2): 17 x 2 / 12 = 2.833 -> 2.8, balance year 2019 (not 2026)',
+        '2026-11-10 is Hidar 1 (month 3): 17 x 3 / 12 = 4.25 -> 4.3 (the Gregorian November would give 14.7)',
+        'before the 2026-12-01 ruling the step was not yet reached at the month end: 2.7 and 4.0',
+    ], [$acc('2026-10-11'), $acc('2026-11-10')], [$ent(2019, 28), $ent(2019, 43)], [
         'org' => ['leave_year' => 'ethiopian'],
         'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1],
         'employee' => ['hire_date' => '2025-03-01'],

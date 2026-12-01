@@ -29,7 +29,8 @@ use Illuminate\Validation\Validator;
  *    grant more than the statutory parameter in force, never fewer.
  *  - **Not below the law with service** (LVR-ENT-06). An `annual` type's own
  *    formula, with its reading, is run for 1 to 45 completed years
- *    (SeniorityFloor) and is never below Art. 77(1). On save only: the engine
+ *    (SeniorityFloor) and is never below Art. 77(1). Only a create, or an update
+ *    that changes the days or the step, is checked; the engine
  *    pays what the type says.
  *
  * @mixin FormRequest
@@ -77,19 +78,21 @@ trait ValidatesLeaveTypeIntegrity
                 }
             }
 
-            // The law's base and step are the statutory parameters in force for the organisation, as the
-            // check on the days reads them; with either missing there is nothing to hold the type to.
-            $law = null;
-            if ($tenant !== null) {
-                $rules = app(StatutoryRules::class)->for($tenant, Carbon::today());
-                $base = $rules->find('leave.annual.base_days');
-                $step = $rules->find('leave.annual.seniority');
-                $law = is_numeric($base) && is_array($step) && (int) ($step['every_years'] ?? 0) > 0 && (float) ($step['extra_days'] ?? 0) > 0
-                    ? [(float) $base, (int) $step['every_years'], (float) $step['extra_days']]
-                    : null;
+            // Only a create, or an update that changes the days or the step, is held to the law with
+            // service (LVR-ENT-06): many annual types have no step at all, and a rename or a switch
+            // must not be refused for a gap that was already there. The gap is shown on the type
+            // instead (`below_statutory_floor_from_year`).
+            $law = SeniorityFloor::lawFor($tenant);
+            $changes = $current === null;
+            foreach (['default_days', 'seniority_every_years', 'seniority_extra_days', 'seniority_first_step_after_years'] as $field) {
+                if ($current !== null && $this->has($field)) {
+                    $sent = $this->input($field);
+                    $held = $current->{$field};
+                    $changes = $changes || ($sent === null || $held === null ? $sent !== $held : (float) $sent !== (float) $held);
+                }
             }
 
-            if ($law !== null && is_string($effectiveCode) && strtolower($effectiveCode) === 'annual' && is_numeric($days)) {
+            if ($changes && $law !== null && is_string($effectiveCode) && strtolower($effectiveCode) === 'annual' && is_numeric($days)) {
                 $every = $this->has('seniority_every_years') ? $this->input('seniority_every_years') : $current?->seniority_every_years;
                 $extra = $this->has('seniority_extra_days') ? $this->input('seniority_extra_days') : $current?->seniority_extra_days;
                 $reading = $this->has('seniority_first_step_after_years') ? $this->input('seniority_first_step_after_years') : $current?->seniority_first_step_after_years;

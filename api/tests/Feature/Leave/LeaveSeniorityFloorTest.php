@@ -76,17 +76,46 @@ it('does not hold a type with another code to the seniority floor', function () 
     ])->assertCreated();
 });
 
-it('will not save an existing annual type that is below the floor until it is fixed', function () {
+it('saves a rename of an existing annual type that is below the floor, and refuses a change of its days to another figure below it', function () {
     $tenant = createTenant();
     actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
     $type = LeaveType::factory()->monthly()->create(['tenant_id' => $tenant->id, 'code' => 'annual', 'default_days' => 16, 'seniority_every_years' => null, 'seniority_extra_days' => null]);
 
-    // Even a rename is refused: the type pays below the law from 3 completed years.
-    test()->putJson(floorTypeUrl($tenant, $type), ['name' => 'Annual leave'])
+    // The gap was already there: a rename, a switch or the same figures sent back are saved.
+    test()->putJson(floorTypeUrl($tenant, $type), ['name' => 'Annual leave'])->assertOk();
+    test()->putJson(floorTypeUrl($tenant, $type), ['name' => 'Annual leave', 'default_days' => 16, 'seniority_every_years' => null, 'seniority_extra_days' => null, 'seniority_first_step_after_years' => 0, 'is_active' => false])->assertOk();
+
+    // A change of the days to another figure that is still below the law is refused: 18 is below 19 at 7 years.
+    test()->putJson(floorTypeUrl($tenant, $type), ['default_days' => 18])
         ->assertStatus(422)
         ->assertJsonValidationErrors('seniority_extra_days');
 
     // Giving it the law's step fixes it.
     test()->putJson(floorTypeUrl($tenant, $type), ['seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1])
         ->assertOk();
+});
+
+it('shows the first year a type falls below the law on the type, and nothing on a compliant one', function (array $fields, ?int $year) {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $type = LeaveType::factory()->monthly()->create(['tenant_id' => $tenant->id, 'code' => 'annual', ...$fields]);
+
+    $response = test()->getJson(floorTypeUrl($tenant, $type))
+        ->assertOk()
+        ->assertJsonPath('below_statutory_floor_from_year', $year);
+    // null must be sent, not left out.
+    expect($response->json())->toHaveKey('below_statutory_floor_from_year');
+})->with([
+    'every 4 extra 2 (below at 3 years)' => [['default_days' => 16, 'seniority_every_years' => 4, 'seniority_extra_days' => 2, 'seniority_first_step_after_years' => 0], 3],
+    '20 with the step cleared (below at 11 years)' => [['default_days' => 20, 'seniority_every_years' => null, 'seniority_extra_days' => null], 11],
+    'the law, offset 1' => [['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1], null],
+    'more than the law, offset 0' => [['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 0], null],
+]);
+
+it('shows no gap on a type whose code is not annual', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $type = LeaveType::factory()->monthly()->create(['tenant_id' => $tenant->id, 'code' => 'annual_ls', 'default_days' => 16, 'seniority_every_years' => null, 'seniority_extra_days' => null]);
+
+    expect(test()->getJson(floorTypeUrl($tenant, $type))->assertOk()->json())->toHaveKey('below_statutory_floor_from_year', null);
 });

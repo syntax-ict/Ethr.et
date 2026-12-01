@@ -298,6 +298,18 @@ describe("<LeaveTypesPage>", () => {
     expect(sent).toMatchObject({ seniority_first_step_after_years: 0 });
   });
 
+  it("warns on a leave type that is below the law at some length of service", async () => {
+    serveLeaveTypes([{ ...ANNUAL, below_statutory_floor_from_year: 3 }]);
+    server.use(me(["leave.manageTypes", "leave.viewTypes"]));
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        "Below the law from year 3 of service. Add a seniority step or more days.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("starts a new leave type on the law's reading", async () => {
     serveLeaveTypes([ANNUAL]);
     server.use(me(["leave.manageTypes", "leave.viewTypes"]));
@@ -309,7 +321,7 @@ describe("<LeaveTypesPage>", () => {
     expect(
       (
         await screen.findAllByText(
-          "First extra day after 3 completed years (the law)",
+          "First extra day after the first year plus one step period",
         )
       ).length,
     ).toBeGreaterThan(0);

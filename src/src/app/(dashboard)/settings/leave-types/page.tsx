@@ -130,12 +130,39 @@ export default function LeaveTypesPage() {
     control,
     submit,
     reset,
+    watch,
     rootError,
     formState: { errors, isSubmitting, isDirty },
   } = useZodForm<LeaveTypeValues>({
     schema: leaveTypeSchema,
     defaultValues: EMPTY_LEAVE_TYPE,
   });
+
+  // The two readings of the first extra day, worded with the step as it is
+  // typed: after one step period (more than the law) or one year later (the
+  // law). Only the standard step, every 2 years and 1 day, is called the law.
+  const stepEvery = Number(watch("seniority_every_years"));
+  const stepExtra = Number(watch("seniority_extra_days"));
+  const hasStep = stepEvery > 0 && stepExtra > 0;
+  const isLawStep = stepEvery === 2 && stepExtra === 1;
+  const readingA = !hasStep
+    ? t("leave_types_page.seniority_first_step_a_none")
+    : t(
+        isLawStep
+          ? "leave_types_page.seniority_first_step_a_more"
+          : "leave_types_page.seniority_first_step_a",
+        undefined,
+        { n: stepEvery },
+      );
+  const readingB = !hasStep
+    ? t("leave_types_page.seniority_first_step_b_none")
+    : t(
+        isLawStep
+          ? "leave_types_page.seniority_first_step_b_law"
+          : "leave_types_page.seniority_first_step_b",
+        undefined,
+        { n: stepEvery + 1 },
+      );
 
   // The dialog is the form. Saving or closing it resets the form, so what is
   // left unsaved is exactly what a reload would lose.
@@ -347,6 +374,13 @@ export default function LeaveTypesPage() {
                     cells: [
                       <span key="n" className="font-medium">
                         {lt.name}
+                        {lt.below_statutory_floor_from_year != null && (
+                          <span className="block text-caption font-normal text-destructive">
+                            {t("leave_types_page.below_floor", undefined, {
+                              year: lt.below_statutory_floor_from_year,
+                            })}
+                          </span>
+                        )}
                       </span>,
                       <span key="c" className="font-mono text-muted-foreground">
                         {lt.code}
@@ -566,12 +600,8 @@ export default function LeaveTypesPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="0">
-                            {t("leave_types_page.seniority_first_step_a")}
-                          </SelectItem>
-                          <SelectItem value="1">
-                            {t("leave_types_page.seniority_first_step_b")}
-                          </SelectItem>
+                          <SelectItem value="0">{readingA}</SelectItem>
+                          <SelectItem value="1">{readingB}</SelectItem>
                         </SelectContent>
                       </Select>
                     )}
