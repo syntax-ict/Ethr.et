@@ -74,6 +74,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { ErrorState } from "@/components/shared/error-state";
 import { PaginationControls } from "@/components/shared/pagination-controls";
+import { EmptyState } from "@/components/shared/empty-state";
 
 /** A 404 means the record is gone; anything else means the request failed. */
 function isNotFound(error: unknown): boolean {
@@ -475,11 +476,15 @@ export function DeviceDetail({ routeId }: { routeId: string }) {
                 ) : syncLogsError ? (
                   <ErrorState onRetry={() => refetchSyncLogs()} />
                 ) : syncLogItems.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-muted-foreground">
-                    {sendsOnly || device.adapter_type === "zkteco_adms"
-                      ? t("device_detail_page.push_no_sync_history")
-                      : t("device_detail_page.no_sync_history")}
-                  </div>
+                  <EmptyState
+                    size="sm"
+                    headingLevel="h2"
+                    title={
+                      sendsOnly || device.adapter_type === "zkteco_adms"
+                        ? t("device_detail_page.push_no_sync_history")
+                        : t("device_detail_page.no_sync_history")
+                    }
+                  />
                 ) : (
                   <>
                     <SimpleTable
@@ -609,9 +614,11 @@ export function DeviceDetail({ routeId }: { routeId: string }) {
                 ) : eventsError ? (
                   <ErrorState onRetry={() => refetchEvents()} />
                 ) : eventItems.length === 0 ? (
-                  <div className="py-12 text-center text-sm text-muted-foreground">
-                    {t("device_detail_page.no_events")}
-                  </div>
+                  <EmptyState
+                    size="sm"
+                    headingLevel="h2"
+                    title={t("device_detail_page.no_events")}
+                  />
                 ) : (
                   <>
                     <SimpleTable
