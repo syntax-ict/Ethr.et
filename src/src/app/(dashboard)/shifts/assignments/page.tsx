@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShiftHours } from "@/features/shifts/segments";
 import { useSearchParams } from "next/navigation";
 import { branchesApi, departmentsApi } from "@/features/organization/api";
 import { Suspense, useState } from "react";
@@ -297,7 +298,7 @@ function AssignmentsContent() {
                     </div>
                     <p className="mt-0.5 text-sm text-muted-foreground">
                       {a.shift &&
-                        `${formatTimeOfDay(a.shift.start_time)} – ${formatTimeOfDay(a.shift.end_time)} · `}
+                        `${formatShiftHours(a.shift, formatTimeOfDay, " – ")} · `}
                       {t("shift_assignments_page.from")}{" "}
                       {showDate(a.effective_from)}
                       {a.effective_to
@@ -369,8 +370,7 @@ function AssignmentsContent() {
                 <SelectContent>
                   {shiftList.map((s) => (
                     <SelectItem key={s.public_id} value={s.public_id}>
-                      {s.name} ({formatTimeOfDay(s.start_time)}–
-                      {formatTimeOfDay(s.end_time)})
+                      {s.name} ({formatShiftHours(s, formatTimeOfDay)})
                     </SelectItem>
                   ))}
                 </SelectContent>

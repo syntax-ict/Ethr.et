@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   Clock,
   Plus,
@@ -48,6 +48,14 @@ import {
   type Shift,
 } from "@/features/shifts/api";
 import { parseWorkingDays, toHHMM } from "@/features/shifts/dates";
+import {
+  formatMinutesAsHours,
+  shiftSegments,
+  shiftWorkedMinutes,
+  validateSplit,
+  MIN_SEGMENT_MINUTES,
+  type SplitFieldError,
+} from "@/features/shifts/segments";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -57,6 +65,8 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { SettingRow } from "@/components/patterns/SettingRow";
+import { FormField } from "@/components/patterns/FormField";
+import { fieldErrors } from "@/lib/errors";
 import { InputWithUnit } from "@/components/shared/input-with-unit";
 import { apiErrorDetail, apiErrorMessage } from "@/lib/api/error-message";
 import { ErrorState } from "@/components/shared/error-state";
@@ -78,10 +88,17 @@ interface ShiftForm {
   grace_minutes: number;
   break_minutes: number;
   early_departure_minutes: number;
+  /** The second segment: off by default; the two times are sent only while on. */
+  split_enabled: boolean;
+  split_out_time: string;
+  split_in_time: string;
   working_days: string;
   is_default: boolean;
   is_active: boolean;
 }
+
+const DEFAULT_SPLIT_OUT = "12:00";
+const DEFAULT_SPLIT_IN = "13:00";
 
 const EMPTY_FORM: ShiftForm = {
   name: "",
@@ -92,25 +109,26 @@ const EMPTY_FORM: ShiftForm = {
   grace_minutes: 15,
   break_minutes: 60,
   early_departure_minutes: 15,
+  split_enabled: false,
+  split_out_time: DEFAULT_SPLIT_OUT,
+  split_in_time: DEFAULT_SPLIT_IN,
   working_days: DEFAULT_WORKING_DAYS,
   is_default: false,
   is_active: true,
 };
 
+/** Paid hours of a scheduled day: the window less the break and the gap between segments. */
 function workedHours(
-  start: string,
-  end: string,
-  crossesMidnight: boolean,
+  shift: {
+    start_time: string;
+    end_time: string;
+    split_out_time?: string | null;
+    split_in_time?: string | null;
+    crosses_midnight: boolean;
+  },
   breakMins: number,
 ): string {
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  let mins = eh * 60 + em - (sh * 60 + sm);
-  if (crossesMidnight || mins < 0) mins += 24 * 60;
-  mins -= breakMins;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  return formatMinutesAsHours(shiftWorkedMinutes(shift, breakMins));
 }
 
 export default function ShiftsPage() {
@@ -126,6 +144,8 @@ export default function ShiftsPage() {
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Shift | null>(null);
   const [form, setForm] = useState<ShiftForm>(EMPTY_FORM);
+  // The API's own reason for a refused field, shown under it until it is edited.
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const filters = useQueryFilters({ q: "" });
   const search = filters.values.q;
 
@@ -142,12 +162,62 @@ export default function ShiftsPage() {
     : shifts;
 
   function onSaveError(err: unknown) {
+    const fields = fieldErrors(err);
+    if (fields.split_out_time || fields.split_in_time) {
+      setServerErrors(fields);
+      return;
+    }
     toast.error(apiErrorMessage(err, t("shifts_page.save_failed")));
   }
 
+  const splitErrors = form.split_enabled
+    ? validateSplit({
+        start_time: form.start_time,
+        end_time: form.end_time,
+        split_out_time: form.split_out_time || null,
+        split_in_time: form.split_in_time || null,
+      })
+    : {};
+
+  function splitMessage(code: SplitFieldError | undefined): string | undefined {
+    switch (code) {
+      case "both":
+        return t(
+          "shifts_page.split_error_both",
+          "Set both the end of the first segment and the start of the second.",
+        );
+      case "out_outside":
+        return t(
+          "shifts_page.split_error_out",
+          "The first segment must end after the shift starts and before it ends.",
+        );
+      case "in_outside":
+        return t(
+          "shifts_page.split_error_in",
+          "The second segment must start after the first ends and before the shift ends.",
+        );
+      case "segment_short":
+        return t(
+          "shifts_page.split_error_short",
+          "Each segment must be at least :minutes minutes long.",
+          { minutes: MIN_SEGMENT_MINUTES },
+        );
+      default:
+        return undefined;
+    }
+  }
+
+  const splitOutClient = splitMessage(splitErrors.split_out_time);
+  const splitInClient = splitMessage(splitErrors.split_in_time);
+  const splitOutError = splitOutClient ?? serverErrors.split_out_time;
+  const splitInError = splitInClient ?? serverErrors.split_in_time;
+
   function save() {
+    const { split_enabled, split_out_time, split_in_time, ...rest } = form;
     const body = {
-      ...form,
+      ...rest,
+      split_out_time: split_enabled ? split_out_time : null,
+      split_in_time: split_enabled ? split_in_time : null,
       name_am: form.name_am || null,
       grace_minutes: Number(form.grace_minutes),
       break_minutes: Number(form.break_minutes),
@@ -201,12 +271,14 @@ export default function ShiftsPage() {
   }
 
   function openCreate() {
+    setServerErrors({});
     setEditing(null);
     setForm(EMPTY_FORM);
     setShowDialog(true);
   }
 
   function openEdit(s: Shift) {
+    setServerErrors({});
     setEditing(s);
     setForm({
       name: s.name,
@@ -219,6 +291,13 @@ export default function ShiftsPage() {
       grace_minutes: s.grace_minutes,
       break_minutes: s.break_minutes,
       early_departure_minutes: s.early_departure_minutes,
+      split_enabled: Boolean(s.split_out_time && s.split_in_time),
+      split_out_time: s.split_out_time
+        ? toHHMM(s.split_out_time)
+        : DEFAULT_SPLIT_OUT,
+      split_in_time: s.split_in_time
+        ? toHHMM(s.split_in_time)
+        : DEFAULT_SPLIT_IN,
       working_days: s.working_days,
       is_default: s.is_default,
       is_active: s.is_active,
@@ -342,22 +421,22 @@ export default function ShiftsPage() {
                         )}
                       </div>
                       <p className="mt-2 whitespace-nowrap text-xl font-semibold tabular-nums tracking-tight text-foreground">
-                        {formatTimeOfDay(shift.start_time)}
-                        <span
-                          className="mx-1.5 text-muted-foreground"
-                          aria-hidden="true"
-                        >
-                          –
-                        </span>
-                        {formatTimeOfDay(shift.end_time)}
+                        {shiftSegments(shift).map((seg, i) => (
+                          <Fragment key={i}>
+                            {i > 0 && ", "}
+                            {formatTimeOfDay(seg.start)}
+                            <span
+                              className="mx-1.5 text-muted-foreground"
+                              aria-hidden="true"
+                            >
+                              –
+                            </span>
+                            {formatTimeOfDay(seg.end)}
+                          </Fragment>
+                        ))}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {workedHours(
-                          shift.start_time,
-                          shift.end_time,
-                          shift.crosses_midnight,
-                          shift.break_minutes,
-                        )}{" "}
+                        {workedHours(shift, shift.break_minutes)}{" "}
                         {t("shifts_page.worked")}
                         {shift.break_minutes > 0 &&
                           ` · ${t("shifts_page.break_minutes", ":minutes min break", { minutes: shift.break_minutes })}`}
@@ -550,9 +629,15 @@ export default function ShiftsPage() {
                   {t("shifts_page.worked_label")}:{" "}
                   <strong>
                     {workedHours(
-                      form.start_time,
-                      form.end_time,
-                      form.crosses_midnight,
+                      {
+                        ...form,
+                        split_out_time: form.split_enabled
+                          ? form.split_out_time
+                          : null,
+                        split_in_time: form.split_enabled
+                          ? form.split_in_time
+                          : null,
+                      },
                       form.break_minutes,
                     )}
                   </strong>
@@ -631,6 +716,85 @@ export default function ShiftsPage() {
                 </div>
               </div>
 
+              {/* Second segment */}
+              <div className="space-y-3 rounded-lg border p-3">
+                <SettingRow
+                  id="second-segment"
+                  title={t("shifts_page.second_segment", "Second segment")}
+                  description={t(
+                    "shifts_page.second_segment_help",
+                    "Split the day in two, with unpaid time between.",
+                  )}
+                  details={t(
+                    "shifts_page.second_segment_details",
+                    "The first segment runs from the start time to the time you set here, and the second from its own start to the end time. People check out at the end of the first and back in at the start of the second. Arriving late for the second segment counts as late, as for the first.",
+                  )}
+                  warning={t(
+                    "shifts_page.second_segment_warning",
+                    "The time between the segments is not paid. A shift that already has attendance cannot change its segments: create a new shift and assign it instead.",
+                  )}
+                >
+                  <Switch
+                    checked={form.split_enabled}
+                    onCheckedChange={(v) => {
+                      setServerErrors({});
+                      setForm((f) => ({ ...f, split_enabled: v }));
+                    }}
+                  />
+                </SettingRow>
+                {form.split_enabled && (
+                  <div
+                    className={cn(
+                      "grid gap-3",
+                      clock === "24h" && "grid-cols-2",
+                    )}
+                  >
+                    <FormField
+                      id="split-out-time"
+                      label={t(
+                        "shifts_page.split_out_time",
+                        "First segment ends",
+                      )}
+                      error={splitOutError}
+                    >
+                      <ClockTimeInput
+                        id="split-out-time"
+                        aria-label={t(
+                          "shifts_page.split_out_time",
+                          "First segment ends",
+                        )}
+                        value={form.split_out_time}
+                        onChange={(v) => {
+                          setServerErrors({});
+                          setForm((f) => ({ ...f, split_out_time: v }));
+                        }}
+                      />
+                    </FormField>
+                    <FormField
+                      id="split-in-time"
+                      label={t(
+                        "shifts_page.split_in_time",
+                        "Second segment starts",
+                      )}
+                      error={splitInError}
+                    >
+                      <ClockTimeInput
+                        id="split-in-time"
+                        aria-label={t(
+                          "shifts_page.split_in_time",
+                          "Second segment starts",
+                        )}
+                        value={form.split_in_time}
+                        onChange={(v) => {
+                          setServerErrors({});
+                          setForm((f) => ({ ...f, split_in_time: v }));
+                        }}
+                      />
+                    </FormField>
+                  </div>
+                )}
+              </div>
+
               {/* Working days */}
               <div>
                 <Label>{t("shifts_page.working_days")}</Label>
@@ -701,7 +865,11 @@ export default function ShiftsPage() {
               <Button
                 onClick={save}
                 disabled={
-                  !form.name || !form.start_time || !form.end_time || saving
+                  !form.name ||
+                  !form.start_time ||
+                  !form.end_time ||
+                  Boolean(splitOutClient || splitInClient) ||
+                  saving
                 }
               >
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

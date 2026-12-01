@@ -19,7 +19,11 @@ export function durationText(totalMinutes: number, t: Translate): string {
 }
 
 /** The sentence for a shift moment. */
-export function shiftMomentText(moment: ShiftMoment, t: Translate): string {
+export function shiftMomentText(
+  moment: ShiftMoment,
+  t: Translate,
+  formatTime: (time: string) => string = (time) => time,
+): string {
   switch (moment.kind) {
     case "starts_in":
       return t("attendance.punch.starts_in", "Starts in :duration", {
@@ -39,6 +43,10 @@ export function shiftMomentText(moment: ShiftMoment, t: Translate): string {
       });
       return `${so_far} · ${ends}`;
     }
+    case "next_segment":
+      return t("attendance.punch.next_check_in_at", "Check in again at :time", {
+        time: formatTime(moment.time),
+      });
     case "worked_total":
       return t("attendance.punch.worked_total", "Worked :duration", {
         duration: durationText(moment.minutes, t),

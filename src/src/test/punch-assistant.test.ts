@@ -17,6 +17,7 @@ const BRANCH = { latitude: 9.0108, longitude: 38.7613, radius_meters: 150 };
 function shift(
   overrides: {
     status?: MyShift["attendance"]["status"];
+    between?: boolean;
     working_day?: boolean;
     reminders?: boolean;
     auto?: boolean;
@@ -36,6 +37,8 @@ function shift(
       name: "Regular",
       start_time: "08:30",
       end_time: "17:30",
+      split_out_time: null,
+      split_in_time: null,
       crosses_midnight: false,
       grace_minutes: 10,
       early_departure_minutes: 15,
@@ -49,6 +52,7 @@ function shift(
       check_out: null,
       status_label: null,
       auto_checked_out: false,
+      between_segments: overrides.between ?? false,
     },
     policy: {
       mobile_enabled: true,
@@ -102,6 +106,38 @@ describe("reminderPlan", () => {
     );
 
     expect(plan.map((r) => r.kind)).toEqual(["shift_end"]);
+  });
+
+  it("plans no shift-end reminder after an ordinary day's check-out", () => {
+    const plan = reminderPlan(
+      shift({ status: "checked_out" }),
+      at("2026-10-12T06:00:00Z"),
+    );
+
+    expect(plan).toEqual([]);
+  });
+
+  it("still plans the shift-end reminder between a split shift's segments", () => {
+    const plan = reminderPlan(
+      shift({ status: "checked_out", between: true }),
+      at("2026-10-12T09:30:00Z"),
+    );
+
+    expect(plan.map((r) => [r.kind, r.at.toISOString()])).toEqual([
+      ["shift_end", "2026-10-12T14:30:00.000Z"],
+    ]);
+  });
+
+  it("does not ask to check out of a day that is checked out, between segments or not", () => {
+    expect(
+      reminderStillDue(
+        "shift_end",
+        shift({ status: "checked_out", between: true }),
+      ),
+    ).toBe(false);
+    expect(
+      reminderStillDue("shift_end", shift({ status: "checked_out" })),
+    ).toBe(false);
   });
 
   it("says nothing on a day off, or when reminders are off", () => {
