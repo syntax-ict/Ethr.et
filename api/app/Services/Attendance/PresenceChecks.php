@@ -72,11 +72,18 @@ final class PresenceChecks
         }
 
         // Lunch is not on the shift, so the middle of the day is kept clear:
-        // half the shift's break each way, with some padding.
-        $middle = intdiv($start->getTimestamp() + $end->getTimestamp(), 2);
-        $half = (intdiv((int) $shift->break_minutes, 2) + self::MIDDLE_BAND_PADDING_MINUTES) * 60;
+        // half the shift's break each way, with some padding. A split shift
+        // keeps its gap clear instead (AR-SPLIT-01).
+        if ($shift->isSplit()) {
+            [[, $gapStart], [$gapEnd]] = $shift->segmentsOn($record->workDate($zone), $zone);
+            $bands = [[$from, min($to, $gapStart->getTimestamp())], [max($from, $gapEnd->getTimestamp()), $to]];
+        } else {
+            $middle = intdiv($start->getTimestamp() + $end->getTimestamp(), 2);
+            $half = (intdiv((int) $shift->break_minutes, 2) + self::MIDDLE_BAND_PADDING_MINUTES) * 60;
+            $bands = [[$from, min($to, $middle - $half)], [max($from, $middle + $half), $to]];
+        }
         $intervals = [];
-        foreach ([[$from, min($to, $middle - $half)], [max($from, $middle + $half), $to]] as [$a, $b]) {
+        foreach ($bands as [$a, $b]) {
             if ($b > $a) {
                 $intervals[] = [$a, $b];
             }
