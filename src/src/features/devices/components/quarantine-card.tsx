@@ -18,6 +18,7 @@ import {
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
+import { EmptyState } from "@/components/shared/empty-state";
 
 /** The reasons the server names, each with the words that say what to do. */
 const REASONS: Record<string, string> = {
@@ -176,12 +177,13 @@ export function QuarantineCard({
         <QueryBoundary
           query={query}
           empty={
-            <p className="py-2 text-sm text-muted-foreground">
-              {t(
+            <EmptyState
+              size="sm"
+              title={t(
                 "devices_page.quarantine.empty",
                 "Nothing needs attention. Every punch this terminal sent was recorded.",
               )}
-            </p>
+            />
           }
           isEmpty={(page) => page.data.length === 0}
         >

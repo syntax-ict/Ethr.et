@@ -53,6 +53,7 @@ import {
   type ShiftRotationStepInput,
 } from "@/features/shifts/rotations";
 import { apiErrorDetail, apiErrorMessage } from "@/lib/api/error-message";
+import { EmptyState } from "@/components/shared/empty-state";
 
 /** Sentinel for the rest-day option: Radix Select cannot hold an empty value. */
 const REST = "__rest__";
@@ -234,18 +235,22 @@ export default function ShiftRotationsPage() {
           isEmpty={(d) => (d?.data?.length ?? 0) === 0}
           empty={
             <Card>
-              <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-                <CalendarSync className="h-8 w-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  {t(
+              <CardContent>
+                <EmptyState
+                  icon={CalendarSync}
+                  size="sm"
+                  headingLevel="h2"
+                  title={t(
                     "rotations_page.empty",
                     "No rotations yet. Create one to schedule teams that cycle through shifts.",
                   )}
-                </p>
-                <Button onClick={openCreate}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  {t("rotations_page.new_rotation", "New rotation")}
-                </Button>
+                  action={
+                    <Button onClick={openCreate}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      {t("rotations_page.new_rotation", "New rotation")}
+                    </Button>
+                  }
+                />
               </CardContent>
             </Card>
           }

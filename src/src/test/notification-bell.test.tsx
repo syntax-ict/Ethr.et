@@ -72,6 +72,17 @@ describe("NotificationBell", () => {
     expect(screen.getByText("No notifications")).toBeInTheDocument();
   });
 
+  // S4e: the empty list is the shared EmptyState, small inside the popover.
+  it("draws the empty list through EmptyState, the same sentence as a heading", async () => {
+    render(<NotificationBell />, { wrapper });
+    await userEvent.click(
+      screen.getByRole("button", { name: /notifications/i }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 3, name: "No notifications" }),
+    ).toBeInTheDocument();
+  });
+
   it('renders "View all notifications" link', async () => {
     render(<NotificationBell />, { wrapper });
     await userEvent.click(

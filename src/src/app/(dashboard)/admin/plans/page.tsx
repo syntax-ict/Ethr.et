@@ -27,6 +27,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { FEATURE_LABEL_FALLBACK } from "@/features/admin/features";
 import { useT } from "@/lib/i18n/useT";
 import type { components } from "@/api/generated";
+import { EmptyState } from "@/components/shared/empty-state";
 
 type PlanFeature = components["schemas"]["PlanFeature"];
 
@@ -99,9 +100,10 @@ export default function AdminPlansPage() {
           loading={<Skeleton className="h-96 w-full" />}
           isEmpty={(plans) => plans.length === 0}
           empty={
-            <p className="text-sm text-muted-foreground">
-              {t("admin_plans.empty", "No plans in the catalog yet.")}
-            </p>
+            <EmptyState
+              size="sm"
+              title={t("admin_plans.empty", "No plans in the catalog yet.")}
+            />
           }
         >
           {(plans) => (

@@ -33,11 +33,15 @@ export default function ProfileDocumentsPage() {
   if (profile && !profile.employee) {
     return (
       <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          {t(
-            "profile.no_employee_record",
-            "Your account is not linked to an employee record yet. Ask your HR administrator to link it.",
-          )}
+        <CardContent>
+          <EmptyState
+            size="sm"
+            headingLevel="h2"
+            title={t(
+              "profile.no_employee_record",
+              "Your account is not linked to an employee record yet. Ask your HR administrator to link it.",
+            )}
+          />
         </CardContent>
       </Card>
     );

@@ -21,6 +21,7 @@ import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { EmptyState } from "@/components/shared/empty-state";
 
 /**
  * What ETHR has asked a device to do — set its clock, add or remove a person —
@@ -144,11 +145,7 @@ export function DeviceCommandsTab({
             </div>
           }
           isEmpty={(data) => data.data.length === 0}
-          empty={
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {t("device_commands.empty")}
-            </p>
-          }
+          empty={<EmptyState size="sm" title={t("device_commands.empty")} />}
         >
           {(data) => (
             <>
