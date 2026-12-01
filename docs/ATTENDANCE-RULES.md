@@ -184,7 +184,7 @@ From `api/app/Support/AttendanceRules.php`. A change to one of these is a change
 
 ## Waiting for a decision
 
-These are the Undecided rows, in the order they matter to pay. Each needs the owner's ruling (the accountant's too, where money moves) before a test can call the engine right or wrong on it. Until then a test reports a field that depends on one as undecided, and only when the rule's readings would give different answers for that input: an undecided rule does not blank a field it cannot change. ETHR's proposed ruling for each item, with the reason and who signs, is in [ACCURACY-RULINGS-PROPOSED-2026-11-30.md](audit/ACCURACY-RULINGS-PROPOSED-2026-11-30.md). It is a set of proposals, not a ruling.
+These are the Undecided rows, in the order they matter to pay. Each needs the owner's ruling (the accountant's too, where money moves) before a test can call the engine right or wrong on it. Until then a test reports a field that depends on one as undecided, and only when the rule's readings would give different answers for that input: an undecided rule does not blank a field it cannot change. ETHR's proposed ruling for each item, with the reason and who signs, is in [ACCURACY-RULINGS-PROPOSED-2026-11-30.md](audit/ACCURACY-RULINGS-PROPOSED-2026-11-30.md). It is a set of proposals, not a ruling. The rulings of 2026-12-01, made through the development session after independent review and not yet built, are in [ACCURACY-RULINGS-DECIDED-2026-12-01.md](audit/ACCURACY-RULINGS-DECIDED-2026-12-01.md).
 
 1. **AR-OT-13**, holidays on a night shift's second day. It decides whether those hours are paid at 1.5 or 2.5.
 2. **AR-ABS-08**, a record on a leave day: worked overtime at 1.5 from the shift's end, or the whole span.

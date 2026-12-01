@@ -4,17 +4,17 @@
 
 **What this solves.** `LICENSE` says ETHR belongs to Syntax Technology. That is a claim, and its evidence is weaker than it looks:
 
-- Syntax Technology is a **sole proprietorship**, so in law the business and the owner are one person. Whatever the owner wrote belongs to the owner. That is fine until the business converts to a PLC (register row L1). Then it becomes the owner's property, not the company's, unless the owner assigns it.
+- Syntax Technology is a **sole proprietorship**, so in law the business and the owner are one person. Whatever the owner wrote belongs to the owner. That is fine, and the owner decided on 2026-12-01 that Syntax Technology stays the owner of ETHR (register row L1), so the owner's own work needs no deed. Deed A is kept for the day ETHR is ever moved into a company: then the work is the owner's property, not the company's, unless the owner assigns it.
 - **Contractors and staff also contributed.** Under Ethiopian copyright law, who owns work made by an employee or commissioned from a contractor depends on the contract and on the law's rules for each case (class 3: counsel to confirm). **Where nothing was signed, do not assume the business owns it.**
 - Git shows a single author account for every commit. That records who pushed, not who wrote. It is not evidence of ownership either way.
 
 So: assign first, register after (register row L28).
 
-## A. Founder assignment (to sign on conversion to a PLC)
+## A. Founder assignment (only if ETHR is ever moved into a company)
 
 > **Deed of assignment of intellectual property**
 >
-> This deed is made on `[date]` between `[owner's full name]`, of `[address]` (**the Assignor**), and `[Syntax Technology PLC]`, registration number `[ ]`, of `[address]` (**the Company**).
+> This deed is made on `[date]` between `[owner's full name]`, of `[address]` (**the Assignor**), and `[the company]`, registration number `[ ]`, of `[address]` (**the Company**).
 >
 > 1. **Assignment.** In return for `[confirm: consideration, e.g. shares allotted or ETB 1]`, the Assignor assigns to the Company all copyright and other intellectual property rights, present and future, in:
 >    (a) the computer program known as ETHR, in every version, in source and object form, including its database design, interfaces and documentation;
@@ -33,7 +33,7 @@ One per person who wrote code, designed screens, drew the brand, or wrote docume
 
 > **Assignment and confidentiality agreement**
 >
-> Between `[Syntax Technology / the PLC]` (**the Business**) and `[contributor's full name]`, of `[address]` (**the Contributor**), engaged as `[contractor / employee]` from `[date]`.
+> Between `[Syntax Technology]` (**the Business**) and `[contributor's full name]`, of `[address]` (**the Contributor**), engaged as `[contractor / employee]` from `[date]`.
 >
 > 1. **Past work.** In return for `[confirm: consideration, e.g. ETB ___ paid on signature, or the fees already paid]`, the Contributor assigns to the Business all copyright and other intellectual property rights in everything they made for ETHR before today, including source code, designs, text and documentation (**the Work**).
 > 2. **Future work.** Everything the Contributor makes for ETHR from today belongs to the Business as it is made, and this clause is its assignment.
@@ -52,7 +52,7 @@ Kept here **by role only**. The names, signed originals and contact details belo
 
 | # | Role | Period | What they contributed | Assignment signed? | NDA signed? | Repository access removed when they left? |
 |---|---|---|---|---|---|---|
-| 1 | Founder (owner) | 2026– | All areas | Not needed until conversion (deed A) | — | — |
+| 1 | Founder (owner) | 2026– | All areas | Not needed while Syntax Technology is a sole proprietorship (deed A) | — | — |
 | 2 | `[contractor / staff: role]` | `[from–to]` | `[backend / frontend / design / content]` | ☐ | ☐ | ☐ |
 | 3 | `[ ]` | | | ☐ | ☐ | ☐ |
 
@@ -79,7 +79,7 @@ ETHR is developed with AI coding agents working under the owner's direction and 
 
 ## F. Copyright deposit (register row L28)
 
-After A (if converting) and B are signed, deposit with EIPA:
+Once B is signed for every contributor, deposit with EIPA:
 
 - the program's title and version (for example the release tag);
 - a representative extract of source code, as EIPA's form specifies; it need not be the whole repository, and should not include secrets;

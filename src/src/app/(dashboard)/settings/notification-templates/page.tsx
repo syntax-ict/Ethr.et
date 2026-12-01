@@ -5,7 +5,7 @@ import { Save, Loader2, Mail, CheckCircle2, Edit2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -159,51 +159,48 @@ export default function NotificationTemplatesPage() {
     const id = `template-${name.replace("_", "-")}`;
     const error = errors[name];
     const counterId = multiline ? `${id}-count` : undefined;
-    const describedBy =
-      [counterId, error ? `${id}-error` : undefined]
-        .filter(Boolean)
-        .join(" ") || undefined;
-    const common = {
-      id,
-      value: form[name],
-      "aria-invalid": error ? true : undefined,
-      "aria-describedby": describedBy,
-    };
 
     return (
-      <div className="space-y-2">
-        <Label htmlFor={id}>{label}</Label>
-        {multiline ? (
-          <>
-            <Textarea
-              {...common}
-              maxLength={BODY_MAX}
-              rows={8}
+      <FormField id={id} label={label} error={error} className="space-y-2">
+        {(c) =>
+          multiline ? (
+            <>
+              <Textarea
+                {...c}
+                aria-describedby={
+                  [counterId, c["aria-describedby"]]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
+                value={form[name]}
+                maxLength={BODY_MAX}
+                rows={8}
+                onChange={(e) => setField(name, e.target.value)}
+              />
+              <p
+                id={counterId}
+                className="text-right text-caption text-muted-foreground"
+              >
+                {t(
+                  "settings.template_char_count",
+                  ":count of :max characters",
+                  {
+                    count: form[name].length,
+                    max: BODY_MAX,
+                  },
+                )}
+              </p>
+            </>
+          ) : (
+            <Input
+              {...c}
+              value={form[name]}
+              maxLength={200}
               onChange={(e) => setField(name, e.target.value)}
             />
-            <p
-              id={counterId}
-              className="text-right text-caption text-muted-foreground"
-            >
-              {t("settings.template_char_count", ":count of :max characters", {
-                count: form[name].length,
-                max: BODY_MAX,
-              })}
-            </p>
-          </>
-        ) : (
-          <Input
-            {...common}
-            maxLength={200}
-            onChange={(e) => setField(name, e.target.value)}
-          />
-        )}
-        {error && (
-          <p id={`${id}-error`} className="text-xs text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
+          )
+        }
+      </FormField>
     );
   }
 

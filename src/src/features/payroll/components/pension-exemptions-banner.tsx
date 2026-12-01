@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
 import type { PensionExemptions } from "../api";
 
@@ -39,20 +40,22 @@ export function PensionExemptionsBanner({
     .join(", ");
 
   return (
-    <section
+    <Alert
+      role="region"
+      icon={false}
+      variant="warning"
       aria-label={t("pension_exemptions.title")}
-      className="rounded-lg border border-warning-edge bg-warning-soft p-4 text-sm text-warning-on-soft"
     >
       <div className="flex gap-2">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-        <div className="space-y-2">
-          <p className="font-medium">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <AlertTitle>
             {t("pension_exemptions.summary", undefined, {
               count: exemptions.count,
               breakdown,
             })}
-          </p>
-          <p>{t("pension_exemptions.hint")}</p>
+          </AlertTitle>
+          <AlertDescription>{t("pension_exemptions.hint")}</AlertDescription>
           <ul className="list-inside list-disc space-y-0.5">
             {exemptions.employees.map((e, i) => (
               <li key={`${e.employee_public_id ?? i}`}>
@@ -72,6 +75,6 @@ export function PensionExemptionsBanner({
           </ul>
         </div>
       </div>
-    </section>
+    </Alert>
   );
 }

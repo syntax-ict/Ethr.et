@@ -1,6 +1,6 @@
 "use client";
 
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import {
   Select,
   SelectContent,
@@ -23,43 +23,50 @@ export function IconPicker({
   value,
   icons,
   onChange,
+  error,
 }: {
   id: string;
   value: string | null;
   icons: string[];
   onChange: (icon: string | null) => void;
+  error?: string;
 }) {
   const { t } = useT();
 
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{t("admin_marketing.field.icon", "Icon")}</Label>
-      <Select
-        value={value ?? NONE}
-        onValueChange={(next) => onChange(next === NONE ? null : next)}
-      >
-        <SelectTrigger id={id} className="w-full">
-          <span className="flex items-center gap-2">
-            <MarketingIconGlyph name={value} className="h-4 w-4" />
-            <SelectValue
-              placeholder={t("admin_marketing.icon_none", "No icon")}
-            />
-          </span>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NONE}>
-            {t("admin_marketing.icon_none", "No icon")}
-          </SelectItem>
-          {icons.map((name) => (
-            <SelectItem key={name} value={name}>
-              <span className="flex items-center gap-2">
-                <MarketingIconGlyph name={name} className="h-4 w-4" />
-                {name}
-              </span>
+    <FormField
+      id={id}
+      label={t("admin_marketing.field.icon", "Icon")}
+      error={error}
+    >
+      {(c) => (
+        <Select
+          value={value ?? NONE}
+          onValueChange={(next) => onChange(next === NONE ? null : next)}
+        >
+          <SelectTrigger {...c} className="w-full">
+            <span className="flex items-center gap-2">
+              <MarketingIconGlyph name={value} className="h-4 w-4" />
+              <SelectValue
+                placeholder={t("admin_marketing.icon_none", "No icon")}
+              />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NONE}>
+              {t("admin_marketing.icon_none", "No icon")}
             </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+            {icons.map((name) => (
+              <SelectItem key={name} value={name}>
+                <span className="flex items-center gap-2">
+                  <MarketingIconGlyph name={name} className="h-4 w-4" />
+                  {name}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </FormField>
   );
 }

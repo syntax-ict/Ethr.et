@@ -1,6 +1,6 @@
 # ETHR legal pack
 
-> **DRAFT — NOT LEGAL ADVICE.** Everything in this folder was drafted on 2026-11-25 from this repository and from the English text of the Proclamations it cites. No lawyer has read it. Each document says what counsel must confirm. Nothing here is to be signed, filed or published as final until counsel has reviewed it and the register row for it says `PASS`.
+> **DRAFT — NOT LEGAL ADVICE.** Everything in this folder was drafted on 2026-11-25 from this repository and from the English text of the Proclamations it cites. No lawyer has read it. Each document says what counsel must confirm. Nothing here is to be signed, filed or published as final until counsel has reviewed it and the register row for it says `PASS`. The one exception is the records in [`OWNER-ACTION-PLAN.md`](OWNER-ACTION-PLAN.md) §3: the owner's own internal decisions, and two enquiry letters, which bind no one else.
 
 The registrations ETHR needs to trade lawfully in Ethiopia, and the documents customers will ask to sign, kept next to the code they describe so the two can be checked against each other.
 
@@ -11,6 +11,7 @@ The registrations ETHR needs to trade lawfully in Ethiopia, and the documents cu
 | Document | What it is | Who it is for |
 |---|---|---|
 | [`LEGAL-REGISTRATION-REGISTER.md`](LEGAL-REGISTRATION-REGISTER.md) | **The single register**: every registration, filing and signature ETHR needs, in the order to do them, each with a state, the evidence held and what closes it. Also why the order is what it is | Owner |
+| [`OWNER-ACTION-PLAN.md`](OWNER-ACTION-PLAN.md) | What to do first, in order, the decisions the owner delegated on 2026-12-01, and a record to sign for each one | Owner |
 | [`RECORD-OF-PROCESSING.md`](RECORD-OF-PROCESSING.md) | The Art. 46 record of processing, read out of the code: what personal data ETHR holds, why, for how long, and how it is protected. Doubles as the answer sheet for registration with the Ethiopian Communications Authority | Owner, counsel, the Authority |
 | [`DPIA-ATTENDANCE-MONITORING.md`](DPIA-ATTENDANCE-MONITORING.md) | Impact assessment for the attendance features that monitor people: selfies, GPS check-in, liveness, device enrolment | Owner, counsel, customers' DPOs |
 | [`DATA-PROCESSING-AGREEMENT.md`](DATA-PROCESSING-AGREEMENT.md) | The contract Art. 16(3) requires between each customer (controller) and ETHR (processor), with a public-body and a private-employer version of the lawful-basis annex | Customers |

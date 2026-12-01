@@ -253,6 +253,8 @@ export function MapPicker({
           <div className="mt-1 flex gap-2">
             <Input
               id="map-paste"
+              aria-invalid={pasteError ? true : undefined}
+              aria-describedby={pasteError ? "map-paste-error" : undefined}
               value={paste}
               onChange={(e) => setPaste(e.target.value)}
               onKeyDown={(e) => {
@@ -274,7 +276,13 @@ export function MapPicker({
             </Button>
           </div>
           {pasteError && (
-            <p className="mt-1 text-xs text-destructive">{pasteError}</p>
+            <p
+              id="map-paste-error"
+              role="alert"
+              className="mt-1 text-xs text-destructive"
+            >
+              {pasteError}
+            </p>
           )}
         </div>
         <div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -113,7 +114,7 @@ export default function AdminConsolePage() {
 
         {/* ── MFA enrolment required ─────────────────────────────────── */}
         {needsMfa && (
-          <div className="rounded-xl border border-status-warning/40 bg-status-warning/5 p-4">
+          <Alert variant="warning" icon={false}>
             <div className="flex items-start gap-3">
               <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-status-warning" />
               <div className="min-w-0 flex-1">
@@ -143,7 +144,7 @@ export default function AdminConsolePage() {
                 </Link>
               </Button>
             </div>
-          </div>
+          </Alert>
         )}
 
         {/* ── Operations: is the platform doing its work? ────────────── */}
@@ -151,7 +152,7 @@ export default function AdminConsolePage() {
 
         {/* ── Critical alerts banner ─────────────────────────────────── */}
         {hasAlerts && !healthLoading && (
-          <div className="rounded-xl border border-status-error/30 bg-status-error/5 p-4">
+          <Alert variant="destructive" icon={false} role="status">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-status-error" />
               <div className="min-w-0 flex-1">
@@ -183,7 +184,7 @@ export default function AdminConsolePage() {
                 </div>
               </div>
             </div>
-          </div>
+          </Alert>
         )}
 
         {/* ── Quick Actions ──────────────────────────────────────────── */}

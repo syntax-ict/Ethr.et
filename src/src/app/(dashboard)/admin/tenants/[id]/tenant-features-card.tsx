@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -329,45 +329,41 @@ function SetExceptionDialog({
       onConfirm={submit}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor={modeId}>
-            {t("admin_features.mode", "Exception")}
-          </Label>
-          <Select
-            value={mode}
-            onValueChange={(value) => setMode(value as FeatureOverrideMode)}
-          >
-            <SelectTrigger id={modeId}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="grant">
-                {t("admin_features.mode_grant", "Granted")}
-              </SelectItem>
-              <SelectItem value="revoke">
-                {t("admin_features.mode_revoke", "Revoked")}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={untilId}>
-            {t("admin_features.until", "Ends on")}
-          </Label>
-          <DualCalendarDateInput
-            id={untilId}
-            min={daysFromNow(1)}
-            value={until}
-            onChange={setUntil}
-            aria-invalid={errors.expires_at ? true : undefined}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("admin_features.until_hint", "Leave empty for no end date.")}
-          </p>
-          {errors.expires_at && (
-            <p className="text-xs text-destructive">{errors.expires_at}</p>
+        <FormField id={modeId} label={t("admin_features.mode", "Exception")}>
+          {(c) => (
+            <Select
+              value={mode}
+              onValueChange={(value) => setMode(value as FeatureOverrideMode)}
+            >
+              <SelectTrigger {...c}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="grant">
+                  {t("admin_features.mode_grant", "Granted")}
+                </SelectItem>
+                <SelectItem value="revoke">
+                  {t("admin_features.mode_revoke", "Revoked")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           )}
-        </div>
+        </FormField>
+        <FormField
+          id={untilId}
+          label={t("admin_features.until", "Ends on")}
+          hint={t("admin_features.until_hint", "Leave empty for no end date.")}
+          error={errors.expires_at}
+        >
+          {(c) => (
+            <DualCalendarDateInput
+              {...c}
+              min={daysFromNow(1)}
+              value={until}
+              onChange={setUntil}
+            />
+          )}
+        </FormField>
       </div>
     </ReasonDialog>
   );

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -322,27 +322,29 @@ function ChangeStateDialog({
       error={errors.reason}
       onConfirm={submit}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor={stateId}>{t("admin_features.state", "State")}</Label>
-        <Select
-          value={state}
-          onValueChange={(value) => setState(value as FeatureState)}
-        >
-          <SelectTrigger id={stateId}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {offeredStates(feature).map((option) => (
-              <SelectItem key={option} value={option}>
-                {t(`admin_features.state_${option}`, STATE_FALLBACK[option])}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {errors.state && (
-          <p className="text-xs text-destructive">{errors.state}</p>
+      <FormField
+        id={stateId}
+        label={t("admin_features.state", "State")}
+        error={errors.state}
+      >
+        {(c) => (
+          <Select
+            value={state}
+            onValueChange={(value) => setState(value as FeatureState)}
+          >
+            <SelectTrigger {...c}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {offeredStates(feature).map((option) => (
+                <SelectItem key={option} value={option}>
+                  {t(`admin_features.state_${option}`, STATE_FALLBACK[option])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
-      </div>
+      </FormField>
     </ReasonDialog>
   );
 }

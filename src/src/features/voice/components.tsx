@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import { EyeOff, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -94,12 +95,12 @@ export function ConcernThread({
       </div>
 
       {concern.resolution && (
-        <div className="rounded-lg border border-success/30 bg-success-soft/40 p-3 text-sm">
+        <Alert variant="success">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-success-on-soft">
             {t("voice.resolution", "Resolution")}
           </p>
           <p className="whitespace-pre-line">{concern.resolution}</p>
-        </div>
+        </Alert>
       )}
 
       <ul

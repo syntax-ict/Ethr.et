@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useId, useState } from "react";
 import {
   Copy,
@@ -177,32 +178,28 @@ function BackupNowCard({ state }: { state: BackupConsoleState }) {
             : t("admin_backups.run_button", "Back up now")}
         </Button>
         {result?.kind === "done" && (
-          <p
-            role="status"
-            className="rounded-lg bg-success-soft p-3 text-sm text-success-on-soft"
-          >
+          <Alert variant="success" role="status">
             {result.copied
               ? t(
                   "admin_backups.run_done_copied",
                   "Backup created and copied off the host.",
                 )
               : t("admin_backups.run_done", "Backup created on this server.")}
-          </p>
+          </Alert>
         )}
         {result?.kind === "failed" && (
-          <div
-            role="alert"
-            className="space-y-2 rounded-lg bg-danger-soft p-3 text-sm text-danger-on-soft"
-          >
-            <p className="font-medium">
-              {t("admin_backups.run_failed", "The backup did not complete.")}
-            </p>
-            {result.output !== "" && (
-              <pre className="whitespace-pre-wrap break-words text-xs">
-                {result.output}
-              </pre>
-            )}
-          </div>
+          <Alert variant="destructive" role="alert">
+            <div className="space-y-2">
+              <p className="font-medium">
+                {t("admin_backups.run_failed", "The backup did not complete.")}
+              </p>
+              {result.output !== "" && (
+                <pre className="whitespace-pre-wrap break-words text-xs">
+                  {result.output}
+                </pre>
+              )}
+            </div>
+          </Alert>
         )}
         {confirmDialog}
       </CardContent>
@@ -236,12 +233,12 @@ function StatusCard({ state }: { state: BackupConsoleState }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {state.source === "env" && (
-          <p className="rounded-lg bg-info-soft p-3 text-sm text-info-on-soft">
+          <Alert variant="info">
             {t(
               "admin_backups.source_env",
               "Off-host copies are currently configured in the server's .env file. Saving storage here takes over from it.",
             )}
-          </p>
+          </Alert>
         )}
 
         {state.blocker !== null && (
@@ -490,7 +487,11 @@ function StorageCard({ state }: { state: BackupConsoleState }) {
               id={locatedId}
               checked={form.located_in_ethiopia}
               aria-invalid={errors.located_in_ethiopia ? true : undefined}
-              aria-describedby={`${locatedId}-help`}
+              aria-describedby={
+                errors.located_in_ethiopia?.[0]
+                  ? `${locatedId}-help ${locatedId}-error`
+                  : `${locatedId}-help`
+              }
               onCheckedChange={(checked) =>
                 setForm((prev) => ({
                   ...prev,
@@ -528,7 +529,11 @@ function StorageCard({ state }: { state: BackupConsoleState }) {
             </HowItWorks>
           )}
           {errors.located_in_ethiopia?.[0] && (
-            <p className="pl-7 text-xs text-destructive" role="alert">
+            <p
+              id={`${locatedId}-error`}
+              className="pl-7 text-xs text-destructive"
+              role="alert"
+            >
               {errors.located_in_ethiopia[0]}
             </p>
           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import { ClipboardCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -158,7 +159,7 @@ function ClearanceCard({
         </div>
 
         {owed > 0 && (
-          <div className="rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft">
+          <Alert variant="warning">
             <p className="font-medium">
               {t("exit_clearance.owed_title", "Still owed:")}{" "}
               <CurrencyDisplay cents={owed} />
@@ -173,7 +174,7 @@ function ClearanceCard({
                 },
               )}
             </p>
-          </div>
+          </Alert>
         )}
 
         <ul className="divide-y rounded-lg border">

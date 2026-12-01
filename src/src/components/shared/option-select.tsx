@@ -33,6 +33,8 @@ export function OptionSelect({
   otherLabel,
   disabled,
   className,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: {
   id: string;
   value: string | null | undefined;
@@ -46,6 +48,8 @@ export function OptionSelect({
   otherLabel?: string;
   disabled?: boolean;
   className?: string;
+  "aria-invalid"?: true;
+  "aria-describedby"?: string;
 }) {
   const { t } = useT();
   const current = value ?? "";
@@ -59,7 +63,12 @@ export function OptionSelect({
   return (
     <div className="space-y-2">
       <Select value={selected} onValueChange={onChange} disabled={disabled}>
-        <SelectTrigger id={id} className={className}>
+        <SelectTrigger
+          id={id}
+          className={className}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
+        >
           <SelectValue
             placeholder={placeholder ?? t("common.select", "Select")}
           />

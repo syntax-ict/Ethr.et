@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import {
   NationalityStatusSelect,
   type NationalityStatus,
@@ -35,7 +36,6 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { useTenantTimezone } from "@/lib/hooks/useTenantTimezone";
 import { todayIn } from "@/lib/utils/date";
 import {
-  AlertTriangle,
   BadgeHelp,
   Briefcase,
   Loader2,
@@ -716,18 +716,14 @@ function NewEmployeeForm({ origin }: { origin: BadgeOrigin | null }) {
         )}
 
         {errorCount > 0 && (
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-lg border border-destructive-edge bg-destructive-soft p-3 text-sm text-destructive-on-soft"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <Alert variant="destructive" role="alert">
             <p>
               {t(
                 "employee.errors_summary",
                 "Some fields need a change. Each one says what below it.",
               )}
             </p>
-          </div>
+          </Alert>
         )}
 
         {/* A guide to the four sections: where each stands, and a link to

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
@@ -431,12 +432,9 @@ function ChooseStep({
         />
       </Question>
       {unsupported && (
-        <p
-          role="status"
-          className="rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-        >
+        <Alert variant="warning" role="status">
           {t("device_wizard.no_suprema_office")}
-        </p>
+        </Alert>
       )}
     </div>
   );
@@ -663,46 +661,45 @@ function ContactStatus({
 
   if (contact.kind === "refused") {
     return (
-      <div
-        role="status"
-        className="space-y-2 rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-      >
-        <p>
-          {t("device_wizard.adms_refused", undefined, {
-            ip: contact.ip ?? "?",
-            when: timeAgo(contact.at),
-          })}
-        </p>
-        <AllowAddressButton devicePublicId={device.public_id} ip={contact.ip} />
-      </div>
+      <Alert variant="warning" role="status">
+        <div className="space-y-2">
+          <p>
+            {t("device_wizard.adms_refused", undefined, {
+              ip: contact.ip ?? "?",
+              when: timeAgo(contact.at),
+            })}
+          </p>
+          <AllowAddressButton
+            devicePublicId={device.public_id}
+            ip={contact.ip}
+          />
+        </div>
+      </Alert>
     );
   }
 
   if (contact.kind === "heard") {
     return (
-      <p
-        role="status"
-        className="rounded-lg border border-success-edge bg-success-soft p-3 text-sm text-success-on-soft"
-      >
+      <Alert variant="success" role="status">
         {t("device_wizard.adms_heard", undefined, {
           time: contact.at ? timeAgo(contact.at) : "",
         })}
-      </p>
+      </Alert>
     );
   }
 
   if (contact.kind === "punch") {
     return (
-      <div
+      <Alert
         role="status"
-        className={`space-y-1 rounded-lg border p-3 text-sm ${
+        variant={
           contact.matched || (!contact.held && !contact.quarantined)
-            ? "border-success-edge bg-success-soft text-success-on-soft"
-            : "border-warning-edge bg-warning-soft text-warning-on-soft"
-        }`}
+            ? "success"
+            : "warning"
+        }
       >
-        <p className="font-medium">{t("device_wizard.push_arrived")}</p>
-        <p>
+        <AlertTitle>{t("device_wizard.push_arrived")}</AlertTitle>
+        <AlertDescription>
           {contact.matched
             ? t("device_wizard.push_matched")
             : contact.held
@@ -710,8 +707,8 @@ function ContactStatus({
               : contact.quarantined
                 ? t("device_wizard.push_quarantined")
                 : t("device_wizard.push_processing")}
-        </p>
-      </div>
+        </AlertDescription>
+      </Alert>
     );
   }
 
