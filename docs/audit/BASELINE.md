@@ -6033,7 +6033,7 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 **Not done.** The four CATCH scenarios not built (a negative percentage allowance and a negative cost-sharing balance need a register ruling, the two overflow corners need absurd figures) and the three that need the harness to read a new field are untouched, as are the 53 OUTSIDE and 7 NO-EFFECT survivors. Guide 13 (`docs/production testing/13-PAYROLL-ACCURACY.md`) has its counts and 19 traceability rows updated by hand; the table was not regenerated.
 
 
-### 25cm. Three payroll rulings built: each deduction rounded once, the lateness ceiling a third of the monthly basic, net pay never below zero (2026-12-01)
+### 25co. Three payroll rulings built: each deduction rounded once, the lateness ceiling a third of the monthly basic, net pay never below zero (2026-12-01)
 
 **What was ruled.** On 2026-12-01 the owner ruled, through the development session and after an independent stress test, on five of the ten items that waited in the payroll register: PYR-ROUND-04 (unpaid leave, sick leave and lateness each rounded once from the monthly basic), PYR-ROUND-05 (lateness rounded half up), PYR-LATE-06 (the one-third ceiling is a third of the monthly basic in force, and lateness is never more than the basic left), PYR-PAG-05 (Pagume before proration, which the code already did) and PYR-NET-02 (net pay is never below zero). No accountant has signed. The rows moved to Decided in [`PAYROLL-RULES.md`](../payroll/PAYROLL-RULES.md), the three that move a figure are entered in [`PAY-CHANGES.md`](../payroll/PAY-CHANGES.md), and the calculation log is 1.12.
 
