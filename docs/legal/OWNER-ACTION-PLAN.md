@@ -22,7 +22,7 @@ running on the live site.
 
 | Row | Decision | Why |
 |---|---|---|
-| L1 | **Convert Syntax Technology to a private limited company before the first paid customer signs a DPA** | A sole proprietor answers for a breach of payroll, identity or biometric data with personal assets (3). L6, L11, L17 and L28 must be in the name of whoever will own ETHR for the long term. Converting first means doing them once, not twice |
+| L1 | **Form a separate one-person private limited company for the software business and ETHR, before the first paid customer signs a DPA. Keep Syntax Technology, the sole proprietorship, for computer training and for printing and advertising** | Syntax Technology has traded since 2012 E.C. with three lines of business (owner, 2026-12-01). As a sole proprietor the owner answers for a breach of payroll, identity or biometric data with personal assets (3), and today ETHR's exposure, with fines reported at up to 4% of turnover (2), shares those assets with two unrelated businesses. A separate company ring-fences it. Converting the whole sole proprietorship would move training and printing, with their licences and history, into the company for no gain. The Commercial Code, Proclamation 1243/2021, provides a one-person PLC formed by one person's declaration, so no second shareholder is needed (2). The cost is a second set of books and filings. L6, L11, L17 and L28 must be in the name of whoever will own ETHR long term, so the company comes first and they are done once. **If the Ministry of Trade does not yet register a one-person company, form an ordinary PLC with a second member** |
 | L18 | **The owner is the Data Protection Officer** until a member of staff can take the role, reached at a role mailbox `[confirm address]` | Art. 40 does not appear to make a DPO mandatory for ETHR (2), but every customer's DPA and the Authority need a named contact. A role and a mailbox cost nothing, and a mailbox survives a change of person |
 | L20 | **Adopt [`../operations/DATA-BREACH-RESPONSE.md`](../operations/DATA-BREACH-RESPONSE.md) as written**, with the owner as incident lead | It is drafted and unadopted, which means there is no procedure at the moment one is needed. It already holds the 72-hour notice to the Authority and the 24-hour notice to customers (2) |
 | L16 | **State that backup storage is in Ethiopia only for storage that physically is.** If none is, leave off-host copies off: local backups continue | Art. 22(1) (2). The statement is audited, with who made it and when. A wrong tick is a false statement on a record, and turns the code's protection off |
@@ -47,25 +47,25 @@ Each step names its register row. "Evidence" is what to file, outside the reposi
 
 ### Phase 1: the entity
 
-The new company exists before anything is registered in its name.
+The new company exists before anything is registered in its name. Syntax Technology's own TIN, licence and VAT registration stay with training and printing, unchanged.
 
 | # | Do | Row | Where |
 |---|---|---|---|
-| 8 | Register the PLC: memorandum and articles, name reservation | L1 | Ministry of Trade and Regional Integration, or the regional trade bureau |
-| 9 | TIN for the PLC. It comes before the licence | L2 | Ministry of Revenues |
-| 10 | Trade licence listing software development, SaaS, and IT consultancy | L3 | As step 8 |
-| 11 | Move `ethr.et` to the PLC as registrant | L4 | Ethio Telecom (`.et` registry) |
-| 12 | Open a bank account in the PLC's name, then change the account in `platform_settings` so invoices name it | L5 | A bank |
-| 13 | VAT or turnover-tax registration, whichever the accountant says applies (3) | L29 | Ministry of Revenues |
+| 8 | **First ask** whether a one-person PLC can be registered today, and what it needs. Then register it: name reservation, the founder's declaration and articles, capital | L1 | Ministry of Trade and Regional Integration, or the regional trade bureau |
+| 9 | A new TIN for the company. It comes before the licence | L2 | Ministry of Revenues |
+| 10 | Trade licence in the company's name, listing software development, SaaS, and IT consultancy | L3 | As step 8 |
+| 11 | Move `ethr.et` to the company as registrant | L4 | Ethio Telecom (`.et` registry) |
+| 12 | Open a bank account in the company's name, then change the account in `platform_settings` so ETHR's invoices name it | L5 | A bank |
+| 13 | VAT or turnover-tax registration for the company, whichever the accountant says applies (3) | L29 | Ministry of Revenues |
 
-### Phase 2: the PLC owns ETHR
+### Phase 2: the company owns ETHR
 
 | # | Do | Row |
 |---|---|---|
-| 14 | The founder assigns ETHR's code, design and documentation to the PLC | L6 |
-| 15 | Each contributor on the list from step 7 signs an assignment | L7 |
-| 16 | File the trademark (word mark and logo, Class 42) in the PLC's name, if step 6 came back clear | L11 |
-| 17 | Deposit the computer program for copyright, now that the PLC demonstrably owns it | L28 |
+| 14 | The owner, for Syntax Technology, assigns ETHR's code, design and documentation to the company | L6 |
+| 15 | Each contributor on the list from step 7 signs an assignment to the company | L7 |
+| 16 | File the trademark (word mark and logo, Class 42) in the company's name, if step 6 came back clear | L11 |
+| 17 | Deposit the computer program for copyright, now that the company demonstrably owns it | L28 |
 
 ### Phase 3: before the first customer puts real employee data in
 
@@ -105,10 +105,13 @@ binds a customer or is filed with an authority still waits for counsel.
 
 ### 3.1 L1: the legal form
 
-> Syntax Technology, [address], decides on [date] to convert from a sole proprietorship to a
-> private limited company before the first paid customer of ETHR signs a Data Processing
-> Agreement, so that liability for ETHR rests with the company, and so that ETHR's intellectual
-> property, trademark and data-protection registration are held by it from the start.
+> I, the owner of Syntax Technology, a sole proprietorship of [address], TIN [ ], decide on
+> [date] to form a one-person private limited company, [proposed name], for the software
+> business and ETHR, before the first paid customer of ETHR signs a Data Processing Agreement.
+> Syntax Technology continues as a sole proprietorship for computer training and for printing
+> and advertising. ETHR's code, brand, customers and data-protection registration will be held
+> by the company from the start, so that liability for ETHR rests with it. If a one-person
+> company cannot yet be registered, an ordinary private limited company will be formed instead.
 >
 > Signed: [signature] — Owner, Syntax Technology — [date]
 
@@ -188,6 +191,16 @@ Sign **one** of the two.
   [Haymanot & Advocates Q&A](https://www.haymanotbelay.com/ethiopia-personal-data-protection-qa-guide/),
   [Kiya Law update](https://www.kiyalaw.com/insights/data-protection-proclamation-1321-2024-legal-update/).
   Read the Authority's own site, or the Federal Negarit Gazette, before relying on it.
+- **Checked on 2026-12-01 (2): the one-person PLC.** The Commercial Code, Proclamation No.
+  1243/2021, recognises a one-person private limited company, formed by one person's
+  declaration, and a sole proprietor may convert into one. Its member can still be liable with
+  the company for specified acts. Registration was at one point reported to wait for a Ministry
+  of Trade directive. Sources:
+  [Chambers, Corporate Governance 2025: Ethiopia](https://practiceguides.chambers.com/practice-guides/corporate-governance-2025/ethiopia),
+  [DM Ethio Lawyers on the one-member PLC](https://dmethiolawyers.com/few-highlights-on-one-member-private-limited-company/),
+  [KPMG on the revised Commercial Code](https://assets.kpmg.com/content/dam/kpmg/ke/pdf/tax/Tax%20Alert%20-%20Revised%20Commercial%20Code%20of%20Ethiopia_final.pdf),
+  [The Reporter on licensing one-person companies](https://www.thereporterethiopia.com/25864/).
 - **Not checked (3).** Fees, forms and processing times at every office, VAT and turnover-tax
-  thresholds, the withholding rate on government payments, and whether a PLC conversion carries
-  over a sole proprietor's licence or needs a new one. Ask the office, the accountant or counsel.
+  thresholds, the withholding rate on government payments, whether the Ministry of Trade registers
+  a one-person PLC today, what capital it asks for, and whether Syntax Technology's existing
+  licence already lists software development. Ask the office, the accountant or counsel.

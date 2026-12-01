@@ -34,7 +34,7 @@ Each class adds a fee. Class 42 alone covers the core business.
 
 ## Who files, and when
 
-File in the name of the entity that will own the brand long-term. **If Syntax Technology is converting to a PLC (register L1), either file after conversion or record an assignment to the PLC afterwards.** Keep the filing receipt: the filing date sets priority. Diary the renewal date from the certificate.
+File in the name of the entity that will own the brand long-term. **The recommended owner is the separate company for the software business (register L1). Either file once it exists, or file now and record an assignment to it afterwards.** Keep the filing receipt: the filing date sets priority. Diary the renewal date from the certificate.
 
 ## Using the mark
 
