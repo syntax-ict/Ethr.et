@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useRef, useState } from "react";
 import {
   Link2,
@@ -211,55 +212,59 @@ export default function ScimSettingsPage() {
                 </div>
 
                 {generatedToken && (
-                  <div className="space-y-2 rounded-lg border border-warning-edge bg-warning-soft p-4">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle
-                        className="h-4 w-4 shrink-0 text-warning-on-soft"
-                        aria-hidden="true"
-                      />
-                      <span className="text-sm font-medium text-warning-on-soft">
-                        {t(
-                          "settings.token_warning",
-                          "Copy this token now. It will not be shown again.",
-                        )}
-                      </span>
+                  <Alert variant="warning" icon={false}>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle
+                          className="h-4 w-4 shrink-0 text-warning-on-soft"
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm font-medium text-warning-on-soft">
+                          {t(
+                            "settings.token_warning",
+                            "Copy this token now. It will not be shown again.",
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <code className="block min-w-0 flex-1 break-all rounded bg-background px-3 py-2 font-mono text-xs">
+                          {generatedToken}
+                        </code>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            copyToClipboard(generatedToken, "token")
+                          }
+                        >
+                          {copied === "token" ? (
+                            <Check
+                              className="mr-1.5 h-3.5 w-3.5 text-success"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Copy
+                              className="mr-1.5 h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {copied === "token"
+                            ? t("common.copied", "Copied")
+                            : t("common.copy", "Copy")}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setGeneratedToken(null);
+                            generateScimToken.reset();
+                          }}
+                        >
+                          {t("api_keys_page.dismiss", "Dismiss")}
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <code className="block min-w-0 flex-1 break-all rounded bg-background px-3 py-2 font-mono text-xs">
-                        {generatedToken}
-                      </code>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyToClipboard(generatedToken, "token")}
-                      >
-                        {copied === "token" ? (
-                          <Check
-                            className="mr-1.5 h-3.5 w-3.5 text-success"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Copy
-                            className="mr-1.5 h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        )}
-                        {copied === "token"
-                          ? t("common.copied", "Copied")
-                          : t("common.copy", "Copy")}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setGeneratedToken(null);
-                          generateScimToken.reset();
-                        }}
-                      >
-                        {t("api_keys_page.dismiss", "Dismiss")}
-                      </Button>
-                    </div>
-                  </div>
+                  </Alert>
                 )}
                 {canManageKeys ? (
                   <div className="space-y-2">

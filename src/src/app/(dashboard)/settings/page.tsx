@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import { fieldErrors, toastError, type FieldErrors } from "@/lib/errors";
 import { useQueryTab } from "@/lib/hooks/useQueryTab";
@@ -593,16 +594,13 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
             </CardHeader>
             <CardContent className="space-y-6">
               {ssoNotReady && (
-                <p
-                  role="status"
-                  className="rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-                >
+                <Alert variant="warning" role="status">
                   {t(
                     "settings.sso_not_ready_missing",
                     "SSO is switched on but people cannot use it yet. Still missing: :items.",
                     { items: ssoMissing.join(", ") },
                   )}
-                </p>
+                </Alert>
               )}
               <SettingRow
                 id="sso-toggle"

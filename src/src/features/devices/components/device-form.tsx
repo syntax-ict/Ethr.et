@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useCallback, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -376,20 +377,22 @@ export function DeviceConnectionSection({
       )}
 
       {form.adapter_type === "mock" && (
-        <div className="space-y-1 rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft">
-          <p>
-            {t(
-              "devices_page.mock_help",
-              "Simulates a device locally, so no real hardware is needed.",
-            )}
-          </p>
-          <HowItWorks>
-            {t(
-              "devices_page.mock_details",
-              "When you pull records, it generates test attendance events from your employees.",
-            )}
-          </HowItWorks>
-        </div>
+        <Alert variant="warning">
+          <div className="space-y-1">
+            <p>
+              {t(
+                "devices_page.mock_help",
+                "Simulates a device locally, so no real hardware is needed.",
+              )}
+            </p>
+            <HowItWorks>
+              {t(
+                "devices_page.mock_details",
+                "When you pull records, it generates test attendance events from your employees.",
+              )}
+            </HowItWorks>
+          </div>
+        </Alert>
       )}
 
       {canSendToEthr(form.adapter_type) && !hideReach && (

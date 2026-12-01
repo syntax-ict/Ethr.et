@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { SITE_URL } from "@/lib/site-url";
 import { useState } from "react";
 import Link from "next/link";
@@ -547,8 +548,19 @@ function TenantDetail({ id }: { id: string }) {
 
         {/* Trial expiring soon banner */}
         {trialExpiringSoon && (
-          <div className="flex items-center gap-3 rounded-xl border border-status-warning/30 bg-status-warning/5 p-3">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-status-warning" />
+          <Alert
+            variant="warning"
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setExtendOpen(true)}
+              >
+                <CalendarPlus className="mr-1 h-3 w-3" />
+                {t("admin_tenant_detail_page.extend", "Extend")}
+              </Button>
+            }
+          >
             <p className="text-sm text-foreground">
               {t(
                 "admin_tenant_detail_page.trial_expires_in",
@@ -560,16 +572,7 @@ function TenantDetail({ id }: { id: string }) {
                 })}
               </span>
             </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="ml-auto"
-              onClick={() => setExtendOpen(true)}
-            >
-              <CalendarPlus className="mr-1 h-3 w-3" />
-              {t("admin_tenant_detail_page.extend", "Extend")}
-            </Button>
-          </div>
+          </Alert>
         )}
 
         {/* Quick stats */}
@@ -815,8 +818,7 @@ function TenantDetail({ id }: { id: string }) {
           </CardHeader>
           <CardContent>
             {writesBlocked && (
-              <div className="mb-4 flex items-start gap-2 rounded-lg border border-status-warning/30 bg-status-warning/5 p-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
+              <Alert variant="warning" className="mb-4">
                 <p className="text-sm text-foreground">
                   {t(
                     "admin_tenant_detail_page.actions_need_mfa",
@@ -829,19 +831,29 @@ function TenantDetail({ id }: { id: string }) {
                     {t("admin_console_page.enable_mfa", "Enable now")}
                   </Link>
                 </p>
-              </div>
+              </Alert>
             )}
             {isDeleted && (
-              <div className="mb-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                <Trash2 className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-                <p className="text-sm text-foreground">
-                  {t(
-                    "admin_tenant_detail_page.deleted_notice",
-                    "Deleted on :date. No one can sign in and its address does not open. Its records are kept, and restoring brings it back as it was.",
-                    { date: formatDateTime(tenant.deleted_at!) },
-                  )}
-                </p>
-              </div>
+              <Alert
+                variant="destructive"
+                role="status"
+                icon={false}
+                className="mb-4"
+              >
+                <div className="flex items-start gap-2">
+                  <Trash2
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <p className="text-sm text-foreground">
+                    {t(
+                      "admin_tenant_detail_page.deleted_notice",
+                      "Deleted on :date. No one can sign in and its address does not open. Its records are kept, and restoring brings it back as it was.",
+                      { date: formatDateTime(tenant.deleted_at!) },
+                    )}
+                  </p>
+                </div>
+              </Alert>
             )}
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {isDeleted && (
@@ -957,8 +969,7 @@ function TenantDetail({ id }: { id: string }) {
             </div>
 
             {isCancelled && !isDeleted && (
-              <div className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+              <Alert variant="destructive" role="status" className="mt-4">
                 <p className="text-sm text-foreground">
                   {t("admin_tenant_detail_page.cancelled_notice_prefix")}{" "}
                   <span className="font-semibold">
@@ -966,7 +977,7 @@ function TenantDetail({ id }: { id: string }) {
                   </span>
                   . {t("admin_tenant_detail_page.cancelled_notice_suffix")}
                 </p>
-              </div>
+              </Alert>
             )}
           </CardContent>
         </Card>
@@ -1622,12 +1633,9 @@ function TenantDetail({ id }: { id: string }) {
             </DialogHeader>
             <form onSubmit={handleSaveDomain} className="space-y-4">
               {!tenant.custom_domain_allowed && (
-                <p
-                  role="note"
-                  className="rounded-md border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-                >
+                <Alert variant="warning" role="note">
                   {t("admin_tenant_detail_page.custom_domain_not_in_plan")}
-                </p>
+                </Alert>
               )}
               <div>
                 <Label htmlFor="custom-domain">
@@ -1717,8 +1725,7 @@ function TenantDetail({ id }: { id: string }) {
                 </DialogDescription>
               </DialogHeader>
               <div className="py-4">
-                <div className="mb-4 flex items-start gap-2 rounded-lg border border-status-warning/40 bg-status-warning/5 p-3">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
+                <Alert variant="warning" className="mb-4">
                   <div>
                     <p className="text-sm font-semibold text-foreground">
                       {t("admin_tenant_detail_page.audit_logged_notice")}
@@ -1730,7 +1737,7 @@ function TenantDetail({ id }: { id: string }) {
                       )}
                     </p>
                   </div>
-                </div>
+                </Alert>
                 <Label htmlFor="impersonate-mfa-code">
                   {t("admin_tenant_detail_page.mfa_code_label")}
                 </Label>

@@ -178,16 +178,13 @@ export function ActivationCodeSheetDialog({
           {sheet ? (
             <div className="space-y-4">
               {sheet.issued > 0 && (
-                <p
-                  role="note"
-                  className="rounded-md bg-warning-soft p-3 text-sm text-foreground"
-                >
+                <Alert variant="warning" role="note">
                   {t(
                     "code_sheet.expiry",
                     "Each code works once, until :time. Anyone who has not used theirs by then needs a new one.",
                     { time: formatDateTime(sheet.expires_at) },
                   )}
-                </p>
+                </Alert>
               )}
 
               <ul
