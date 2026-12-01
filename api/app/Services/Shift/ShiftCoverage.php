@@ -85,7 +85,7 @@ final class ShiftCoverage
             ->whereDate('attendance_records.date', '<=', $last)
             ->where('attendance_records.status', '!=', AttendanceStatus::VOIDED)
             ->with('shift')
-            ->get(['attendance_records.id', 'attendance_records.employee_id', 'attendance_records.shift_id', 'attendance_records.date', 'attendance_records.check_in', 'attendance_records.check_out']);
+            ->get(['attendance_records.id', 'attendance_records.tenant_id', 'attendance_records.employee_id', 'attendance_records.shift_id', 'attendance_records.date', 'attendance_records.check_in', 'attendance_records.check_out', 'attendance_records.metadata']);
 
         $seen = [];
         foreach ($records as $record) {
@@ -107,7 +107,7 @@ final class ShiftCoverage
         $rows = [];
         foreach ($byShift as $entry) {
             $shift = $entry['shift'];
-            $length = $this->lengthMinutes($shift, $first, $zone);
+            $length = $shift->scheduledMinutesOn($first, $zone);
             $scheduledTotal = array_sum($entry['scheduled']);
 
             $byDay = [];
@@ -141,13 +141,5 @@ final class ShiftCoverage
             'days' => $days,
             'shifts' => $rows,
         ];
-    }
-
-    /** The minutes one person covers by working the whole shift, less its break. */
-    private function lengthMinutes(Shift $shift, string $date, string $zone): int
-    {
-        [$start, $end] = $shift->windowOn($date, $zone);
-
-        return max(0, (int) $start->diffInMinutes($end) - (int) $shift->break_minutes);
     }
 }

@@ -13,6 +13,7 @@ use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
+use App\Support\TenantTime;
 use Carbon\Carbon;
 
 // ── Executive Dashboard Overview ──
@@ -325,13 +326,25 @@ test('overtime trend excludes draft payroll runs', function () {
     expect(collect($response->json('overtime_trend'))->pluck('period'))->not->toContain('September 2026');
 });
 
-test('payroll by cost center sums gross pay per center and buckets unassigned employees', function () {
-    // Gregorian: the factory's run covers the Gregorian month, and so must the default period.
+test('payroll by cost center sums gross pay per center and buckets unassigned employees', function (?string $utc) {
+    if ($utc !== null) {
+        $this->travelTo(Carbon::parse($utc, 'UTC'));
+    }
+
+    // Gregorian: the run covers the Gregorian month, and so must the default period.
     $tenant = createTenant(['settings' => ['calendar' => 'gregorian']]);
     actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
 
     // Completed, not the factory's draft: a draft run counts in no payroll figure.
-    $run = PayrollRun::factory()->create(['tenant_id' => $tenant->id, 'status' => 'completed']);
+    // The organisation's month in its own zone, not the factory's UTC month:
+    // the two differ from 21:00 UTC on a month's last day.
+    $today = TenantTime::today($tenant);
+    $run = PayrollRun::factory()->create([
+        'tenant_id' => $tenant->id,
+        'status' => 'completed',
+        'period_start' => $today->startOfMonth()->toDateString(),
+        'period_end' => $today->endOfMonth()->toDateString(),
+    ]);
     $engineering = CostCenter::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Engineering']);
 
     $withCostCenter = Employee::factory()->create(['tenant_id' => $tenant->id, 'cost_center_id' => $engineering->id]);
@@ -359,7 +372,11 @@ test('payroll by cost center sums gross pay per center and buckets unassigned em
     // Not silently dropped — a tenant that hasn't finished assigning cost
     // centers still sees that payroll accounted for, just unlabelled.
     expect($byCostCenter->get('Unassigned')['total_gross_cents'])->toBe(100000);
-});
+})->with([
+    'at the hour it runs' => [null],
+    // The hour CI failed this on PR #986: still 30 November in UTC.
+    'on 1 December in Addis Ababa, 30 November in UTC' => ['2026-11-30 21:30:00'],
+]);
 
 // ── Workforce Deep-dive ──
 

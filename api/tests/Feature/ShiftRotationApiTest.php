@@ -150,6 +150,23 @@ it('previews the resolved pattern over a range', function () {
     expect($response->json('days'))->toHaveCount(4);
 });
 
+it('carries the second segment of a split shift in the preview, and null for a plain one', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $split = Shift::factory()->create(['tenant_id' => $tenant->id, 'start_time' => '08:00', 'end_time' => '18:00', 'split_out_time' => '12:00', 'split_in_time' => '14:00']);
+    $plain = Shift::factory()->create(['tenant_id' => $tenant->id, 'split_out_time' => null, 'split_in_time' => null]);
+    $rotation = apiRotation($tenant->id, [0 => $split, 1 => $plain], 2);
+
+    test()->getJson(
+        "http://{$tenant->subdomain}.ethr.test/api/v1/shift-rotations/{$rotation->public_id}/preview"
+        .'?from=2026-04-01&to=2026-04-02&anchor_date=2026-04-01'
+    )->assertOk()
+        ->assertJsonPath('days.0.shift.split_out_time', '12:00')
+        ->assertJsonPath('days.0.shift.split_in_time', '14:00')
+        ->assertJsonPath('days.1.shift.split_out_time', null)
+        ->assertJsonPath('days.1.shift.split_in_time', null);
+});
+
 it('refuses a preview range that would time out', function () {
     $tenant = createTenant();
     actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
