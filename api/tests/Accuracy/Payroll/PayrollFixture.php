@@ -177,6 +177,7 @@ final class PayrollFixture
                     'remaining_cents' => $loan['remaining_cents'],
                     'monthly_deduction_cents' => $loan['instalment_cents'],
                     'status' => $loan['status'],
+                    'start_date' => $loan['start_date'] ?? $period['start'],
                 ]);
                 $loans[$key][$loanKey] = $made->public_id;
             }

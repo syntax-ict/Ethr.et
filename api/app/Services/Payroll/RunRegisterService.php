@@ -46,6 +46,7 @@ final class RunRegisterService
      *     shared_bank_accounts: array{count: int, pending_hashes: int, support_session: bool, groups: list<array{banks: list<string>, employees: list<array{employee_public_id: string|null, employee_name: string}>}>},
      *     missing_tin: array{count: int, employees: list<array{employee_public_id: string|null, employee_name: string}>},
      *     no_attendance: array{count: int, employees: list<array{employee_public_id: string|null, employee_name: string, days: int}>},
+     *     deductions_not_taken: array{count: int, total_cents: int, employees: list<array{employee_public_id: string|null, employee_name: string, loan_cents: int, cost_sharing_cents: int, not_taken_cents: int}>},
      * }
      */
     public function register(PayrollRun $run, bool $checks = true): array
@@ -82,6 +83,7 @@ final class RunRegisterService
             'shared_bank_accounts' => $preApproval->sharedBankAccounts($run, $entries, $rows),
             'missing_tin' => $preApproval->missingTin($entries),
             'no_attendance' => $preApproval->noAttendance($run, $entries, $rows),
+            'deductions_not_taken' => $preApproval->deductionsNotTaken($entries),
         ];
     }
 

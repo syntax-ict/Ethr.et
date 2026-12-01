@@ -22,17 +22,7 @@ $build = static function (array $over = []): array {
 };
 
 $pagume = ['start' => '2026-09-06', 'end' => '2026-09-10', 'pagume_days' => 5];
-$late = ['lateness_deductions' => true];
 $transport = ['transport' => ['type' => 'fixed', 'amount_cents' => 60000, 'taxable' => false]];
-$loanOf = static fn (int $instalment): array => ['L1' => ['instalment_cents' => $instalment, 'remaining_cents' => 900000, 'status' => 'active']];
-$joiner = static fn (string $hire, int $unpaid): array => [
-    'org' => $late,
-    'employees' => ['E' => [
-        'salary_cents' => 1234567, 'hire_date' => $hire,
-        'inputs' => ['unpaid_leave_thousandths' => $unpaid, 'lateness_minutes' => 47],
-        'loans' => ['L1' => ['instalment_cents' => 150000, 'remaining_cents' => 900000, 'status' => 'active']],
-    ]],
-];
 $bank = ['PYR-BANK-04', 'PYR-BANK-05', 'PYR-BANK-06'];
 
 // Each row: [question, who ('run' or an employee code), field, rules, value]
@@ -41,29 +31,9 @@ $boundary = static fn (): array => [
         $build(['period' => $pagume, 'employees' => ['E' => ['salary_cents' => 600000]]]),
         'E', 'period_basic', ['PYR-PAG-06'], 600000,
     ],
-    'PYR-PAG-05 hired Pagume 3, 1,234,567' => [
-        $build(['period' => $pagume, 'org' => ['pagume' => 'daily_rate'], 'employees' => ['E' => ['salary_cents' => 1234567, 'hire_date' => '2026-09-08']]]),
-        'E', 'prorated_basic', ['PYR-PAG-05'], 121766,
-    ],
-    'PYR-LATE-06 the joiner example' => [
-        $build($joiner('2026-10-17', 2500)),
-        'E', 'lateness_ceiling', ['PYR-LATE-06'], 152359,
-    ],
-    'PYR-ROUND-04 1,000,000, 3 days' => [
-        $build(['employees' => ['E' => ['salary_cents' => 1000000, 'inputs' => ['unpaid_leave_thousandths' => 3000]]]]),
-        'E', 'unpaid_leave_deduction', ['PYR-ROUND-04'], 136365,
-    ],
-    'PYR-ROUND-05 2 minutes at 40,000' => [
-        $build(['org' => $late, 'employees' => ['E' => ['inputs' => ['lateness_minutes' => 2]]]]),
-        'E', 'lateness_uncapped', ['PYR-ROUND-05'], 167,
-    ],
     'PYR-ALW-07 transport 60,000' => [
         $build(['period' => $pagume, 'org' => ['pagume' => 'daily_rate', 'allowances' => $transport], 'employees' => ['E' => ['salary_cents' => 600000]]]),
         'E', 'allowance.transport', ['PYR-ALW-07'], 60000,
-    ],
-    'PYR-NET-02 basic 300,000, loan 300,000' => [
-        $build(['employees' => ['E' => ['salary_cents' => 300000, 'loans' => $loanOf(300000)]]]),
-        'E', 'net', ['PYR-NET-02'], -36000,
     ],
     'PYR-PEN-11 diplomatic_mission' => [
         $build(['org' => ['organization_type' => 'diplomatic_mission'], 'employees' => ['E' => ['salary_cents' => 1000000]]]),
@@ -89,29 +59,9 @@ $control = static fn (): array => [
         $build(['period' => ['start' => '2026-09-06', 'end' => '2026-09-12', 'pagume_days' => 5], 'employees' => ['E' => ['salary_cents' => 600000]]]),
         'E', 'period_basic', 600000,
     ],
-    'PYR-PAG-05 hired on the first Pagume day' => [
-        $build(['period' => $pagume, 'org' => ['pagume' => 'daily_rate'], 'employees' => ['E' => ['salary_cents' => 1234567, 'hire_date' => '2026-09-06']]]),
-        'E', 'prorated_basic', 202943,
-    ],
-    'PYR-LATE-06 no leave, whole month' => [
-        $build($joiner('2020-01-01', 0)),
-        'E', 'lateness_ceiling', 411522,
-    ],
-    'PYR-ROUND-04 a daily rate that divides exactly' => [
-        $build(['employees' => ['E' => ['inputs' => ['unpaid_leave_thousandths' => 3000]]]]),
-        'E', 'unpaid_leave_deduction', 120000,
-    ],
-    'PYR-ROUND-05 a whole number of cents' => [
-        $build(['org' => $late, 'employees' => ['E' => ['inputs' => ['lateness_minutes' => 3]]]]),
-        'E', 'lateness_uncapped', 250,
-    ],
     'PYR-ALW-07 full_month' => [
         $build(['period' => $pagume, 'org' => ['allowances' => $transport], 'employees' => ['E' => ['salary_cents' => 600000]]]),
         'E', 'allowance.transport', 60000,
-    ],
-    'PYR-NET-02 a smaller loan' => [
-        $build(['employees' => ['E' => ['salary_cents' => 300000, 'loans' => $loanOf(100000)]]]),
-        'E', 'net', 164000,
     ],
     'PYR-PEN-11 a private organisation' => [
         $build(['org' => ['organization_type' => 'private'], 'employees' => ['E' => ['salary_cents' => 1000000]]]),

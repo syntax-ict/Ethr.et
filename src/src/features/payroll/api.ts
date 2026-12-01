@@ -188,6 +188,8 @@ export interface PayrollRegister {
   missing_tin?: MissingTin;
   /** People paid who were expected at work and have no attendance at all. */
   no_attendance?: NoAttendance;
+  /** People whose loan instalment or cost sharing was not taken in full, because net pay cannot be below zero. */
+  deductions_not_taken?: DeductionsNotTaken;
 }
 
 export interface PayChanges {
@@ -232,6 +234,18 @@ export interface NoAttendance {
     employee_public_id: string | null;
     employee_name: string;
     days: number;
+  }[];
+}
+
+export interface DeductionsNotTaken {
+  count: number;
+  total_cents: number;
+  employees: {
+    employee_public_id: string | null;
+    employee_name: string;
+    loan_cents: number;
+    cost_sharing_cents: number;
+    not_taken_cents: number;
   }[];
 }
 

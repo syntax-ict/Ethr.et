@@ -28,6 +28,9 @@ use Illuminate\Support\Collection;
  * - `no_attendance`: people paid who were expected at work and have no
  *   attendance at all in the period, where the organisation records
  *   attendance.
+ * - `deductions_not_taken`: people whose loan instalment or cost sharing was
+ *   not taken in full because net pay would have fallen below 0 (PYR-NET-02),
+ *   with the amounts left on the balances.
  *
  * None of them blocks approval or changes pay; the approver decides each.
  * Every query states `tenant_id`, and none bypasses the tenant scope.
@@ -274,6 +277,54 @@ final class PreApprovalChecks
         }
 
         return ['count' => count($employees), 'employees' => $employees];
+    }
+
+    /**
+     * People whose loan instalment or cost sharing was not taken in full,
+     * because net pay would have fallen below 0 (PYR-NET-02). Read from each
+     * entry's calculation log (log 1.12 and later; an older entry has none):
+     * what was not taken stays on the loan or obligation. A warning for the
+     * approver, never a block.
+     *
+     * @param  Collection<int, PayrollEntry>  $entries
+     * @return array{count: int, total_cents: int, employees: list<array{employee_public_id: string|null, employee_name: string, loan_cents: int, cost_sharing_cents: int, not_taken_cents: int}>}
+     */
+    public function deductionsNotTaken(Collection $entries): array
+    {
+        $employees = [];
+        $total = 0;
+        foreach ($this->enabled ? $entries : [] as $entry) {
+            $log = $entry->getAttribute('calculation_log');
+            $loan = 0;
+            $costSharing = 0;
+            foreach (is_array($log) && is_array($log['steps'] ?? null) ? $log['steps'] : [] as $step) {
+                if (! is_array($step)) {
+                    continue;
+                }
+                if (($step['step'] ?? null) === 'loan_deductions') {
+                    $loan = (int) ($step['not_taken_cents'] ?? 0);
+                } elseif (($step['step'] ?? null) === 'cost_sharing') {
+                    $costSharing = (int) ($step['not_taken_cents'] ?? 0);
+                }
+            }
+            if ($loan + $costSharing <= 0) {
+                continue;
+            }
+
+            /** @var Employee|null $employee */
+            $employee = $entry->getRelation('employee');
+            $notTaken = (int) ($loan + $costSharing);
+            $employees[] = [
+                'employee_public_id' => $employee?->public_id,
+                'employee_name' => (string) $employee?->name,
+                'loan_cents' => $loan,
+                'cost_sharing_cents' => $costSharing,
+                'not_taken_cents' => $notTaken,
+            ];
+            $total += $notTaken;
+        }
+
+        return ['count' => count($employees), 'total_cents' => $total, 'employees' => $employees];
     }
 
     /**

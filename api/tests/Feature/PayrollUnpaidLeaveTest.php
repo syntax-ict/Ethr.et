@@ -11,7 +11,7 @@ use App\Services\Payroll\PayrollEngine;
 use Carbon\Carbon;
 
 // Salary 500,000 cents over June 2026; WORKING_DAYS_PER_MONTH = 22, so the
-// contractual daily rate is round(500000/22) = 22,727 cents.
+// contractual daily rate is round(500000/22) = 22,727 cents, shown only: a deduction is rounded once from the monthly basic (PYR-ROUND-04).
 function makeLeaveEmployee(int $tenantId): Employee
 {
     return Employee::factory()->create([
@@ -57,14 +57,14 @@ test('approved unpaid leave reduces earned basic salary', function () {
 
     $entry = runJunePayroll($tenant->id, $user->id);
 
-    // 500,000 - round(22,727 * 3) = 500,000 - 68,181 = 431,819.
-    expect($entry->basic_salary_cents)->toBe(431819);
-    expect($entry->gross_cents)->toBe(431819);
+    // 500,000 - round(500,000 x 3 / 22) = 500,000 - 68,182 = 431,818 (one rounding, PYR-ROUND-04).
+    expect($entry->basic_salary_cents)->toBe(431818);
+    expect($entry->gross_cents)->toBe(431818);
 
     $step = unpaidLeaveStep($entry);
     expect($step['unpaid_leave_days'])->toEqual(3.0);
     expect($step['daily_rate_cents'])->toBe(22727);
-    expect($step['deduction_cents'])->toBe(68181);
+    expect($step['deduction_cents'])->toBe(68182);
 });
 
 test('paid leave does not reduce pay', function () {
@@ -135,7 +135,7 @@ test('unpaid leave spanning the period boundary is clipped to the period', funct
 
     $step = unpaidLeaveStep($entry);
     expect($step['unpaid_leave_days'])->toEqual(3.0);       // clipped working days in June
-    expect($entry->basic_salary_cents)->toBe(431819);    // 500,000 - 3 * 22,727
+    expect($entry->basic_salary_cents)->toBe(431818);    // 500,000 - round(500,000 x 3 / 22) = 500,000 - 68,182
 });
 
 test('half-day unpaid leave deducts a half day', function () {

@@ -132,7 +132,7 @@ it('C4: a final loan instalment and cost sharing on an odd gross (unchanged: cos
     ]);
 });
 
-it('C5: deductions larger than the pay leave a negative net (upgrade 10 adds net protection)', function () {
+it('C5: a loan larger than the pay is taken only as far as net stays at 0 (PYR-NET-02, ruled 2026-12-01)', function () {
     $employee = characterEmployee($this->tenant, 300000);
     EmployeeLoan::factory()->create([
         'tenant_id' => $this->tenant->id, 'employee_id' => $employee->id, 'amount_cents' => 600000,
@@ -141,7 +141,7 @@ it('C5: deductions larger than the pay leave a negative net (upgrade 10 adds net
 
     expect(figures(characterise($this->tenant, $this->user->id, '2026-06-01', '2026-06-30')))->toBe([
         'basic' => 300000, 'gross' => 300000, 'tax' => 15000, 'employee_pension' => 21000,
-        'employer_pension' => 33000, 'other' => 500000, 'net' => -236000,
+        'employer_pension' => 33000, 'other' => 264000, 'net' => 0,
     ]);
 });
 

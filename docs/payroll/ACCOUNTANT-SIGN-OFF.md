@@ -37,20 +37,31 @@ proration and unpaid leave**. Allowances and overtime are not pensionable.
 **Order of operations for one employee** (`PayrollEngine`; every step is stored in the
 entry's `calculation_log` and shown on the run page, calculator icon on each row):
 
-1. Basic salary, prorated for a mid-period hire or termination.
-2. Pagume: `full_month` (the 5–6 days paid as part of the month) or `daily_rate`.
-3. Unpaid leave: monthly basic ÷ 22 working days × unpaid days, deducted from basic. The 22 is
-   `payroll.working_days_per_month`: the platform default, an ETHR convention not yet confirmed
-   (checklist rows 7, 9, 10), which an organisation overrides on Payroll rules → Payroll schedule.
-   Overtime and sick-leave pay read the same figure.
+1. Pagume: `full_month` (the 5–6 days paid as part of the month) or `daily_rate`. (Corrected
+   2026-12-01: the code and 07 section 1.4 apply Pagume first; this list had proration first. PYR-PAG-05.)
+2. Basic salary, prorated for a mid-period hire or termination, from the figure step 1 gave.
+3. Unpaid leave: monthly basic × unpaid days ÷ 22 working days, one rounding, deducted from basic.
+   The 22 is `payroll.working_days_per_month`: the platform default, an ETHR convention not yet
+   confirmed (checklist rows 7, 9, 10), which an organisation overrides on Payroll rules → Payroll
+   schedule. Overtime and sick-leave pay read the same figure. (Ruled 2026-12-01: each deduction is
+   rounded once from the monthly basic, not from a rounded daily rate. PYR-ROUND-04.)
+   - Step 3a, sick leave under Art. 85: monthly basic × withheld days ÷ 22, one rounding, deducted
+     from the basic left (the order lacked this step; PYR-SICK-02).
+   - Step 3b, lateness, where the organisation switched deductions on: decided minutes × monthly
+     basic ÷ (22 × 8 × 60), rounded once, half up; limited to the room one third of the monthly basic
+     leaves after loans and cost sharing, and never more than the basic left; deducted from basic
+     before overtime, allowances, tax and pension (the order lacked this step; PYR-LATE-02 to
+     PYR-LATE-06, PYR-ROUND-05).
 4. Overtime: hourly rate = the contract's monthly basic ÷ 22 ÷ 8, before proration, unpaid leave and lateness, times the rate for the kind of hour (minimums
    1.5 normal, 1.75 night, 2.0 rest day, 2.5 public holiday — a tenant may set higher).
 5. Allowances: fixed amounts, prorated for a mid-period hire or termination as basic is, or a percentage of basic; each marked taxable or not.
 6. Gross = basic + overtime + allowances.
 7. Taxable income = gross − non-taxable allowances. Income tax on that.
-8. Pension on basic (step 3's figure).
-9. Loan repayments and cost sharing.
-10. Net = gross − income tax − employee pension − loans − cost sharing.
+8. Pension on basic (the basic left after steps 3, 3a and 3b).
+9. Loan repayments and cost sharing, taken only as far as net stays at 0 or more: tax and employee
+   pension are never reduced, cost sharing is taken next and loans last, and what is not taken stays
+   on the balance (ruled 2026-12-01, PYR-NET-02).
+10. Net = gross − income tax − employee pension − loans − cost sharing, never below 0.
 
 ## 2. Worked examples
 

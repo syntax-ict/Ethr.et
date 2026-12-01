@@ -15,18 +15,6 @@ use Tests\Accuracy\Oracle\Undecided;
  */
 final class PayslipOracle
 {
-    /** Fields of a person with no expected value when net pay is below 0 (PYR-NET-02). */
-    private const NEGATIVE_NET_FIELDS = [
-        'net', 'loans', 'cost_sharing', 'cost_sharing_outstanding_after', 'other_deductions', 'total_deductions',
-        'cost_sharing_outstanding_after_approval',
-    ];
-
-    /** Run figures built on net, loans and cost sharing (PYR-NET-02). */
-    private const NEGATIVE_NET_RUN_FIELDS = [
-        'register.net_total', 'journal.2300.credit', 'journal.1400.credit', 'journal.2400.credit', 'journal.balanced',
-        'bank.total', 'bank_page.total',
-    ];
-
     private const BANK_RULES = ['PYR-BANK-04', 'PYR-BANK-05', 'PYR-BANK-06'];
 
     /**
@@ -61,33 +49,6 @@ final class PayslipOracle
             foreach ($base['run'] as $name => $value) {
                 if (is_int($value) && is_int($alt['run'][$name]) && $value !== $alt['run'][$name]) {
                     $run[$name] = self::blank($run[$name], [$rule], $value);
-                }
-            }
-        }
-
-        // PYR-NET-02: a person whose net pay is below 0 has no expected value for these.
-        $anyNegative = false;
-        foreach ($base['employees'] as $code => $fields) {
-            if (($fields['in_run'] ?? 0) !== 1 || ! is_int($fields['net']) || $fields['net'] >= 0) {
-                continue;
-            }
-            $anyNegative = true;
-            $names = self::NEGATIVE_NET_FIELDS;
-            foreach (array_keys($fields) as $name) {
-                if (str_starts_with($name, 'loan.')) {
-                    $names[] = $name;
-                }
-            }
-            foreach ($names as $name) {
-                if (is_int($fields[$name])) {
-                    $employees[$code][$name] = self::blank($employees[$code][$name], ['PYR-NET-02'], $fields[$name]);
-                }
-            }
-        }
-        if ($anyNegative) {
-            foreach (self::NEGATIVE_NET_RUN_FIELDS as $name) {
-                if (isset($base['run'][$name]) && is_int($base['run'][$name])) {
-                    $run[$name] = self::blank($run[$name], ['PYR-NET-02'], $base['run'][$name]);
                 }
             }
         }

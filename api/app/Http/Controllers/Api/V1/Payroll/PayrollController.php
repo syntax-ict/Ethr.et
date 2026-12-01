@@ -455,6 +455,7 @@ class PayrollController extends Controller
             'shared_bank_accounts' => $register['shared_bank_accounts'],
             'missing_tin' => $register['missing_tin'],
             'no_attendance' => $register['no_attendance'],
+            'deductions_not_taken' => $register['deductions_not_taken'],
             'reconciliation' => $reconciled,
         ]);
     }
