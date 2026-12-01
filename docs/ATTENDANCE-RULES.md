@@ -123,6 +123,8 @@ All times below are wall-clock times in the organisation's zone unless a row say
 | AR-ABS-06 | Payroll lists absences and deducts nothing for them until a person settles the day. | 07 RCN-006 | Decided |
 | AR-ABS-07 | Half a day of approved leave makes the whole day on leave. | none | Undecided |
 | AR-ABS-08 | How a record on a day of approved leave is rated: as a working day (late, early, overtime from the shift's end) or as a day off (the whole span overtime, as AR-OT-02). | none | Undecided |
+| AR-ABS-10 | Attendance recorded (AR-ABS-05) means a record that is not voided and holds a punch, of anyone in the organisation, dated on a day of the span being read that is over: up to yesterday in the organisation's time zone, or the whole span once it has ended. A record dated today does not count until today is over (AR-ABS-04). A record dated outside the span never counts. Absences are counted only from AR-ABS-11's date. | Owner ruling 2026-12-01, made through the session after independent review; BASELINE 25cs | Decided |
+| AR-ABS-11 | No workday before the organisation's attendance start date is absent; it reads no code. HR sets the date in the attendance settings. Until it is set, it is the date of the organisation's first record that is not voided and holds a punch. Hire dates and the product's go-live do not set it. | Owner ruling 2026-12-01, made through the session after independent review; BASELINE 25cs | Decided |
 
 ## 9. Overtime
 
