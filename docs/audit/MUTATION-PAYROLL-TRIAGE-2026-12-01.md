@@ -394,7 +394,21 @@ Five of the twelve scenarios were turned into golden cases on 2026-12-01. They w
 
 The scenario numbers in the first column are those of section 3, and each case carries a comment naming its scenario by that number. The two authors worked from the five scenarios under their own labels, P-1 to P-5, in this order: overtime (P-001), percentage allowance (P-002), last cent of cost sharing (P-004), one-cent allowance (P-005), cost sharing at 100 percent (P-007).
 
-That is nine survivor ids of the fourteen classed CATCH, and the five cases are the whole of what was built. **The mutation group was not run again**, so none of the nine is known to be killed; the cases are written to kill them (each asserts the field the mutant moves, and a hand value one cent off makes both the engine test and the oracle test fail on that field), and the next run of the `payroll-parts` group is what measures it.
+That is nine survivor ids of the fourteen classed CATCH, and the five cases are the whole of what was built. 
+
+### Measured
+
+The `payroll-parts` group was run again on this branch with the five cases in place ([run 46619395453](https://github.com/syntax-ict/Ethr.et/actions/runs/46619395453), accuracy suite, the same 361 mutants of the same unchanged classes) and its survivor ids compared with the first run ([run 46379625947](https://github.com/syntax-ict/Ethr.et/actions/runs/46379625947)).
+
+- **All nine expected ids died.** Two more died that were not aimed at, both on `Cents` line 79 (`UnwrapStrPad`, `CoalesceRemoveLeft`), the decimal parsing GP-ALW-008 exercises.
+- **Eleven ids survive now that the first run counted as caught:** `TaxCalculator` 104 (two string changes) and 115, `OvertimeCalculator` 46, 75 and 93, `CostSharingService` 72, `PensionCalculator` 93, 104 and 157, and `Cents` 49. Two of them, `OvertimeCalculator` 46 and `Cents` 49, are the ones observation 1 above found no accuracy input able to distinguish.
+- **The printed score is unchanged at 61.50%** (139 survived, 222 caught in both runs): eleven kills gained, eleven lost.
+
+**Why eleven were lost.** The classes are unchanged and every test change between the two runs adds tests, which can only kill more. The one change that can make a mutant survive that was caught before is a failure that is no longer random: in the first run the suite's own first pass failed in this job on `PayslipRestatedTest` (the empty-payslip flake), and between the runs that flake was fixed (#984). In the second run the first pass is clean (752 passed, none incomplete). The reading is that in the first run a flaky payslip failure was counted as catching mutants it had nothing to do with. This is inferred, not shown mutant by mutant, but no other change between the runs could do it.
+
+**What it means for the first run's figures.** The 2026-11-30 scores overstate what the suite catches wherever a mutant's covering tests included `PayslipRestatedTest`. For this group the true first-run figure was about eleven kills lower: 211 of 361 caught by a failing test, 58.4%, not 61.5%. The other groups' first-run figures may carry the same error, and only a re-run tells how much.
+
+Against the ordinary tests ([run 46605677638](https://github.com/syntax-ict/Ethr.et/actions/runs/46605677638)), 25 of the 53 OUTSIDE survivors are caught by no test at all: 9 in `PensionCalculator`, 6 in `Cents`, 4 in `CostSharingService`, 3 in `OvertimeCalculator`, 3 in `AllowanceService`. They need Unit tests that call the calculators directly.
 
 **What was not built, and why.**
 
