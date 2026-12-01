@@ -263,12 +263,8 @@ export default function AttendanceSettingsPage() {
   const numberValue = (key: NumericKey) =>
     drafts[key] ?? (form ? String(form[key]) : "");
 
-  /**
-   * The wiring every whole-number input shares. `describedBy` is the id of
-   * the hint under the field, when it has one; a range message replaces it.
-   */
-  function numberProps(key: NumericKey, id: string, describedBy?: string) {
-    const error = numberError(key);
+  /** The wiring every whole-number input shares. The row wires the range message. */
+  function numberProps(key: NumericKey, id: string) {
     return {
       id,
       type: "number" as const,
@@ -278,23 +274,7 @@ export default function AttendanceSettingsPage() {
       value: numberValue(key),
       onChange: (e: ChangeEvent<HTMLInputElement>) =>
         setNumber(key, e.target.value),
-      "aria-invalid": error ? true : undefined,
-      "aria-describedby": error ? `${id}-error` : describedBy,
     };
-  }
-
-  function numberErrorNode(key: NumericKey, id: string) {
-    const error = numberError(key);
-    if (!error) return null;
-    return (
-      <p
-        id={`${id}-error`}
-        role="alert"
-        className="mt-1 text-xs text-destructive"
-      >
-        {error}
-      </p>
-    );
   }
 
   /**
@@ -317,7 +297,7 @@ export default function AttendanceSettingsPage() {
         title={title}
         description={help}
         details={details}
-        error={numberErrorNode(key, id)}
+        error={numberError(key)}
       >
         <InputWithUnit
           unit={unit}
@@ -708,10 +688,7 @@ export default function AttendanceSettingsPage() {
                   "attendance.settings_page.single_use_limit_help",
                   "How many times one code can be scanned. 0 means no limit.",
                 )}
-                error={numberErrorNode(
-                  "qr_single_use_limit",
-                  "single-use-limit",
-                )}
+                error={numberError("qr_single_use_limit")}
               >
                 <Input
                   {...numberProps("qr_single_use_limit", "single-use-limit")}
@@ -1013,10 +990,7 @@ export default function AttendanceSettingsPage() {
                   "attendance.settings_page.risk_threshold_details",
                   "A branch can set its own.",
                 )}
-                error={numberErrorNode(
-                  "risk_review_threshold",
-                  "risk-threshold",
-                )}
+                error={numberError("risk_review_threshold")}
               >
                 <Input
                   {...numberProps("risk_review_threshold", "risk-threshold")}
