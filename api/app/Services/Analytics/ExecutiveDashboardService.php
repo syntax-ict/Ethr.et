@@ -516,7 +516,10 @@ final class ExecutiveDashboardService
         // The columns are `decimal:1` casts, so each value is a numeric string
         // and their float sum drifts (1.1 + 2.2 = 3.3000000000000003); rounding
         // back to the column's one decimal is what the screen prints.
-        $totalEntitled = round((float) $balances->sum('entitled_days'), 1);
+        $totalEntitled = round(
+            (float) $balances->sum('entitled_days') + (float) $balances->sum('carried_days') + (float) $balances->sum('imported_excess_days'),
+            1,
+        );
         $totalUsed = round((float) $balances->sum('used_days'), 1);
         $rate = $totalEntitled > 0 ? round(($totalUsed / $totalEntitled) * 100, 1) : 0;
 
@@ -1037,7 +1040,7 @@ final class ExecutiveDashboardService
             ->where('tenant_id', $tenantId)
             ->where('year', $year)
             ->where('used_days', 0)
-            ->where('entitled_days', '>', 0)
+            ->whereRaw('(entitled_days + carried_days + imported_excess_days) > 0')
             ->whereIn('leave_type_id', self::timeOffTypes($tenantId))
             ->when($branchId !== null, fn ($q) => $q->whereHas(
                 'employee',
