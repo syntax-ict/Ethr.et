@@ -119,7 +119,7 @@ describe("the seller on invoices", () => {
     renderPage();
 
     expect(
-      await screen.findByText("New invoices add VAT at 15%."),
+      await screen.findByText(/New invoices add VAT at 15%\./),
     ).toBeInTheDocument();
   });
 });

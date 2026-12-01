@@ -8732,11 +8732,11 @@
   "security_page.device_remove_confirm": "Meeshaa haqi",
   "platform_settings.seller_saved": "Gurgurtaan nagahee haaromfameera",
   "platform_settings.seller_title": "Gurgurtaa nagahee irratti",
-  "platform_settings.seller_desc": "Dhaabbata ETHR gurguru, akka nagaheen isaa maqaa dhahutti. Gatiin VAT hin dabalatu: erga lakkoofsi galmee VAT olkaa'amee booda, nagaheen haaraan hundi VAT %15 itti dabala. Nagaheen duraan kenname odeeffannoo yeroo kennametti qabate ni eega. Jijjiiramni galmee odiitii keessatti ni galmeeffama.",
+  "platform_settings.seller_desc": "Dhaabbata ETHR gurguru, akka nagaheen isaa maqaa dhahutti. Gatiin VAT hin dabalatu. Jijjiiramni ni galmeeffama.",
   "platform_settings.seller_legal_name": "Maqaa seeraa",
   "platform_settings.seller_tin": "Lakkoofsa Eenyummaa Kaffalaa Gibiraa (TIN)",
   "platform_settings.seller_vat_number": "Lakkoofsa galmee VAT",
-  "platform_settings.seller_charges_vat": "Nagaheen haaraan VAT %15 ni dabalu.",
+  "platform_settings.seller_charges_vat": "Nagaheen haaraan VAT %15 ni dabalu. Nagaheen duraan kenname akkuma kennametti hafa.",
   "platform_settings.seller_no_vat": "Hanga lakkoofsi galmee VAT olkaa'amutti VAT hin dabalamu.",
   "marketing.pricing_page.vat_note": "Gatiin VAT hin dabalatu. VAT %15 nagahee irratti ni dabalama.",
   "billing.etb_per_month_excl_vat": "ETB / ji'atti, VAT :rate% osoo hin dabalatin"

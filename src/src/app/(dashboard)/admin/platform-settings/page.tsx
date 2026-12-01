@@ -307,7 +307,7 @@ function SellerForm({ settings }: { settings: PlatformSettings }) {
         <p className="text-sm text-muted-foreground">
           {t(
             "platform_settings.seller_desc",
-            "The business that sells ETHR, as its invoices name it. Prices exclude VAT: once a VAT registration number is saved, every new invoice adds VAT at 15%. Invoices already issued keep the details they were issued with. Changes are recorded in the audit log.",
+            "The business that sells ETHR, as its invoices name it. Prices exclude VAT. Changes are recorded in the audit log.",
           )}
         </p>
       </CardHeader>
@@ -341,7 +341,7 @@ function SellerForm({ settings }: { settings: PlatformSettings }) {
             {settings.charges_vat
               ? t(
                   "platform_settings.seller_charges_vat",
-                  "New invoices add VAT at 15%.",
+                  "New invoices add VAT at 15%. Invoices already issued keep what they were issued with.",
                 )
               : t(
                   "platform_settings.seller_no_vat",
