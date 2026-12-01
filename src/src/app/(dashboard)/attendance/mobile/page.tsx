@@ -360,7 +360,11 @@ export default function MobilePunchPage() {
       ? "check_out"
       : "check_in"
     : manualType;
-  const finishedForToday = status === "checked_out" && !again;
+  // A split shift's midday check-out is not the end of the day: the second
+  // segment's check in is offered as the main button, as for a new day.
+  const betweenSegments = Boolean(shift?.attendance.between_segments);
+  const finishedForToday =
+    status === "checked_out" && !again && !betweenSegments;
   const photoRequired = Boolean(shift?.policy.photo_required);
   const fence: GeofenceState = shift
     ? geofenceState(shift, position)
