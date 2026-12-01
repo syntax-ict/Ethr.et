@@ -26,9 +26,10 @@ final class Rater
     /**
      * @param  array<string, mixed>|null  $shift  from Shifts::normalise()
      * @param  string  $class  workday, rest_day, holiday, on_leave or not_employed
+     * @param  list<array{0: int, 1: int}>  $absences  recorded absences (a break out and its in) of the record, as moments
      * @return array{status: mixed, late: int, early: int, worked: int, overtime: array<string, int>}
      */
-    public function rate(int $in, ?int $out, ?array $shift, string $workDate, string $class, DateTimeZone $tz, bool $takeBreak = true): array
+    public function rate(int $in, ?int $out, ?array $shift, string $workDate, string $class, DateTimeZone $tz, bool $takeBreak = true, array $absences = []): array
     {
         // AR-CLOCK-04: every count of minutes is cut down.
         $this->trace->implemented('AR-CLOCK-04');
@@ -38,14 +39,14 @@ final class Rater
             || ($class === 'on_leave' && $this->readings->flag('leave_day_off'));
 
         return [
-            ...$this->statusAndMinutes($in, $out, $shift, $workDate, $dayOff, $tz),
-            'worked' => $this->worked($in, $out, $shift, $takeBreak),
+            ...$this->statusAndMinutes($in, $out, $shift, $workDate, $dayOff, $tz, $absences),
+            'worked' => $this->worked($in, $out, $shift, $takeBreak, $workDate, $tz, $absences),
             'overtime' => $this->overtime($in, $out, $shift, $workDate, $class, $dayOff, $tz),
         ];
     }
 
     /** @return array{status: mixed, late: int, early: int} */
-    private function statusAndMinutes(int $in, ?int $out, ?array $shift, string $workDate, bool $dayOff, DateTimeZone $tz): array
+    private function statusAndMinutes(int $in, ?int $out, ?array $shift, string $workDate, bool $dayOff, DateTimeZone $tz, array $absences = []): array
     {
         if ($shift === null) {
             $this->trace->decided('AR-SHIFT-06');
@@ -65,6 +66,11 @@ final class Rater
 
         [$start, $end] = Shifts::window($shift, $workDate, $tz);
         $this->trace->decided('AR-STATUS-02');
+
+        $gap = Shifts::gap($shift, $workDate, $tz);
+        if ($gap !== null) {
+            return $this->splitStatusAndMinutes($in, $out, $shift, $start, $end, $gap, $absences);
+        }
 
         $early = 0;
         if ($out !== null) {
@@ -99,7 +105,76 @@ final class Rater
         return ['status' => 'late', 'late' => intdiv($in - $start, 60), 'early' => $early];
     }
 
-    private function worked(int $in, ?int $out, ?array $shift, bool $takeBreak): int
+    /**
+     * Section 11 for a shift with a second segment: arrival (AR-SPLIT-03), late
+     * return (AR-SPLIT-04, AR-SPLIT-13) and early minutes (AR-SPLIT-05).
+     *
+     * @param  array<string, mixed>  $shift
+     * @param  array{0: int, 1: int}  $gap  split_out and split_in as moments
+     * @param  list<array{0: int, 1: int}>  $absences
+     * @return array{status: mixed, late: int, early: int}
+     */
+    private function splitStatusAndMinutes(int $in, ?int $out, array $shift, int $start, int $end, array $gap, array $absences): array
+    {
+        [$splitOut, $splitIn] = $gap;
+        $grace = $shift['grace'];
+        $within = fn (int $moment, int $from): bool => $this->readings->flag('grace_minutes')
+            ? intdiv($moment - $from, 60) <= $grace
+            : $moment <= $from + $grace * 60;
+
+        // AR-SPLIT-03: an arrival at or after split_out is rated against split_in.
+        $segment = $in >= $splitOut ? $splitIn : $start;
+        $this->trace->decided('AR-SPLIT-03');
+        $arrivalLate = ! $within($in, $segment);
+        $late = $arrivalLate ? intdiv($in - $segment, 60) : 0;
+
+        // AR-SPLIT-04: a record checked in before split_out, and its first return at or after split_out.
+        $returnLate = false;
+        if ($in < $splitOut) {
+            foreach ($absences as [, $back]) {
+                if ($back >= $splitOut) {
+                    $this->trace->decided('AR-SPLIT-04');
+                    if (! $within($back, $splitIn)) {
+                        $returnLate = true;
+                        $late += intdiv($back - $splitIn, 60);
+                    }
+                    break;
+                }
+            }
+        }
+
+        // AR-SPLIT-05: whether it is an early departure is AR-STATUS-03 against the shift's end; the minutes are the scheduled work left.
+        $early = 0;
+        if ($out !== null) {
+            $missed = intdiv($end - $out, 60);
+            $isEarly = $this->readings->flag('minutes')
+                ? $missed > $shift['early']
+                : $out < $end - $shift['early'] * 60;
+            if ($isEarly) {
+                $this->trace->decided('AR-STATUS-03');
+                $this->trace->decided('AR-SPLIT-05');
+                foreach ([[$start, $splitOut], [$splitIn, $end]] as [$from, $to]) {
+                    $early += max(0, intdiv($to - max($from, $out), 60));
+                }
+            }
+        }
+
+        $this->trace->decided('AR-STATUS-01');
+        if ($arrivalLate || $returnLate) {
+            $this->trace->decided('AR-MIN-01');
+            if ($early > 0) {
+                $this->trace->decided('AR-STATUS-04');
+                $this->trace->decided('AR-MIN-03');
+            }
+
+            return ['status' => 'late', 'late' => $late, 'early' => $early];
+        }
+
+        return ['status' => $early > 0 ? 'early_leave' : 'present', 'late' => 0, 'early' => $early];
+    }
+
+    /** @param list<array{0: int, 1: int}> $absences */
+    private function worked(int $in, ?int $out, ?array $shift, bool $takeBreak, string $workDate = '', ?DateTimeZone $tz = null, array $absences = []): int
     {
         if ($out === null) {
             $this->trace->implemented('AR-MIN-05');
@@ -114,7 +189,30 @@ final class Rater
 
         // AR-MIN-04: the fixed break once, never below zero. Once per record or
         // once per day is AR-MIN-08, read through $takeBreak by the caller.
-        return max(0, intdiv($out - $in, 60) - ($takeBreak ? ($shift['break'] ?? 0) : 0));
+        $gapSeconds = 0;
+        $gap = $shift !== null && $tz !== null ? Shifts::gap($shift, $workDate, $tz) : null;
+        if ($gap !== null) {
+            // AR-SPLIT-02: the union of the gap and every absence that overlaps it, cut to the record.
+            $this->trace->decided('AR-SPLIT-02');
+            $intervals = [$gap];
+            foreach ($absences as [$from, $to]) {
+                if ($from < $gap[1] && $to > $gap[0]) {
+                    $intervals[] = [$from, $to];
+                }
+            }
+            usort($intervals, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
+            $cursor = null;
+            foreach ($intervals as [$from, $to]) {
+                $from = max($from, $in, $cursor ?? $in);
+                $to = min($to, $out);
+                if ($to > $from) {
+                    $gapSeconds += $to - $from;
+                }
+                $cursor = max($cursor ?? $to, $to);
+            }
+        }
+
+        return max(0, intdiv($out - $in - $gapSeconds, 60) - ($takeBreak ? ($shift['break'] ?? 0) : 0));
     }
 
     /**

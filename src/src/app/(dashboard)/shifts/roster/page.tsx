@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShiftHours } from "@/features/shifts/segments";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, CalendarDays, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ import {
   mondayOf,
   parseIsoDate,
 } from "@/features/shifts/dates";
-import { buildRoster } from "@/features/shifts/roster";
+import { buildRoster, entryHours } from "@/features/shifts/roster";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import type { CalendarSystem } from "@/lib/calendar/calendar-context";
@@ -231,7 +232,7 @@ export default function RosterPage() {
               "mb-1 rounded px-1.5 py-0.5 text-xs font-medium truncate border",
               shiftColour(s.name),
             )}
-            title={`${s.name} ${formatTimeOfDay(s.start)}–${formatTimeOfDay(s.end)} (${s.type})`}
+            title={`${s.name} ${formatShiftHours(entryHours(s), formatTimeOfDay)} (${s.type})`}
           >
             {s.name}
           </div>
@@ -361,8 +362,7 @@ export default function RosterPage() {
                       useful thing in the chip — they stay at full opacity and
                       are set apart by weight instead. */}
                   <span className="font-normal tabular-nums">
-                    {formatTimeOfDay(s.start_time)}–
-                    {formatTimeOfDay(s.end_time)}
+                    {formatShiftHours(s, formatTimeOfDay)}
                   </span>
                   {s.is_default && (
                     <Badge
@@ -437,7 +437,7 @@ export default function RosterPage() {
                       >
                         <p className="font-semibold">{s.name}</p>
                         <p className="opacity-80">
-                          {formatTimeOfDay(s.start)}–{formatTimeOfDay(s.end)}
+                          {formatShiftHours(entryHours(s), formatTimeOfDay)}
                         </p>
                         <p className="opacity-60 capitalize">{s.type}</p>
                       </div>
@@ -450,10 +450,7 @@ export default function RosterPage() {
                         )}
                       >
                         <p className="font-semibold">{defaultShift.name}</p>
-                        <p>
-                          {formatTimeOfDay(defaultShift.start_time)}–
-                          {formatTimeOfDay(defaultShift.end_time)}
-                        </p>
+                        <p>{formatShiftHours(defaultShift, formatTimeOfDay)}</p>
                         <p>{t("shift_roster_page.default_lc")}</p>
                       </div>
                     )}
