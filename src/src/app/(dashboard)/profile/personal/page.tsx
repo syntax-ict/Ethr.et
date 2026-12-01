@@ -9,7 +9,6 @@ import { Plus, Save, Trash2, Loader2, Pencil, X, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { FormField } from "@/components/patterns/FormField";
 import { OptionSelect } from "@/components/shared/option-select";
 import { PhoneInput } from "@/components/shared/phone-input";
@@ -203,38 +202,41 @@ function PersonalDetails({ profile }: { profile: ProfileResponse }) {
                 )}
               </FormField>
 
-              <div className="space-y-2">
-                <Label htmlFor="marital_status">
-                  {t("employee.detail.marital_status", "Marital status")}
-                </Label>
-                <Controller
-                  control={control}
-                  name="marital_status"
-                  render={({ field }) => (
-                    <OptionSelect
-                      id="marital_status"
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={MARITAL_STATUSES}
-                      getLabel={maritalLabel}
-                    />
-                  )}
-                />
-              </div>
+              <FormField
+                id="marital_status"
+                label={t("employee.detail.marital_status", "Marital status")}
+                className="space-y-2"
+              >
+                {(c) => (
+                  <Controller
+                    control={control}
+                    name="marital_status"
+                    render={({ field }) => (
+                      <OptionSelect
+                        {...c}
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={MARITAL_STATUSES}
+                        getLabel={maritalLabel}
+                      />
+                    )}
+                  />
+                )}
+              </FormField>
 
-              <div className="space-y-2">
-                <Label htmlFor="nationality">
-                  {t("employee.detail.nationality", "Nationality")}
-                </Label>
+              <FormField
+                id="nationality"
+                label={t("employee.detail.nationality", "Nationality")}
+                className="space-y-2"
+              >
                 <Input
-                  id="nationality"
                   placeholder={t(
                     "employee.detail.nationality_placeholder",
                     "Ethiopian",
                   )}
                   {...register("nationality")}
                 />
-              </div>
+              </FormField>
             </div>
 
             <fieldset className="space-y-3">
@@ -556,12 +558,17 @@ function ContactForm({
           )}
         </FormField>
 
-        <div className="space-y-2">
-          <Label htmlFor="contact_email">
-            {t("common.email", "Email")} ({t("common.optional", "optional")})
-          </Label>
-          <Input id="contact_email" type="email" {...register("email")} />
-        </div>
+        <FormField
+          id="contact_email"
+          label={
+            <>
+              {t("common.email", "Email")} ({t("common.optional", "optional")})
+            </>
+          }
+          className="space-y-2"
+        >
+          <Input type="email" {...register("email")} />
+        </FormField>
       </div>
 
       <div className="flex justify-end gap-2">

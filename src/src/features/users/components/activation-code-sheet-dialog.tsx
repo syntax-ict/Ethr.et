@@ -17,13 +17,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
+import { FormField } from "@/components/patterns/FormField";
 import {
   CODE_SHEET_HOURS,
   CODE_SHEET_MAX,
   useIssueActivationCodes,
 } from "@/features/users/activation-code-sheet";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { fieldErrors, type FieldErrors } from "@/lib/errors";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
@@ -60,6 +61,7 @@ export function ActivationCodeSheetDialog({
   const [password, setPassword] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fe, setFe] = useState<FieldErrors>({});
   const issue = useIssueActivationCodes();
   const id = useId();
 
@@ -82,12 +84,14 @@ export function ActivationCodeSheetDialog({
       setPassword("");
       setMfaCode("");
       setError(null);
+      setFe({});
       issue.reset();
     }
   }
 
   function submit() {
     setError(null);
+    setFe({});
     issue.mutate(
       {
         employee_ids: batch,
@@ -103,13 +107,18 @@ export function ActivationCodeSheetDialog({
           setMfaCode("");
           onIssued?.();
         },
-        onError: (err) =>
+        onError: (err) => {
+          const f = fieldErrors(err);
+          setFe(f);
           setError(
-            apiErrorMessage(
-              err,
-              t("code_sheet.failed", "Could not make the code sheet"),
-            ),
-          ),
+            f.current_password || f.mfa_code
+              ? null
+              : apiErrorMessage(
+                  err,
+                  t("code_sheet.failed", "Could not make the code sheet"),
+                ),
+          );
+        },
       },
     );
   }
@@ -339,37 +348,41 @@ export function ActivationCodeSheetDialog({
                 </Label>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor={`${id}-password`}>
-                  {t("code_sheet.your_password", "Your password")}
-                </Label>
+              <FormField
+                id={`${id}-password`}
+                label={t("code_sheet.your_password", "Your password")}
+                error={fe.current_password}
+              >
                 <Input
-                  id={`${id}-password`}
                   type="password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <Label htmlFor={`${id}-mfa`}>
-                  {t(
-                    "code_sheet.mfa",
-                    "Authenticator code, if you use two-step sign-in",
-                  )}
-                </Label>
+              <FormField
+                id={`${id}-mfa`}
+                label={t(
+                  "code_sheet.mfa",
+                  "Authenticator code, if you use two-step sign-in",
+                )}
+                error={fe.mfa_code}
+              >
                 <Input
-                  id={`${id}-mfa`}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value)}
                 />
-              </div>
+              </FormField>
 
-              <FormErrorSummary message={error} />
+              {error && (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
 
               <DialogFooter className="gap-2">
                 <Button

@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
-import { Label } from "@/components/ui/label";
 import { FormField } from "@/components/patterns/FormField";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -330,27 +329,26 @@ function SetExceptionDialog({
       onConfirm={submit}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor={modeId}>
-            {t("admin_features.mode", "Exception")}
-          </Label>
-          <Select
-            value={mode}
-            onValueChange={(value) => setMode(value as FeatureOverrideMode)}
-          >
-            <SelectTrigger id={modeId}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="grant">
-                {t("admin_features.mode_grant", "Granted")}
-              </SelectItem>
-              <SelectItem value="revoke">
-                {t("admin_features.mode_revoke", "Revoked")}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <FormField id={modeId} label={t("admin_features.mode", "Exception")}>
+          {(c) => (
+            <Select
+              value={mode}
+              onValueChange={(value) => setMode(value as FeatureOverrideMode)}
+            >
+              <SelectTrigger {...c}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="grant">
+                  {t("admin_features.mode_grant", "Granted")}
+                </SelectItem>
+                <SelectItem value="revoke">
+                  {t("admin_features.mode_revoke", "Revoked")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
         <FormField
           id={untilId}
           label={t("admin_features.until", "Ends on")}

@@ -627,28 +627,30 @@ function VacancyForm({
           </FormField>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <Label htmlFor="vacancy-type">
-                {t("vacancies.employment_type", "Employment type")}
-              </Label>
-              <Select
-                value={form.employment_type}
-                onValueChange={(v) =>
-                  set("employment_type", v as EmploymentType)
-                }
-              >
-                <SelectTrigger id="vacancy-type" className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EMPLOYMENT_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {t(`vacancies.type_${type}`, type)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <FormField
+              id="vacancy-type"
+              label={t("vacancies.employment_type", "Employment type")}
+            >
+              {(c) => (
+                <Select
+                  value={form.employment_type}
+                  onValueChange={(v) =>
+                    set("employment_type", v as EmploymentType)
+                  }
+                >
+                  <SelectTrigger {...c}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EMPLOYMENT_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {t(`vacancies.type_${type}`, type)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
             <FormField
               id="vacancy-department"
               label={t("common.department", "Department")}
@@ -731,18 +733,16 @@ function VacancyForm({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <Label htmlFor="vacancy-location">
-                {t("vacancies.location", "Location")}
-              </Label>
+            <FormField
+              id="vacancy-location"
+              label={t("vacancies.location", "Location")}
+            >
               <Input
-                id="vacancy-location"
                 value={form.location}
                 maxLength={120}
                 onChange={(e) => set("location", e.target.value)}
-                className="mt-1"
               />
-            </div>
+            </FormField>
             <FormField
               id="vacancy-positions"
               label={t("vacancies.positions", "Positions")}
