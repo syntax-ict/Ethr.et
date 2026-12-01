@@ -5950,3 +5950,47 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 - *Test gap.* `planCarryRaise()` on an old year whose only days are an excess (entitled 0, excess 5, pending 5): red with the excess taken out of `remainingDays()` only, green after.
 - **Known gap, for a later change:** `ReportEngine`'s leave report (about lines 683 to 692) still shows entitled and entitled minus used, which was already wrong for carried days and is now wrong for the excess.
 - *Employee dashboard widget.* `EmployeeDashboardService` now returns `entitled` as entitled + carried + the excess, which the widget prints as the total, so a March import of 10 with 8 used no longer reads "8 used of 4". The field and its type are unchanged, so the contract is unchanged; `EmployeePortalTest` fails on the old figure (4 where 12 is expected). The Vitest widget case was not needed, the component is unchanged.
+
+### 25ck. Twenty-five calculator changes that no test caught now fail a test (2026-12-01)
+
+**What.** The mutation run of 2026-11-30 left changes in the payroll calculators that the accuracy cases did not catch (triaged in `MUTATION-PAYROLL-TRIAGE-2026-12-01.md`, on PR #990). A second run, of the ordinary suite (46605677638), compared id by id with the accuracy run, left 25 that no test of either kind caught. They sit in eight small guards. This section records the unit tests that reach them. Tests and this section only; nothing under `api/app` changed.
+
+**Where.** `api/tests/Unit/CentsTest.php`, and in `api/tests/Feature`: `Payroll/CostSharingTest.php`, `Payroll/OvertimeCalculatorTest.php`, `PayrollAllowanceTest.php` and the new `Payroll/PensionCalculatorGuardsTest.php`. Every expected value carries a comment naming its source: a register id (PYR-ROUND-01, PYR-PEN-05, -06, -09, -10, PYR-CS-01, PYR-ALW-02, -03, -05, PYR-OT-01), the arithmetic on the method's own docblock worked by hand, or `Characterisation, no register rule`.
+
+**Each was proved by hand.** For each id the change the mutator makes was typed into the source, the test aimed at it run, and the source restored (`git diff -- api/app` empty afterwards). Every one failed at least one test.
+
+| Id | Where | The change made by hand | Test that failed |
+|---|---|---|---|
+| `156e0228d8c65f50` | `Cents::mulDiv` 34 | `$den === -1` | CentsTest: a denominator of 0 with its own error; the negative denominator |
+| `38ff4c3e8473de3a` | `Cents::mulDiv` 34 | `$den === 1` | CentsTest: a denominator of 0 with its own error, and no other |
+| `4ee1d3f2d4573a61` | `Cents::mulDiv` 40 | `$den < -1` | CentsTest: the negative denominator (5 x 1 / -1 = -5) |
+| `ff158abc61b9a979` | `Cents::scaledRate` 78 | `=== 0` | CentsTest: the exact string rate; the string the pattern rejects |
+| `387bb53e49305a1b` | `Cents::scaledRate` 78 | `!== 1` | the same two |
+| `fbb681cf8ca0ed7b` | `Cents::scaledRate` 78 | `=== 2` | CentsTest: the exact string rate (922337203685.4775) |
+| `2cb73916dff58100` | `AllowanceService::amountFor` 96 | default percent -1 | PayrollAllowanceTest: a percentage rule with no usable percent pays 0 (negative basic) |
+| `28d27cfc41b3cfeb` | `amountFor` 96 | default percent 1 | the same |
+| `15890c25c4b3b788` | `amountFor` 97 | default amount 1 | PayrollAllowanceTest: a fixed rule with no amount pays 0 |
+| `51606ac37e7f1b8b` | `CostSharingService::calculateDeduction` 49 | `outstanding_cents <= -1` | CostSharingTest: nothing outstanding, at a negative rate |
+| `32b352e28c12843e` | `calculateDeduction` 49 | `outstanding_cents < 0` | the same |
+| `a2e08a793212ad68` | `applyDeduction` 72 | `<= -1` | CostSharingTest: a zero deduction does not complete an obligation that owes nothing |
+| `55612f6be0403d1a` | `applyDeduction` 72 | `< 0` | the same |
+| `2fe61efce6c10d0a` | `OvertimeCalculator::calculate` 46 | `$overtimeMinutes <= -1` | OvertimeCalculatorTest: zero minutes pay 0 without resolving a rate |
+| `a1635ea6f8830e31` | `calculate` 46 | `$workingDaysPerMonth <= 1` | OvertimeCalculatorTest: one minute, one working day and a one-hour day all pay |
+| `5b3178b4db2bcb15` | `calculate` 46 | `$overtimeMinutes < 0` | OvertimeCalculatorTest: zero minutes pay 0 without resolving a rate |
+| `53ed4c64aea85b7e` | `PensionCalculator::apply` 104 | `!== null \|\| $contributory > 0` | PensionCalculatorGuardsTest: does not raise a pensionable amount of 0 |
+| `bb690c8d5b31f87f` | `apply` 104 | `$contributory >= 0` | the same |
+| `7a715bfae4d530a5` | `apply` 104 | `$contributory <= 0` | PensionCalculatorGuardsTest: raises a positive amount, raises 1, ceiling and floor |
+| `c0ba59fa7eb8ecfa` | `apply` 104 | the condition negated | the same three |
+| `22131a136e841227` | `apply` 104 | `$contributory > 1` | PensionCalculatorGuardsTest: raises a pensionable amount of 1 |
+| `cfc3c9eaf86c0a5a` | `apply` 104 | `floorCents === null` | PensionCalculatorGuardsTest: the floor raises, the ceiling then floor |
+| `04e1f1b1eb794d06` | `PensionCalculator::exemption` 137 | `minServiceDays !== null \|\| hire_date !== null` | PensionCalculatorGuardsTest: does not exempt a person with no hire date |
+| `e8966986df75ddcf` | `contractExemption` 157 | `$appliesTo === null && ! in_array(...)` | PensionCalculatorGuardsTest: a null `applies_to` (a TypeError), and the others that pass null |
+| `de7156ff17911d88` | `contractExemption` 157 | `in_array(true, ...)` | PensionCalculatorGuardsTest: a person on an excluded type is exempt, including with every type false |
+
+Beside the 25, the other operands the list does not separate were tried and each also fails a test: `$hoursPerDay <= 1`, `$overtimeMinutes <= 1`, `$workingDaysPerMonth < 0` and `$hoursPerDay < 0` on overtime line 46.
+
+**Characterisations, where the register is silent and the test pins what the code does today.** A negative `deduction_rate_percent` with nothing outstanding gives 0 (the rate is only the input that tells the guard from its mutant). A negative outstanding balance gives 0 (PYR-CS-01 does not say whether it counts as "nothing outstanding"). A zero deduction applied to an active obligation with 0 outstanding leaves it active with no completion time. Overtime: zero minutes pay 0 without resolving the rates, so a date with no rate in force is no error; a 0 or negative working-day count or hours-per-day pays 0. Allowances: a percentage rule with no or a non-numeric percent, and a fixed rule with no amount, pay 0 and are left off. A floor on a pensionable amount of 0 leaves 0; a floor above the ceiling wins, because it is applied last. A person with no hire date is not exempted by a minimum-service rule. `Cents::scaledRate` of a string with more than four decimals goes through the float path and rounds half away from zero.
+
+**No findings.** Every figure taken from a register rule matched what the code returns. No survivor was left that no input could tell apart.
+
+**What confirms it.** Only the next mutation run of the ordinary suite: these tests were proved against each change by hand, one at a time, not by the mutation tool. That run should show the 25 ids caught.

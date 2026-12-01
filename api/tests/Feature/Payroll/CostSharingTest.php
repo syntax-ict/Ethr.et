@@ -221,3 +221,57 @@ describe('status transitions', function () {
         expect(CostSharingStatus::CANCELLED->isDeductible())->toBeFalse();
     });
 });
+
+// The guards on gross and on the outstanding balance, and the zero deduction
+// (survivors 51606ac37e7f1b8b, 32b352e28c12843e, a2e08a793212ad68, 55612f6be0403d1a).
+describe('guards at the boundary', function () {
+    it('withholds nothing when nothing is outstanding, even at a negative rate', function () {
+        // Source: PYR-CS-01, "It is 0 ... when nothing is outstanding". The negative rate is only the
+        // input that tells "outstanding 0 returns 0" from "min(deduction, 0)": by hand,
+        // intdiv(800,000 x -1,000, 10,000) = -80,000, and min(-80,000, 0) would be -80,000, not 0.
+        // The negative rate itself is a characterisation, no register rule: the register states none.
+        $obligation = costSharingFor(['deduction_rate_percent' => -10, 'outstanding_cents' => 0]);
+
+        expect($this->service->calculateDeduction($obligation, 8000_00))->toBe(0);
+    });
+
+    it('treats a negative balance as nothing outstanding', function () {
+        // Characterisation, no register rule: PYR-CS-01 does not say whether a negative balance counts
+        // as "nothing outstanding"; the code returns 0.
+        $obligation = costSharingFor(['deduction_rate_percent' => 10, 'outstanding_cents' => -500]);
+
+        expect($this->service->calculateDeduction($obligation, 8000_00))->toBe(0);
+    });
+
+    it('withholds the last cent, and 1 cent of a 1-cent gross at 100 percent', function () {
+        // Source: PYR-CS-01, min(intdiv(gross x r, 10,000), outstanding), r in hundredths of a percent.
+        // Outstanding 1: intdiv(800,000 x 1,000, 10,000) = 80,000, min(80,000, 1) = 1.
+        $last = costSharingFor(['deduction_rate_percent' => 10, 'outstanding_cents' => 1]);
+        expect($this->service->calculateDeduction($last, 8000_00))->toBe(1);
+
+        // Gross 1 at 100% (r 10,000): intdiv(1 x 10,000, 10,000) = 1; outstanding is large, so 1.
+        $tiny = costSharingFor(['deduction_rate_percent' => 100, 'outstanding_cents' => 50000_00]);
+        expect($this->service->calculateDeduction($tiny, 1))->toBe(1);
+    });
+
+    it('withholds nothing from a gross of 0', function () {
+        // Source: PYR-CS-01, "It is 0 ... when gross is 0 or less".
+        $obligation = costSharingFor(['deduction_rate_percent' => 10, 'outstanding_cents' => 50000_00]);
+
+        expect($this->service->calculateDeduction($obligation, 0))->toBe(0);
+    });
+
+    it('does not complete an obligation that owes nothing when a zero deduction is applied', function () {
+        // Characterisation, no register rule: the register has no rule for applying a deduction of 0.
+        // The code leaves the row untouched, so an active obligation with 0 outstanding stays active
+        // and gets no completion time.
+        $obligation = costSharingFor(['outstanding_cents' => 0, 'status' => CostSharingStatus::ACTIVE]);
+
+        $this->service->applyDeduction($obligation, 0);
+
+        $fresh = $obligation->fresh();
+        expect($fresh->outstanding_cents)->toBe(0)
+            ->and($fresh->status)->toBe(CostSharingStatus::ACTIVE)
+            ->and($fresh->completed_at)->toBeNull();
+    });
+});
