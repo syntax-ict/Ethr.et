@@ -94,13 +94,15 @@ import en from "@/lib/i18n/locales/en.json";
  *    A message under one input is `FormField`'s `error` prop, so the input gets
  *    `aria-invalid` and `aria-describedby`; a failure of the whole form is
  *    `FormErrorSummary` (S4c, 2026-12-01). 100 on main, 80
- *    after, 78 measured once the callout slice (15) merged with it. What
+ *    after, 78 measured once the callout slice (15) merged with it. 66 on
+ *    2026-12-02: `SettingRow` renders its own `error` and wires the control,
+ *    so 12 hand-written lines in settings, payroll and device rows went. What
  *    remains: the auth forms (sign-in must not change; they wire
  *    `aria-invalid` by hand), the kiosk screens, required asterisks and
  *    destructive figures, failures inside a table or a tinted box (another
- *    slice), group or status-line errors that name no single control, and the
- *    settings rows (`SettingRow`, payroll, devices, roles) that already carry
- *    an `id`, `role="alert"` and `aria-describedby` by hand.
+ *    slice), group or status-line errors that name no single control, and
+ *    the roles page, which still carries an `id`, `role="alert"` and
+ *    `aria-describedby` by hand.
  * 15. A hand-tinted callout: a `div`, `p`, `section`, `aside` or `li` whose
  *    opening tag pairs a soft or status tint (`bg-…-soft`, `bg-destructive/5`,
  *    `bg-status-…/10`) with a `border` or a `rounded-*` corner. A callout is an
@@ -326,7 +328,7 @@ const CEILINGS = {
   localSharedCopies: 3,
   h1ClassVariants: 9,
   handMadeEmpty: 6,
-  rawFieldError: 78,
+  rawFieldError: 66,
   tintedCallouts: 13,
 };
 

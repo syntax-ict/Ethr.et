@@ -150,20 +150,14 @@ export function PasswordPolicyCard({ policy }: { policy: PasswordPolicy }) {
           "From 8 to 128 characters. 8 is the lowest ETHR allows.",
         )}
         error={
-          showLengthError && (
-            <p
-              id="password-min-length-error"
-              className="text-xs text-destructive"
-              role="alert"
-            >
-              {lengthInvalid
-                ? t(
-                    "settings.password_min_length_invalid",
-                    "Enter a whole number from 8 to 128.",
-                  )
-                : lengthError}
-            </p>
-          )
+          showLengthError
+            ? lengthInvalid
+              ? t(
+                  "settings.password_min_length_invalid",
+                  "Enter a whole number from 8 to 128.",
+                )
+              : lengthError
+            : undefined
         }
       >
         <InputWithUnit
@@ -174,12 +168,6 @@ export function PasswordPolicyCard({ policy }: { policy: PasswordPolicy }) {
           max={MIN_LENGTH_CEILING}
           value={lengthDraft ?? String(policy.min_length)}
           onChange={(e) => setLengthDraft(e.target.value)}
-          aria-invalid={showLengthError ? true : undefined}
-          aria-describedby={
-            showLengthError
-              ? "password-min-length-error password-min-length-desc"
-              : "password-min-length-desc"
-          }
           className="w-36"
         />
       </SettingRow>
