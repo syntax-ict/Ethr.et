@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, Inbox, CircleHelp, Loader2, Send } from "lucide-react";
@@ -305,7 +306,7 @@ function RequestDetail({ request }: { request: SupportRequest }) {
       </DialogHeader>
 
       {staffView && request.escalated_at && (
-        <p className="rounded-lg border border-info/30 bg-info-soft/40 p-3 text-xs">
+        <Alert variant="info" className="text-xs">
           {t("support.passed_by", "Passed to ETHR support by :name.", {
             name: request.escalated_by_name ?? "",
           })}
@@ -314,7 +315,7 @@ function RequestDetail({ request }: { request: SupportRequest }) {
               {request.escalation_note}
             </span>
           )}
-        </p>
+        </Alert>
       )}
 
       <SupportThread

@@ -1,7 +1,6 @@
 "use client";
 
-import { PauseCircle } from "lucide-react";
-
+import { Alert } from "@/components/ui/alert";
 import {
   FEATURE_LABEL_FALLBACK,
   featureLabelKey,
@@ -35,18 +34,15 @@ export function PausedFeaturesBanner() {
     .join(", ");
 
   return (
-    <div
-      role="status"
-      className="flex items-center justify-center gap-2 bg-warning-soft px-4 py-1.5 text-xs font-medium text-warning-on-soft"
+    <Alert
+      variant="warning"
+      className="items-center justify-center rounded-none border-x-0 border-t-0 py-1.5 text-xs font-medium"
     >
-      <PauseCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span>
-        {t(
-          "features.paused_banner",
-          "ETHR has switched off :features for now. Your records are kept, and nothing needs doing on your side.",
-          { features: names },
-        )}
-      </span>
-    </div>
+      {t(
+        "features.paused_banner",
+        "ETHR has switched off :features for now. Your records are kept, and nothing needs doing on your side.",
+        { features: names },
+      )}
+    </Alert>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import Link from "next/link";
 import { AddEmployeeMenu } from "@/features/employees/components/add-employee-menu";
@@ -552,41 +553,47 @@ export default function EmployeesPage() {
         <HeadcountCharts />
 
         {(reviewCount > 0 || reviewOnly) && (
-          <div className="no-print flex flex-col gap-2 rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft sm:flex-row sm:items-center sm:justify-between">
-            <p>
-              {t("employees.nationality_review_banner", undefined, {
-                count: reviewCount,
-              })}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setFilters({ review: reviewOnly ? "" : "1" })}
-            >
-              {reviewOnly
-                ? t("employees.nationality_review_show_all")
-                : t("employees.nationality_review_show")}
-            </Button>
-          </div>
+          <Alert
+            variant="warning"
+            className="no-print"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setFilters({ review: reviewOnly ? "" : "1" })}
+              >
+                {reviewOnly
+                  ? t("employees.nationality_review_show_all")
+                  : t("employees.nationality_review_show")}
+              </Button>
+            }
+          >
+            {t("employees.nationality_review_banner", undefined, {
+              count: reviewCount,
+            })}
+          </Alert>
         )}
 
         {missing !== "" && (
-          <div className="no-print flex flex-col gap-2 rounded-lg border border-info-edge bg-info-soft p-3 text-sm text-info-on-soft sm:flex-row sm:items-center sm:justify-between">
-            <p>
-              {missing === "sign_in"
-                ? t("employees.missing_banner_sign_in")
-                : t("employees.missing_banner", undefined, {
-                    gap: t(`employees.missing.${missing}`),
-                  })}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setFilters({ missing: "" })}
-            >
-              {t("employees.missing_show_all")}
-            </Button>
-          </div>
+          <Alert
+            variant="info"
+            className="no-print"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setFilters({ missing: "" })}
+              >
+                {t("employees.missing_show_all")}
+              </Button>
+            }
+          >
+            {missing === "sign_in"
+              ? t("employees.missing_banner_sign_in")
+              : t("employees.missing_banner", undefined, {
+                  gap: t(`employees.missing.${missing}`),
+                })}
+          </Alert>
         )}
 
         <FilterBar

@@ -77,6 +77,21 @@ import en from "@/lib/i18n/locales/en.json";
  *    hero, the 404 numeral and the heading of `global-error.tsx`, which has no
  *    stylesheet. A new one-off h1 anywhere in `src/` fails it. 21 distinct class
  *    strings before S5, 9 after (2026-11-30).
+ * 13. A hand-tinted callout: a `div`, `p`, `section`, `aside` or `li` whose
+ *    opening tag pairs a soft or status tint (`bg-…-soft`, `bg-destructive/5`,
+ *    `bg-status-…/10`) with a `border` or a `rounded-*` corner. A callout is an
+ *    `Alert` (variant, `AlertTitle`, `AlertDescription`, `action`, `dismiss`),
+ *    which owns the live role, the icon and the edge tokens (S4d, 2026-12-01).
+ *    Not counted: `rounded-full` pills, `inline-flex` chips, and the fixed-size
+ *    icon tiles (`h-N w-N`), none of which is a message. 91 on 2026-12-01
+ *    (main at 4c410cdb57), 13 after. The 13: the sign-in side, which keeps its
+ *    own template by owner rule (`login-form.tsx` 3, `mfa-form.tsx` 1,
+ *    `otp-form.tsx` 3, `register-form.tsx` 1); the public site
+ *    (`contact-content.tsx`, `legal-document.tsx`); `FormErrorSummary`, which
+ *    takes focus and is the form lane's; one row per alert in
+ *    `compliance-card.tsx`, a list item with a badge, not a banner; and the
+ *    wizard's leave prompt in `device-setup-wizard.tsx`, an inline
+ *    `alertdialog` with its own buttons, not a message.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -274,6 +289,7 @@ const CEILINGS = {
   bareSettingSwitch: 1,
   localSharedCopies: 3,
   h1ClassVariants: 9,
+  tintedCallouts: 13,
 };
 
 function walk(dir: string): string[] {
@@ -482,5 +498,33 @@ describe("design ratchets", () => {
       long.length,
       `Help text over ${HELP_MAX_LENGTH} characters grew past the ceiling of ${CEILINGS.helpTextLength}. Keep one line in the _help key and move the law, the limits and the edge cases to a _details key, shown behind SettingRow's "How it works". Keys:\n${long.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.helpTextLength);
+  });
+
+  it(`has no more than ${CEILINGS.tintedCallouts} hand-tinted callouts outside components/ui`, () => {
+    // The rule is stated in the doc comment (13). A tint is a soft token or a
+    // /5, /10 or /15 wash of a status colour; a shape is a border or a rounded
+    // corner. Pills, chips and fixed-size icon tiles are not messages.
+    const TINT =
+      /\bbg-(?:(?:neutral|info|success|warning|destructive)-soft|destructive\/(?:5|10|15)|status-[a-z]+\/(?:5|10|15))/;
+    const SHAPE =
+      /\bborder\b|\bborder-[a-z]|\brounded(?:-(?:sm|md|lg|xl|2xl|3xl))?\b/;
+    const isCallout = (tag: string): boolean =>
+      TINT.test(tag) &&
+      SHAPE.test(tag) &&
+      !/\brounded-full\b|\binline-flex\b/.test(tag) &&
+      !(/\bh-\d+\b/.test(tag) && /\bw-\d+\b/.test(tag)) &&
+      !/\bborder-0\b/.test(tag);
+    const { total, byFile } = tallyFiles((file, src) => {
+      if (/(^|\/)components\/ui\//.test(file)) return 0;
+      return ["div", "p", "section", "aside", "li"].reduce(
+        (n, name) =>
+          n + openingTags(src, name).filter((t) => isCallout(t.text)).length,
+        0,
+      );
+    });
+    expect(
+      total,
+      `A tinted box that is a message grew past the ceiling of ${CEILINGS.tintedCallouts}. Render it with <Alert variant=... /> (AlertTitle, AlertDescription, action, dismiss) so it carries the live role, the icon and the edge tokens. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.tintedCallouts);
   });
 });

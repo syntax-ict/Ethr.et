@@ -1,7 +1,8 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useState } from "react";
-import { CheckCircle2, CloudUpload, Loader2 } from "lucide-react";
+import { CloudUpload, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/useT";
 
@@ -90,13 +91,9 @@ export function SyncStatus({
 
   if (done) {
     return (
-      <div
-        role="status"
-        className="flex animate-fade-in items-center gap-2 rounded-lg border border-success-edge bg-success-soft px-3 py-2 text-sm text-success-on-soft"
-      >
-        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <Alert variant="success" role="status" className="animate-fade-in">
         {t("attendance.punch.sync_done", "All punches sent.")}
-      </div>
+      </Alert>
     );
   }
 

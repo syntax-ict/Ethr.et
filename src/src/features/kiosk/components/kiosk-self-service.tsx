@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, KeyRound, Loader2, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -391,12 +392,9 @@ export function KioskSelfService({
       </div>
 
       {notice && (
-        <p
-          className="rounded-lg bg-success-soft p-3 text-center text-success-on-soft"
-          role="status"
-        >
+        <Alert variant="success" role="status" className="text-center">
           {notice}
-        </p>
+        </Alert>
       )}
 
       <Card>

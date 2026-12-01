@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useId, useState } from "react";
 import {
   Copy,
@@ -177,17 +178,14 @@ function BackupNowCard({ state }: { state: BackupConsoleState }) {
             : t("admin_backups.run_button", "Back up now")}
         </Button>
         {result?.kind === "done" && (
-          <p
-            role="status"
-            className="rounded-lg bg-success-soft p-3 text-sm text-success-on-soft"
-          >
+          <Alert variant="success" role="status">
             {result.copied
               ? t(
                   "admin_backups.run_done_copied",
                   "Backup created and copied off the host.",
                 )
               : t("admin_backups.run_done", "Backup created on this server.")}
-          </p>
+          </Alert>
         )}
         {result?.kind === "failed" && (
           <div
@@ -236,12 +234,12 @@ function StatusCard({ state }: { state: BackupConsoleState }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {state.source === "env" && (
-          <p className="rounded-lg bg-info-soft p-3 text-sm text-info-on-soft">
+          <Alert variant="info">
             {t(
               "admin_backups.source_env",
               "Off-host copies are currently configured in the server's .env file. Saving storage here takes over from it.",
             )}
-          </p>
+          </Alert>
         )}
 
         {state.blocker !== null && (

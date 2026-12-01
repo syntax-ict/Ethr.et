@@ -1,14 +1,9 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { TenantAddressAffix } from "@/components/shared/tenant-address-affix";
 import { useState } from "react";
-import {
-  Building2,
-  CalendarClock,
-  Landmark,
-  Loader2,
-  Save,
-} from "lucide-react";
+import { Building2, CalendarClock, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import {
   useOrganizationTypes,
@@ -234,31 +229,25 @@ export function OrganizationCard({ organization }: OrganizationCardProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         {needsReview && (
-          <div
+          <Alert
+            variant="warning"
             role="status"
-            className="flex flex-col gap-3 rounded-md border border-warning-edge bg-warning-soft p-3 sm:flex-row sm:items-center sm:justify-between"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={save}
+                disabled={updateOrganization.isPending}
+              >
+                {t("settings.organization_kind_confirm", "Confirm")}
+              </Button>
+            }
           >
-            <div className="flex items-start gap-2">
-              <Landmark
-                className="mt-0.5 h-4 w-4 shrink-0 text-warning-on-soft"
-                aria-hidden="true"
-              />
-              <p className="text-sm text-warning-on-soft">
-                {t(
-                  "settings.organization_kind_review",
-                  "Confirm the kind of organisation below. Payroll applies the pension scheme and fiscal year set for it in law.",
-                )}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={save}
-              disabled={updateOrganization.isPending}
-            >
-              {t("settings.organization_kind_confirm", "Confirm")}
-            </Button>
-          </div>
+            {t(
+              "settings.organization_kind_review",
+              "Confirm the kind of organisation below. Payroll applies the pension scheme and fiscal year set for it in law.",
+            )}
+          </Alert>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="min-w-0">
