@@ -392,7 +392,12 @@ export function KioskSelfService({
       </div>
 
       {notice && (
-        <Alert variant="success" role="status" className="text-center">
+        <Alert
+          variant="success"
+          role="status"
+          icon={false}
+          className="text-center text-base"
+        >
           {notice}
         </Alert>
       )}

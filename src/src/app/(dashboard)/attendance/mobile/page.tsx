@@ -810,7 +810,12 @@ export default function MobilePunchPage() {
         </Alert>
       )}
       {!isOnline && (
-        <Alert variant="warning" className="animate-fade-in">
+        <Alert
+          variant="warning"
+          icon={false}
+          role="note"
+          className="animate-fade-in"
+        >
           <div className="space-y-1">
             <p className="flex items-center gap-2">
               <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />

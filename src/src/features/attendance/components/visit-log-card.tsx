@@ -208,7 +208,11 @@ export function VisitLogCard({ photoConsent }: { photoConsent: boolean }) {
           </p>
         )}
         {refused.length > 0 && (
-          <Alert variant="warning" aria-labelledby="refused-visits-title">
+          <Alert
+            variant="warning"
+            role="region"
+            aria-labelledby="refused-visits-title"
+          >
             <div className="space-y-2">
               <div className="space-y-1">
                 <h3 id="refused-visits-title" className="font-medium">

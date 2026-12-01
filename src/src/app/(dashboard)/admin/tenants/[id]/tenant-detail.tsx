@@ -548,7 +548,19 @@ function TenantDetail({ id }: { id: string }) {
 
         {/* Trial expiring soon banner */}
         {trialExpiringSoon && (
-          <Alert variant="warning">
+          <Alert
+            variant="warning"
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setExtendOpen(true)}
+              >
+                <CalendarPlus className="mr-1 h-3 w-3" />
+                {t("admin_tenant_detail_page.extend", "Extend")}
+              </Button>
+            }
+          >
             <p className="text-sm text-foreground">
               {t(
                 "admin_tenant_detail_page.trial_expires_in",
@@ -560,15 +572,6 @@ function TenantDetail({ id }: { id: string }) {
                 })}
               </span>
             </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="ml-auto"
-              onClick={() => setExtendOpen(true)}
-            >
-              <CalendarPlus className="mr-1 h-3 w-3" />
-              {t("admin_tenant_detail_page.extend", "Extend")}
-            </Button>
           </Alert>
         )}
 
@@ -831,14 +834,25 @@ function TenantDetail({ id }: { id: string }) {
               </Alert>
             )}
             {isDeleted && (
-              <Alert variant="destructive" role="status" className="mb-4">
-                <p className="text-sm text-foreground">
-                  {t(
-                    "admin_tenant_detail_page.deleted_notice",
-                    "Deleted on :date. No one can sign in and its address does not open. Its records are kept, and restoring brings it back as it was.",
-                    { date: formatDateTime(tenant.deleted_at!) },
-                  )}
-                </p>
+              <Alert
+                variant="destructive"
+                role="status"
+                icon={false}
+                className="mb-4"
+              >
+                <div className="flex items-start gap-2">
+                  <Trash2
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <p className="text-sm text-foreground">
+                    {t(
+                      "admin_tenant_detail_page.deleted_notice",
+                      "Deleted on :date. No one can sign in and its address does not open. Its records are kept, and restoring brings it back as it was.",
+                      { date: formatDateTime(tenant.deleted_at!) },
+                    )}
+                  </p>
+                </div>
               </Alert>
             )}
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

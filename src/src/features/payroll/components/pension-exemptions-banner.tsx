@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
 import type { PensionExemptions } from "../api";
@@ -39,32 +40,40 @@ export function PensionExemptionsBanner({
     .join(", ");
 
   return (
-    <Alert variant="warning" aria-label={t("pension_exemptions.title")}>
-      <div className="space-y-2">
-        <AlertTitle>
-          {t("pension_exemptions.summary", undefined, {
-            count: exemptions.count,
-            breakdown,
-          })}
-        </AlertTitle>
-        <AlertDescription>{t("pension_exemptions.hint")}</AlertDescription>
-        <ul className="list-inside list-disc space-y-0.5">
-          {exemptions.employees.map((e, i) => (
-            <li key={`${e.employee_public_id ?? i}`}>
-              {e.employee_public_id ? (
-                <Link
-                  href={`/employees/${e.employee_public_id}`}
-                  className="font-medium underline underline-offset-2"
-                >
-                  {e.employee_name}
-                </Link>
-              ) : (
-                <span className="font-medium">{e.employee_name}</span>
-              )}{" "}
-              — {reasonLabel(e.reason)}
-            </li>
-          ))}
-        </ul>
+    <Alert
+      role="region"
+      icon={false}
+      variant="warning"
+      aria-label={t("pension_exemptions.title")}
+    >
+      <div className="flex gap-2">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <AlertTitle>
+            {t("pension_exemptions.summary", undefined, {
+              count: exemptions.count,
+              breakdown,
+            })}
+          </AlertTitle>
+          <AlertDescription>{t("pension_exemptions.hint")}</AlertDescription>
+          <ul className="list-inside list-disc space-y-0.5">
+            {exemptions.employees.map((e, i) => (
+              <li key={`${e.employee_public_id ?? i}`}>
+                {e.employee_public_id ? (
+                  <Link
+                    href={`/employees/${e.employee_public_id}`}
+                    className="font-medium underline underline-offset-2"
+                  >
+                    {e.employee_name}
+                  </Link>
+                ) : (
+                  <span className="font-medium">{e.employee_name}</span>
+                )}{" "}
+                — {reasonLabel(e.reason)}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </Alert>
   );

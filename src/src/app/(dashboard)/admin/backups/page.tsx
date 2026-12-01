@@ -188,19 +188,18 @@ function BackupNowCard({ state }: { state: BackupConsoleState }) {
           </Alert>
         )}
         {result?.kind === "failed" && (
-          <div
-            role="alert"
-            className="space-y-2 rounded-lg bg-danger-soft p-3 text-sm text-danger-on-soft"
-          >
-            <p className="font-medium">
-              {t("admin_backups.run_failed", "The backup did not complete.")}
-            </p>
-            {result.output !== "" && (
-              <pre className="whitespace-pre-wrap break-words text-xs">
-                {result.output}
-              </pre>
-            )}
-          </div>
+          <Alert variant="destructive" role="alert">
+            <div className="space-y-2">
+              <p className="font-medium">
+                {t("admin_backups.run_failed", "The backup did not complete.")}
+              </p>
+              {result.output !== "" && (
+                <pre className="whitespace-pre-wrap break-words text-xs">
+                  {result.output}
+                </pre>
+              )}
+            </div>
+          </Alert>
         )}
         {confirmDialog}
       </CardContent>

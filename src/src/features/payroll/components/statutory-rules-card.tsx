@@ -305,11 +305,15 @@ export function StatutoryRulesCard({ onEdit }: { onEdit?: () => void }) {
           {(data) => (
             <div className="space-y-6">
               {data.own_rates_in_force && (
-                <Alert
-                  variant="warning"
-                  role="status"
-                  action={
-                    canManage ? (
+                <Alert variant="warning" role="status">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <p>
+                      {t(
+                        "statutory_rules.own_rates",
+                        "Payroll still applies a tax ladder or pension rule your organisation saved before these were locked to the law. Periods already paid keep it.",
+                      )}
+                    </p>
+                    {canManage && (
                       <Button
                         type="button"
                         size="sm"
@@ -319,13 +323,8 @@ export function StatutoryRulesCard({ onEdit }: { onEdit?: () => void }) {
                       >
                         {t("statutory_rules.use_law", "Use the law's rates")}
                       </Button>
-                    ) : undefined
-                  }
-                >
-                  {t(
-                    "statutory_rules.own_rates",
-                    "Payroll still applies a tax ladder or pension rule your organisation saved before these were locked to the law. Periods already paid keep it.",
-                  )}
+                    )}
+                  </div>
                 </Alert>
               )}
               {GROUPS.map((group) => {

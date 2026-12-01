@@ -117,7 +117,7 @@ export function DayNote({
       <div className="flex items-start gap-3">
         <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div className="min-w-0">
-          <AlertTitle className="mb-0">{note.title}</AlertTitle>
+          <AlertTitle className="mb-0 text-base">{note.title}</AlertTitle>
           <AlertDescription className="opacity-90">
             {note.hint}
           </AlertDescription>

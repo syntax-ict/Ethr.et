@@ -45,7 +45,7 @@ function CheckBanner({
   children: ReactNode;
 }) {
   return (
-    <Alert variant="warning" icon={false} aria-label={label}>
+    <Alert variant="warning" icon={false} role="region" aria-label={label}>
       <div className="flex gap-2">
         <span className="mt-0.5 shrink-0" aria-hidden="true">
           {icon}

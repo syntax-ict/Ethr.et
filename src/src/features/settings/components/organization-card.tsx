@@ -3,7 +3,13 @@
 import { Alert } from "@/components/ui/alert";
 import { TenantAddressAffix } from "@/components/shared/tenant-address-affix";
 import { useState } from "react";
-import { Building2, CalendarClock, Loader2, Save } from "lucide-react";
+import {
+  Building2,
+  CalendarClock,
+  Landmark,
+  Loader2,
+  Save,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   useOrganizationTypes,
@@ -229,10 +235,20 @@ export function OrganizationCard({ organization }: OrganizationCardProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         {needsReview && (
-          <Alert
-            variant="warning"
-            role="status"
-            action={
+          <Alert variant="warning" role="status" icon={false}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2">
+                <Landmark
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <p>
+                  {t(
+                    "settings.organization_kind_review",
+                    "Confirm the kind of organisation below. Payroll applies the pension scheme and fiscal year set for it in law.",
+                  )}
+                </p>
+              </div>
               <Button
                 size="sm"
                 variant="outline"
@@ -241,12 +257,7 @@ export function OrganizationCard({ organization }: OrganizationCardProps) {
               >
                 {t("settings.organization_kind_confirm", "Confirm")}
               </Button>
-            }
-          >
-            {t(
-              "settings.organization_kind_review",
-              "Confirm the kind of organisation below. Payroll applies the pension scheme and fiscal year set for it in law.",
-            )}
+            </div>
           </Alert>
         )}
         <div className="grid gap-4 sm:grid-cols-2">

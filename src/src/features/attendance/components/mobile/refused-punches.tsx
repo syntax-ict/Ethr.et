@@ -27,6 +27,7 @@ export function RefusedPunches({
   return (
     <Alert
       variant="warning"
+      role="region"
       aria-labelledby="refused-punches-title"
       className="animate-fade-in"
     >

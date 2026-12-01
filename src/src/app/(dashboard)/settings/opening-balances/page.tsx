@@ -248,7 +248,13 @@ function BalanceCard({ kind }: { kind: BalanceKind }) {
                           )}
                         </div>
                       ) : (
-                        <Alert variant="destructive" role="alert" key="errors">
+                        <Alert
+                          variant="destructive"
+                          role="alert"
+                          key="errors"
+                          icon={false}
+                          className="p-2"
+                        >
                           <ul className="space-y-0.5">
                             {row.errors.map((error) => (
                               <li key={error}>{error}</li>

@@ -106,7 +106,12 @@ export function EmploymentLawField({
         </p>
       )}
       {unconfirmedReading && (
-        <Alert variant="warning" role="status" className="mt-1 text-xs">
+        <Alert
+          variant="warning"
+          role="status"
+          icon={false}
+          className="mt-1 p-2 text-xs"
+        >
           {t(
             "settings.employment_law_ethr_reading",
             "This is ETHR's reading for your kind of organisation. A lawyer has not confirmed it yet.",

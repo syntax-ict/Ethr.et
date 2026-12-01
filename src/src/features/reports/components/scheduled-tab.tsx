@@ -133,7 +133,8 @@ export function ScheduledTab() {
                     <Alert
                       variant="destructive"
                       role="alert"
-                      className="mt-2 text-xs"
+                      icon={false}
+                      className="mt-2 px-2 py-1 text-xs"
                     >
                       <span className="font-semibold">
                         {t("reports_page.last_run_failed", "Last run failed")}

@@ -553,10 +553,13 @@ export default function EmployeesPage() {
         <HeadcountCharts />
 
         {(reviewCount > 0 || reviewOnly) && (
-          <Alert
-            variant="warning"
-            className="no-print"
-            action={
+          <Alert variant="warning" className="no-print">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                {t("employees.nationality_review_banner", undefined, {
+                  count: reviewCount,
+                })}
+              </p>
               <Button
                 size="sm"
                 variant="outline"
@@ -566,19 +569,20 @@ export default function EmployeesPage() {
                   ? t("employees.nationality_review_show_all")
                   : t("employees.nationality_review_show")}
               </Button>
-            }
-          >
-            {t("employees.nationality_review_banner", undefined, {
-              count: reviewCount,
-            })}
+            </div>
           </Alert>
         )}
 
         {missing !== "" && (
-          <Alert
-            variant="info"
-            className="no-print"
-            action={
+          <Alert variant="info" className="no-print">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                {missing === "sign_in"
+                  ? t("employees.missing_banner_sign_in")
+                  : t("employees.missing_banner", undefined, {
+                      gap: t(`employees.missing.${missing}`),
+                    })}
+              </p>
               <Button
                 size="sm"
                 variant="outline"
@@ -586,13 +590,7 @@ export default function EmployeesPage() {
               >
                 {t("employees.missing_show_all")}
               </Button>
-            }
-          >
-            {missing === "sign_in"
-              ? t("employees.missing_banner_sign_in")
-              : t("employees.missing_banner", undefined, {
-                  gap: t(`employees.missing.${missing}`),
-                })}
+            </div>
           </Alert>
         )}
 

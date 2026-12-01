@@ -505,7 +505,7 @@ describe("design ratchets", () => {
     // /5, /10 or /15 wash of a status colour; a shape is a border or a rounded
     // corner. Pills, chips and fixed-size icon tiles are not messages.
     const TINT =
-      /\bbg-(?:(?:neutral|info|success|warning|destructive)-soft|destructive\/(?:5|10|15)|status-[a-z]+\/(?:5|10|15))/;
+      /\bbg-(?:(?:neutral|info|success|warning|destructive|danger)-soft|destructive\/(?:5|10|15)|status-[a-z]+\/(?:5|10|15))/;
     const SHAPE =
       /\bborder\b|\bborder-[a-z]|\brounded(?:-(?:sm|md|lg|xl|2xl|3xl))?\b/;
     const isCallout = (tag: string): boolean =>
