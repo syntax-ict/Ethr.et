@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MarketingHeading } from "@/components/marketing/marketing-heading";
 import { PlanFinder } from "@/components/marketing/plan-finder";
 import { intlLocale } from "@/lib/i18n/config";
 import { useT } from "@/lib/i18n/useT";
@@ -210,9 +211,9 @@ export function PricingContent() {
             <p className="text-sm font-semibold uppercase tracking-wider text-primary">
               {t("marketing.pricing.overline", "Pricing")}
             </p>
-            <h1 className="mt-2 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+            <MarketingHeading className="mt-2">
               {t("marketing.pricing.title", "Simple, Transparent Pricing")}
-            </h1>
+            </MarketingHeading>
             <p className="mt-6 text-lg text-muted-foreground">
               {t(
                 "marketing.pricing.subtitle",
