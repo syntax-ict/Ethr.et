@@ -123,6 +123,8 @@ class ShiftController extends Controller
             throw ValidationException::withMessages(['is_default' => __('shift.default_required')]);
         }
 
+        $this->refuseSplitChangeWithAttendance($shift, $data);
+
         $shift->update($data);
 
         if ($shift->is_default && $shift->is_active) {
@@ -186,6 +188,58 @@ class ShiftController extends Controller
         AuditLog::record('shift.deleted', $shift);
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * `AttendanceRecord::workedMinutes()` reads the shift live, so a changed
+     * segment would rewrite the worked minutes of days already recorded, paid
+     * ones included. Setting, changing or clearing either split time, or moving
+     * the start or end of a shift that is split, is refused once the shift has
+     * any attendance record; the way forward is a
+     * new shift, assigned. Asked through the relation, so the tenant scope
+     * applies.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function refuseSplitChangeWithAttendance(Shift $shift, array $data): void
+    {
+        $changed = [];
+
+        foreach (['split_out_time', 'split_in_time'] as $field) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+
+            $saved = $shift->getAttribute($field);
+            $saved = $saved === null ? null : substr((string) $saved, 0, 5);
+            $sent = $data[$field] === null ? null : substr((string) $data[$field], 0, 5);
+
+            if ($saved !== $sent) {
+                $changed[$field] = __('shift.split_locked');
+            }
+        }
+
+        // The start and end set where a split shift's segments roll over to
+        // the next day, so moving either rewrites split days already
+        // recorded. A plain shift is not guarded here (unchanged behaviour).
+        $splitAfter = (array_key_exists('split_out_time', $data) ? $data['split_out_time'] : $shift->split_out_time) !== null
+            && (array_key_exists('split_in_time', $data) ? $data['split_in_time'] : $shift->split_in_time) !== null;
+
+        if ($splitAfter) {
+            foreach (['start_time', 'end_time'] as $field) {
+                if (! array_key_exists($field, $data)) {
+                    continue;
+                }
+
+                if (substr((string) $shift->getAttribute($field), 0, 5) !== substr((string) $data[$field], 0, 5)) {
+                    $changed[$field] = __('shift.split_bounds_locked');
+                }
+            }
+        }
+
+        if ($changed !== [] && $shift->attendanceRecords()->exists()) {
+            throw ValidationException::withMessages($changed);
+        }
     }
 
     private function clearOtherDefaults(Shift $shift): void

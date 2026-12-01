@@ -84,6 +84,7 @@ const myShift = {
     check_out: null,
     status_label: null,
     auto_checked_out: false,
+    between_segments: false,
   },
   policy: {
     mobile_enabled: true,
@@ -326,6 +327,58 @@ describe("the phone punch screen", () => {
       await screen.findByRole("img", { name: /Your shift today, from/ }),
     ).toBeInTheDocument();
     expect(await screen.findByText(/Started .* ago/)).toBeInTheDocument();
+  });
+
+  it("offers Check in for the second segment of a split shift after the midday check-out", async () => {
+    signedInAs("E1");
+    server.use(
+      http.get("*/api/v1/attendance/my-shift", () =>
+        HttpResponse.json(
+          shiftUnderWay({
+            attendance: {
+              ...myShift.attendance,
+              status: "checked_out",
+              check_in: new Date(Date.now() - 4 * 60 * 60_000).toISOString(),
+              check_out: new Date(Date.now() - 30 * 60_000).toISOString(),
+              between_segments: true,
+            },
+          }),
+        ),
+      ),
+    );
+    renderScreen();
+
+    expect(
+      await screen.findByRole("button", { name: /^check in$/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/done for today/i)).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /check in again/i }),
+    ).toBeNull();
+  });
+
+  it("still says the day is done after an ordinary day's check-out", async () => {
+    signedInAs("E1");
+    server.use(
+      http.get("*/api/v1/attendance/my-shift", () =>
+        HttpResponse.json(
+          shiftUnderWay({
+            attendance: {
+              ...myShift.attendance,
+              status: "checked_out",
+              check_in: new Date(Date.now() - 4 * 60 * 60_000).toISOString(),
+              check_out: new Date(Date.now() - 30 * 60_000).toISOString(),
+            },
+          }),
+        ),
+      ),
+    );
+    renderScreen();
+
+    expect(await screen.findByText(/done for today/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /check in again/i }),
+    ).toBeInTheDocument();
   });
 
   it("draws no rail when there is no shift", async () => {

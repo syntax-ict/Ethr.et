@@ -290,10 +290,12 @@ final class TimesheetPdf
         $out = [];
 
         foreach ((array) ($rules['shifts'] ?? []) as $shift) {
-            $out[] = $t('rule_shift', [
+            $split = ! empty($shift['split_out_time']) && ! empty($shift['split_in_time']);
+            $time = fn (string $key): string => $reader->timeOfDay($shift[$key]);
+            $out[] = $t($split ? 'rule_shift_split' : 'rule_shift', [
                 'name' => $locale === 'am' && ! empty($shift['name_am']) ? $shift['name_am'] : $shift['name'],
-                'start' => $reader->timeOfDay($shift['start_time']),
-                'end' => $reader->timeOfDay($shift['end_time']),
+                'start' => $split ? $time('start_time').'-'.$time('split_out_time') : $time('start_time'),
+                'end' => $split ? $time('split_in_time').'-'.$time('end_time') : $time('end_time'),
                 'grace' => $shift['grace_minutes'],
                 'early' => $shift['early_departure_minutes'],
                 'break' => $shift['break_minutes'],
