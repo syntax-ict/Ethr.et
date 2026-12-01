@@ -24,7 +24,7 @@ interface SettingRowProps {
   badge?: React.ReactNode;
   /** Shown only when it applies: an inline warning, not a sentence of prose. */
   warning?: React.ReactNode;
-  /** A validation message for the control, shown under the row. */
+  /** The validation message. The row shows it as an alert and marks the control invalid. */
   error?: React.ReactNode;
   /** The control: a Switch, Select, Input, or button. */
   children: React.ReactNode;
@@ -97,6 +97,9 @@ export function SettingRow({
   const titleId = `${id}-title`;
   const descId = description ? `${id}-desc` : undefined;
 
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [errorId, descId].filter(Boolean).join(" ") || undefined;
+
   const control = React.isValidElement(children)
     ? React.cloneElement(
         children as React.ReactElement<Record<string, unknown>>,
@@ -106,7 +109,10 @@ export function SettingRow({
             titleId,
           "aria-describedby":
             (children.props as Record<string, unknown>)["aria-describedby"] ??
-            descId,
+            describedBy,
+          "aria-invalid":
+            (children.props as Record<string, unknown>)["aria-invalid"] ??
+            (error ? true : undefined),
         },
       )
     : children;
@@ -150,7 +156,15 @@ export function SettingRow({
           {control}
         </div>
       </div>
-      {error}
+      {error && (
+        <p
+          id={errorId}
+          role="alert"
+          className="text-xs font-medium text-destructive"
+        >
+          {error}
+        </p>
+      )}
       {warning && <Alert variant="warning">{warning}</Alert>}
       {details && <HowItWorks>{details}</HowItWorks>}
     </div>
