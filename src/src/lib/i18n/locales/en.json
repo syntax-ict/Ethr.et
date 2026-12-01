@@ -7705,6 +7705,7 @@
   "audit.action.leave.cancelled": "Leave cancelled",
   "audit.action.leave.rejected": "Leave rejected",
   "audit.action.leave.recalled": "Leave changed by HR",
+  "audit.action.leave.recounted": "Leave counted again after new holidays",
   "audit.action.leave.requested": "Leave requested",
   "audit.action.leave_type.created": "Leave type created",
   "audit.action.leave_type.deleted": "Leave type deleted",

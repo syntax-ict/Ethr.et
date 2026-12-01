@@ -18,6 +18,10 @@ use Illuminate\Support\Carbon;
  * Hijri calendar: Ethiopia observes Islamic feasts by local moon sighting, so
  * the stored date can be a day out and HR is expected to confirm it.
  *
+ * `source` says which process made the row: `auto_detect` or `roll_forward`,
+ * NULL for one HR added by hand and for every row made before the column
+ * existed. The leave recount (LVR-DAYS-10) reads only the first two.
+ *
  * @property int $id
  * @property string $public_id
  * @property int $tenant_id
@@ -29,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property bool $recurring
  * @property bool $is_estimated
  * @property bool $is_active
+ * @property string|null $source
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Branch|null $branch
@@ -48,6 +53,7 @@ class Holiday extends Model
         'recurring',
         'is_estimated',
         'is_active',
+        'source',
     ];
 
     protected $hidden = [
