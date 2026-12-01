@@ -166,8 +166,14 @@ final class Resolver
             if ($this->shift === null) {
                 $this->hit($wd, 'AR-BREAK-04');
             }
-            if ($gap >= 0 && $this->readings->atMost($gap, self::MAX_BREAK) && $beforeEnd) {
+            // AR-SPLIT-07: on a split shift the limit grows by the absence that falls inside the gap.
+            $limit = self::MAX_BREAK + $this->absenceInGap($wd, $this->records[$closed]['out'], $ts);
+            if ($limit > self::MAX_BREAK) {
+                $this->hit($wd, 'AR-SPLIT-07');
+            }
+            if ($gap >= 0 && $this->readings->atMost($gap, $limit) && $beforeEnd) {
                 $this->hit($wd, 'AR-BREAK-01');
+                $this->records[$closed]['absences'][] = [$this->records[$closed]['out'], $ts];
                 $this->records[$closed]['out'] = null;
                 $this->records[$closed]['breaks'][] = 'out';
                 $this->records[$closed]['breaks'][] = 'in';
@@ -399,6 +405,14 @@ final class Resolver
         return $best;
     }
 
+    /** Seconds of the absence from `$from` to `$to` that fall inside the split shift's gap (AR-SPLIT-07); 0 with no second segment. */
+    private function absenceInGap(string $wd, int $from, int $to): int
+    {
+        $gap = $this->shift === null ? null : Shifts::gap($this->shift, $wd, $this->tz);
+
+        return $gap === null ? 0 : max(0, min($to, $gap[1]) - max($from, $gap[0]));
+    }
+
     private function hasRecordOn(string $wd): bool
     {
         foreach ($this->records as $r) {
@@ -419,6 +433,7 @@ final class Resolver
             'wd' => $wd,
             'conflict' => $conflict,
             'breaks' => [],
+            'absences' => [],
             'auto' => false,
         ];
     }
