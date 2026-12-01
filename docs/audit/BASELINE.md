@@ -5899,3 +5899,22 @@ None is placed with `after()`, so the change stays instant on MariaDB.
 **Same regex elsewhere, not changed.** `tests/Feature/Documents/DocumentPdfsTest.php` (`inflatedStreams()`, the reader `PdfText` was modelled on) has the identical pattern. Its pages are fixed HTML with no Faker text, so it cannot flake: it either always reads a page or always misses it, and today it passes. It is outside the payslip path and is left as a follow-up. `src/scripts/user-guide/build.mjs` uses a greedy match, which keeps a final `\r`, and is not affected.
 
 **Not done.** The mutation workflow was not re-run. The Feature, MariaDB and end-to-end suites were not run; nothing outside `tests/Accuracy/Restated` changed.
+
+### 25ci. Seven attendance gaps put into the register as Undecided, and what lateness reads after a shift or a holiday changes (2026-12-01)
+
+**Why.** Writing the golden cases for the mutation survivors ([25cf](#25cf-sixteen-golden-cases-for-scenarios-the-mutation-run-showed-were-unpinned-2026-11-30)) turned up questions the register does not answer. They were listed only in [`MUTATION-ENGINE-TRIAGE-2026-11-30.md`](MUTATION-ENGINE-TRIAGE-2026-11-30.md), where the rulings process and `RegisterConsistencyTest` do not read them.
+
+**What was added.** Seven Undecided rows in [`ATTENDANCE-RULES.md`](../ATTENDANCE-RULES.md), and items 12 to 18 in its "Waiting for a decision": AR-MIN-10 (a past day after its shift, working week or holidays change), AR-AUTO-04 (what AR-AUTO-03 does not say about punches after an automatic check-out), AR-DAY-14 (which of two open records a check-out closes), AR-DAY-12 (whether "within 5 minutes" includes exactly 5), AR-DAY-13 (how long an idempotency key holds), AR-BREAK-06 (a terminal's break buttons) and AR-DAY-11 (what a punch is told). The register now has 85 rules, 18 of them Undecided. Guide 12's case count was 81 and is 101 (after #980 and #982), and the seven new rules are in its list of rules with no case yet.
+
+**What AR-MIN-10 rests on, measured.** `tests/Feature/Attendance/ShiftAndHolidayEditsLatenessTest.php`, a check-in at 08:46 on an 08:30 shift with 10 minutes' grace, rated `late`, 16 minutes:
+- Shift deleted (possible only once its assignments have ended), or its start moved to 09:00: the day stays `late` and reads 0 late minutes on the timesheet, in payroll's reconciliation, and in the cap a lateness decision is validated against, so filing one is refused (422, "At most 0 minutes can be deducted").
+- Start moved to 08:00: the same day reads 46, and a 46 minute decision is accepted.
+- A lateness decision approved before the change keeps deducting its 16: payroll reads only the minutes an approved decision wrote on the record (`PayrollEngine::decidedLateness`), never the recomputed figure.
+- A holiday added on the day zeroes the minutes (AR-MIN-06); removed again, every figure returns to 16. A punch made on a holiday is rated present and stays present with 0 minutes after the holiday is removed.
+- Nothing re-rates past days when a shift or a holiday changes: there is no observer on `Shift`, and the shift controller's update and delete do not touch attendance.
+
+The three shift cases are recorded as findings (`markTestIncomplete` with the figures), not as failures: no rule says which figure is right. The test does not change any code.
+
+**Not settled.** The reconciliation register is cached for 10 minutes and is invalidated only by changes to attendance, corrections, leave, overtime, flags, conflicts and settings, so a shift or holiday edit should leave it stale; in the test it was never stale, and why was not found.
+
+**Runs.** The new file: 6 passed, 3 incomplete. `tests/Feature/Attendance` and `tests/Feature/Payroll` together: 917 passed, 3 incomplete (the same three), 0 failed. Pint and PHPStan pass. The full suite and `gates.sh` were not run.
