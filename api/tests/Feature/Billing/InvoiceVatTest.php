@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Models\Subscription;
+use App\Services\Admin\PlatformAnalyticsService;
 use App\Services\Billing\BillingService;
 use App\Support\ReaderDates;
 
@@ -209,5 +210,21 @@ describe('the billing page', function () {
 
         vatSeller(['seller_vat_number' => null]);
         expect(app(BillingService::class)->dashboard($subscription->tenant)['vat_rate_bps'])->toBe(0);
+    });
+});
+
+describe('the platform revenue figures', function () {
+    it('count what was paid before VAT, because VAT is owed to the Ministry and is not revenue', function () {
+        Invoice::factory()->paid()->create([
+            'tenant_id' => createTenant()->id,
+            'amount_cents' => 100000,
+            'tax_cents' => 15000,
+            'total_cents' => 115000,
+        ]);
+
+        $revenue = app(PlatformAnalyticsService::class)->revenue();
+
+        expect($revenue['collected_this_month_cents'])->toBe(100000)
+            ->and(end($revenue['monthly_trend'])['revenue_cents'])->toBe(100000);
     });
 });
