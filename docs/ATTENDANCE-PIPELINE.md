@@ -62,7 +62,8 @@ A live punch whose number equals exactly one current employee's `badge_number` o
 | Same idempotency key (a retry, an offline resend) | The original record is returned. |
 | Check-in from any method within 5 minutes of another (`AttendanceRules::MERGE_WINDOW_MINUTES`) | `ConflictResolver` merges them by source priority. Under 1 minute from the same source, it dedupes. |
 | Check-in after a check-out on the same day, within 180 minutes and before the shift's end | The day's record is reopened with a break noted (see above). No second record, no conflict. |
-| Check-in after the shift's end, or more than 180 minutes after the check-out, or from a manual or imported entry | A second record, flagged as an `AttendanceConflict` for HR. |
+| Check-in after the shift's end, or more than 180 minutes after the check-out | A second record, flagged as an `AttendanceConflict` for HR. |
+| Manual entry, CSV row or approved missed-punch claim (AR-DAY-08) | Measured check-in to check-in only: within 5 minutes of a check-in already on the day it is merged (earliest check-in, latest check-out); further than that from every check-in it is a second record, flagged as an `AttendanceConflict`, whatever its check-out is near. |
 | Check-out, or an `auto` punch, within 5 minutes of the day's check-out | A duplicate: no new record. |
 | Check-out with nothing open and nothing just closed | Refused: `NoOpenCheckIn`. |
 
