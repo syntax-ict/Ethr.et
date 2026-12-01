@@ -46,6 +46,7 @@ import { localizedPeriodLabel } from "@/lib/calendar/period-label";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { EmptyState } from "@/components/shared/empty-state";
 
 type AccountEdit = Partial<
   Pick<ChartOfAccountsEntry, "account_code" | "account_name">
@@ -330,12 +331,13 @@ function JournalExportSection() {
           query={runsQuery}
           loading={<Skeleton className="h-9 w-full" />}
           empty={
-            <p className="py-4 text-sm text-muted-foreground">
-              {t(
+            <EmptyState
+              size="sm"
+              title={t(
                 "accounting_page.no_runs",
                 "No payroll runs yet. Run payroll first, then export its journal.",
               )}
-            </p>
+            />
           }
         >
           {(runs) => (

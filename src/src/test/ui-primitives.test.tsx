@@ -113,6 +113,35 @@ describe("EmptyState heading level", () => {
   });
 });
 
+describe("EmptyState size", () => {
+  it("is the full page block by default and a compact one for a card", () => {
+    const { container, rerender } = render(<EmptyState title="Nothing here" />);
+    expect(container.firstElementChild).toHaveClass("py-16");
+    rerender(<EmptyState title="Nothing here" size="sm" />);
+    expect(container.firstElementChild).toHaveClass("py-8");
+    expect(container.firstElementChild).not.toHaveClass("py-16");
+    expect(screen.getByRole("heading", { name: "Nothing here" })).toHaveClass(
+      "text-sm",
+    );
+  });
+
+  it("keeps the sentence, the description and the action when compact", () => {
+    render(
+      <EmptyState
+        size="sm"
+        title="No rotations yet"
+        description="Create one to start."
+        action={<button type="button">New rotation</button>}
+      />,
+    );
+    expect(screen.getByText("No rotations yet")).toBeInTheDocument();
+    expect(screen.getByText("Create one to start.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "New rotation" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Dialog on a phone", () => {
   function open(props?: { mobileSheet?: boolean }) {
     render(

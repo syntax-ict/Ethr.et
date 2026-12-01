@@ -45,6 +45,7 @@ import { useCalendar } from "@/lib/calendar/calendar-context";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { ErrorState } from "@/components/shared/error-state";
+import { EmptyState } from "@/components/shared/empty-state";
 
 interface AssignmentForm {
   shift_public_id: string;
@@ -225,24 +226,24 @@ function AssignmentsContent() {
         <ErrorState onRetry={() => refetch()} />
       ) : assignments.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <CalendarRange className="h-12 w-12 text-muted-foreground/40" />
-            <p className="mt-3 font-medium">
-              {t("shift_assignments_page.no_assignments")}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("shift_assignments_page.no_assignments_desc")}
-            </p>
-            <Button
-              className="mt-4"
-              onClick={() => {
-                setForm(emptyForm());
-                setShowDialog(true);
-              }}
-            >
-              <Plus className="mr-2 h-4 w-4" />{" "}
-              {t("shift_assignments_page.assign_first")}
-            </Button>
+          <CardContent className="pt-6">
+            <EmptyState
+              icon={CalendarRange}
+              headingLevel="h2"
+              title={t("shift_assignments_page.no_assignments")}
+              description={t("shift_assignments_page.no_assignments_desc")}
+              action={
+                <Button
+                  onClick={() => {
+                    setForm(emptyForm());
+                    setShowDialog(true);
+                  }}
+                >
+                  <Plus className="mr-2 h-4 w-4" />{" "}
+                  {t("shift_assignments_page.assign_first")}
+                </Button>
+              }
+            />
           </CardContent>
         </Card>
       ) : (
