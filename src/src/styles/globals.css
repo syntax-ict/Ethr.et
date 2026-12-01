@@ -5,6 +5,51 @@
    picker and the utilities agree. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Metric-matched stand-in for the Ethiopic web face, used only while it loads.
+   Noto Sans Ethiopic is not preloaded (see app/root-shell.tsx), and until it
+   arrives Windows paints Amharic in Nyala, which is much narrower: Noto is 9%
+   wider at weight 400, 11% at 500, 14% at 600 and 17% at 700. The swap then
+   reflowed the page (measured 2026-12-01 on https://www.ethr.et/am in Windows
+   Chrome: at 1280px the landing h1 went from 2 lines to 3, 14 elements changed
+   height and the document grew 95px; at 768px 10 elements; at 390px 16
+   elements and 305px). Ebrima ships with Windows 8 and later, has Ethiopic
+   glyphs and a real bold, and `size-adjust` scales it per weight to the Noto
+   width (ratios measured over the page's real Amharic text). Injected as
+   styles on the live page this gave 0px and 1 element at 1280px, 0px and 0
+   elements at 768px, and 78px and 3 elements at 390px. The `unicode-range`
+   keeps the face from ever painting a Latin glyph.
+   It covers Windows only. Android, macOS and iOS have no Ebrima, so the face
+   is skipped and they fall back to their own Ethiopic face as before. They
+   are unchanged and were not measured. */
+@font-face {
+  font-family: "ETHR Ethiopic Fallback";
+  src: local("Ebrima");
+  font-weight: 100 400;
+  size-adjust: 94.5%;
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F;
+}
+@font-face {
+  font-family: "ETHR Ethiopic Fallback";
+  src: local("Ebrima");
+  font-weight: 500;
+  size-adjust: 96.5%;
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F;
+}
+@font-face {
+  font-family: "ETHR Ethiopic Fallback";
+  src: local("Ebrima Bold");
+  font-weight: 600;
+  size-adjust: 89%;
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F;
+}
+@font-face {
+  font-family: "ETHR Ethiopic Fallback";
+  src: local("Ebrima Bold");
+  font-weight: 700 900;
+  size-adjust: 92.5%;
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F;
+}
+
 /* ============================================================================
    ETHR — Global Theme
    Enterprise design tokens with Light, Dark, and High Contrast themes.
@@ -26,16 +71,16 @@
      happens to have. The bare "Noto Sans Ethiopic" stays behind it for a
      visitor who does have it installed and a build that could not fetch it. */
   --font-sans:
-    var(--font-inter), var(--font-noto-ethiopic), "Noto Sans Ethiopic",
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji";
+    var(--font-inter), var(--font-noto-ethiopic), "ETHR Ethiopic Fallback",
+    "Noto Sans Ethiopic", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
   /* Manrope for headings and dashboard figures. It has no Ethiopic glyphs, so
      Amharic headings fall through per glyph to the Ethiopic face. */
   --font-display:
     var(--font-manrope), var(--font-inter), var(--font-noto-ethiopic),
-    "Noto Sans Ethiopic", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
+    "ETHR Ethiopic Fallback", "Noto Sans Ethiopic", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono:
     "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono",
     Menlo, Consolas, "Liberation Mono", monospace;
