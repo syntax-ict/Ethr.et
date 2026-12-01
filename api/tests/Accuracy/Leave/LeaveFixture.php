@@ -88,6 +88,7 @@ final class LeaveFixture
                 'year' => $row['year'],
                 'entitled_days' => $row['entitled_tenths'] / 10, 'used_days' => $row['used_tenths'] / 10,
                 'carried_days' => $row['carried_tenths'] / 10, 'pending_days' => $row['pending_tenths'] / 10,
+                'imported_excess_days' => ($row['excess_tenths'] ?? 0) / 10,
             ]);
         }
 
@@ -256,6 +257,20 @@ final class LeaveFixture
             case 'carry':
                 $service->carryForward($tenant->id, $act['from'], $act['to']);
                 break;
+            case 'import':
+                // One leave row through the opening-balances commit, as HR: the importer's own
+                // route, so the split is the importer's and not the fixture's. Tenths of a day.
+                $row = [
+                    'employee_code' => $ctx['employee']->employee_code, 'leave_type_code' => $ctx['type']->code,
+                    'year' => (string) $act['year'], 'entitled_days' => number_format($act['entitled_tenths'] / 10, 1, '.', ''),
+                    'used_days' => number_format(($act['used_tenths'] ?? 0) / 10, 1, '.', ''),
+                    'carried_days' => number_format(($act['carried_tenths'] ?? 0) / 10, 1, '.', ''), 'line' => 2,
+                ];
+                $user = self::user($ctx, 'hr');
+                $response = $ctx['t']->actingAs($user)->postJson("http://{$tenant->subdomain}.ethr.test/api/v1/imports/balances/leave/commit", ['rows' => [$row]]);
+                $result['refused'] = $response->getStatusCode() >= 400;
+                $result['status'] = $response->getStatusCode();
+                break;
             case 'terminate':
                 $ctx['employee']->update(['termination_date' => $act['date']]);
                 break;
@@ -342,11 +357,12 @@ final class LeaveFixture
         $tenths = fn (float $days): int => (int) round($days * 10);
 
         return $row === null
-            ? ['entitled_tenths' => 0, 'used_tenths' => 0, 'carried_tenths' => 0, 'pending_tenths' => 0, 'remaining_tenths' => 0]
+            ? ['entitled_tenths' => 0, 'used_tenths' => 0, 'carried_tenths' => 0, 'excess_tenths' => 0, 'pending_tenths' => 0, 'remaining_tenths' => 0]
             : [
                 'entitled_tenths' => $tenths((float) $row->entitled_days),
                 'used_tenths' => $tenths((float) $row->used_days),
                 'carried_tenths' => $tenths((float) $row->carried_days),
+                'excess_tenths' => $tenths((float) $row->imported_excess_days),
                 'pending_tenths' => $tenths((float) $row->pending_days),
                 'remaining_tenths' => $tenths($row->remainingDays()),
             ];

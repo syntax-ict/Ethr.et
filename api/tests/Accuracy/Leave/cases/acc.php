@@ -178,12 +178,11 @@ return [
         'a missed day is caught up: the first run is on 15 June (month 6 of the year): 16 x 6 / 12 = 8.0',
     ], [$acc('2026-06-15')], [$ent(2026, 80)]),
 
-    $c('GL-ACC-019', ['LVR-ACC-03', 'LVR-ACC-10'], 'register (the ACC-10 state, undecided)', [
-        'a balance already holds 10.0 entitled; the 1 January target is 1.3, the 1 July target 9.3',
-        'accrual never lowers a balance: 10.0 both times',
+    $c('GL-ACC-019', 'LVR-ACC-03', 'register', [
+        'a balance already holds 10.0 entitled (seeded, not imported); the 1 January target is 1.3, the 1 July target 9.3',
+        'accrual never lowers a balance: 10.0 both times (a manual figure above the target holds accrual still)',
     ], [$acc('2026-01-01'), $acc('2026-07-01')], [$ent(2026, 100), $ent(2026, 100)], [
         'balances' => [['year' => 2026, 'entitled_tenths' => 100, 'used_tenths' => 0, 'carried_tenths' => 0, 'pending_tenths' => 0]],
-        'undecided' => true,
     ]),
 
     $c('GL-ACC-021', ['LVR-YEAR-02', 'LVR-ACC-01'], '06 LB-010', [
@@ -197,14 +196,31 @@ return [
         'employee' => ['hire_date' => '2025-03-01'],
     ]),
 
-    // Undecided rows: typed from the register's reading A, never asserted.
-    $c('GL-ACC-022', 'LVR-ACC-10', 'register', [
-        '10.0 imported for a 16-day monthly type holds accrual still until the target passes it',
-        '1 July: target 9.3, nothing added: 10.0. 1 August: target 10.7 adds 0.7: 10.7',
-    ], [$acc('2026-07-01'), $acc('2026-08-01')], [$ent(2026, 100), $ent(2026, 107)], [
-        'undecided' => true,
-        'balances' => [['year' => 2026, 'entitled_tenths' => 100, 'used_tenths' => 0, 'carried_tenths' => 0, 'pending_tenths' => 0]],
+    $c('GL-ACC-022', 'LVR-ACC-10', 'register, item 22 (ruled 2026-11-30, reading B)', [
+        '16-day monthly type, hired 2020. 1 March: month 3, target 16 x 3 / 12 = 4.0',
+        '10.0 imported in March is above the target: entitled 4.0, the 6.0 above it kept as the person own days; remaining 10.0',
+        '1 April: target round(16 x 4 / 12, 1) = 5.3: entitled 5.3, excess 6.0, remaining 11.3',
+        '1 August: target round(16 x 8 / 12, 1) = 10.7: entitled 10.7, excess 6.0, remaining 16.7',
+    ], [
+        $acc('2026-03-01'),
+        ['at' => '2026-03-01 06:00', 'do' => 'import', 'year' => 2026, 'entitled_tenths' => 100],
+        $acc('2026-04-01'),
+        $acc('2026-08-01'),
+    ], [
+        ['balance' => [2026 => ['entitled_tenths' => 40]]],
+        ['balance' => [2026 => ['entitled_tenths' => 40, 'excess_tenths' => 60, 'remaining_tenths' => 100]]],
+        ['balance' => [2026 => ['entitled_tenths' => 53, 'excess_tenths' => 60, 'remaining_tenths' => 113]]],
+        ['balance' => [2026 => ['entitled_tenths' => 107, 'excess_tenths' => 60, 'remaining_tenths' => 167]]],
     ]),
+
+    $c('GL-ACC-025', ['LVR-ACC-10', 'LVR-YEAR-02', 'LVR-YEAR-04'], 'register, item 22', [
+        'Ethiopian leave year, 16-day monthly type, employed since 2020; 2026-09-08 is Pagume 3 of year 2018, still month 12',
+        'target 16 x 12 / 12 = 16.0; 20.0 imported for 2018: entitled 16.0, excess 4.0, remaining 20.0',
+    ], [
+        ['at' => '2026-09-08 06:00', 'do' => 'import', 'year' => 2018, 'entitled_tenths' => 200],
+    ], [
+        ['balance' => [2018 => ['entitled_tenths' => 160, 'excess_tenths' => 40, 'remaining_tenths' => 200]]],
+    ], ['org' => ['leave_year' => 'ethiopian']]),
 
     $c('GL-ACC-023', 'LVR-ACC-09', 'register', [
         'a one-time type (marriage, 3 days) refills every leave year exactly as an annual type',
