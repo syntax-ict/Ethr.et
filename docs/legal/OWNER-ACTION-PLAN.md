@@ -11,6 +11,12 @@ The owner asked on 2026-12-01 for the decisions to be made for them. They are ma
 recommendations. Each takes effect only when the owner signs its record in §3. Nothing here
 moves a register row: a row moves when its evidence is held.
 
+**The owner's facts, given on 2026-12-01:** Syntax Technology is a sole proprietorship, trading
+since 2012 E.C. with capital of ETB 600,000, in computer training, printing and advertising, and
+software development. It holds a TIN and is VAT-registered, and its licence includes software
+development, design and implementation. ETHR is its product. The TIN and VAT numbers are kept
+outside the repository.
+
 **What the product already does, verified live on 2026-12-01**, so none of it is on this list:
 backups refused outside Ethiopia in production (L16, code), erasure of an organisation that has
 left (L20a), and recorded acceptance of the terms at sign-up (L26). All three are in the release
@@ -22,7 +28,7 @@ running on the live site.
 
 | Row | Decision | Why |
 |---|---|---|
-| L1 | **Form a separate one-person private limited company for the software business and ETHR, before the first paid customer signs a DPA. Keep Syntax Technology, the sole proprietorship, for computer training and for printing and advertising** | Syntax Technology has traded since 2012 E.C. with three lines of business (owner, 2026-12-01). As a sole proprietor the owner answers for a breach of payroll, identity or biometric data with personal assets (3), and today ETHR's exposure, with fines reported at up to 4% of turnover (2), shares those assets with two unrelated businesses. A separate company ring-fences it. Converting the whole sole proprietorship would move training and printing, with their licences and history, into the company for no gain. The Commercial Code, Proclamation 1243/2021, provides a one-person PLC formed by one person's declaration, so no second shareholder is needed (2). The cost is a second set of books and filings. L6, L11, L17 and L28 must be in the name of whoever will own ETHR long term, so the company comes first and they are done once. **If the Ministry of Trade does not yet register a one-person company, form an ordinary PLC with a second member** |
+| L1 | **Decided by the owner on 2026-12-01: Syntax Technology, the sole proprietorship, stays the business that owns and sells ETHR, and ETHR is its product. No separate company.** Recommended instead: a separate one-person private limited company for the software business (Commercial Code, Proclamation 1243/2021, class 2) | **The risk the owner accepts:** as a sole proprietor, the owner answers for a breach of payroll, identity or biometric data with personal assets (3). Fines are reported at up to 4% of turnover (2), and the training and printing businesses stand behind ETHR too. **Mitigations, in this order:** a DPA with every customer before its real data goes in (L14); a liability cap in the Terms and the MSA, written by counsel (L22, L23); keep ETHR's data in Ethiopia and erase it at the end of a contract, both already in the code (L16, L20a); ask an insurer whether cyber or professional liability cover is available in Ethiopia (3). **Revisit this decision** before signing a contract whose liability terms counsel cannot cap, before taking an investor, or when ETHR's revenue outgrows the other two businesses |
 | L18 | **The owner is the Data Protection Officer** until a member of staff can take the role, reached at a role mailbox `[confirm address]` | Art. 40 does not appear to make a DPO mandatory for ETHR (2), but every customer's DPA and the Authority need a named contact. A role and a mailbox cost nothing, and a mailbox survives a change of person |
 | L20 | **Adopt [`../operations/DATA-BREACH-RESPONSE.md`](../operations/DATA-BREACH-RESPONSE.md) as written**, with the owner as incident lead | It is drafted and unadopted, which means there is no procedure at the moment one is needed. It already holds the 72-hour notice to the Authority and the 24-hour notice to customers (2) |
 | L16 | **State that backup storage is in Ethiopia only for storage that physically is.** If none is, leave off-host copies off: local backups continue | Art. 22(1) (2). The statement is audited, with who made it and when. A wrong tick is a false statement on a record, and turns the code's protection off |
@@ -45,27 +51,29 @@ Each step names its register row. "Evidence" is what to file, outside the reposi
 | 6 | Ask EIPA for a search on **ETHR**, before spending more on the brand | L10 | The search result |
 | 7 | List every contractor or member of staff who contributed code, design or content ([`IP-OWNERSHIP-AND-ASSIGNMENT.md`](IP-OWNERSHIP-AND-ASSIGNMENT.md) §C) | L7 | The list |
 
-### Phase 1: the entity
+### Phase 1: Syntax Technology's registrations
 
-The new company exists before anything is registered in its name. Syntax Technology's own TIN, licence and VAT registration stay with training and printing, unchanged.
+Syntax Technology already has its TIN (L2) and VAT registration (L29), and a trade licence that
+includes software development, design and implementation (owner, 2026-12-01). What is left:
 
 | # | Do | Row | Where |
 |---|---|---|---|
-| 8 | **First ask** whether a one-person PLC can be registered today, and what it needs. Then register it: name reservation, the founder's declaration and articles, capital | L1 | Ministry of Trade and Regional Integration, or the regional trade bureau |
-| 9 | A new TIN for the company. It comes before the licence | L2 | Ministry of Revenues |
-| 10 | Trade licence in the company's name, listing software development, SaaS, and IT consultancy | L3 | As step 8 |
-| 11 | Move `ethr.et` to the company as registrant | L4 | Ethio Telecom (`.et` registry) |
-| 12 | Open a bank account in the company's name, then change the account in `platform_settings` so ETHR's invoices name it | L5 | A bank |
-| 13 | VAT or turnover-tax registration for the company, whichever the accountant says applies (3) | L29 | Ministry of Revenues |
+| 8 | Ask whether the licence's "software development, design and implementation" covers selling ETHR as a hosted subscription service, on-site installation of attendance terminals, and processing customers' employee data. If not, add the activity | L3 | Trade bureau |
+| 9 | Make Syntax Technology the registrant of `ethr.et`, if it is in a person's name | L4 | Ethio Telecom (`.et` registry) |
+| 10 | Put Syntax Technology's business bank account in the platform console's payment settings, so ETHR's invoices name it | L5 | A bank, then the platform console |
+| 11 | Ask the accountant what ETHR's invoices must state as Syntax Technology's VAT invoices, whether prices include VAT, and whether invoices must come from an approved or electronic system. Then the invoice is changed in the code to match | L30 | Accountant, Ministry of Revenues |
+| 12 | Settle the calendar of the VAT effective date ("September 1/2018") on the certificate | L29 | The certificate |
 
-### Phase 2: the company owns ETHR
+### Phase 2: Syntax Technology owns ETHR, on paper
+
+The owner's own work already belongs to Syntax Technology, because a sole proprietor and the
+business are one person (L6: nothing to sign). Contributors are the gap.
 
 | # | Do | Row |
 |---|---|---|
-| 14 | The owner, for Syntax Technology, assigns ETHR's code, design and documentation to the company | L6 |
-| 15 | Each contributor on the list from step 7 signs an assignment to the company | L7 |
-| 16 | File the trademark (word mark and logo, Class 42) in the company's name, if step 6 came back clear | L11 |
-| 17 | Deposit the computer program for copyright, now that the company demonstrably owns it | L28 |
+| 13 | Each contributor on the list from step 7 signs an assignment to Syntax Technology | L7 |
+| 14 | File the trademark (word mark and logo, Class 42) in Syntax Technology's name, if step 6 came back clear | L11 |
+| 15 | Deposit the computer program for copyright, once the assignments are signed | L28 |
 
 ### Phase 3: before the first customer puts real employee data in
 
@@ -74,19 +82,19 @@ without a DPA is the exposure the Proclamation creates (2).
 
 | # | Do | Row |
 |---|---|---|
-| 18 | Counsel reviews the Record of Processing, the DPIA, the DPA, the sub-processor list, the Privacy Policy, the Terms, the MSA, the SLA and the biometric policy | L12–L15, L21–L25 |
-| 19 | Register with the Authority as processor and as controller, by the procedure its reply gives | L17 |
-| 20 | Set a reminder two months before the certificate expires (two years, renewable) (2) | L19 |
-| 21 | Human Amharic translation of L21–L25, checked by counsel | L27 |
+| 16 | Counsel reviews the Record of Processing, the DPIA, the DPA, the sub-processor list, the Privacy Policy, the Terms, the MSA, the SLA and the biometric policy | L12–L15, L21–L25 |
+| 17 | Register with the Authority as processor and as controller, by the procedure its reply gives | L17 |
+| 18 | Set a reminder two months before the certificate expires (two years, renewable) (2) | L19 |
+| 19 | Human Amharic translation of L21–L25, checked by counsel | L27 |
 
 ### Phase 4: selling to government
 
 | # | Do | Row |
 |---|---|---|
-| 22 | Ask the accountant whether invoices must come from an approved system or sales register machine | L30 |
-| 23 | Confirm the withholding rate government bodies deduct, and price for it (3) | L31 |
-| 24 | Register as a supplier on the government e-procurement system | L33 |
-| 25 | Send the INSA question (§3.6) to the first government buyer | L34 |
+| 20 | Ask the Ministry of Revenues for a current tax clearance for Syntax Technology, which public procurement expects (2) | L33 |
+| 21 | Confirm the withholding rate government bodies deduct, and price for it (3) | L31 |
+| 22 | Register as a supplier on the government e-procurement system | L33 |
+| 23 | Send the INSA question (§3.6) to the first government buyer | L34 |
 
 If Syntax Technology employs anyone, L32 (pension and employment income tax for its own staff)
 applies from the first salary, in any phase.
@@ -106,12 +114,12 @@ binds a customer or is filed with an authority still waits for counsel.
 ### 3.1 L1: the legal form
 
 > I, the owner of Syntax Technology, a sole proprietorship of [address], TIN [ ], decide on
-> [date] to form a one-person private limited company, [proposed name], for the software
-> business and ETHR, before the first paid customer of ETHR signs a Data Processing Agreement.
-> Syntax Technology continues as a sole proprietorship for computer training and for printing
-> and advertising. ETHR's code, brand, customers and data-protection registration will be held
-> by the company from the start, so that liability for ETHR rests with it. If a one-person
-> company cannot yet be registered, an ordinary private limited company will be formed instead.
+> [date] that Syntax Technology owns and sells ETHR as one of its products, and that no
+> separate company is formed for it now. I understand that as a sole proprietor I am personally
+> liable for ETHR, including for a breach of the personal data it processes, and that the
+> assets of Syntax Technology's other businesses stand behind it. I will revisit this decision
+> before signing a contract whose liability counsel cannot cap, before taking an investor, or
+> when ETHR's revenue exceeds that of Syntax Technology's other businesses.
 >
 > Signed: [signature] — Owner, Syntax Technology — [date]
 
@@ -191,7 +199,7 @@ Sign **one** of the two.
   [Haymanot & Advocates Q&A](https://www.haymanotbelay.com/ethiopia-personal-data-protection-qa-guide/),
   [Kiya Law update](https://www.kiyalaw.com/insights/data-protection-proclamation-1321-2024-legal-update/).
   Read the Authority's own site, or the Federal Negarit Gazette, before relying on it.
-- **Checked on 2026-12-01 (2): the one-person PLC.** The Commercial Code, Proclamation No.
+- **Checked on 2026-12-01 (2): the one-person PLC, the form recommended for L1 and not chosen.** The Commercial Code, Proclamation No.
   1243/2021, recognises a one-person private limited company, formed by one person's
   declaration, and a sole proprietor may convert into one. Its member can still be liable with
   the company for specified acts. Registration was at one point reported to wait for a Ministry
@@ -201,6 +209,7 @@ Sign **one** of the two.
   [KPMG on the revised Commercial Code](https://assets.kpmg.com/content/dam/kpmg/ke/pdf/tax/Tax%20Alert%20-%20Revised%20Commercial%20Code%20of%20Ethiopia_final.pdf),
   [The Reporter on licensing one-person companies](https://www.thereporterethiopia.com/25864/).
 - **Not checked (3).** Fees, forms and processing times at every office, VAT and turnover-tax
-  thresholds, the withholding rate on government payments, whether the Ministry of Trade registers
-  a one-person PLC today, what capital it asks for, and whether Syntax Technology's existing
-  licence already lists software development. Ask the office, the accountant or counsel.
+  thresholds, the withholding rate on government payments, whether the licence's software
+  activity covers a hosted subscription service, what a VAT invoice for ETHR must state, and
+  whether cyber or professional liability insurance is sold in Ethiopia. Ask the office, the
+  accountant, an insurer or counsel.
