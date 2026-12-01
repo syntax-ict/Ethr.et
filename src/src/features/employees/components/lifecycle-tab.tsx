@@ -37,6 +37,7 @@ import {
   type TransitionPayload,
 } from "../api";
 import { PaidMonthNotice } from "./paid-month-notice";
+import { EmptyState } from "@/components/shared/empty-state";
 
 // ── LIFECYCLE TAB ──────────────────────────────────────────────
 
@@ -201,12 +202,13 @@ export function LifecycleTab({
               </div>
             }
             empty={
-              <p className="text-center text-sm text-muted-foreground py-4">
-                {t(
+              <EmptyState
+                size="sm"
+                title={t(
                   "employee.lifecycle.no_transitions",
                   "No transitions yet. Employee is in initial state.",
                 )}
-              </p>
+              />
             }
           >
             {(transitions) => (

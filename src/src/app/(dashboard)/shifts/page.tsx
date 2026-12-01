@@ -63,6 +63,7 @@ import { ErrorState } from "@/components/shared/error-state";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
 import { FilterBar } from "@/components/shared/filter-bar";
 import { ShiftCoverageCharts } from "@/features/shifts/components/shift-coverage-charts";
+import { EmptyState } from "@/components/shared/empty-state";
 
 /** A date on each ISO weekday (1 = Monday), for naming it in the reader's language. */
 const WEEKDAY_DATE = (d: number) => `2024-01-0${d}`;
@@ -286,22 +287,27 @@ export default function ShiftsPage() {
           <ErrorState onRetry={() => refetch()} />
         ) : filtered.length === 0 ? (
           <Card>
-            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <Clock className="h-12 w-12 text-muted-foreground/40" />
-              <p className="mt-3 font-medium">
-                {search
-                  ? t("shifts_page.no_match")
-                  : t("shifts_page.no_shifts_yet")}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {search ? "" : t("shifts_page.create_first_hint")}
-              </p>
-              {!search && (
-                <Button className="mt-4" onClick={openCreate}>
-                  <Plus className="mr-2 h-4 w-4" />{" "}
-                  {t("shifts_page.create_shift")}
-                </Button>
-              )}
+            <CardContent className="pt-6">
+              <EmptyState
+                icon={Clock}
+                headingLevel="h2"
+                title={
+                  search
+                    ? t("shifts_page.no_match")
+                    : t("shifts_page.no_shifts_yet")
+                }
+                description={
+                  search ? undefined : t("shifts_page.create_first_hint")
+                }
+                action={
+                  !search && (
+                    <Button onClick={openCreate}>
+                      <Plus className="mr-2 h-4 w-4" />{" "}
+                      {t("shifts_page.create_shift")}
+                    </Button>
+                  )
+                }
+              />
             </CardContent>
           </Card>
         ) : (

@@ -13,6 +13,7 @@ import { ArrowRight, CalendarDays, Plus, TreePalm } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { WidgetError } from "./widget-error";
 import { sickNextTierLabel } from "@/features/leave/sick-leave";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export function LeaveOverview() {
   const { t, locale } = useT();
@@ -71,28 +72,28 @@ export function LeaveOverview() {
       </CardHeader>
       <CardContent>
         {balances.length === 0 ? (
-          <div className="flex flex-col items-center py-6 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/80">
-              <TreePalm className="h-6 w-6 text-muted-foreground/60" />
-            </div>
-            <p className="mt-3 text-sm font-medium text-foreground">
-              {t("dashboard.no_leave_configured", "No leave configured")}
-            </p>
-            {can.manageLeaveTypes ? (
-              <Button variant="outline" size="sm" className="mt-3" asChild>
-                <Link href="/settings/leave-types">
-                  {t("dashboard.set_up_leave_types", "Set up leave types")}
-                </Link>
-              </Button>
-            ) : (
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {t(
-                  "dashboard.contact_hr_leave",
-                  "Contact HR to set up leave types",
-                )}
-              </p>
-            )}
-          </div>
+          <EmptyState
+            icon={TreePalm}
+            size="sm"
+            title={t("dashboard.no_leave_configured", "No leave configured")}
+            description={
+              can.manageLeaveTypes
+                ? undefined
+                : t(
+                    "dashboard.contact_hr_leave",
+                    "Contact HR to set up leave types",
+                  )
+            }
+            action={
+              can.manageLeaveTypes ? (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/settings/leave-types">
+                    {t("dashboard.set_up_leave_types", "Set up leave types")}
+                  </Link>
+                </Button>
+              ) : null
+            }
+          />
         ) : (
           <div className="space-y-4">
             {balances.map((b, i) => {

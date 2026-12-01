@@ -58,6 +58,7 @@ import { todayIn } from "@/lib/utils/date";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { auditActionLabel } from "@/lib/audit/labels";
 import { intlLocale } from "@/lib/i18n/config";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export default function AdminConsolePage() {
   const { t } = useT();
@@ -723,12 +724,13 @@ export default function AdminConsolePage() {
             ) : !audit ? (
               <Skeleton className="h-32 w-full" />
             ) : audit.data.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                {t(
+              <EmptyState
+                size="sm"
+                title={t(
                   "admin_console_page.no_recent_activity",
                   "No recent activity",
                 )}
-              </p>
+              />
             ) : (
               <div className="space-y-1.5">
                 {audit.data.slice(0, 15).map((log, index) => (
@@ -1096,12 +1098,13 @@ function RevenueBars({
   // paid yet", which is what they meant on production.
   if (recent.every((m) => m.revenue_cents === 0)) {
     return (
-      <p className="py-12 text-center text-sm text-muted-foreground">
-        {t(
+      <EmptyState
+        size="sm"
+        title={t(
           "admin_console_page.no_revenue_yet",
           "No payments recorded in the last six months",
         )}
-      </p>
+      />
     );
   }
 

@@ -33,6 +33,7 @@ import {
   SupportThread,
 } from "@/features/support/components";
 import { RequestList, StatusFilter } from "@/features/support/list";
+import { EmptyState } from "@/components/shared/empty-state";
 
 /**
  * ETHR's support inbox: every request an organisation passed on, with the
@@ -102,14 +103,17 @@ function ConsoleSupportInner() {
             showRequester
             showOrganisation
             empty={
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                {status === "open"
-                  ? t(
-                      "support.console_none_open",
-                      "Nothing is waiting for ETHR.",
-                    )
-                  : t("support.none_here", "No requests here.")}
-              </p>
+              <EmptyState
+                size="sm"
+                title={
+                  status === "open"
+                    ? t(
+                        "support.console_none_open",
+                        "Nothing is waiting for ETHR.",
+                      )
+                    : t("support.none_here", "No requests here.")
+                }
+              />
             }
           />
           <PaginationControls meta={query.data?.meta} onPageChange={setPage} />
