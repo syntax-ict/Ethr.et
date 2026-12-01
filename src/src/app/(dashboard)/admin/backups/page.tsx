@@ -490,7 +490,11 @@ function StorageCard({ state }: { state: BackupConsoleState }) {
               id={locatedId}
               checked={form.located_in_ethiopia}
               aria-invalid={errors.located_in_ethiopia ? true : undefined}
-              aria-describedby={`${locatedId}-help`}
+              aria-describedby={
+                errors.located_in_ethiopia?.[0]
+                  ? `${locatedId}-help ${locatedId}-error`
+                  : `${locatedId}-help`
+              }
               onCheckedChange={(checked) =>
                 setForm((prev) => ({
                   ...prev,
@@ -528,7 +532,11 @@ function StorageCard({ state }: { state: BackupConsoleState }) {
             </HowItWorks>
           )}
           {errors.located_in_ethiopia?.[0] && (
-            <p className="pl-7 text-xs text-destructive" role="alert">
+            <p
+              id={`${locatedId}-error`}
+              className="pl-7 text-xs text-destructive"
+              role="alert"
+            >
               {errors.located_in_ethiopia[0]}
             </p>
           )}
