@@ -83,7 +83,7 @@ trait ValidatesLeaveTypeIntegrity
             // must not be refused for a gap that was already there. The gap is shown on the type
             // instead (`below_statutory_floor_from_year`).
             $law = SeniorityFloor::lawFor($tenant);
-            $changes = $current === null;
+            $changes = $current === null || (is_string($code) && $code !== '' && strtolower($code) !== strtolower((string) $current->code));
             foreach (['default_days', 'seniority_every_years', 'seniority_extra_days', 'seniority_first_step_after_years'] as $field) {
                 if ($current !== null && $this->has($field)) {
                     $sent = $this->input($field);

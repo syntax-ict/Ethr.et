@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 // LVR-ACC-08 (ruled 2026-12-01): the migration raises the CURRENT leave year's rows of annual-accrual
@@ -100,18 +101,73 @@ it('writes one log line per organisation with the counts, and no notification', 
         && $context['left_for_hr_because_entitled_days_was_changed'] === 1)->once();
 });
 
-it('leaves a monthly-accrual type and a type with no step alone', function () {
+it('leaves a monthly-accrual type alone, even when its person has a step due and holds the old value', function () {
     Carbon::setTestNow('2026-12-01 09:00:00');
     $tenant = createTenant(['settings' => ['leave_year' => 'gregorian']]);
     $monthly = LeaveType::factory()->monthly()->create(['tenant_id' => $tenant->id, 'default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1]);
-    $flat = LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'flat', 'accrual_type' => AccrualType::ANNUAL, 'default_days' => 16, 'seniority_every_years' => null, 'seniority_extra_days' => null]);
+    // Hired 2024-03-15 and at 16.0: exactly the row an annual type would raise to 17.0.
     $person = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2024-03-15']);
-    $rows = array_map(fn (LeaveType $t) => LeaveBalance::query()->create([
-        'tenant_id' => $tenant->id, 'employee_id' => $person->id, 'leave_type_id' => $t->id, 'year' => 2026,
-        'entitled_days' => 3.0, 'used_days' => 0, 'carried_days' => 0, 'pending_days' => 0,
-    ]), [$monthly, $flat]);
+    $row = LeaveBalance::query()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $person->id, 'leave_type_id' => $monthly->id, 'year' => 2026,
+        'entitled_days' => 16.0, 'used_days' => 0, 'carried_days' => 0, 'pending_days' => 0,
+    ]);
 
     raiseMigration()->raise();
 
-    expect((float) $rows[0]->fresh()->entitled_days)->toBe(3.0)->and((float) $rows[1]->fresh()->entitled_days)->toBe(3.0);
+    expect((float) $row->fresh()->entitled_days)->toBe(16.0);
+});
+
+it('leaves a type with no step alone', function () {
+    Carbon::setTestNow('2026-12-01 09:00:00');
+    $tenant = createTenant(['settings' => ['leave_year' => 'gregorian']]);
+    $flat = LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'flat', 'accrual_type' => AccrualType::ANNUAL, 'default_days' => 16, 'seniority_every_years' => null, 'seniority_extra_days' => null]);
+    $person = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2024-03-15']);
+    $row = LeaveBalance::query()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $person->id, 'leave_type_id' => $flat->id, 'year' => 2026,
+        'entitled_days' => 3.0, 'used_days' => 0, 'carried_days' => 0, 'pending_days' => 0,
+    ]);
+
+    raiseMigration()->raise();
+
+    expect((float) $row->fresh()->entitled_days)->toBe(3.0);
+});
+
+it('does not read another organisation\'s employee for a balance that points at one', function () {
+    Carbon::setTestNow('2026-12-01 09:00:00');
+    $mine = createTenant(['settings' => ['leave_year' => 'gregorian']]);
+    $other = createTenant(['settings' => ['leave_year' => 'gregorian']]);
+    $type = raiseType($mine);
+    // A balance of this organisation whose employee id is the other organisation's person, hired 2024-03-15:
+    // read through that person it would be raised from 16.0 to 17.0.
+    $stranger = Employee::factory()->create(['tenant_id' => $other->id, 'hire_date' => '2024-03-15']);
+    $row = LeaveBalance::query()->create([
+        'tenant_id' => $mine->id, 'employee_id' => $stranger->id, 'leave_type_id' => $type->id, 'year' => 2026,
+        'entitled_days' => 16.0, 'used_days' => 0, 'carried_days' => 0, 'pending_days' => 0,
+    ]);
+
+    raiseMigration()->raise();
+
+    expect((float) $row->fresh()->entitled_days)->toBe(16.0);
+});
+
+it('raises a large organisation in a few statements, not one per row', function () {
+    Carbon::setTestNow('2026-12-01 09:00:00');
+    $tenant = createTenant(['settings' => ['leave_year' => 'gregorian']]);
+    $type = raiseType($tenant);
+    $ids = [];
+    foreach (range(1, 12) as $i) {
+        [, $row] = raiseFixture($tenant, $type, '2024-03-15', 16.0);
+        $ids[] = $row->id;
+    }
+
+    $queries = 0;
+    DB::listen(function () use (&$queries): void {
+        $queries++;
+    });
+    $found = raiseMigration()->raise();
+
+    expect($found[$tenant->id]['raised'])->toBe(12)
+        ->and(LeaveBalance::query()->whereIn('id', $ids)->where('entitled_days', 17.0)->count())->toBe(12)
+        // tenants, leave types, one chunk read, one update, and the end of the chunk: not 12 updates.
+        ->and($queries)->toBeLessThan(12);
 });

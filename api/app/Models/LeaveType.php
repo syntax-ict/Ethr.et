@@ -57,7 +57,7 @@ class LeaveType extends Model
             'seniority_every_years' => 'integer',
             'seniority_extra_days' => 'decimal:1',
             'seniority_first_step_after_years' => 'integer',
-            'seniority_first_step_changes_from_year' => 'integer',
+            'seniority_first_step_history' => 'array',
             'carry_forward' => 'boolean',
             'requires_approval' => 'boolean',
             'requires_attachment' => 'boolean',
@@ -118,35 +118,109 @@ class LeaveType extends Model
      * the law's, one step for every additional period after the first year
      * (Proclamation 1156/2019 Art. 77(1)).
      *
-     * A change HR makes applies from the next leave year: the year it is made
-     * stays on the reading it had, so B for year y + 1 equals A for year y and
-     * nobody's figure falls. There are only two readings, so the reading before
-     * a change is the other one.
+     * `seniority_first_step_after_years` is the reading shown on the form: the
+     * one in force, or the one that applies from the next leave year once a move
+     * is pending. `seniority_first_step_history` is null until the first move; it
+     * then lists `{from_year, value}` entries in ascending order, the first at
+     * `from_year` 0 holding the reading the type began with. The reading for a
+     * leave year is the value of the latest entry whose `from_year` is not after
+     * it, so a year already paid is read as it was paid, however many moves
+     * followed.
      */
     public function seniorityFirstStepFor(int $leaveYear): int
     {
-        $now = (int) $this->seniority_first_step_after_years;
-        $from = $this->seniority_first_step_changes_from_year;
+        $reading = (int) $this->seniority_first_step_after_years;
 
-        return $from !== null && $leaveYear < (int) $from ? 1 - $now : $now;
+        foreach ($this->seniorityHistory() as $entry) {
+            if ($entry['from_year'] <= $leaveYear) {
+                $reading = $entry['value'];
+            }
+        }
+
+        return $reading;
+    }
+
+    /**
+     * The history as a clean ascending list; empty when no move was ever made.
+     *
+     * @return list<array{from_year: int, value: int}>
+     */
+    public function seniorityHistory(): array
+    {
+        $history = $this->seniority_first_step_history;
+        if (! is_array($history)) {
+            return [];
+        }
+
+        $entries = [];
+        foreach ($history as $entry) {
+            if (is_array($entry) && isset($entry['from_year'], $entry['value'])) {
+                $entries[] = ['from_year' => (int) $entry['from_year'], 'value' => (int) $entry['value']];
+            }
+        }
+        usort($entries, fn (array $x, array $y): int => $x['from_year'] <=> $y['from_year']);
+
+        return $entries;
     }
 
     /**
      * Moves the type to another reading from leave year `$currentYear + 1`. A
-     * move back before it has taken effect cancels it. Does not save.
+     * second move in the same year replaces the pending one; a move back to the
+     * reading in force removes it. Does not save.
      */
     public function moveSeniorityFirstStep(int $reading, int $currentYear): void
     {
-        $now = (int) $this->seniority_first_step_after_years;
-        if ($reading === $now) {
+        $history = $this->seniorityHistory();
+        if ($history === []) {
+            // The reading the type has had so far is the stored one.
+            $history = [['from_year' => 0, 'value' => (int) $this->seniority_first_step_after_years]];
+        }
+
+        // Anything pending (from a year after this one) is replaced.
+        $history = array_values(array_filter($history, fn (array $entry): bool => $entry['from_year'] <= $currentYear));
+        $this->seniority_first_step_history = $history;
+        $inForce = $this->seniorityFirstStepFor($currentYear);
+
+        if ($reading !== $inForce) {
+            $history[] = ['from_year' => $currentYear + 1, 'value' => $reading];
+        }
+
+        $this->seniority_first_step_after_years = $reading;
+        $this->seniority_first_step_history = $this->collapsed($history);
+    }
+
+    /**
+     * After the organisation's leave year calendar changed (Gregorian and
+     * Ethiopian numbers differ by about 7 or 8): the history is in the old
+     * calendar's years, so it is reduced to the reading in force now, and a move
+     * still pending is entered again for the new calendar's next leave year.
+     * Does not save.
+     */
+    public function rebaseSeniorityHistory(int $oldCurrentYear, int $newCurrentYear): void
+    {
+        if ($this->seniorityHistory() === []) {
             return;
         }
 
-        $from = $this->seniority_first_step_changes_from_year;
-        $pending = $from !== null && (int) $from > $currentYear;
+        $inForce = $this->seniorityFirstStepFor($oldCurrentYear);
+        $shown = (int) $this->seniority_first_step_after_years;
+        $history = [['from_year' => 0, 'value' => $inForce]];
+        if ($shown !== $inForce) {
+            $history[] = ['from_year' => $newCurrentYear + 1, 'value' => $shown];
+        }
 
-        $this->seniority_first_step_after_years = $reading;
-        $this->seniority_first_step_changes_from_year = $pending ? null : $currentYear + 1;
+        $this->seniority_first_step_history = $this->collapsed($history);
+    }
+
+    /**
+     * A history that is only the starting reading says nothing: null.
+     *
+     * @param  list<array{from_year: int, value: int}>  $history
+     * @return list<array{from_year: int, value: int}>|null
+     */
+    private function collapsed(array $history): ?array
+    {
+        return count($history) <= 1 ? null : $history;
     }
 
     public function leaveRequests(): HasMany

@@ -36,7 +36,7 @@ final class LeaveBalanceService
 
             if ($employee->hire_date->lt($until)) {
                 $completedYears = (int) $employee->hire_date->diffInYears($until);
-                $reading = $leaveType->seniority_first_step_changes_from_year === null
+                $reading = $leaveType->seniorityHistory() === []
                     ? (int) $leaveType->seniority_first_step_after_years
                     : $leaveType->seniorityFirstStepFor(($leaveYear ?? LeaveYear::forTenantId($employee->tenant_id))->yearOf($asOf));
                 $days += intdiv(max(0, $completedYears - $reading), $every) * $extra;

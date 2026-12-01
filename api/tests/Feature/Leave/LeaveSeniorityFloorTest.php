@@ -119,3 +119,15 @@ it('shows no gap on a type whose code is not annual', function () {
 
     expect(test()->getJson(floorTypeUrl($tenant, $type))->assertOk()->json())->toHaveKey('below_statutory_floor_from_year', null);
 });
+
+it('checks a request that only changes the code to annual', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $type = LeaveType::factory()->monthly()->create(['tenant_id' => $tenant->id, 'code' => 'annual_ls', 'default_days' => 16, 'seniority_every_years' => null, 'seniority_extra_days' => null]);
+
+    // 16 days with no step is below the law from 3 completed years: becoming `annual` brings it under the floor.
+    test()->putJson(floorTypeUrl($tenant, $type), ['code' => 'annual'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('seniority_extra_days');
+    expect($type->fresh()->code)->toBe('annual_ls');
+});

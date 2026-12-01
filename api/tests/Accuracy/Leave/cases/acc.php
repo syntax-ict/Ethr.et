@@ -163,9 +163,10 @@ return [
     // Items 1 and 7 ruled 2026-12-01: the B variants (offset 1, the law) of the two cases above, and the cases the rulings add.
     $c('GL-ACC-030', ['LVR-ACC-07', 'LVR-ENT-03'], 'register, items 1 and 7 (ruled 2026-12-01), reading B', [
         'as GL-ACC-014 on reading B (offset 1): hired 2024-03-15, monthly accrual, 16 with the step',
-        '1 February: 1 completed year at 28 February: 16 + intdiv(0, 2) = 16; 16 x 2 / 12 = 2.67 -> 2.7',
-        '1 March: 2 completed years at 31 March: 16 + intdiv(1, 2) = 16; 16 x 3 / 12 = 4.0',
-        '1 December: 16 x 12 / 12 = 16.0 (the third anniversary is 2027-03-15)',
+        'every run takes the entitlement at the leave year\'s last day, 2026-12-31: 2 completed years (the second anniversary is 2026-03-15), 16 + intdiv(1, 2) = 16',
+        '1 February: 16 x 2 / 12 = 2.67 -> 2.7',
+        '1 March: 16 x 3 / 12 = 4.0',
+        '1 December: 16 x 12 / 12 = 16.0 (the third anniversary is 2027-03-15, in the next year)',
     ], [$acc('2026-02-01'), $acc('2026-03-01'), $acc('2026-12-01')], [$ent(2026, 27), $ent(2026, 40), $ent(2026, 160)], [
         'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
         'employee' => ['hire_date' => '2024-03-15'],
@@ -194,10 +195,10 @@ return [
 
     $c('GL-ACC-032', ['LVR-ACC-06', 'LVR-ACC-07', 'LVR-ENT-03'], 'register, item 7 (ruled 2026-12-01), reading B', [
         'a leaver: hired 2023-09-15, left 2026-06-30, monthly accrual 16 with the step, offset 1 (the law)',
-        '1 June run: months employed 6 (January to June); service counted to 2026-06-30: 2 completed years (the third anniversary is 2026-09-15)',
-        '16 + intdiv(1, 2) = 16; 16 x 6 / 12 = 8.0',
-        '1 September run: months employed still 6; service is counted to the earlier of the month end and 2026-06-30, so still 2 years: 8.0',
-        'counted to 2026-09-30 it would be 3 years, 17 x 6 / 12 = 8.5, half a day earned after leaving',
+        'every run takes the entitlement at the earlier of the leave year\'s last day, 2026-12-31, and the termination date, 2026-06-30',
+        '1 June run: months employed 6 (January to June); at 2026-06-30 2 completed years (the third anniversary is 2026-09-15): 16 + intdiv(1, 2) = 16; 16 x 6 / 12 = 8.0',
+        '1 September run: months employed still 6 and the date is still 2026-06-30, so 8.0',
+        'counted to 2026-12-31 it would be 3 years, 17 x 6 / 12 = 8.5, half a day earned after leaving',
     ], [$acc('2026-06-01'), $acc('2026-09-01')], [$ent(2026, 80), $ent(2026, 80)], [
         'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
         'employee' => ['hire_date' => '2023-09-15', 'termination_date' => '2026-06-30'],

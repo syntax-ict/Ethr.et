@@ -17,10 +17,14 @@ use Illuminate\Support\Facades\Schema;
  * more than the law. The reading is stored per type:
  * `default + intdiv(max(0, years - offset), every) x extra`.
  *
- * `seniority_first_step_after_years` is the reading in force. A change HR makes
- * applies from the next leave year, so `seniority_first_step_changes_from_year`
- * holds the first leave year the stored reading applies to; before it, the type
- * is on the other reading (there are only two). Null means no change is pending.
+ * `seniority_first_step_after_years` is the reading shown on the form: the one in
+ * force, or the one that applies from the next leave year once a move is pending.
+ * A change HR makes applies from the next leave year, and a year already paid keeps
+ * the reading it was paid on however many moves follow, so
+ * `seniority_first_step_history` (JSON, null until the first move) lists
+ * `{from_year, value}` entries in ascending order; the first, at `from_year` 0, is
+ * the reading the type began with. The reading for a leave year is the value of the
+ * latest entry whose `from_year` is not after it.
  *
  * Every type that exists gets 0, the organisation's own more generous policy:
  * it pays exactly what it paid yesterday. The new column names no application
@@ -33,14 +37,14 @@ return new class extends Migration
     {
         Schema::table('leave_types', function (Blueprint $table) {
             $table->unsignedTinyInteger('seniority_first_step_after_years')->default(0);
-            $table->unsignedSmallInteger('seniority_first_step_changes_from_year')->nullable();
+            $table->json('seniority_first_step_history')->nullable();
         });
     }
 
     public function down(): void
     {
         Schema::table('leave_types', function (Blueprint $table) {
-            $table->dropColumn(['seniority_first_step_after_years', 'seniority_first_step_changes_from_year']);
+            $table->dropColumn(['seniority_first_step_after_years', 'seniority_first_step_history']);
         });
     }
 };

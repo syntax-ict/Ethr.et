@@ -303,11 +303,17 @@ describe("<LeaveTypesPage>", () => {
     server.use(me(["leave.manageTypes", "leave.viewTypes"]));
     renderPage();
 
-    expect(
-      await screen.findByText(
-        "Below the law from year 3 of service. Add a seniority step or more days.",
-      ),
-    ).toBeInTheDocument();
+    const warning =
+      "Below the law from year 3 of service. Add a seniority step or more days.";
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+
+    // The same warning stands in the edit dialog.
+    const user = userEvent.setup();
+    const row = screen.getByText("Annual Leave").closest("tr")!;
+    await user.click(
+      within(row).getByRole("button", { name: "Edit Annual Leave" }),
+    );
+    expect(await screen.findAllByText(warning)).toHaveLength(2);
   });
 
   it("starts a new leave type on the law's reading", async () => {

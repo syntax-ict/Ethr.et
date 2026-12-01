@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -123,6 +124,10 @@ export default function LeaveTypesPage() {
   const { t } = useT();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // The first year of service at which the type being edited is below the law.
+  const [editingBelowFloor, setEditingBelowFloor] = useState<number | null>(
+    null,
+  );
   const { requestConfirm, confirmDialog } = useConfirm();
 
   const {
@@ -177,6 +182,7 @@ export default function LeaveTypesPage() {
 
   function openEdit(lt: LeaveType) {
     setEditingId(lt.public_id);
+    setEditingBelowFloor(lt.below_statutory_floor_from_year ?? null);
     // `reset` rather than per-field setValue: it also clears errors and the
     // dirty/touched state, so a field rejected on the previous record does not
     // open the dialog already showing a stale message against a valid value.
@@ -375,11 +381,14 @@ export default function LeaveTypesPage() {
                       <span key="n" className="font-medium">
                         {lt.name}
                         {lt.below_statutory_floor_from_year != null && (
-                          <span className="block text-caption font-normal text-destructive">
+                          <Badge
+                            variant="warning"
+                            className="mt-1 block w-fit whitespace-normal font-normal"
+                          >
                             {t("leave_types_page.below_floor", undefined, {
                               year: lt.below_statutory_floor_from_year,
                             })}
-                          </span>
+                          </Badge>
                         )}
                       </span>,
                       <span key="c" className="font-mono text-muted-foreground">
@@ -493,6 +502,13 @@ export default function LeaveTypesPage() {
               noValidate
             >
               <FormErrorSummary message={rootError} />
+              {editingId && editingBelowFloor != null && (
+                <Alert variant="warning">
+                  {t("leave_types_page.below_floor", undefined, {
+                    year: editingBelowFloor,
+                  })}
+                </Alert>
+              )}
 
               <FormField
                 id="lt_name"
