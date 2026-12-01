@@ -9,12 +9,14 @@
         (.github/workflows/mutation.yml, ./scripts/gates.sh mutation with
         MUTATION_SUITE=default): phpunit.xml with only the tests that exercise
         attendance and payroll arithmetic, because Pest in parallel mode takes a
-        single path. Everything below the testsuite is phpunit.xml's, unchanged.
+        single path. tests/Feature/Reports is here because the timesheet
+        outputs (grid, workbook, PDF) are tested there and read TimesheetLedger. Everything below the testsuite is phpunit.xml's, unchanged.
     -->
     <testsuites>
         <testsuite name="AttendanceMutation">
             <directory>tests/Feature/Attendance</directory>
             <directory>tests/Feature/Payroll</directory>
+            <directory>tests/Feature/Reports</directory>
             <directory>tests/Unit</directory>
             <file>tests/Feature/AttendanceEngineTest.php</file>
             <file>tests/Feature/NightShiftAttendanceTest.php</file>
