@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Holiday\StoreHolidayRequest;
 use App\Http\Requests\Holiday\UpdateHolidayRequest;
 use App\Http\Resources\HolidayResource;
+use App\Jobs\RecountLeaveForHolidaysJob;
 use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\Holiday;
@@ -136,6 +137,12 @@ class HolidayController extends Controller
             'year' => $year,
             'created' => $created,
         ]);
+
+        // Counted again off the request: a request that was counted before these
+        // rows existed is recounted by a worker, not while HR waits (LVR-DAYS-10).
+        if ($created > 0) {
+            RecountLeaveForHolidaysJob::dispatch($tenant->id, $year);
+        }
 
         return response()->json([
             'year' => $year,

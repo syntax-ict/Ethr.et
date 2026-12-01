@@ -23,13 +23,14 @@ $y = fn (string $id, array|string $rule, string $source, string $kind, string $d
     'expect' => $expect,
 ];
 
-$p = fn (string $id, array|string $rule, string $source, array $period, array $working, array $requests, int $thousandths, array $type = [], array $holidays = []): array => [
+$p = fn (string $id, array|string $rule, string $source, array $period, array $working, array $requests, int $thousandths, array $type = [], array $holidays = [], array $acts = []): array => [
     'id' => $id,
     'rule' => (array) $rule,
     'source' => $source,
     'working' => $working,
     'type' => ['code' => 'acc_unpaid', 'default_days' => 0, 'is_paid' => false, ...$type],
     'org' => ['holidays' => $holidays],
+    'act' => $acts,
     'pay_period' => $period,
     'requests' => $requests,
     'expect' => ['unpaid_thousandths' => $thousandths],
@@ -91,9 +92,10 @@ return [
     ], [$ap('R1', '2026-07-06', '2026-07-10', 5)], 0, ['code' => 'acc_paid', 'default_days' => 16, 'is_paid' => true]),
 
     $p('GL-PAYDAYS-005', ['LVR-DAYS-10', 'LVR-DAYS-06', 'LVR-PAY-02'], 'register', ['2028-05-01', '2028-05-31'], [
-        'LVR-DAYS-10 (c): an unpaid request Mon 2028-05-01 to Fri 2028-05-05 counted at 5 before Labour Day\'s row existed',
-        'the row for 1 May 2028 now exists, but payroll deducts the stored 5 for a request wholly inside the pay period: 5000 thousandths',
-    ], [$ap('R1', '2028-05-01', '2028-05-05', 5)], 5000, [], [['date' => '2028-05-01']]),
+        'LVR-DAYS-10 as built, rewritten from "the stored 5 stays": an approved unpaid request Mon 2028-05-01 to Fri 2028-05-05 counted at 5 before the 2028 rows existed',
+        'the 1 January 2027 run creates Labour Day (Mon 1 May) and Patriots Day (Fri 5 May) and recounts it to 3, which is the stored figure payroll now reads',
+        'a request wholly inside the pay period deducts its stored days: 3 days = 3000 thousandths (it was 5000 before the recount existed)',
+    ], [$ap('R1', '2028-05-01', '2028-05-05', 5)], 3000, [], [], [['do' => 'roll_forward', 'at' => '2027-01-01 01:30']]),
 
     $p('GL-PAYDAYS-006', 'LVR-DAYS-11', 'register', ['2026-07-01', '2026-07-31'], [
         'a row written directly holds 0.5 days (decimal(5,1)), wholly inside the period: payroll deducts half a day',

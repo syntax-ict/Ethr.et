@@ -7,6 +7,7 @@ namespace App\Services\Holiday;
 use App\Models\Holiday;
 use App\Services\Calendar\EthiopianCalendar;
 use App\Services\CurrentTenant;
+use App\Services\Leave\LeaveHolidayRecount;
 use Carbon\Carbon;
 
 final class HolidayService
@@ -195,7 +196,12 @@ final class HolidayService
         return $holidays;
     }
 
-    public function autoDetect(int $tenantId, int $gregorianYear): int
+    /**
+     * $source is what the rows are marked with (`holidays.source`): `auto_detect`
+     * for HR's request and for sign-up, `roll_forward` when the monthly run asks
+     * for the same rows.
+     */
+    public function autoDetect(int $tenantId, int $gregorianYear, string $source = 'auto_detect'): int
     {
         $holidays = $this->getEthiopianHolidays($gregorianYear);
         $created = 0;
@@ -226,6 +232,7 @@ final class HolidayService
                 'recurring' => $holidayData['recurring'],
                 'is_estimated' => $holidayData['is_estimated'] ?? false,
                 'is_active' => true,
+                'source' => $source,
             ]);
 
             $created++;
@@ -280,6 +287,9 @@ final class HolidayService
      * branch, is skipped. Runs for the coming year only, never the current
      * one, so a holiday a tenant removed this year does not come back.
      *
+     * Then recounts the requests in $toYear that were counted before these rows
+     * existed (LeaveHolidayRecount), so it is the run's last step.
+     *
      * Requires $tenantId to be the current tenant (RollForwardHolidaysJob sets
      * it), so these queries need no scope bypass.
      */
@@ -289,7 +299,7 @@ final class HolidayService
             throw new \LogicException('rollForward() needs the tenant it rolls forward to be current.');
         }
 
-        $created = $this->autoDetect($tenantId, $toYear);
+        $created = $this->autoDetect($tenantId, $toYear, 'roll_forward');
 
         $recurring = Holiday::query()
             ->where('recurring', true)
@@ -325,9 +335,16 @@ final class HolidayService
                 'recurring' => true,
                 'is_estimated' => false,
                 'is_active' => $holiday->is_active,
+                'source' => 'roll_forward',
             ]);
             $created++;
         }
+
+        // Last, so every row this run made is there to be counted. A request in
+        // $toYear that was counted before these rows existed is counted again
+        // (LVR-DAYS-10). Every run asks, not only one that created rows: a
+        // recount that stopped part way is finished by the next one.
+        app(LeaveHolidayRecount::class)->forYear($tenantId, $toYear);
 
         return $created;
     }

@@ -193,6 +193,7 @@ class LeaveRequestController extends Controller
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'days' => $days,
+                'days_counted_at' => now(),
                 'reason' => $request->validated('reason'),
                 'attachment_path' => $request->validated('attachment_path'),
                 'status' => LeaveStatus::PENDING,
