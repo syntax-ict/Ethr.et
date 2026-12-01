@@ -79,6 +79,31 @@ test('dashboard shows leave balances', function () {
         ->and($response->json('leave_balances.0.type_am'))->toBe('ዓመታዊ');
 });
 
+test('dashboard leave widget shows the days available, carried and imported days included', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $user = createUser(['role' => UserRole::EMPLOYEE, 'employee_id' => $employee->id], $tenant);
+    test()->actingAs($user);
+
+    // 10.0 imported in March: entitled 4.0 and 6.0 kept; 2.0 carried; 8.0 used.
+    LeaveBalance::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'leave_type_id' => LeaveType::factory()->create(['tenant_id' => $tenant->id])->id,
+        'year' => now()->year,
+        'entitled_days' => 4,
+        'carried_days' => 2,
+        'imported_excess_days' => 6,
+        'used_days' => 8,
+    ]);
+
+    $response = test()->getJson("http://{$tenant->subdomain}.ethr.test/api/v1/dashboard/employee");
+
+    $response->assertOk();
+    expect((float) $response->json('leave_balances.0.entitled'))->toBe(12.0)
+        ->and((float) $response->json('leave_balances.0.remaining'))->toBe(4.0);
+});
+
 test('dashboard shows upcoming holidays', function () {
     $tenant = createTenant();
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id]);

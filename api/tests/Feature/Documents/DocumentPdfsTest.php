@@ -9,20 +9,19 @@ use App\Support\FrontendUrl;
 use App\Support\PdfPages;
 use App\Support\ReaderDates;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Tests\Support\CarriageReturnStream;
+use Tests\Support\PdfStreams;
 
 /*
  * The receipt printed an Amharic organisation name as question marks and its
  * address as a subdomain that does not exist; long PDFs carried no page
  * numbers; the report export did not say whose it was.
+ *
+ * The pages are read with PdfStreams, which takes each stream by its declared
+ * /Length. Searching for `endstream` cut a stream whose last compressed byte
+ * was a carriage return, and that stream was dropped without a word
+ * (BASELINE §25cg).
  */
-
-/** Every Flate stream of a PDF, inflated, as one string. */
-function inflatedStreams(string $pdf): string
-{
-    preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $m);
-
-    return implode("\n", array_map(fn (string $s) => (string) @gzuncompress($s), $m[1]));
-}
 
 it('prints an Amharic organisation name on the receipt, in a small file', function () {
     $tenant = createTenant(['name' => 'አበበ ንግድ ሃላፊነቱ የተወሰነ']);
@@ -60,7 +59,31 @@ it('numbers the pages of a long PDF', function () {
 
     $bytes = PdfPages::render($pdf);
 
-    expect(inflatedStreams($bytes))->toContain('1 / 3');
+    expect(PdfStreams::inflated($bytes))->toContain('1 / 3');
+});
+
+it('reads a content stream whose compressed bytes end in a carriage return', function () {
+    $compressed = CarriageReturnStream::compressed('BT 34 500 Td /F1 9.0 Tf (Basic salary) Tj ET');
+    expect($compressed)->toEndWith("\r");
+
+    expect(PdfStreams::inflated(CarriageReturnStream::around($compressed)))->toContain('(Basic salary) Tj');
+});
+
+it('reads the page number of a real PDF whose content stream ends in a carriage return', function () {
+    $body = str_repeat('<p style="page-break-after: always">A page</p>', 3);
+    $pdf = Pdf::loadHTML('<html><body>'.$body.'</body></html>');
+    $pdf->setPaper('a4', 'landscape');
+
+    $bytes = CarriageReturnStream::from(PdfPages::render($pdf), '1 / 3');
+
+    expect(PdfStreams::inflated($bytes))->toContain('1 / 3');
+});
+
+it('fails loudly on a compressed stream that does not inflate, rather than reading no text', function () {
+    $broken = substr((string) gzcompress('BT 34 500 Td /F1 9.0 Tf (Basic salary) Tj ET', 6), 0, -1);
+
+    expect(fn () => PdfStreams::inflated(CarriageReturnStream::around($broken)))
+        ->toThrow(RuntimeException::class, 'did not inflate');
 });
 
 it('names the organisation on the printed report', function () {

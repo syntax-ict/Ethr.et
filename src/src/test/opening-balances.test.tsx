@@ -82,6 +82,9 @@ describe("<OpeningBalancesPage>", () => {
 
     expect(screen.getByText("Leave balances")).toBeInTheDocument();
     expect(screen.queryByText("Loans")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/entitled_days is the balance/),
+    ).toBeInTheDocument();
   });
 
   it("lists each row's problems and will not import while any remain", async () => {
@@ -96,6 +99,29 @@ describe("<OpeningBalancesPage>", () => {
     expect(
       screen.getByRole("button", { name: "Import 1 rows" }),
     ).toBeDisabled();
+  });
+
+  it("shows the split and the warning of a row, and still allows the import", async () => {
+    const user = userEvent.setup();
+    const split = {
+      ...ROW_OK,
+      entitled_days: "16",
+      split_entitled_days: "4.0",
+      split_excess_days: "12.0",
+      warnings: ["This looks like the whole year entitlement (16.0 days)."],
+    };
+    renderPage({ rows: [split], valid: 1, invalid: 0, errors: [] });
+
+    await user.upload(screen.getByLabelText("Leave balances CSV file"), FILE);
+
+    expect(await screen.findByText("Entitled now")).toBeInTheDocument();
+    expect(screen.getByText("Kept above the target")).toBeInTheDocument();
+    expect(screen.getByText("4.0")).toBeInTheDocument();
+    expect(screen.getByText("12.0")).toBeInTheDocument();
+    expect(
+      screen.getByText(/looks like the whole year entitlement/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import 1 rows" })).toBeEnabled();
   });
 
   it("imports the previewed rows when all are valid", async () => {

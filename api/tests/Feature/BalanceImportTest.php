@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\AccrualType;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Employee;
@@ -9,6 +10,7 @@ use App\Models\EmployeeLoan;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\Tenant;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 
 // Opening leave and loan balances from the system an organisation used before.
@@ -95,6 +97,224 @@ describe('leave balances', function () {
         actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
 
         test()->getJson(balanceUrl($tenant, 'leave', 'template'))->assertForbidden();
+    });
+});
+
+// LVR-ACC-10, Reading B (ruled 2026-11-30): an opening balance for a monthly type, in the
+// current leave year, above this month's target is split: entitled becomes the target and
+// the rest is kept as the person's own days. The clock stands at 10 March 2026 (month 3,
+// target 16 x 3 / 12 = 4.0) and the organisation keeps the Gregorian leave year.
+function importExcessSetup(array $employee = []): array
+{
+    Carbon::setTestNow(Carbon::parse('2026-03-10 09:00:00', 'UTC'));
+
+    $tenant = createTenant(['settings' => ['leave_year' => 'gregorian']]);
+    $person = Employee::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_code' => 'E-001', 'name' => 'Abebe Kebede',
+        'hire_date' => '2020-01-01', 'gender' => 'male', ...$employee,
+    ]);
+    $monthly = LeaveType::factory()->create([
+        'tenant_id' => $tenant->id, 'code' => 'monthly', 'default_days' => 16, 'accrual_type' => AccrualType::MONTHLY,
+        'seniority_every_years' => 0, 'seniority_extra_days' => 0, 'is_active' => true, 'gender_restriction' => null,
+    ]);
+
+    return [$tenant, $person, $monthly];
+}
+
+function importExcessRow(string $type, string $year, string $entitled, array $more = []): array
+{
+    return ['employee_code' => 'E-001', 'leave_type_code' => $type, 'year' => $year, 'entitled_days' => $entitled, 'used_days' => '0', 'carried_days' => '', 'line' => 2, ...$more];
+}
+
+function importExcessBalance(Employee $person, LeaveType $type, int $year): LeaveBalance
+{
+    return LeaveBalance::query()->where('employee_id', $person->id)->where('leave_type_id', $type->id)->where('year', $year)->sole();
+}
+
+describe('an import above the accrual target', function () {
+    afterEach(fn () => Carbon::setTestNow());
+
+    it('splits a monthly type in the current year: entitled is the target, the rest is kept', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [importExcessRow('monthly', '2026', '10')]])->assertOk();
+
+        $balance = importExcessBalance($person, $monthly, 2026);
+        expect((float) $balance->entitled_days)->toBe(4.0)
+            ->and((float) $balance->imported_excess_days)->toBe(6.0)
+            ->and($balance->remainingDays())->toBe(10.0);
+    });
+
+    it('writes a figure at or below the target as given, with no excess', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [importExcessRow('monthly', '2026', '4')]])->assertOk();
+
+        $balance = importExcessBalance($person, $monthly, 2026);
+        expect((float) $balance->entitled_days)->toBe(4.0)->and((float) $balance->imported_excess_days)->toBe(0.0);
+    });
+
+    it('keeps the whole figure as excess for a person hired later in the year (target 0)', function () {
+        [$tenant, $person, $monthly] = importExcessSetup(['hire_date' => '2026-06-01']);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [importExcessRow('monthly', '2026', '10')]])->assertOk();
+
+        $balance = importExcessBalance($person, $monthly, 2026);
+        expect((float) $balance->entitled_days)->toBe(0.0)->and((float) $balance->imported_excess_days)->toBe(10.0);
+    });
+
+    it('does not split an annual type, a past or future year, or a type the person cannot have', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        $annual = LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'annual', 'accrual_type' => AccrualType::ANNUAL, 'default_days' => 16]);
+        $women = LeaveType::factory()->create([
+            'tenant_id' => $tenant->id, 'code' => 'women', 'accrual_type' => AccrualType::MONTHLY, 'default_days' => 16, 'gender_restriction' => 'female',
+        ]);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [
+            importExcessRow('annual', '2026', '10'),
+            importExcessRow('monthly', '2025', '10', ['line' => 3]),
+            importExcessRow('monthly', '2027', '10', ['line' => 4]),
+            importExcessRow('women', '2026', '10', ['line' => 5]),
+        ]])->assertOk()->assertJsonPath('created', 4);
+
+        foreach ([[$annual, 2026], [$monthly, 2025], [$monthly, 2027], [$women, 2026]] as [$type, $year]) {
+            $balance = importExcessBalance($person, $type, $year);
+            expect((float) $balance->entitled_days)->toBe(10.0)->and((float) $balance->imported_excess_days)->toBe(0.0);
+        }
+    });
+
+    it('does not split a type that is switched off', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        $monthly->update(['is_active' => false]);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [importExcessRow('monthly', '2026', '10')]])->assertOk();
+
+        expect((float) importExcessBalance($person, $monthly, 2026)->imported_excess_days)->toBe(0.0);
+    });
+
+    it('clears an old excess when the balance is imported again below the target', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [importExcessRow('monthly', '2026', '10')]])->assertOk();
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [importExcessRow('monthly', '2026', '3')]])->assertOk()->assertJsonPath('updated', 1);
+
+        $balance = importExcessBalance($person, $monthly, 2026);
+        expect((float) $balance->entitled_days)->toBe(3.0)->and((float) $balance->imported_excess_days)->toBe(0.0);
+    });
+
+    it('gives the same result when the same file is committed twice', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+        $rows = [importExcessRow('monthly', '2026', '10')];
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => $rows])->assertOk()->assertJsonPath('created', 1);
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => $rows])->assertOk()->assertJsonPath('updated', 1);
+
+        $balance = importExcessBalance($person, $monthly, 2026);
+        expect((float) $balance->entitled_days)->toBe(4.0)
+            ->and((float) $balance->imported_excess_days)->toBe(6.0)
+            ->and(LeaveBalance::where('employee_id', $person->id)->count())->toBe(1);
+    });
+
+    it('works the split out again at commit and ignores the figures the browser sends back', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [
+            importExcessRow('monthly', '2026', '10', ['split_entitled_days' => '10.0', 'split_excess_days' => '0.0', 'imported_excess_days' => '99']),
+        ]])->assertOk();
+
+        $balance = importExcessBalance($person, $monthly, 2026);
+        expect((float) $balance->entitled_days)->toBe(4.0)->and((float) $balance->imported_excess_days)->toBe(6.0);
+    });
+
+    it('shows the split in the preview, on the rows that are split only', function () {
+        [$tenant] = importExcessSetup();
+        LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'annual', 'accrual_type' => AccrualType::ANNUAL]);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        $csv = "employee_code,leave_type_code,year,entitled_days,used_days,carried_days\n"
+            ."E-001,monthly,2026,10,0,0\n"
+            ."E-001,annual,2026,10,0,0\n";
+
+        $rows = test()->post(balanceUrl($tenant, 'leave', 'preview'), ['file' => balanceCsv($csv)])->assertOk()->json('rows');
+
+        expect($rows[0]['split_entitled_days'])->toBe('4.0')
+            ->and($rows[0]['split_excess_days'])->toBe('6.0')
+            ->and($rows[1])->not->toHaveKey('split_excess_days');
+    });
+
+    it('warns, without refusing, when a split row looks like the whole year entitlement', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        $csv = "employee_code,leave_type_code,year,entitled_days,used_days,carried_days\n"
+            ."E-001,monthly,2026,16,0,0\n";
+
+        $result = test()->post(balanceUrl($tenant, 'leave', 'preview'), ['file' => balanceCsv($csv)])->assertOk()->json();
+
+        expect($result['valid'])->toBe(1)
+            ->and($result['rows'][0]['warnings'])->toHaveCount(1)
+            ->and($result['rows'][0]['warnings'][0])->toContain('16.0')
+            ->and($result['rows'][0]['split_excess_days'])->toBe('12.0');
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => $result['rows']])->assertOk();
+
+        expect((float) importExcessBalance($person, $monthly, 2026)->imported_excess_days)->toBe(12.0);
+    });
+
+    it('gives no warning to a figure below the year entitlement, or to a row that is not split', function () {
+        [$tenant] = importExcessSetup();
+        LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'annual', 'accrual_type' => AccrualType::ANNUAL, 'default_days' => 16]);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        $csv = "employee_code,leave_type_code,year,entitled_days,used_days,carried_days\n"
+            ."E-001,monthly,2026,10,0,0\n"
+            ."E-001,annual,2026,16,0,0\n";
+
+        $rows = test()->post(balanceUrl($tenant, 'leave', 'preview'), ['file' => balanceCsv($csv)])->assertOk()->json('rows');
+
+        expect($rows[0]['warnings'])->toBe([])->and($rows[1]['warnings'])->toBe([]);
+    });
+
+    it('records the rows split and the days kept in the audit log', function () {
+        [$tenant] = importExcessSetup();
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [
+            importExcessRow('monthly', '2026', '10'),
+            importExcessRow('monthly', '2025', '10', ['line' => 3]),
+        ]])->assertOk();
+
+        $entry = AuditLog::where('action', 'leave.balances_imported')->latest('id')->firstOrFail();
+        expect($entry->payload)->toMatchArray(['rows' => 2, 'created' => 2, 'rows_split' => 1, 'excess_days' => 6.0]);
+    });
+
+    it('leaves another organisation balances untouched', function () {
+        [$tenant, $person, $monthly] = importExcessSetup();
+        $other = createTenant(['settings' => ['leave_year' => 'gregorian']]);
+        $theirPerson = Employee::factory()->create(['tenant_id' => $other->id, 'employee_code' => 'E-001', 'hire_date' => '2020-01-01']);
+        $theirType = LeaveType::factory()->create([
+            'tenant_id' => $other->id, 'code' => 'monthly', 'default_days' => 16, 'accrual_type' => AccrualType::MONTHLY,
+        ]);
+        $theirs = LeaveBalance::create([
+            'tenant_id' => $other->id, 'employee_id' => $theirPerson->id, 'leave_type_id' => $theirType->id,
+            'year' => 2026, 'entitled_days' => 7, 'used_days' => 1, 'carried_days' => 2, 'pending_days' => 0, 'imported_excess_days' => 3,
+        ]);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        test()->postJson(balanceUrl($tenant, 'leave', 'commit'), ['rows' => [importExcessRow('monthly', '2026', '10')]])->assertOk();
+
+        $theirs->refresh();
+        expect((float) $theirs->entitled_days)->toBe(7.0)
+            ->and((float) $theirs->imported_excess_days)->toBe(3.0)
+            ->and((float) importExcessBalance($person, $monthly, 2026)->imported_excess_days)->toBe(6.0);
     });
 });
 

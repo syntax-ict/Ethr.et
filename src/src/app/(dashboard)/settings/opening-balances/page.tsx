@@ -118,6 +118,11 @@ function BalanceCard({ kind }: { kind: BalanceKind }) {
         <p className="text-sm text-muted-foreground">
           {t(`opening_balances.${kind}.description`)}
         </p>
+        {kind === "leave" && (
+          <p className="text-sm text-muted-foreground">
+            {t("opening_balances.leave.entitled_details")}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -196,6 +201,12 @@ function BalanceCard({ kind }: { kind: BalanceKind }) {
                         {column}
                       </span>
                     )),
+                    ...(kind === "leave"
+                      ? [
+                          t("opening_balances.entitled_now"),
+                          t("opening_balances.kept_above"),
+                        ]
+                      : []),
                     t("opening_balances.problems"),
                   ]}
                   rows={preview.rows.map((row) => ({
@@ -213,10 +224,29 @@ function BalanceCard({ kind }: { kind: BalanceKind }) {
                           {String(row[column] ?? "")}
                         </span>
                       )),
+                      ...(kind === "leave"
+                        ? [
+                            <span key="split-entitled" className="tabular-nums">
+                              {String(row.split_entitled_days ?? "")}
+                            </span>,
+                            <span key="split-excess" className="tabular-nums">
+                              {String(row.split_excess_days ?? "")}
+                            </span>,
+                          ]
+                        : []),
                       row.valid ? (
-                        <Badge key="ok" variant="success">
-                          {t("opening_balances.ok")}
-                        </Badge>
+                        <div key="ok" className="space-y-1">
+                          <Badge variant="success">
+                            {t("opening_balances.ok")}
+                          </Badge>
+                          {(row.warnings ?? []).length > 0 && (
+                            <ul className="space-y-0.5 text-caption text-muted-foreground">
+                              {(row.warnings ?? []).map((warning) => (
+                                <li key={warning}>{warning}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
                       ) : (
                         <Alert variant="destructive" role="alert" key="errors">
                           <ul className="space-y-0.5">

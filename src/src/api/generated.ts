@@ -11589,6 +11589,7 @@ export interface components {
             entitled_days: number;
             used_days: number;
             carried_days: number;
+            imported_excess_days: number;
             pending_days: number;
             remaining_days: number;
             sick_leave?: {
