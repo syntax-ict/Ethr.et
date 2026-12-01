@@ -27,6 +27,21 @@ by hand from the law and do not move at all.
 
 ## Also in calculation log 1.12 (2026-12-01)
 
+- The run register's lateness ceiling banner reads `third_of_basic_cents`, so
+  from 1.12 it measures against a third of the MONTHLY basic (PYR-LATE-06). It
+  flags fewer late joiners and leavers than before: a ceiling that was small
+  because the basic was prorated is no longer small.
+- The pay-difference replay (`counterfactual()`) keeps the lateness ceiling on the
+  loan amount DUE (taken plus `not_taken_cents`), as the original run did. The
+  deduction line and the floor keep the amount taken; no balance moves in a pay
+  difference.
+- A loan with no start date is cut in the order of the day it was recorded, then
+  its id. (`employee_loans.start_date` is NOT NULL today, so no stored loan is in
+  that case.)
+- The attendance-inputs check treats a lateness deduction held at the basic left
+  (`limited_to_basic_left`) like one held at the cap: more decided minutes after
+  processing do not refuse approval.
+
 - The top of the log carries `deduction_rounding` = `once_from_monthly`; an entry
   calculated before 1.12 has none and rounded the daily rate first.
 - The `lateness` step carries `ceiling_base` (`monthly_basic`) and

@@ -269,7 +269,8 @@ final class AttendanceInputsCheck
         return [
             'overtime' => $overtime,
             'lateness_minutes' => $lateness === null ? null : (int) ($lateness['deducted_minutes'] ?? 0),
-            'lateness_capped' => $lateness !== null && ($lateness['capped'] ?? false) === true,
+            'lateness_capped' => $lateness !== null
+                && (($lateness['capped'] ?? false) === true || ($lateness['limited_to_basic_left'] ?? false) === true),
             'unpaid_leave_days' => (float) ($steps['unpaid_leave']['unpaid_leave_days'] ?? 0),
             'sick_half_days' => (float) ($steps['sick_leave']['half_pay_days'] ?? 0),
             'sick_unpaid_days' => (float) ($steps['sick_leave']['unpaid_days'] ?? 0),
@@ -299,7 +300,7 @@ final class AttendanceInputsCheck
             return false;
         }
 
-        // A deduction held at the cap stays at it while minutes only grow.
+        // A deduction held at the cap, or at the basic left, stays at it while minutes only grow.
         return ! ($then['lateness_capped'] && $now['lateness_minutes'] > $then['lateness_minutes']);
     }
 }

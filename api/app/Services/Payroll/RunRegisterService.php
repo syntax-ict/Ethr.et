@@ -164,7 +164,7 @@ final class RunRegisterService
 
     /**
      * Payslips whose lateness, loan and cost-sharing deductions together pass
-     * a third of the period's basic (Proclamation 1156/2019 Art. 59, read as
+     * a third of the monthly basic (Proclamation 1156/2019 Art. 59, read as
      * one total). Lateness is capped to the headroom loans and cost sharing
      * leave, but cost sharing is a share of gross and was estimated on basic,
      * so a payslip can still land over. Listed before approval; nothing is

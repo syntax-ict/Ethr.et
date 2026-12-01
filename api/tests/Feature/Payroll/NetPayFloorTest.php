@@ -3,15 +3,21 @@
 declare(strict_types=1);
 
 use App\Enums\UserRole;
+use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\EmployeeCostSharing;
 use App\Models\EmployeeLoan;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
+use App\Models\Shift;
+use App\Models\ShiftAssignment;
 use App\Models\Tenant;
+use App\Services\Payroll\AttendanceInputsCheck;
 use App\Services\Payroll\PayrollEngine;
 use App\Services\Payroll\PayslipPdfService;
+use App\Support\SalaryChangeContext;
 use Carbon\Carbon;
 
 /**
@@ -235,4 +241,123 @@ test('the counterfactual applies the floor to the logged loan too', function () 
     expect($result['paid']['net_cents'])->toBe(0)
         ->and($result['due']['gross_cents'])->toBe(20000)
         ->and($result['due']['net_cents'])->toBe(0);
+});
+
+/*
+ * The two tests below are what tell the amount TAKEN from the amount DUE in
+ * counterfactual(): the lateness cap reads what was due (taken plus not taken),
+ * the deduction line and the floor read what was taken. The test above cannot
+ * tell them apart (no lateness, no raise).
+ */
+test('the pay-difference replay keeps the lateness ceiling on the loan amount due', function () {
+    $tenant = createTenant(['timezone' => 'Africa/Addis_Ababa']);
+    $user = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    AttendanceSetting::create([
+        ...AttendanceSetting::defaults(),
+        'tenant_id' => $tenant->id,
+        'lateness_deduction_enabled' => true,
+        'lateness_deduction_basis' => 'floor test',
+    ]);
+    $employee = Employee::factory()->create([
+        'tenant_id' => $tenant->id, 'salary_cents' => 1000000, 'hire_date' => '2026-10-29',
+    ]);
+    EmployeeLoan::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'amount_cents' => 1000000,
+        'remaining_cents' => 1000000, 'monthly_deduction_cents' => 300000, 'status' => 'active',
+    ]);
+    $shift = Shift::factory()->create([
+        'tenant_id' => $tenant->id, 'start_time' => '08:30', 'end_time' => '17:30', 'grace_minutes' => 15, 'working_days' => '1,2,3,4,5',
+    ]);
+    ShiftAssignment::factory()->create([
+        'tenant_id' => $tenant->id, 'shift_id' => $shift->id, 'assignable_type' => Employee::class,
+        'assignable_id' => $employee->id, 'effective_from' => '2020-01-01',
+    ]);
+    AttendanceRecord::factory()->checkInOnly()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'shift_id' => $shift->id, 'date' => '2026-10-01',
+        'check_in' => Carbon::parse('2026-10-01 09:30', 'Africa/Addis_Ababa')->utc(),
+        'metadata' => ['pay_deduct_minutes' => 600],
+    ]);
+
+    $run = app(PayrollEngine::class)->process($tenant->id, Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31'), $user->id)->run;
+    $entry = PayrollEntry::where('payroll_run_id', $run->id)->sole();
+
+    // Hired 29 October: 3 of 31 days, basic 1,000,000 x 3 / 31 = 96,774.
+    // Lateness 600 x 1,000,000 / 10,560 = 56,818; ceiling intdiv(1,000,000, 3) = 333,333;
+    // loan DUE 300,000, so the cap is 33,333 and lateness 33,333; basic and gross 96,774 - 33,333 = 63,441.
+    // Pension 63,441 x 7 / 100 = 4,441 (rounded); tax 0. Room 63,441 - 4,441 = 59,000: the loan TAKES 59,000, 241,000 not taken.
+    $late = npfStep($entry, 'lateness');
+    expect($late['cap_cents'])->toBe(33333)
+        ->and($late['deduction_cents'])->toBe(33333)
+        ->and((int) $entry->gross_cents)->toBe(63441)
+        ->and((int) $entry->employee_pension_cents)->toBe(4441)
+        ->and(npfStep($entry, 'loan_deductions')['loan_deduction_cents'])->toBe(59000)
+        ->and(npfStep($entry, 'loan_deductions')['not_taken_cents'])->toBe(241000)
+        ->and((int) $entry->net_cents)->toBe(0);
+
+    // The replay of the paid side must give the stored entry back. Reading the 59,000 TAKEN into the
+    // cap would make it 333,333 - 59,000 = 274,333 and the lateness 56,818, gross 39,956.
+    $result = app(PayrollEngine::class)->counterfactual($entry->fresh());
+
+    expect($result['paid']['gross_cents'])->toBe(63441)
+        ->and($result['paid']['employee_pension_cents'])->toBe(4441)
+        ->and($result['paid']['net_cents'])->toBe(0)
+        ->and($result['due']['gross_cents'])->toBe(63441);
+});
+
+test('the pay-difference replay after a raise takes the loan taken, not the instalment', function () {
+    $tenant = createTenant();
+    $user = actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+    $employee = npfEmployee($tenant);
+    $entry = PayrollEntry::where('payroll_run_id', npfRun($tenant, $user->id)->id)->sole();
+
+    // Paid: basic 300,000, tax 15,000, pension 21,000, room 264,000, loan taken 264,000 (36,000 not taken), net 0.
+    // Raised to 400,000, due side: tax 400,000 x 15 / 100 - 30,000 = 30,000, pension 28,000, room 342,000.
+    // The loan line stays the 264,000 taken (a pay difference moves no balance), so net 342,000 - 264,000 = 78,000.
+    // Feeding the 300,000 due into the line would give 42,000 and charge the person twice.
+    SalaryChangeContext::during('2026-06-01', 'edit', null, fn () => $employee->fresh()->update(['salary_cents' => 400000]));
+    $result = app(PayrollEngine::class)->counterfactual($entry->fresh());
+
+    expect($result['paid']['net_cents'])->toBe(0)
+        ->and($result['due']['gross_cents'])->toBe(400000)
+        ->and($result['due']['income_tax_cents'])->toBe(30000)
+        ->and($result['due']['employee_pension_cents'])->toBe(28000)
+        ->and($result['due']['net_cents'])->toBe(78000);
+});
+
+test('one more decided late minute after processing is not a change when the deduction is held at the basic left', function () {
+    // GP-LATE-012 shape: the deduction is held by limited_to_basic_left with capped false, so pay cannot move.
+    $check = app(AttendanceInputsCheck::class);
+    $figures = new ReflectionMethod($check, 'loggedFigures');
+    $differs = new ReflectionMethod($check, 'differs');
+    $log = fn (int $minutes, bool $capped, bool $limited): array => ['steps' => [[
+        'step' => 'lateness', 'deducted_minutes' => $minutes, 'capped' => $capped, 'limited_to_basic_left' => $limited,
+    ]]];
+    $then = $figures->invoke($check, $log(400, false, true));
+
+    expect($differs->invoke($check, $then, $figures->invoke($check, $log(401, false, true))))->toBeFalse()
+        ->and($differs->invoke($check, $then, $figures->invoke($check, $log(399, false, true))))->toBeTrue();
+
+    $free = $figures->invoke($check, $log(400, false, false));
+    expect($differs->invoke($check, $free, $figures->invoke($check, $log(401, false, false))))->toBeTrue();
+});
+
+test('a loan with no start date is ordered by the day it was recorded, then by id', function () {
+    // The column is NOT NULL, so this is the ordering rule on models, not a stored row.
+    $loan = function (int $id, ?string $start, string $recorded): EmployeeLoan {
+        $made = new EmployeeLoan;
+        $made->id = $id;
+        $made->start_date = $start;
+        $made->created_at = Carbon::parse($recorded.' 10:00');
+
+        return $made;
+    };
+    $key = PayrollEngine::loanOrderKey(...);
+    $dated = $loan(1, '2026-06-01', '2026-01-01');
+    $undatedNewest = $loan(2, null, '2026-09-01');
+    $undatedOldest = $loan(3, null, '2025-01-01');
+
+    // Ordered oldest first: the one recorded 2025-01-01, the dated 2026-06-01, the one recorded 2026-09-01 (cut first).
+    $order = collect([$undatedNewest, $dated, $undatedOldest])->sort(fn ($a, $b) => $key($a) <=> $key($b))->pluck('id')->all();
+    expect($order)->toBe([3, 1, 2])
+        ->and($key($loan(5, null, '2026-09-01')) <=> $key($loan(4, null, '2026-09-01')))->toBe(1);
 });

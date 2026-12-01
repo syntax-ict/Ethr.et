@@ -477,7 +477,8 @@ final class PayslipCalculator
                 if (isset($loanDed[$key])) {
                     continue;
                 }
-                $start = (string) (($e['loans'][$key]['start_date'] ?? null) ?? $ctx['start']);
+                // A loan with no start date is ordered by the day it was recorded.
+                $start = (string) ($e['loans'][$key]['start_date'] ?? $e['loans'][$key]['recorded'] ?? $ctx['start']);
                 if ($pick === null || strcmp($start, $pickStart) < 0 || ($start === $pickStart && $placed[$key] < $placed[$pick])) {
                     $pick = $key;
                     $pickStart = $start;

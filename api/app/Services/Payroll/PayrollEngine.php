@@ -15,6 +15,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSetting;
 use App\Models\AuditLog;
 use App\Models\Employee;
+use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
@@ -933,11 +934,22 @@ final class PayrollEngine
     }
 
     /**
+     * Where a loan stands in the order loans are cut: by start date, and a loan
+     * with no start date by the day it was recorded, then by id (PYR-NET-02).
+     *
+     * @return array{0: string, 1: int}
+     */
+    public static function loanOrderKey(EmployeeLoan $loan): array
+    {
+        return [($loan->start_date ?? $loan->created_at)?->format('Y-m-d') ?? '', (int) $loan->id];
+    }
+
+    /**
      * Cost sharing under a logged rate: a percentage of the given gross, never
      * above what was outstanding when the month was calculated. The same
      * arithmetic as CostSharingService::calculateDeduction().
      *
-     * @param  array{loan_cents: int, cost_sharing_rate: float|null, cost_sharing_outstanding_cents: int|null}  $override
+     * @param  array{loan_cents: int, loan_not_taken_cents: int, cost_sharing_rate: float|null, cost_sharing_outstanding_cents: int|null}  $override
      */
     private function overriddenCostSharing(array $override, int $grossCents): int
     {
@@ -1014,6 +1026,7 @@ final class PayrollEngine
         $deductions = isset($steps['loan_deductions'], $steps['cost_sharing'])
             ? [
                 'loan_cents' => (int) ($steps['loan_deductions']['loan_deduction_cents'] ?? 0),
+                'loan_not_taken_cents' => (int) ($steps['loan_deductions']['not_taken_cents'] ?? 0),
                 'cost_sharing_rate' => isset($steps['cost_sharing']['rate_percent']) ? (float) $steps['cost_sharing']['rate_percent'] : null,
                 'cost_sharing_outstanding_cents' => isset($steps['cost_sharing']['outstanding_before_cents']) ? (int) $steps['cost_sharing']['outstanding_before_cents'] : null,
             ]
@@ -1353,7 +1366,7 @@ final class PayrollEngine
             $capRatio = $rules->list('payroll.deduction_cap_ratio');
             $third = intdiv($basicSalary * (int) $capRatio['numerator'], (int) $capRatio['denominator']);
             $otherDeductions = $deductionOverride !== null
-                ? $deductionOverride['loan_cents'] + $this->overriddenCostSharing($deductionOverride, $proratedBasic)
+                ? $deductionOverride['loan_cents'] + $deductionOverride['loan_not_taken_cents'] + $this->overriddenCostSharing($deductionOverride, $proratedBasic)
                 : $this->loanService->calculateMonthlyDeduction($employee)
                     + $this->costSharingService->calculateDeduction(
                         $this->costSharingService->getActiveObligation($employee),
@@ -1526,8 +1539,7 @@ final class PayrollEngine
             }
         }
         $oldestFirst = $loanDue;
-        usort($oldestFirst, static fn (array $a, array $b): int => [(string) $a['loan']->start_date?->format('Y-m-d'), $a['loan']->id]
-            <=> [(string) $b['loan']->start_date?->format('Y-m-d'), $b['loan']->id]);
+        usort($oldestFirst, static fn (array $a, array $b): int => self::loanOrderKey($a['loan']) <=> self::loanOrderKey($b['loan']));
         $loanLeft = $loanRoom;
         $taken = [];
         foreach ($oldestFirst as $entry) {
