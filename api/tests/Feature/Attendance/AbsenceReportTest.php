@@ -2,15 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Enums\AttendanceStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\UserRole;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Tenant;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Report\ReportEngine;
 use Carbon\Carbon;
 
@@ -94,6 +97,11 @@ test('the span is cut to the last 92 days before yesterday, newest first', funct
     $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
     arAttend($tenant, $employee, ['2026-10-15']);
+    // Attendance has been tracked since the start of the year (AR-ABS-11).
+    AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), [
+        'tenant_id' => $tenant->id,
+        'attendance_start_date' => '2026-01-01',
+    ]));
 
     $rows = app(ReportEngine::class)->generate($tenant->id, [
         'source' => 'absences',
@@ -149,4 +157,45 @@ test('the manager dashboard counts only missed workdays as absent', function () 
         ->assertOk()
         ->assertJsonPath('team_attendance.present', 1)
         ->assertJsonPath('team_attendance.absent', 1);
+});
+
+test('the absences report starts at the attendance start date', function () {
+    $tenant = createTenant();
+    $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $peer = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    arAttend($tenant, $peer, ['2026-10-14']);
+
+    $filters = ['source' => 'absences', 'filters' => ['from' => '2026-10-12', 'to' => '2026-10-16']];
+    $dates = fn (): array => collect(app(ReportEngine::class)->generate($tenant->id, $filters, $hr)['data'])
+        ->where('employee_code', $employee->employee_code)->pluck('date')->all();
+
+    // Derived from the first record: 12 and 13 October are before it.
+    expect($dates())->toBe(['2026-10-15', '2026-10-14']);
+
+    // HR's date wins: the 12th is a workday HR says was tracked.
+    AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), [
+        'tenant_id' => $tenant->id,
+        'attendance_start_date' => '2026-10-12',
+    ]));
+    app(AbsenceWindow::class)->forget();
+
+    expect($dates())->toBe(['2026-10-15', '2026-10-14', '2026-10-13', '2026-10-12']);
+});
+
+test('a voided punch alone gives the absences report nothing to list', function () {
+    $tenant = createTenant();
+    $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'date' => '2026-10-14',
+        'status' => AttendanceStatus::VOIDED,
+    ]);
+
+    expect(app(ReportEngine::class)->generate($tenant->id, [
+        'source' => 'absences',
+        'filters' => ['from' => '2026-10-12', 'to' => '2026-10-16'],
+    ], $hr)['data'])->toBe([]);
 });

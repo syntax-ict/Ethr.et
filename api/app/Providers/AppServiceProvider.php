@@ -66,6 +66,7 @@ use App\Policies\PersonnelActionPolicy;
 use App\Policies\ProfileUpdateRequestPolicy;
 use App\Policies\RetirementCasePolicy;
 use App\Policies\ShiftRotationPolicy;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\Device\AttendanceDeviceGate;
 use App\Services\Auth\SessionIdleTimeout;
 use App\Services\Device\DeviceCommandQueue;
@@ -119,6 +120,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SmsSender::class, fn ($app) => $app->make(ConfiguredSmsSender::class));
 
         $this->app->scoped(MailBrand::class);
+
+        $this->app->scoped(AbsenceWindow::class);
 
         $this->app->extend(Markdown::class, fn (Markdown $markdown, $app) => new FreshTextMarkdown($app->make('view'), [
             'theme' => config('mail.markdown.theme', 'default'),

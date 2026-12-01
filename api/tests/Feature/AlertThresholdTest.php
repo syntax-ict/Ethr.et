@@ -6,6 +6,7 @@ use App\Enums\EmployeeStatus;
 use App\Enums\UserRole;
 use App\Jobs\RunDashboardDigestsJob;
 use App\Models\AlertThreshold;
+use App\Models\AttendanceSetting;
 use App\Models\Branch;
 use App\Models\DashboardDigest;
 use App\Models\Employee;
@@ -228,6 +229,9 @@ describe('digest integration', function () {
             'tenant_id' => $tenant->id,
             'status' => EmployeeStatus::CONFIRMED,
         ]);
+
+        // Attendance is tracked from the start of the month (AR-ABS-11), so three people are expected today.
+        AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), ['tenant_id' => $tenant->id, 'attendance_start_date' => '2026-10-01']));
 
         AlertThreshold::factory()->create([
             'tenant_id' => $tenant->id,

@@ -19280,8 +19280,9 @@
                                                             "status": {
                                                                 "type": "string",
                                                                 "enum": [
-                                                                    "upcoming",
                                                                     "absent",
+                                                                    "upcoming",
+                                                                    "not_tracked",
                                                                     "weekend",
                                                                     "holiday",
                                                                     "on_leave",
@@ -50882,6 +50883,18 @@
                             "off"
                         ]
                     },
+                    "attendance_start_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "attendance_start_date_effective": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "confidence_threshold": {
                         "type": "integer"
                     },
@@ -50952,6 +50965,8 @@
                     "lateness_deduction_enabled",
                     "lateness_deduction_basis",
                     "reconciliation_mode",
+                    "attendance_start_date",
+                    "attendance_start_date_effective",
                     "confidence_threshold",
                     "reminders_enabled",
                     "reminder_lead_minutes",
@@ -62352,6 +62367,13 @@
                             "advisory",
                             "required"
                         ]
+                    },
+                    "attendance_start_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
                     },
                     "confidence_threshold": {
                         "type": "integer",

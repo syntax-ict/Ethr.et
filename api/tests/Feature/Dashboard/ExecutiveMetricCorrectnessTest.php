@@ -7,6 +7,7 @@ use App\Enums\AttendanceStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\UserRole;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
@@ -224,6 +225,8 @@ test('the attendance rate counts today in people', function () {
     [$first, $second] = Employee::factory()->count(3)->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01'])->all();
     metricFixAttend($first, '2026-10-13');
     metricFixAttend($second, '2026-10-13');
+    // Tracked from the start of the month (AR-ABS-11), not from the first punch.
+    AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), ['tenant_id' => $tenant->id, 'attendance_start_date' => '2026-10-01']));
 
     $rate = test()->getJson(metricFixUrl($tenant->subdomain))->assertOk()->json('attendance_rate');
 
@@ -297,4 +300,51 @@ test('a payroll run belongs to the month holding its middle day, in either calen
     expect($gross('2026-10-11', '2026-11-09'))->toBe(100000)
         ->and($gross('2026-09-01', '2026-09-30'))->toBe(20000)
         ->and($gross('2026-10-01', '2026-10-31'))->toBe(100000);
+});
+
+test('the attendance rate expects no one before the attendance start date', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+
+    // Wednesday 14 October. The first punch of the organisation is on Tuesday
+    // the 13th, so only the 13th and the 14th were expected of anyone (AR-ABS-11).
+    $this->travelTo(Carbon::parse('2026-10-14 12:00', 'Africa/Addis_Ababa'));
+    $present = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    metricFixAttend($present, '2026-10-13');
+    metricFixAttend($present, '2026-10-14');
+
+    // Two workdays, two people expected on each: four. Two came in on each day
+    // that one did: 2 of 4. Counting from 1 October gave 2 of 20.
+    expect(test()->getJson(metricFixUrl($tenant->subdomain, '?from=2026-10-01&to=2026-10-14'))->assertOk()->json('attendance_rate'))
+        ->toMatchArray(['today' => 50, 'period' => 50, 'today_present' => 1, 'today_expected' => 2]);
+});
+
+test('HR\'s attendance start date moves the dashboard\'s base too', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+
+    $this->travelTo(Carbon::parse('2026-10-14 12:00', 'Africa/Addis_Ababa'));
+    $present = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    metricFixAttend($present, '2026-10-13');
+    metricFixAttend($present, '2026-10-14');
+    AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), [
+        'tenant_id' => $tenant->id,
+        'attendance_start_date' => '2026-10-12',
+    ]));
+
+    // 12, 13 and 14 October expect one person; the person came in on two of them.
+    expect(test()->getJson(metricFixUrl($tenant->subdomain, '?from=2026-10-01&to=2026-10-14'))->assertOk()->json('attendance_rate.period'))
+        ->toBe(66.7);
+});
+
+test('the attendance rate is null while attendance has no start date', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+
+    $this->travelTo(Carbon::parse('2026-10-14 12:00', 'Africa/Addis_Ababa'));
+    Employee::factory()->count(2)->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+
+    expect(test()->getJson(metricFixUrl($tenant->subdomain))->assertOk()->json('attendance_rate'))
+        ->toMatchArray(['today' => null, 'period' => null, 'today_present' => 0, 'today_expected' => 0]);
 });

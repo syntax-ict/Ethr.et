@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Models\CostCenter;
 use App\Models\Department;
 use App\Models\Employee;
@@ -45,11 +46,21 @@ function rpAttend(Tenant $tenant, Employee $employee, string $date, AttendanceSt
     ]);
 }
 
+/** HR's attendance start date (AR-ABS-11): the span these tests read was tracked from its first day. */
+function rpTrackedFrom(Tenant $tenant, string $date): void
+{
+    AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), [
+        'tenant_id' => $tenant->id,
+        'attendance_start_date' => $date,
+    ]));
+}
+
 // ── Timesheet ──
 
 test('the timesheet counts each employee\'s month by the same rule as absences', function () {
     $tenant = createTenant();
     actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    rpTrackedFrom($tenant, '2026-10-01');
 
     $abebe = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01', 'name' => 'Abebe Kebede']);
     rpAttend($tenant, $abebe, '2026-10-12');
@@ -82,6 +93,7 @@ test('the timesheet counts each employee\'s month by the same rule as absences',
 test('a punch on a rest day is not a second classification: present and absent add up to the workdays', function () {
     $tenant = createTenant();
     actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    rpTrackedFrom($tenant, '2026-10-01');
 
     // QA Employee A on production: a pending record on a Saturday, and on
     // Monday a record by day and a second that runs past midnight.
@@ -131,6 +143,7 @@ test('a late punch on a rest day is not a late day, so late never exceeds presen
 test('a punch on a day of approved leave is not also a present day', function () {
     $tenant = createTenant();
     actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    rpTrackedFrom($tenant, '2026-10-01');
 
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01', 'name' => 'Selam Bekele']);
     rpAttend($tenant, $employee, '2026-10-12');
@@ -168,6 +181,7 @@ test('a timesheet for a month that has not started yet is empty', function () {
 test('grouping the timesheet sums days and hours per group', function () {
     $tenant = createTenant();
     actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    rpTrackedFrom($tenant, '2026-10-01');
     $department = Department::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Operations']);
     foreach (['A', 'B'] as $letter) {
         $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01', 'department_id' => $department->id, 'name' => "Worker {$letter}"]);
