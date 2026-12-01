@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import {
   CODE_SHEET_HOURS,
   CODE_SHEET_MAX,
@@ -368,11 +369,7 @@ export function ActivationCodeSheetDialog({
                 />
               </div>
 
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
+              <FormErrorSummary message={error} />
 
               <DialogFooter className="gap-2">
                 <Button

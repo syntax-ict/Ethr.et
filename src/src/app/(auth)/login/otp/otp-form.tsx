@@ -3,7 +3,7 @@
 import { signInHref } from "@/lib/auth/entry-organisation";
 import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { TenantAddressAffix } from "@/components/shared/tenant-address-affix";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -77,6 +77,15 @@ export function OtpForm() {
   const [requesting, setRequesting] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState("");
+  // A pasted code verifies after a short pause. The timer is kept so it can be
+  // cleared: left running it fires after the form has gone.
+  const pasteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (pasteTimer.current !== null) clearTimeout(pasteTimer.current);
+    },
+    [],
+  );
   const [info, setInfo] = useState("");
   const [unavailable, setUnavailable] = useState(false);
   // Per-field messages, so a bad subdomain or phone is reported under the
@@ -436,9 +445,11 @@ export function OtpForm() {
               key={resetKey}
               digits={digits}
               onChange={setDigits}
-              onPasteComplete={(code) =>
-                void setTimeout(() => verifyCode(code), 100)
-              }
+              onPasteComplete={(code) => {
+                if (pasteTimer.current !== null)
+                  clearTimeout(pasteTimer.current);
+                pasteTimer.current = setTimeout(() => verifyCode(code), 100);
+              }}
               disabled={verifying}
               autoFocus
             />

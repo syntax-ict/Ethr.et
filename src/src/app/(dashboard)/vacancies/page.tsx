@@ -26,6 +26,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
 import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -595,13 +596,6 @@ function VacancyForm({
     }
   }
 
-  const fieldError = (key: string) =>
-    errors[key] ? (
-      <p className="mt-1 text-xs text-destructive" role="alert">
-        {errors[key]}
-      </p>
-    ) : null;
-
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -619,18 +613,18 @@ function VacancyForm({
           }}
           className="space-y-4"
         >
-          <div>
-            <Label htmlFor="vacancy-title">{t("common.title", "Title")}</Label>
+          <FormField
+            id="vacancy-title"
+            label={t("common.title", "Title")}
+            error={errors.title}
+          >
             <Input
-              id="vacancy-title"
               value={form.title}
               maxLength={150}
               required
               onChange={(e) => set("title", e.target.value)}
-              className="mt-1"
             />
-            {fieldError("title")}
-          </div>
+          </FormField>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
@@ -655,71 +649,73 @@ function VacancyForm({
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label htmlFor="vacancy-department">
-                {t("common.department", "Department")}
-              </Label>
-              <Select
-                value={form.department_id}
-                onValueChange={(v) => set("department_id", v)}
-              >
-                <SelectTrigger id="vacancy-department" className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>
-                    {t("vacancies.any", "Not specified")}
-                  </SelectItem>
-                  {departments?.data.map((d) => (
-                    <SelectItem key={d.public_id} value={d.public_id}>
-                      {d.name}
+            <FormField
+              id="vacancy-department"
+              label={t("common.department", "Department")}
+              error={errors.department_id}
+            >
+              {(c) => (
+                <Select
+                  value={form.department_id}
+                  onValueChange={(v) => set("department_id", v)}
+                >
+                  <SelectTrigger {...c}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>
+                      {t("vacancies.any", "Not specified")}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {fieldError("department_id")}
-            </div>
-            <div>
-              <Label htmlFor="vacancy-branch">
-                {t("common.branch", "Branch")}
-              </Label>
-              <Select
-                value={form.branch_id}
-                onValueChange={(v) => set("branch_id", v)}
-              >
-                <SelectTrigger id="vacancy-branch" className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>
-                    {t("vacancies.any", "Not specified")}
-                  </SelectItem>
-                  {branches?.data.map((b) => (
-                    <SelectItem key={b.public_id} value={b.public_id}>
-                      {b.name}
+                    {departments?.data.map((d) => (
+                      <SelectItem key={d.public_id} value={d.public_id}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+            <FormField
+              id="vacancy-branch"
+              label={t("common.branch", "Branch")}
+              error={errors.branch_id}
+            >
+              {(c) => (
+                <Select
+                  value={form.branch_id}
+                  onValueChange={(v) => set("branch_id", v)}
+                >
+                  <SelectTrigger {...c}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>
+                      {t("vacancies.any", "Not specified")}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {fieldError("branch_id")}
-            </div>
+                    {branches?.data.map((b) => (
+                      <SelectItem key={b.public_id} value={b.public_id}>
+                        {b.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
           </div>
 
-          <div>
-            <Label htmlFor="vacancy-description">
-              {t("vacancies.role_description", "About the role")}
-            </Label>
+          <FormField
+            id="vacancy-description"
+            label={t("vacancies.role_description", "About the role")}
+            error={errors.description}
+          >
             <Textarea
-              id="vacancy-description"
               value={form.description}
               maxLength={5000}
               required
               rows={5}
               onChange={(e) => set("description", e.target.value)}
-              className="mt-1"
             />
-            {fieldError("description")}
-          </div>
+          </FormField>
           <div>
             <Label htmlFor="vacancy-requirements">
               {t("vacancies.requirements", "Requirements")}
@@ -747,64 +743,59 @@ function VacancyForm({
                 className="mt-1"
               />
             </div>
-            <div>
-              <Label htmlFor="vacancy-positions">
-                {t("vacancies.positions", "Positions")}
-              </Label>
+            <FormField
+              id="vacancy-positions"
+              label={t("vacancies.positions", "Positions")}
+              error={errors.positions}
+            >
               <Input
-                id="vacancy-positions"
                 type="number"
                 min={1}
                 max={999}
                 value={form.positions}
                 onChange={(e) => set("positions", e.target.value)}
-                className="mt-1"
               />
-              {fieldError("positions")}
-            </div>
-            <div>
-              <Label htmlFor="vacancy-closes">
-                {t("vacancies.closes_label", "Applications close")}
-              </Label>
+            </FormField>
+            <FormField
+              id="vacancy-closes"
+              label={t("vacancies.closes_label", "Applications close")}
+              error={errors.closes_on}
+            >
               <DualCalendarDateInput
-                id="vacancy-closes"
                 value={form.closes_on}
                 onChange={(iso) => set("closes_on", iso)}
-                className="mt-1"
               />
-              {fieldError("closes_on")}
-            </div>
+            </FormField>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="vacancy-apply-email">
-                {t("vacancies.apply_email_label", "Apply by e-mail to")}
-              </Label>
+            <FormField
+              id="vacancy-apply-email"
+              label={t("vacancies.apply_email_label", "Apply by e-mail to")}
+              error={errors.apply_email}
+            >
               <Input
-                id="vacancy-apply-email"
                 type="email"
                 value={form.apply_email}
                 onChange={(e) => set("apply_email", e.target.value)}
-                className="mt-1"
               />
-              {fieldError("apply_email")}
-            </div>
-            <div>
-              <Label htmlFor="vacancy-apply-url">
-                {t("vacancies.apply_url_label", "Or apply online at (https)")}
-              </Label>
+            </FormField>
+            <FormField
+              id="vacancy-apply-url"
+              label={t(
+                "vacancies.apply_url_label",
+                "Or apply online at (https)",
+              )}
+              error={errors.apply_url}
+            >
               <Input
-                id="vacancy-apply-url"
                 type="url"
                 inputMode="url"
                 pattern="https://.*"
                 value={form.apply_url}
                 onChange={(e) => set("apply_url", e.target.value)}
-                className="mt-1"
               />
-              {fieldError("apply_url")}
-            </div>
+            </FormField>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

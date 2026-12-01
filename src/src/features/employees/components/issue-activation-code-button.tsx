@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { HowItWorks } from "@/components/patterns/SettingRow";
+import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import { Label } from "@/components/ui/label";
 import {
   ACTIVATION_DOCUMENTS,
@@ -333,11 +334,7 @@ export function IssueActivationCodeButton({
                 />
               </div>
 
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
+              <FormErrorSummary message={error} />
 
               <DialogFooter>
                 <Button

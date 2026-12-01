@@ -77,6 +77,17 @@ import en from "@/lib/i18n/locales/en.json";
  *    hero, the 404 numeral and the heading of `global-error.tsx`, which has no
  *    stylesheet. A new one-off h1 anywhere in `src/` fails it. 21 distinct class
  *    strings before S5, 9 after (2026-11-30).
+ * 13. A hand-written error line: a `<p>` or `<span>` whose className holds
+ *    `text-destructive`, outside `components/ui/` and `components/patterns/`.
+ *    A message under one input is `FormField`'s `error` prop, so the input gets
+ *    `aria-invalid` and `aria-describedby`; a failure of the whole form is
+ *    `FormErrorSummary` (S4c, 2026-12-01). 100 on main, 80
+ *    after. What remains: the auth forms (sign-in must not change; they wire
+ *    `aria-invalid` by hand), the kiosk screens, required asterisks and
+ *    destructive figures, failures inside a table or a tinted box (another
+ *    slice), group or status-line errors that name no single control, and the
+ *    settings rows (`SettingRow`, payroll, devices, roles) that already carry
+ *    an `id`, `role="alert"` and `aria-describedby` by hand.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -187,6 +198,18 @@ function h1ClassOf(tag: string): string {
   return tag.includes("style=") ? "(inline style)" : "(no class)";
 }
 
+/** `<p>` and `<span>` elements whose className holds `text-destructive`. */
+function countRawFieldErrors(file: string, src: string): number {
+  if (/^components\/(ui|patterns)\//.test(file)) return 0;
+  return ["p", "span"].reduce(
+    (n, name) =>
+      n +
+      openingTags(src, name).filter((t) => /text-destructive/.test(t.text))
+        .length,
+    0,
+  );
+}
+
 function tallyFiles(count: (file: string, src: string) => number): {
   total: number;
   byFile: string[];
@@ -274,6 +297,7 @@ const CEILINGS = {
   bareSettingSwitch: 1,
   localSharedCopies: 3,
   h1ClassVariants: 9,
+  rawFieldError: 80,
 };
 
 function walk(dir: string): string[] {
@@ -482,5 +506,13 @@ describe("design ratchets", () => {
       long.length,
       `Help text over ${HELP_MAX_LENGTH} characters grew past the ceiling of ${CEILINGS.helpTextLength}. Keep one line in the _help key and move the law, the limits and the edge cases to a _details key, shown behind SettingRow's "How it works". Keys:\n${long.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.helpTextLength);
+  });
+
+  it(`has no more than ${CEILINGS.rawFieldError} hand-written error lines`, () => {
+    const { total, byFile } = tallyFiles(countRawFieldErrors);
+    expect(
+      total,
+      `A <p> or <span> with text-destructive grew past the ceiling of ${CEILINGS.rawFieldError}. A message under one input is FormField's error prop (aria-invalid and aria-describedby come with it); a failed submit is FormErrorSummary. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.rawFieldError);
   });
 });

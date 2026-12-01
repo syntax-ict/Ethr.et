@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import {
   STARTING_PASSWORD_BATCH,
   STARTING_PASSWORD_HOURS,
@@ -315,11 +316,7 @@ export function StartingPasswordDialog({
                 />
               </div>
 
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
+              <FormErrorSummary message={error} />
 
               <DialogFooter>
                 <Button type="submit" disabled={issue.isPending || !password}>
