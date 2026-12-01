@@ -5998,7 +5998,7 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 
 **What.** The mutation run of 2026-11-30 left changes in the payroll calculators that the accuracy cases did not catch (triaged in `MUTATION-PAYROLL-TRIAGE-2026-12-01.md`, on PR #990). A second run, of the ordinary suite (46605677638), compared id by id with the accuracy run, left 25 that no test of either kind caught. They sit in eight small guards. This section records the unit tests that reach them. Tests and this section only; nothing under `api/app` changed.
 
-**Where.** `api/tests/Unit/CentsTest.php`, and in `api/tests/Feature`: `Payroll/CostSharingTest.php`, `Payroll/OvertimeCalculatorTest.php`, `PayrollAllowanceTest.php` and the new `Payroll/PensionCalculatorGuardsTest.php`. Every expected value carries a comment naming its source: a register id (PYR-ROUND-01, PYR-PEN-05, -06, -09, -10, PYR-CS-01, PYR-ALW-02, -03, -05, PYR-OT-01), the arithmetic on the method's own docblock worked by hand, or `Characterisation, no register rule`.
+**Where.** `api/tests/Unit/CentsTest.php`, and in `api/tests/Feature`: `Payroll/CostSharingTest.php`, `Payroll/OvertimeCalculatorTest.php`, `Payroll/AllowanceRuleGuardsTest.php` and the new `Payroll/PensionCalculatorGuardsTest.php`. Every expected value carries a comment naming its source: a register id (PYR-ROUND-01, PYR-PEN-05, -06, -09, -10, PYR-CS-01, PYR-ALW-02, -03, -05, PYR-OT-01), the arithmetic on the method's own docblock worked by hand, or `Characterisation, no register rule`.
 
 **Each was proved by hand.** For each id the change the mutator makes was typed into the source, the test aimed at it run, and the source restored (`git diff -- api/app` empty afterwards). Every one failed at least one test.
 
@@ -6010,9 +6010,9 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 | `ff158abc61b9a979` | `Cents::scaledRate` 78 | `=== 0` | CentsTest: the exact string rate; the string the pattern rejects |
 | `387bb53e49305a1b` | `Cents::scaledRate` 78 | `!== 1` | the same two |
 | `fbb681cf8ca0ed7b` | `Cents::scaledRate` 78 | `=== 2` | CentsTest: the exact string rate (922337203685.4775) |
-| `2cb73916dff58100` | `AllowanceService::amountFor` 96 | default percent -1 | PayrollAllowanceTest: a percentage rule with no usable percent pays 0 (negative basic) |
+| `2cb73916dff58100` | `AllowanceService::amountFor` 96 | default percent -1 | AllowanceRuleGuardsTest: a percentage rule with no usable percent pays 0 (negative basic) |
 | `28d27cfc41b3cfeb` | `amountFor` 96 | default percent 1 | the same |
-| `15890c25c4b3b788` | `amountFor` 97 | default amount 1 | PayrollAllowanceTest: a fixed rule with no amount pays 0 |
+| `15890c25c4b3b788` | `amountFor` 97 | default amount 1 | AllowanceRuleGuardsTest: a fixed rule with no amount pays 0 |
 | `51606ac37e7f1b8b` | `CostSharingService::calculateDeduction` 49 | `outstanding_cents <= -1` | CostSharingTest: nothing outstanding, at a negative rate |
 | `32b352e28c12843e` | `calculateDeduction` 49 | `outstanding_cents < 0` | the same |
 | `a2e08a793212ad68` | `applyDeduction` 72 | `<= -1` | CostSharingTest: a zero deduction does not complete an obligation that owes nothing |
@@ -6037,6 +6037,9 @@ Beside the 25, the other operands the list does not separate were tried and each
 **No findings.** Every figure taken from a register rule matched what the code returns. No survivor was left that no input could tell apart.
 
 **What confirms it.** Only the next mutation run of the ordinary suite: these tests were proved against each change by hand, one at a time, not by the mutation tool. That run should show the 25 ids caught.
+
+
+**Measured by the mutation tool.** The payroll-parts group against the ordinary tests on this branch ([run 46642463067](https://github.com/syntax-ict/Ethr.et/actions/runs/46642463067)): 409 mutants, 88 survived instead of 125, printed score 78.48% instead of 69.36%; 37 survivors died and none appeared. 22 of the 25 targets died. The three `AllowanceService` ones survived because their tests were in `tests/Feature/PayrollAllowanceTest.php`, which `phpunit.mutation.xml` does not collect (it reads `tests/Feature/Attendance`, `tests/Feature/Payroll` and `tests/Unit`). They were moved to `tests/Feature/Payroll/AllowanceRuleGuardsTest.php`; a further run confirms them.
 
 ### 25cl. Five golden cases for payroll scenarios the mutation run showed were unpinned (2026-12-01)
 
