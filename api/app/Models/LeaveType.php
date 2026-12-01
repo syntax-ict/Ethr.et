@@ -147,7 +147,7 @@ class LeaveType extends Model
      */
     public function seniorityHistory(): array
     {
-        $history = $this->seniority_first_step_history;
+        $history = $this->getAttribute('seniority_first_step_history');
         if (! is_array($history)) {
             return [];
         }
@@ -178,7 +178,7 @@ class LeaveType extends Model
 
         // Anything pending (from a year after this one) is replaced.
         $history = array_values(array_filter($history, fn (array $entry): bool => $entry['from_year'] <= $currentYear));
-        $this->seniority_first_step_history = $history;
+        $this->setAttribute('seniority_first_step_history', $history);
         $inForce = $this->seniorityFirstStepFor($currentYear);
 
         if ($reading !== $inForce) {
@@ -186,7 +186,7 @@ class LeaveType extends Model
         }
 
         $this->seniority_first_step_after_years = $reading;
-        $this->seniority_first_step_history = $this->collapsed($history);
+        $this->setAttribute('seniority_first_step_history', $this->collapsed($history));
     }
 
     /**
@@ -209,7 +209,7 @@ class LeaveType extends Model
             $history[] = ['from_year' => $newCurrentYear + 1, 'value' => $shown];
         }
 
-        $this->seniority_first_step_history = $this->collapsed($history);
+        $this->setAttribute('seniority_first_step_history', $this->collapsed($history));
     }
 
     /**
