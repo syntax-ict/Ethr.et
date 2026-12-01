@@ -63,6 +63,29 @@ final class LeaveDayCalculator
             ->map(fn ($d) => $d instanceof Carbon ? $d->format('Y-m-d') : (string) $d)
             ->toArray();
 
+        $dates = [];
+
+        foreach ($this->scheduledDates($startDate, $endDate, $tenantId, $employee) as $date) {
+            if (in_array($date, $holidays, true)) {
+                continue;
+            }
+
+            $dates[] = $date;
+        }
+
+        return $dates;
+    }
+
+    /**
+     * The dates from $startDate to $endDate the person is scheduled to work,
+     * holidays not taken off: the rest of what chargedDates() decides. A holiday
+     * recount asks it, to know which new holiday falls on a day that was ever
+     * charged.
+     *
+     * @return list<string> Y-m-d, in order
+     */
+    public function scheduledDates(Carbon $startDate, Carbon $endDate, int $tenantId, ?Employee $employee = null): array
+    {
         // `Tenant` is global (no tenant scope), so this needs no bypass.
         $workingDays = WorkingWeek::of(app(CurrentTenant::class)->tenantFor($tenantId));
         $scheduled = $employee === null
@@ -70,21 +93,14 @@ final class LeaveDayCalculator
             : app(ShiftMatcher::class)->workingDays($employee, $startDate, $endDate, $workingDays);
 
         $dates = [];
-        $period = CarbonPeriod::create($startDate, $endDate);
 
-        foreach ($period as $date) {
+        foreach (CarbonPeriod::create($startDate, $endDate) as $date) {
             $works = $scheduled === null
                 ? in_array($date->dayOfWeekIso, $workingDays, true)
                 : ($scheduled[$date->format('Y-m-d')] ?? false);
-            if (! $works) {
-                continue;
+            if ($works) {
+                $dates[] = $date->format('Y-m-d');
             }
-
-            if (in_array($date->format('Y-m-d'), $holidays, true)) {
-                continue;
-            }
-
-            $dates[] = $date->format('Y-m-d');
         }
 
         return $dates;

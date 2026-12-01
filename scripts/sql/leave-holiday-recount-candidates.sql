@@ -1,8 +1,9 @@
 -- Leave requests a holiday recount (LVR-DAYS-10, Reading B, item 23) would lower if requests
 -- already on file were included. Run on production BEFORE the recount is deployed.
 --
--- READ ONLY: one SELECT, no temporary table, nothing written. MariaDB 10.3.3 or newer
--- (common table expressions, GROUP_CONCAT ... LIMIT).
+-- READ ONLY: one SELECT, no temporary table, nothing written. MariaDB 10.2 or newer, or
+-- MySQL 8 (common table expressions). The sample keeps the first 10 with SUBSTRING_INDEX,
+-- because GROUP_CONCAT ... LIMIT exists only from MariaDB 10.3.3 and not in MySQL.
 --
 -- A request is counted when it is pending or approved, not deleted, of a type not counted in
 -- calendar days, and an ACTIVE holiday (organisation-wide or on the person's branch) whose row
@@ -126,14 +127,13 @@ SELECT
     SUM(p.any_recurring = 0) AS hand_added_only,
     MIN(YEAR(p.start_date)) AS first_start_year,
     MAX(YEAR(p.start_date)) AS last_start_year,
-    GROUP_CONCAT(
+    SUBSTRING_INDEX(GROUP_CONCAT(
         CONCAT(p.public_id, ' ', p.employee_code, ' ', p.leave_type, ' ', p.status, ' ',
                p.start_date, '..', p.end_date, ' filed ', DATE(p.created_at), ': ',
                p.days, ' -> ', p.days - p.give_back, ' [', COALESCE(p.late_holidays, ''), ']')
         ORDER BY p.give_back DESC, p.start_date, p.id
         SEPARATOR ' | '
-        LIMIT 10
-    ) AS sample
+    ), ' | ', 10) AS sample
 FROM p
 JOIN tenants t ON t.id = p.tenant_id
 GROUP BY p.tenant_id, t.name

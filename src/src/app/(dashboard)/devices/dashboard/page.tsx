@@ -36,6 +36,7 @@ import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { ErrorState } from "@/components/shared/error-state";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export default function DeviceDashboardPage() {
   const { t } = useT();
@@ -342,9 +343,10 @@ export default function DeviceDashboardPage() {
             ) : devicesError ? (
               <ErrorState onRetry={() => refetchDevices()} />
             ) : allDevices.length === 0 ? (
-              <p className="px-4 py-12 text-center text-sm text-muted-foreground">
-                {t("devices_dashboard_page.no_devices_yet")}
-              </p>
+              <EmptyState
+                size="sm"
+                title={t("devices_dashboard_page.no_devices_yet")}
+              />
             ) : (
               <SimpleTable
                 mobileCards

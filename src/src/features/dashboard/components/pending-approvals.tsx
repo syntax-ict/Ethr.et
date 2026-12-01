@@ -20,6 +20,7 @@ import { ReasonDialog } from "@/components/shared/reason-dialog";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ArrowRight, Check, CheckCircle, Loader2, X } from "lucide-react";
 import { WidgetError } from "./widget-error";
+import { EmptyState } from "@/components/shared/empty-state";
 
 /** How many requests the panel shows; the rest are a link away. */
 const SHOWN = 3;
@@ -98,20 +99,15 @@ export function PendingApprovalsPanel() {
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <div className="flex flex-col items-center py-8 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-status-success/10">
-              <CheckCircle className="h-6 w-6 text-status-success" />
-            </div>
-            <p className="mt-3 text-sm font-medium text-foreground">
-              {t("dashboard.all_caught_up", "No pending approvals")}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {t(
-                "dashboard.no_pending_approvals",
-                "New requests appear here as they arrive.",
-              )}
-            </p>
-          </div>
+          <EmptyState
+            icon={CheckCircle}
+            size="sm"
+            title={t("dashboard.all_caught_up", "No pending approvals")}
+            description={t(
+              "dashboard.no_pending_approvals",
+              "New requests appear here as they arrive.",
+            )}
+          />
         ) : (
           <ul className="space-y-2">
             {items.map((item) => (

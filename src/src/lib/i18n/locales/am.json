@@ -7705,6 +7705,7 @@
   "audit.action.leave.cancelled": "ፈቃድ ተሰረዘ",
   "audit.action.leave.rejected": "ፈቃድ ውድቅ ተደረገ",
   "audit.action.leave.recalled": "ፈቃድ በሰው ሀብት ተቀይሯል",
+  "audit.action.leave.recounted": "ፈቃድ ከአዳዲስ በዓላት በኋላ እንደገና ተቆጥሯል",
   "audit.action.leave.requested": "ፈቃድ ተጠየቀ",
   "audit.action.leave_type.created": "የፈቃድ ዓይነት ተፈጠረ",
   "audit.action.leave_type.deleted": "የፈቃድ ዓይነት ተሰረዘ",
