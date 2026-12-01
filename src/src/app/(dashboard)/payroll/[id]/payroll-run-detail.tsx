@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import Link from "next/link";
 import { useEntityTitle } from "@/components/layouts/page-actions-slot";
@@ -738,14 +739,14 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
       )}
 
       {run.status === "voided" && (
-        <div className="rounded-lg border-2 border-destructive/30 bg-destructive/5 p-3 text-sm">
+        <Alert variant="destructive" role="status">
           <p className="font-semibold text-destructive">
             {t("payroll_detail_page.voided_notice")}
           </p>
           {run.void_reason && (
             <p className="mt-1 text-muted-foreground">{run.void_reason}</p>
           )}
-        </div>
+        </Alert>
       )}
 
       {register?.pension_exemptions && run.status !== "voided" && (

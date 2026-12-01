@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Clock } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
 import type { OvertimeLimits } from "../api";
 
@@ -24,14 +25,16 @@ export function OvertimeLimitsBanner({ limits }: { limits: OvertimeLimits }) {
   const weekLimit = hours(limits.legal_weekly_limit_minutes ?? 720);
 
   return (
-    <section
+    <Alert
+      role="region"
+      icon={false}
+      variant="warning"
       aria-label={t("overtime_limits.title", "Overtime past the limits")}
-      className="rounded-lg border border-warning-edge bg-warning-soft p-4 text-sm text-warning-on-soft"
     >
       <div className="flex gap-2">
-        <Clock className="mt-0.5 h-4 w-4 shrink-0" />
-        <div className="space-y-2">
-          <p className="font-medium">
+        <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <AlertTitle>
             {t(
               "overtime_limits.summary",
               ":count employee(s) worked overtime past a limit: your organisation's :own_limit hours a day, or the legal :day_limit hours a day or :week_limit hours a week.",
@@ -42,13 +45,13 @@ export function OvertimeLimitsBanner({ limits }: { limits: OvertimeLimits }) {
                 week_limit: weekLimit,
               },
             )}
-          </p>
-          <p>
+          </AlertTitle>
+          <AlertDescription>
             {t(
               "overtime_limits.hint",
               "All of it is paid. Check that the extra hours were authorised before approving the run. Work on rest days and public holidays is paid at its own rates and not counted here.",
             )}
-          </p>
+          </AlertDescription>
           <ul className="list-inside list-disc space-y-0.5">
             {limits.employees.map((e, i) => (
               <li key={`${e.employee_public_id ?? i}`}>
@@ -90,6 +93,6 @@ export function OvertimeLimitsBanner({ limits }: { limits: OvertimeLimits }) {
           </ul>
         </div>
       </div>
-    </section>
+    </Alert>
   );
 }

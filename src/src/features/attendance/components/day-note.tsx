@@ -1,9 +1,9 @@
 "use client";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CalendarOff, Gift, PartyPopper, Plane } from "lucide-react";
 import { localizedName } from "@/lib/i18n/localizedName";
 import { useT } from "@/lib/i18n/useT";
-import { cn } from "@/lib/utils";
 
 /**
  * What the day is, as the API says it (`day` on `GET /attendance/my-shift` and
@@ -107,19 +107,22 @@ export function DayNote({
   const Icon = ICONS[note.kind];
 
   return (
-    <div
+    <Alert
+      variant="info"
+      icon={false}
       role="status"
       data-day-kind={note.kind}
-      className={cn(
-        "flex items-start gap-3 rounded-lg border border-info-edge bg-info-soft px-4 py-3 text-info-on-soft",
-        className,
-      )}
+      className={className}
     >
-      <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-      <div className="min-w-0">
-        <p className="font-semibold">{note.title}</p>
-        <p className="text-sm opacity-90">{note.hint}</p>
+      <div className="flex items-start gap-3">
+        <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div className="min-w-0">
+          <AlertTitle className="mb-0 text-base">{note.title}</AlertTitle>
+          <AlertDescription className="opacity-90">
+            {note.hint}
+          </AlertDescription>
+        </div>
       </div>
-    </div>
+    </Alert>
   );
 }
