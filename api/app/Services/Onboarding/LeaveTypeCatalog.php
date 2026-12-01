@@ -231,6 +231,7 @@ final class LeaveTypeCatalog
             'max_carry_days' => null,
             'seniority_every_years' => null,
             'seniority_extra_days' => null,
+            'seniority_first_step_after_years' => 0,
             'requires_approval' => true,
             'requires_attachment' => false,
             'min_notice_days' => 0,
@@ -261,6 +262,9 @@ final class LeaveTypeCatalog
             $seniority = $rules->list('leave.annual.seniority');
             $days['seniority_every_years'] = (int) $seniority['every_years'];
             $days['seniority_extra_days'] = (int) $seniority['extra_days'];
+            // A new organisation's annual type follows the law (LVR-ENT-03, ruled 2026-12-01): the first
+            // extra day after the first year plus one step. A type that already exists keeps the reading it had.
+            $days['seniority_first_step_after_years'] = 1;
         }
 
         return $days;

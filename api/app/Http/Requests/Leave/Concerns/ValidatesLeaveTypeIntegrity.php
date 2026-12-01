@@ -6,6 +6,7 @@ namespace App\Http\Requests\Leave\Concerns;
 
 use App\Models\LeaveType;
 use App\Services\CurrentTenant;
+use App\Services\Leave\SeniorityFloor;
 use App\Services\Onboarding\LeaveTypeCatalog;
 use App\Services\Payroll\StatutoryRules;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,6 +27,10 @@ use Illuminate\Validation\Validator;
  *  - **Not below the law.** A type whose code the law sets days for
  *    (LeaveTypeCatalog::STATUTORY_DAYS: annual, maternity, paternity) may
  *    grant more than the statutory parameter in force, never fewer.
+ *  - **Not below the law with service** (LVR-ENT-06). An `annual` type's own
+ *    formula, with its reading, is run for 1 to 45 completed years
+ *    (SeniorityFloor) and is never below Art. 77(1). On save only: the engine
+ *    pays what the type says.
  *
  * @mixin FormRequest
  */
@@ -68,6 +73,43 @@ trait ValidatesLeaveTypeIntegrity
                     $validator->errors()->add('default_days', __('validation.leave_below_statutory_floor', [
                         'days' => $floor['value'],
                         'reference' => $floor['legal_reference'] ?? '',
+                    ]));
+                }
+            }
+
+            // The law's base and step are the statutory parameters in force for the organisation, as the
+            // check on the days reads them; with either missing there is nothing to hold the type to.
+            $law = null;
+            if ($tenant !== null) {
+                $rules = app(StatutoryRules::class)->for($tenant, Carbon::today());
+                $base = $rules->find('leave.annual.base_days');
+                $step = $rules->find('leave.annual.seniority');
+                $law = is_numeric($base) && is_array($step) && (int) ($step['every_years'] ?? 0) > 0 && (float) ($step['extra_days'] ?? 0) > 0
+                    ? [(float) $base, (int) $step['every_years'], (float) $step['extra_days']]
+                    : null;
+            }
+
+            if ($law !== null && is_string($effectiveCode) && strtolower($effectiveCode) === 'annual' && is_numeric($days)) {
+                $every = $this->has('seniority_every_years') ? $this->input('seniority_every_years') : $current?->seniority_every_years;
+                $extra = $this->has('seniority_extra_days') ? $this->input('seniority_extra_days') : $current?->seniority_extra_days;
+                $reading = $this->has('seniority_first_step_after_years') ? $this->input('seniority_first_step_after_years') : $current?->seniority_first_step_after_years;
+
+                $short = SeniorityFloor::firstShortfall(
+                    (float) $days,
+                    is_numeric($every) ? (int) $every : null,
+                    is_numeric($extra) ? (float) $extra : null,
+                    is_numeric($reading) ? (int) $reading : 0,
+                    $law[0],
+                    $law[1],
+                    $law[2],
+                );
+
+                if ($short !== null) {
+                    $validator->errors()->add('seniority_extra_days', __('validation.leave_seniority_below_statutory_floor', [
+                        'year' => $short['year'],
+                        'days' => rtrim(rtrim(number_format($short['days'], 1, '.', ''), '0'), '.'),
+                        'law' => rtrim(rtrim(number_format($short['law'], 1, '.', ''), '0'), '.'),
+                        'short' => rtrim(rtrim(number_format($short['short'], 1, '.', ''), '0'), '.'),
                     ]));
                 }
             }

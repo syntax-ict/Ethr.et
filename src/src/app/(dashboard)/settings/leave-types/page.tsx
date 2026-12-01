@@ -89,6 +89,10 @@ const leaveTypeSchema = z
     // additional two years of service. Both empty means no step.
     seniority_every_years: rules.integer({ min: 1, max: 10 }).or(z.literal("")),
     seniority_extra_days: rules.integer({ min: 1, max: 30 }).or(z.literal("")),
+    // Which completed year earns the first extra day (LVR-ENT-03): "0" after
+    // one step's worth of years (more than the law), "1" one step later (the
+    // law). A string through the form, converted on submit.
+    seniority_first_step_after_years: z.enum(["0", "1"]),
     accrual_type: z.enum(ACCRUAL_TYPES),
     is_paid: z.boolean(),
     is_active: z.boolean(),
@@ -108,6 +112,8 @@ const EMPTY_LEAVE_TYPE: LeaveTypeValues = {
   default_days: "",
   seniority_every_years: "",
   seniority_extra_days: "",
+  // A new type follows the law.
+  seniority_first_step_after_years: "1",
   accrual_type: "monthly",
   is_paid: true,
   is_active: true,
@@ -157,6 +163,8 @@ export default function LeaveTypesPage() {
           : String(lt.seniority_every_years),
       seniority_extra_days:
         lt.seniority_extra_days == null ? "" : String(lt.seniority_extra_days),
+      seniority_first_step_after_years:
+        lt.seniority_first_step_after_years === 1 ? "1" : "0",
       // This was the literal "monthly", so editing an annual leave type to
       // fix its name quietly saved it back as monthly accrual.
       accrual_type: isAccrualType(lt.accrual_type)
@@ -190,6 +198,9 @@ export default function LeaveTypesPage() {
         values.seniority_extra_days === ""
           ? null
           : Number(values.seniority_extra_days),
+      seniority_first_step_after_years: Number(
+        values.seniority_first_step_after_years,
+      ),
       accrual_type: values.accrual_type,
       is_paid: values.is_paid,
     };
@@ -533,6 +544,43 @@ export default function LeaveTypesPage() {
                   )}
                 </HowItWorks>
               </div>
+
+              <FormField
+                id="lt_seniority_first_step"
+                label={t("leave_types_page.seniority_first_step")}
+                error={fieldMessage(
+                  t,
+                  errors.seniority_first_step_after_years?.message,
+                )}
+              >
+                {(control_) => (
+                  <Controller
+                    name="seniority_first_step_after_years"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger {...control_} className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="0">
+                            {t("leave_types_page.seniority_first_step_a")}
+                          </SelectItem>
+                          <SelectItem value="1">
+                            {t("leave_types_page.seniority_first_step_b")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                )}
+              </FormField>
+              <p className="-mt-2 text-caption text-muted-foreground">
+                {t("leave_types_page.seniority_first_step_hint")}
+              </p>
 
               <FormField
                 id="lt_accrual"

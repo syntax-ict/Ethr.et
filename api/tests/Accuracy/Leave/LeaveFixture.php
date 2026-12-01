@@ -129,6 +129,7 @@ final class LeaveFixture
             'accrual_type' => AccrualType::from($t['accrual']),
             'carry_forward' => $t['carry_forward'], 'max_carry_days' => $t['max_carry_days'],
             'seniority_every_years' => $t['seniority_every_years'], 'seniority_extra_days' => $t['seniority_extra_days'],
+            'seniority_first_step_after_years' => $t['seniority_first_step_after_years'],
             'requires_approval' => true, 'requires_attachment' => false,
             'min_notice_days' => $t['min_notice_days'], 'max_consecutive' => $t['max_consecutive_days'],
             'counts_calendar_days' => $t['counts_calendar_days'], 'follows_art85' => $t['follows_art85'],

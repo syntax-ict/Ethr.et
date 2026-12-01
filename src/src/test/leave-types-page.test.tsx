@@ -255,6 +255,66 @@ describe("<LeaveTypesPage>", () => {
     });
   });
 
+  // LVR-ENT-03 (ruled 2026-12-01): which completed year earns the first extra
+  // day is stored per type; a type that already existed keeps the more
+  // generous reading, a new one starts on the law's.
+  it("shows the reading a leave type has and sends it back unchanged", async () => {
+    let sent: Record<string, unknown> | null = null;
+    const stepped = {
+      ...ANNUAL,
+      seniority_every_years: 2,
+      seniority_extra_days: 1,
+      seniority_first_step_after_years: 0,
+    };
+    serveLeaveTypes([stepped]);
+    server.use(
+      me(["leave.manageTypes", "leave.viewTypes"]),
+      http.put("*/api/v1/leave-types/LT1", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...stepped, ...sent });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const row = (await screen.findByText("Annual Leave")).closest("tr")!;
+    await user.click(
+      within(row).getByRole("button", { name: "Edit Annual Leave" }),
+    );
+    // The selected choice shows in the trigger (and again in the form's hidden select).
+    expect(
+      (
+        await screen.findAllByText(
+          "First extra day after 2 completed years (more than the law)",
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/A change applies from the next leave year/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toMatchObject({ seniority_first_step_after_years: 0 });
+  });
+
+  it("starts a new leave type on the law's reading", async () => {
+    serveLeaveTypes([ANNUAL]);
+    server.use(me(["leave.manageTypes", "leave.viewTypes"]));
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText("Annual Leave");
+    await user.click(screen.getByRole("button", { name: "Add leave type" }));
+    expect(
+      (
+        await screen.findAllByText(
+          "First extra day after 3 completed years (the law)",
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("lists leave types past the first page of 25", async () => {
     serveLeaveTypes(Array.from({ length: 30 }, (_, i) => leaveType(i + 1)));
     server.use(me(["leave.manageTypes"]));
