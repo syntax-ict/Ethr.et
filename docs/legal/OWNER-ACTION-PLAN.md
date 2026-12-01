@@ -61,7 +61,7 @@ includes software development, design and implementation (owner, 2026-12-01). Wh
 | 8 | Ask whether the licence's "software development, design and implementation" covers selling ETHR as a hosted subscription service, on-site installation of attendance terminals, and processing customers' employee data. If not, add the activity | L3 | Trade bureau |
 | 9 | Make Syntax Technology the registrant of `ethr.et`, if it is in a person's name | L4 | Ethio Telecom (`.et` registry) |
 | 10 | Put Syntax Technology's business bank account in the platform console's payment settings, so ETHR's invoices name it | L5 | A bank, then the platform console |
-| 11 | Ask the accountant what ETHR's invoices must state as Syntax Technology's VAT invoices, whether prices include VAT, and whether invoices must come from an approved or electronic system. Then the invoice is changed in the code to match | L30 | Accountant, Ministry of Revenues |
+| 11 | After the deploy that carries it, enter Syntax Technology's legal name, TIN and VAT registration number under Platform settings → Seller on invoices. From then on every new invoice names them and adds VAT at 15% (code done 2026-12-01). Ask the accountant whether a VAT invoice must come from an approved system, an electronic invoice or a sales register machine | L30 | Platform console; accountant, Ministry of Revenues |
 | 12 | Settle the calendar of the VAT effective date ("September 1/2018") on the certificate | L29 | The certificate |
 
 ### Phase 2: Syntax Technology owns ETHR, on paper
