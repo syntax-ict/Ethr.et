@@ -8,6 +8,12 @@ namespace Tests\Accuracy\Oracle;
  * One reading of every Undecided rule. The oracle answers under the baseline
  * and again under each single alternative; a field that changes between them
  * is Undecided, a field that does not is answered.
+ *
+ * Ruled 2026-12-01 and no longer readings: AR-CLOCK-06, AR-CLOCK-07 and
+ * AR-STATUS-07 (every punch is cut to the whole minute where it enters, in
+ * CaseAdapter, so every window is in whole minutes and no span has seconds
+ * left over), AR-NIGHT-05 (the closing windows and the automatic check-out
+ * boundary are inclusive), AR-DAY-12 (exactly 5 minutes is within).
  */
 final class Readings
 {
@@ -22,12 +28,6 @@ final class Readings
     public static function alternatives(): array
     {
         return [
-            ['AR-CLOCK-06', new self(['minutes' => true])],
-            ['AR-STATUS-07', new self(['grace_minutes' => true])],
-            ['AR-CLOCK-07', new self(['cut_per_kind' => true])],
-            ['AR-NIGHT-05', new self(['close_exclusive' => true])],
-            ['AR-NIGHT-05', new self(['auto_at_end_open' => true])],
-            ['AR-NIGHT-05', new self(['auto_noshift_closes' => true])],
             ['AR-ABS-08', new self(['leave_day_off' => true])],
             ['AR-OT-13', new self(['calendar_day_class' => true])],
             ['AR-OT-14', new self(['pairwise_overlap' => true])],
@@ -48,19 +48,15 @@ final class Readings
         return (string) ($this->flags['longest'] ?? 'span');
     }
 
-    /** A window "at most N": to the second, or in whole minutes cut down (AR-CLOCK-06). */
+    /** A window "at most N", in seconds. Punches are whole minutes, so this is a whole minute comparison (AR-CLOCK-06, AR-DAY-12). */
     public function atMost(int $seconds, int $limitSeconds): bool
     {
-        return $this->flag('minutes') ? intdiv($seconds, 60) <= intdiv($limitSeconds, 60) : $seconds <= $limitSeconds;
+        return $seconds <= $limitSeconds;
     }
 
-    /** Inside a closing window of `$limitSeconds`; the exact boundary is AR-NIGHT-05. */
+    /** Inside a closing window of `$limitSeconds`, the boundary included (AR-NIGHT-05). */
     public function inside(int $seconds, int $limitSeconds): bool
     {
-        if (! $this->flag('close_exclusive')) {
-            return $this->atMost($seconds, $limitSeconds);
-        }
-
-        return $this->flag('minutes') ? intdiv($seconds, 60) < intdiv($limitSeconds, 60) : $seconds < $limitSeconds;
+        return $seconds <= $limitSeconds;
     }
 }

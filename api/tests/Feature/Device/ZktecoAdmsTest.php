@@ -124,7 +124,8 @@ it('records pushed punches in the device zone, acknowledges every line, and dedu
 
     $records = AttendanceRecord::where('employee_id', $employee->id)->get();
     expect($records)->toHaveCount(1)
-        ->and($records->first()->check_in->setTimezone('Africa/Addis_Ababa')->format('H:i:s'))->toBe('08:01:22')
+        // The device sent 08:01:22; the record is stored cut to the minute (AR-CLOCK-06, ruled 2026-12-01).
+        ->and($records->first()->check_in->setTimezone('Africa/Addis_Ababa')->format('H:i:s'))->toBe('08:01:00')
         ->and($records->first()->check_out->setTimezone('Africa/Addis_Ababa')->format('H:i'))->toBe('17:05');
 });
 

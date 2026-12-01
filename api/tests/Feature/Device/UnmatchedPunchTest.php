@@ -103,7 +103,8 @@ it('replays the held punches when the badge is assigned, and remembers whose it 
     ])->assertOk()->assertJsonPath('replayed', 2)->assertJsonPath('refused', 0);
 
     $record = AttendanceRecord::where('employee_id', $employee->id)->sole();
-    expect($record->check_in->setTimezone('Africa/Addis_Ababa')->format('H:i:s'))->toBe('08:01:22')
+    // The device sent 08:01:22; the record is stored cut to the minute (AR-CLOCK-06, ruled 2026-12-01).
+    expect($record->check_in->setTimezone('Africa/Addis_Ababa')->format('H:i:s'))->toBe('08:01:00')
         ->and($record->check_out->setTimezone('Africa/Addis_Ababa')->format('H:i'))->toBe('17:05')
         ->and(EmployeeExternalIdentity::where('employee_id', $employee->id)->whereNotNull('verified_at')->exists())->toBeTrue()
         ->and(AuditLog::where('action', 'device.badge_assigned')->exists())->toBeTrue();

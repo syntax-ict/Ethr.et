@@ -31,7 +31,8 @@ return [
     $case('GC-STATUS-002', ['AR-STATUS-01', 'AR-MIN-01'], '05 ATT-002', [$in('08:46')], ['live' => 1, 'status' => 'late', 'late' => 16]),
     $case('GC-STATUS-003', 'AR-STATUS-01', '05 ATT-003', [$in('08:45:00')], ['live' => 1, 'status' => 'present', 'late' => 0]),
     $case('GC-STATUS-004', ['AR-STATUS-01', 'AR-MIN-01'], 'register', [$in('08:46:00')], ['live' => 1, 'status' => 'late', 'late' => 16]),
-    $case('GC-STATUS-005', 'AR-STATUS-07', 'register', [$in('08:45:30')], ['live' => 1, 'status' => 'present'], ['undecided' => true]),
+    // Ruled 2026-12-01 (AR-STATUS-07): the time is cut to the minute when the punch is recorded, so 08:45:30 is 08:45.
+    $case('GC-STATUS-005', ['AR-STATUS-07', 'AR-CLOCK-06'], 'register', [$in('08:45:30')], ['live' => 1, 'status' => 'present', 'late' => 0, 'check_in' => '08:45']),
     $case('GC-STATUS-006', 'AR-STATUS-01', 'register', [$in('08:30:00')], ['live' => 1, 'status' => 'present', 'late' => 0]),
     $case('GC-STATUS-007', 'AR-STATUS-01', 'register', [$in('08:44')], ['live' => 1, 'status' => 'present', 'late' => 0]),
     $case('GC-STATUS-008', ['AR-STATUS-01', 'AR-MIN-07'], 'register', [$in('08:00')], ['live' => 1, 'status' => 'present', 'late' => 0, 'check_in' => '08:00']),
@@ -54,7 +55,7 @@ return [
     $case('GC-WORK-001', 'AR-MIN-04', 'register', [$in('08:30'), $out('17:30')], ['live' => 1, 'worked' => 480]),
     $case('GC-WORK-002', ['AR-MIN-04', 'AR-CLOCK-04'], 'register', [$in('08:30:00'), $out('17:30:59')], ['live' => 1, 'worked' => 480]),
     $case('GC-WORK-003', 'AR-MIN-05', 'register', [$in('08:30')], ['live' => 1, 'worked' => 0, 'check_out' => null]),
-    $case('GC-WORK-004', ['AR-MIN-04', 'AR-CLOCK-04'], 'register', [$in('08:30:40'), $out('17:30:20')], ['live' => 1, 'worked' => 479]),
+    $case('GC-WORK-004', ['AR-MIN-04', 'AR-CLOCK-04'], 'register', [$in('08:30:40'), $out('17:30:20')], ['live' => 1, 'worked' => 480, 'check_in' => '08:30', 'check_out' => '17:30']),
 
     // A manual or imported row is rated like a punch (05 CAP-002).
     $case('GC-CHAN-004', ['AR-STATUS-05', 'AR-MIN-01'], '05 CAP-002', [$manual('08:50', '17:30', 'csv')], ['live' => 1, 'status' => 'late', 'late' => 20]),
@@ -74,10 +75,13 @@ return [
 
     // Mutation survivors 1111 (MUTATION-RUN-2026-11-30). H-03.
     // Thirty seconds after the start of a shift with no grace: late minutes are cut down to 0, not rounded up.
-    $case('GC-STATUS-010', ['AR-MIN-01', 'AR-CLOCK-04'], 'register', [$in('08:30:30')], ['late' => 0], ['shift' => 'S4']),
+    $case('GC-STATUS-010', ['AR-MIN-01', 'AR-CLOCK-04'], 'register', [$in('08:30:30')], ['status' => 'present', 'late' => 0, 'check_in' => '08:30'], ['shift' => 'S4']),
     // Mutation survivors 1124 (MUTATION-RUN-2026-11-30). H-04.
     // Thirty seconds before the end of a shift with no early-departure allowance: early minutes are 0.
-    $case('GC-EARLY-006', ['AR-MIN-02', 'AR-CLOCK-04'], 'register', [$in('08:30'), $out('17:29:30')], ['early' => 0], ['shift' => 'S4']),
+    $case('GC-EARLY-006', ['AR-MIN-02', 'AR-CLOCK-04'], 'register', [$in('08:30'), $out('17:29:30')], ['early' => 1, 'check_out' => '17:29'], ['shift' => 'S4']),
+    // Ruled 2026-12-01 (AR-CLOCK-06): 17:29:30 is cut to 17:29, so one early minute on a shift with no allowance.
+    // In 08:00:01 and out 17:00:59 are cut to 08:00 and 17:00: 540 minutes less the 60 minute break.
+    $case('GC-WORK-005', ['AR-CLOCK-04', 'AR-CLOCK-06', 'AR-MIN-04'], 'register', [$in('08:00:01'), $out('17:00:59')], ['live' => 1, 'worked' => 480, 'check_in' => '08:00', 'check_out' => '17:00'], ['shift' => 'S3']),
 
     // No shift at all (05 ATT-009): pending, nothing late, nothing early, no break taken off.
     [

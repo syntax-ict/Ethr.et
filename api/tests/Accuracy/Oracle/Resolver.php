@@ -93,8 +93,8 @@ final class Resolver
                 continue;
             }
             $end = $this->shiftEnd($r['wd']);
-            // AR-AUTO-02: a check-in after the end is not closed; exactly at the end is AR-NIGHT-05.
-            $afterEnd = $this->readings->flag('auto_at_end_open') ? $r['in'] >= $end : $r['in'] > $end;
+            // AR-AUTO-02, AR-NIGHT-05: a check-in at or after the end is not closed.
+            $afterEnd = $r['in'] >= $end;
             if ($afterEnd || ! $this->readings->atMost($runAt - $r['in'], self::AUTO_MAX_AGE) || $runAt < $end + $minutesAfterEnd * 60) {
                 continue;
             }
@@ -193,9 +193,9 @@ final class Resolver
             return 'ok';
         }
 
-        // AR-AUTO-03: the person's own later check-out replaces an automatic one.
+        // AR-AUTO-03: the person's own later check-out replaces an automatic one, unless a later record exists (AR-AUTO-04 c).
         foreach ($this->records as $i => $r) {
-            if ($r['auto'] && $ts > $r['out'] && ($r['wd'] >= $wd || $this->withinCloseWindow($r, $ts))) {
+            if ($r['auto'] && $ts > $r['out'] && ! $this->laterRecordExists($r) && ($r['wd'] >= $wd || $this->withinCloseWindow($r, $ts))) {
                 $this->hit($r['wd'], 'AR-AUTO-03');
                 $this->records[$i]['out'] = $ts;
                 $this->records[$i]['auto'] = false;
@@ -233,10 +233,11 @@ final class Resolver
                 return 'ok';
             }
 
-            // Yesterday's open record. AR-NIGHT-03 needs a shift end; with no shift, AR-NIGHT-05.
+            // Yesterday's open record. AR-NIGHT-03 needs a shift end; with no shift the 14 hours of
+            // AR-NIGHT-02 decide, as for a check-out (AR-NIGHT-05, read from the engine: no ruling names an Automatic punch).
             $closes = $this->shift !== null
                 ? $this->readings->inside($ts - $this->shiftEnd($r['wd']), self::CLOSE_AFTER_END)
-                : ($this->readings->flag('auto_noshift_closes') && $this->readings->inside($ts - $r['in'], self::MAX_OPEN));
+                : $this->readings->inside($ts - $r['in'], self::MAX_OPEN);
             if ($closes) {
                 $this->hit($r['wd'], 'AR-NIGHT-03');
                 $this->records[$open]['out'] = $ts;
@@ -245,6 +246,22 @@ final class Resolver
             }
 
             return $this->checkIn($ts, $method);
+        }
+
+        // AR-AUTO-04 a: an Automatic punch after an automatic check-out replaces it, inside the window of
+        // AR-AUTO-04 b (6 hours after the shift's end, inclusive). An automatic check-out is not a punch,
+        // so AR-DAY-04's 5 minutes do not apply to it. Not when a later record exists (c).
+        if ($this->shift !== null) {
+            foreach ($this->records as $i => $r) {
+                if ($r['auto'] && $ts > $r['out'] && ! $this->laterRecordExists($r)
+                    && $this->readings->inside($ts - $this->shiftEnd($r['wd']), self::CLOSE_AFTER_END)) {
+                    $this->hit($r['wd'], 'AR-AUTO-04');
+                    $this->records[$i]['out'] = $ts;
+                    $this->records[$i]['auto'] = false;
+
+                    return 'ok';
+                }
+            }
         }
 
         foreach ($this->records as $r) {
@@ -261,7 +278,8 @@ final class Resolver
 
     private function manual(int $in, int $out, string $method): ?string
     {
-        if ($out - $in >= self::MAX_OPEN) {
+        // AR-NIGHT-04: more than 14 hours is refused, exactly 14 is not.
+        if ($out - $in > self::MAX_OPEN) {
             $this->hit($this->workDateOf($in), 'AR-NIGHT-04');
 
             return 'refused:span_too_long';
@@ -397,6 +415,18 @@ final class Resolver
         }
 
         return $best;
+    }
+
+    /** @param array<string, mixed> $r */
+    private function laterRecordExists(array $r): bool
+    {
+        foreach ($this->records as $other) {
+            if ($other['in'] > $r['in']) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function hasRecordOn(string $wd): bool

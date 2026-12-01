@@ -33,7 +33,7 @@ class ManualAttendanceRequest extends FormRequest
      * `after:check_in` refused every such entry until 2026-10-27, so a night
      * worker's day could be punched live but not entered by hand. It is
      * accepted while it is shorter than the time a live check-out the next
-     * morning may still close an open day (AttendanceRules::MAX_OPEN_HOURS);
+     * morning may still close an open day (AttendanceRules::MAX_OPEN_HOURS), 14 hours included (AR-NIGHT-04);
      * anything longer is a mistyped time, refused as before. A hook rather
      * than a rule, so the published contract is unchanged.
      */
@@ -51,7 +51,7 @@ class ManualAttendanceRequest extends FormRequest
             [$outHour, $outMinute] = array_map(intval(...), explode(':', $out));
             $overnight = 24 * 60 - ($inHour * 60 + $inMinute) + ($outHour * 60 + $outMinute);
 
-            if ($overnight >= AttendanceRules::MAX_OPEN_HOURS * 60) {
+            if ($overnight > AttendanceRules::MAX_OPEN_HOURS * 60) {
                 $v->errors()->add('check_out', __('validation.after', ['attribute' => 'check out', 'date' => 'check in']));
             }
         });

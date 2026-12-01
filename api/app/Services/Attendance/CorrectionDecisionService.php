@@ -165,10 +165,10 @@ class CorrectionDecisionService
             ])];
 
             if ($correction->proposed_check_in) {
-                $updateData['check_in'] = $correction->proposed_check_in;
+                $updateData['check_in'] = $correction->proposed_check_in->copy()->startOfMinute();
             }
             if ($correction->proposed_check_out) {
-                $updateData['check_out'] = $correction->proposed_check_out;
+                $updateData['check_out'] = $correction->proposed_check_out->copy()->startOfMinute();
             }
 
             $record->update($updateData);
