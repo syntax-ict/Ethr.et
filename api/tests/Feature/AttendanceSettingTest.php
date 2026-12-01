@@ -7,6 +7,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSetting;
 use App\Models\Employee;
 use App\Services\Attendance\AbsenceWindow;
+use App\Services\Dashboard\DashboardCacheVersion;
 
 // ── Show Settings ──
 
@@ -202,4 +203,17 @@ test('one organisation\'s attendance start date does not reach another', functio
     test()->getJson("http://{$tenant->subdomain}.ethr.test/api/v1/attendance/settings")->assertOk()
         ->assertJsonPath('attendance_start_date', null)
         ->assertJsonPath('attendance_start_date_effective', null);
+});
+
+test('saving the attendance start date moves the dashboard cache version, saving something else does not', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $url = "http://{$tenant->subdomain}.ethr.test/api/v1/attendance/settings";
+    $before = DashboardCacheVersion::current($tenant->id);
+
+    test()->putJson($url, ['qr_expiry_minutes' => 45])->assertOk();
+    expect(DashboardCacheVersion::current($tenant->id))->toBe($before);
+
+    test()->putJson($url, ['attendance_start_date' => '2026-10-01'])->assertOk();
+    expect(DashboardCacheVersion::current($tenant->id))->toBe($before + 1);
 });

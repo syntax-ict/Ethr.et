@@ -12,6 +12,7 @@ use App\Models\AuditLog;
 use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\AttendanceHealth;
 use App\Services\CurrentTenant;
+use App\Services\Dashboard\DashboardCacheVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -59,6 +60,11 @@ class AttendanceSettingController extends Controller
 
         $setting->update($request->validated());
         app(AbsenceWindow::class)->forget();
+
+        // The executive dashboard's expected days depend on the start date.
+        if (array_key_exists('attendance_start_date', $request->validated())) {
+            DashboardCacheVersion::bump($setting->tenant_id);
+        }
 
         AuditLog::record('attendance.settings_updated', $setting, $request->validated());
 
