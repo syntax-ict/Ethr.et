@@ -8569,7 +8569,7 @@
   "payroll_checks.no_attendance_employee": ":days expected workday(s)",
   "payroll_checks.not_taken_title": "Deductions not taken in full",
   "payroll_checks.not_taken_summary": ":count employee(s) have a loan instalment or cost sharing that was not taken in full, :total in all.",
-  "payroll_checks.not_taken_hint": "Net pay cannot be below zero, so the rest stays on the loan or cost-sharing balance and is not caught up later. Check each before approving.",
+  "payroll_checks.not_taken_hint": "Net pay cannot be below zero. The rest stays on the balance and is not caught up later. Check each before approving.",
   "payroll_checks.not_taken_employee": ":amount not taken (loan :loan, cost sharing :share)",
   "payroll_checks.percent_range": "Enter a whole percent from 1 to 100",
   "payroll_checks.min_range": "Enter a whole amount in birr from 0 to 1,000,000",

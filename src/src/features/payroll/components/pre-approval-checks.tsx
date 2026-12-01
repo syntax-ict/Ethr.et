@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Landmark, Receipt, TrendingUp, UserX, Wallet } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
 import { HowItWorks } from "@/components/patterns/SettingRow";
 import { formatETB } from "@/lib/utils/currency";
@@ -45,17 +46,14 @@ function CheckBanner({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-label={label}
-      className="rounded-lg border border-warning-edge bg-warning-soft p-4 text-sm text-warning-on-soft"
-    >
+    <Alert variant="warning" icon={false} role="region" aria-label={label}>
       <div className="flex gap-2">
         <span className="mt-0.5 shrink-0" aria-hidden="true">
           {icon}
         </span>
         <div className="min-w-0 space-y-2">{children}</div>
       </div>
-    </section>
+    </Alert>
   );
 }
 
@@ -369,7 +367,7 @@ export function DeductionsNotTakenBanner({
       <p>
         {t(
           "payroll_checks.not_taken_hint",
-          "Net pay cannot be below zero, so the rest stays on the loan or cost-sharing balance and is not caught up later. Check each before approving.",
+          "Net pay cannot be below zero. The rest stays on the balance and is not caught up later. Check each before approving.",
         )}
       </p>
       <ShortList

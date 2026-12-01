@@ -1,13 +1,8 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
-import {
-  ArrowLeft,
-  Loader2,
-  Plus,
-  TriangleAlert,
-  UserPlus,
-} from "lucide-react";
+import { ArrowLeft, Loader2, Plus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -418,14 +413,7 @@ function ApplicationBody({ application }: { application: JobApplication }) {
       </div>
 
       {duplicates.length > 0 && (
-        <div
-          role="status"
-          className="flex gap-2 rounded-md bg-warning-soft p-3 text-sm text-warning-on-soft"
-        >
-          <TriangleAlert
-            className="mt-0.5 h-4 w-4 shrink-0"
-            aria-hidden="true"
-          />
+        <Alert variant="warning" role="status">
           <div>
             <p className="font-medium">
               {t("recruitment.duplicates_title", "Same e-mail or phone found")}
@@ -455,7 +443,7 @@ function ApplicationBody({ application }: { application: JobApplication }) {
               )}
             </p>
           </div>
-        </div>
+        </Alert>
       )}
 
       {application.cover_note && (
@@ -501,12 +489,12 @@ function ApplicationBody({ application }: { application: JobApplication }) {
       )}
 
       {application.employee && (
-        <p className="rounded-md bg-success-soft p-3 text-sm text-success-on-soft">
+        <Alert variant="success">
           {t("recruitment.hired_as", "Hired as :name (:code)", {
             name: application.employee.name,
             code: application.employee.employee_code ?? "",
           })}
-        </p>
+        </Alert>
       )}
 
       {!application.erased && (

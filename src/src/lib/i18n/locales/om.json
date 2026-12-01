@@ -8569,7 +8569,7 @@
   "payroll_checks.no_attendance_employee": "Guyyaa hojii eegamu :days",
   "payroll_checks.not_taken_title": "Hir'isni guutummaatti hin fudhatamne",
   "payroll_checks.not_taken_summary": "Hojjettoonni :count kaffaltii liqii ykn qooddachuu baasii isaanii guutummaatti hin hir'atamne, waliigalatti :total.",
-  "payroll_checks.not_taken_hint": "Mindaan qulqulluu zeeroo gadi ta'uu waan hin dandeenyeef, kan hafe haftee liqii ykn qooddachuu baasii irratti hafa; booda hin guutamu. Osoo hin mirkaneessin dura tokkoon tokkoo ilaalaa.",
+  "payroll_checks.not_taken_hint": "Mindaan qulqulluu zeeroo gadi hin ta'u. Kan hafe haftee irratti hafa; booda hin guutamu. Mirkaneessuu dura tokkoon tokkoo ilaalaa.",
   "payroll_checks.not_taken_employee": ":amount hin hir'atamne (liqii :loan, qooddachuu baasii :share)",
   "payroll_checks.percent_range": "Dhibbeentaa guutuu 1 hanga 100 galchaa",
   "payroll_checks.min_range": "Hanga qarshii guutuu 0 hanga 1,000,000 galchaa",

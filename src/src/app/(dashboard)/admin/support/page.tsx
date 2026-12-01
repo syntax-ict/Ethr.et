@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -205,7 +206,7 @@ function ConsoleRequestDetail({ request }: { request: SupportRequest }) {
       <div className="grid gap-4 md:grid-cols-[1fr_16rem]">
         <div className="space-y-4">
           {request.escalated_by_name && (
-            <p className="rounded-lg border border-info/30 bg-info-soft/40 p-3 text-xs">
+            <Alert variant="info" className="text-xs">
               {t("support.passed_by", "Passed to ETHR support by :name.", {
                 name: request.escalated_by_name,
               })}
@@ -214,7 +215,7 @@ function ConsoleRequestDetail({ request }: { request: SupportRequest }) {
                   {request.escalation_note}
                 </span>
               )}
-            </p>
+            </Alert>
           )}
           <SupportThread
             request={request}

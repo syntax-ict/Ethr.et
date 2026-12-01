@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import {
   reportCutNote,
@@ -560,15 +561,12 @@ export function BuilderTab() {
         )}
 
         {generate.data && previewStale && (
-          <p
-            role="status"
-            className="mb-4 rounded-lg border border-warning-edge bg-warning-soft px-3 py-2 text-sm text-warning-on-soft print:hidden"
-          >
+          <Alert variant="warning" role="status" className="mb-4 print:hidden">
             {t(
               "reports_page.preview_stale",
               "The settings have changed since this preview. Run the preview again before saving or downloading.",
             )}
-          </p>
+          </Alert>
         )}
 
         {generate.data && (

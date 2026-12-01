@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -7,7 +8,6 @@ import {
   FileSpreadsheet,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
   Loader2,
   ArrowLeft,
   Download,
@@ -398,8 +398,7 @@ export default function AttendanceImportPage() {
           </Card>
 
           {preview.invalid > 0 && (
-            <div className="flex items-start gap-3 rounded-lg border border-warning-edge bg-warning-soft p-4">
-              <AlertTriangle className="mt-0.5 h-5 w-5 text-warning" />
+            <Alert variant="warning">
               <div>
                 <p className="text-sm font-medium text-warning-on-soft">
                   {preview.invalid}{" "}
@@ -411,7 +410,7 @@ export default function AttendanceImportPage() {
                   {t("attendance.import_page.skip_hint")}
                 </p>
               </div>
-            </div>
+            </Alert>
           )}
         </>
       )}
@@ -459,13 +458,13 @@ export default function AttendanceImportPage() {
               )}
             </div>
             {importResult.errors.length > 0 && (
-              <div className="mt-4 w-full max-w-md rounded-lg bg-destructive-soft p-3">
+              <Alert variant="destructive" className="mt-4 w-full max-w-md">
                 {importResult.errors.map((err, i) => (
                   <p key={i} className="text-xs text-destructive">
                     {err}
                   </p>
                 ))}
-              </div>
+              </Alert>
             )}
             <div className="mt-6 flex gap-3">
               <Button variant="outline" onClick={reset}>
