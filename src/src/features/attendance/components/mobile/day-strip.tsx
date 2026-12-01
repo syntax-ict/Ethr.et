@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShiftHours } from "@/features/shifts/segments";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MyShift } from "@/features/attendance/api";
 import { dayNoteText } from "@/features/attendance/components/day-note";
@@ -63,6 +64,8 @@ export function DayStrip({
           checkIn: railIn,
           checkOut: railOut,
           now,
+          betweenSegments: !pendingPunch && shift.attendance.between_segments,
+          nextSegmentStart: shift.shift.split_in_time,
         })
       : null;
 
@@ -108,8 +111,7 @@ export function DayStrip({
           <span className="text-muted-foreground">
             {shift.shift.name} ·{" "}
             <span className="font-medium tabular-nums text-foreground">
-              {formatTimeOfDay(shift.shift.start_time)}–
-              {formatTimeOfDay(shift.shift.end_time)}
+              {formatShiftHours(shift.shift, formatTimeOfDay)}
             </span>
           </span>
         ) : shift ? (
@@ -141,7 +143,7 @@ export function DayStrip({
           </div>
           {moment && (
             <p className="mt-1 text-sm tabular-nums text-muted-foreground">
-              {shiftMomentText(moment, t)}
+              {shiftMomentText(moment, t, formatTimeOfDay)}
             </p>
           )}
         </>

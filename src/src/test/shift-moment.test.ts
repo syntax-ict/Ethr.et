@@ -93,4 +93,23 @@ describe("shiftMoment", () => {
     ).toBeNull();
     expect(shiftMoment({ ...base, now: new Date("x") })).toBeNull();
   });
+
+  it("names the second segment's start between a split shift's segments", () => {
+    const closed = {
+      ...base,
+      status: "checked_out" as const,
+      checkIn: "2026-10-17T05:00:00Z",
+      checkOut: "2026-10-17T09:00:00Z",
+      now: at("2026-10-17T09:30:00Z"),
+    };
+
+    expect(
+      shiftMoment({
+        ...closed,
+        betweenSegments: true,
+        nextSegmentStart: "14:00",
+      }),
+    ).toEqual({ kind: "next_segment", time: "14:00" });
+    expect(shiftMoment(closed)).toEqual({ kind: "worked_total", minutes: 240 });
+  });
 });

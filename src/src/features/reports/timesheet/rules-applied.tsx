@@ -4,6 +4,7 @@ import type { Timesheet } from "@/features/reports/timesheet/api";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { localizedName } from "@/lib/i18n/localizedName";
 import { useT } from "@/lib/i18n/useT";
+import { formatShiftHours, isSplitShift } from "@/features/shifts/segments";
 
 /**
  * What the timesheet counted by, in words, so a reader and an auditor can see
@@ -21,6 +22,8 @@ export function RulesApplied({ rules }: { rules: Timesheet["rules_applied"] }) {
     name_am: string | null;
     start_time: string;
     end_time: string;
+    split_out_time?: string | null;
+    split_in_time?: string | null;
     grace_minutes: number;
     early_departure_minutes: number;
     break_minutes: number;
@@ -44,18 +47,30 @@ export function RulesApplied({ rules }: { rules: Timesheet["rules_applied"] }) {
       <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground">
         {shifts.map((shift) => (
           <li key={shift.public_id}>
-            {t(
-              "reports_page.timesheet.rule_shift",
-              ":name, :start to :end: late after :grace minutes, left early before :early minutes, :break minutes break taken off.",
-              {
-                name: localizedName(shift, locale),
-                start: formatTimeOfDay(shift.start_time),
-                end: formatTimeOfDay(shift.end_time),
-                grace: shift.grace_minutes,
-                early: shift.early_departure_minutes,
-                break: shift.break_minutes,
-              },
-            )}
+            {isSplitShift(shift)
+              ? t(
+                  "shifts_page.report_rule_split",
+                  ":name, :hours: late after :grace minutes, left early before :early minutes, :break minutes break taken off, and the time between the segments not counted.",
+                  {
+                    name: localizedName(shift, locale),
+                    hours: formatShiftHours(shift, formatTimeOfDay),
+                    grace: shift.grace_minutes,
+                    early: shift.early_departure_minutes,
+                    break: shift.break_minutes,
+                  },
+                )
+              : t(
+                  "reports_page.timesheet.rule_shift",
+                  ":name, :start to :end: late after :grace minutes, left early before :early minutes, :break minutes break taken off.",
+                  {
+                    name: localizedName(shift, locale),
+                    start: formatTimeOfDay(shift.start_time),
+                    end: formatTimeOfDay(shift.end_time),
+                    grace: shift.grace_minutes,
+                    early: shift.early_departure_minutes,
+                    break: shift.break_minutes,
+                  },
+                )}
           </li>
         ))}
         <li>

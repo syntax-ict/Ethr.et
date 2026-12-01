@@ -536,7 +536,9 @@ final class ShiftMatcher
      */
     public function calculateStatus(Carbon $checkIn, Shift $shift, ?string $workDate = null): string
     {
-        [$shiftStart] = $shift->windowOn($workDate ?? $checkIn->format('Y-m-d'), $checkIn->getTimezone()->getName());
+        // The segment the check-in arrives in: the shift's start, or the
+        // second segment's on a split shift (AR-SPLIT-03).
+        $shiftStart = $shift->arrivalStartOn($workDate ?? $checkIn->format('Y-m-d'), $checkIn->getTimezone()->getName(), $checkIn);
 
         $graceEnd = $shiftStart->copy()->addMinutes($shift->grace_minutes);
 

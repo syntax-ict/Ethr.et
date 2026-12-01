@@ -53,7 +53,7 @@ class AttendanceIntelligenceController extends Controller
                     'employee_name' => $item['record']->employee?->name,
                     'minutes_late' => $item['minutes_late'],
                     'check_in' => $item['record']->check_in?->toIso8601String(),
-                    'shift_start' => $item['record']->shift?->start_time,
+                    'shift_start' => $item['shift_start'],
                 ])->values(),
             ],
             'early_departures' => [

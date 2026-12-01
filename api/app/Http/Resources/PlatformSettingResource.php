@@ -28,6 +28,10 @@ class PlatformSettingResource extends JsonResource
             'payment_instructions_am' => $this->payment_instructions_am,
             'payment_instructions_om' => $this->payment_instructions_om,
             'is_configured' => $this->hasPaymentDetails(),
+            'seller_legal_name' => $this->seller_legal_name,
+            'seller_tin' => $this->seller_tin,
+            'seller_vat_number' => $this->seller_vat_number,
+            'charges_vat' => filled($this->seller_vat_number),
 
             'platform_name' => $this->platform_name,
             'platform_name_am' => $this->platform_name_am,

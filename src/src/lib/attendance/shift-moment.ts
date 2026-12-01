@@ -2,7 +2,9 @@ export type ShiftMoment =
   | { kind: "starts_in"; minutes: number }
   | { kind: "started_ago"; minutes: number }
   | { kind: "worked"; minutes: number; endsInMinutes: number | null }
-  | { kind: "worked_total"; minutes: number };
+  | { kind: "worked_total"; minutes: number }
+  /** A split shift between its segments: the second one's start, as "HH:MM". */
+  | { kind: "next_segment"; time: string };
 
 const wholeMinutes = (ms: number) => Math.max(0, Math.floor(ms / 60_000));
 
@@ -18,6 +20,10 @@ export function shiftMoment(input: {
   checkIn: string | null;
   checkOut: string | null;
   now: Date;
+  /** The server's word that a split shift's day is closed for now, not over. */
+  betweenSegments?: boolean;
+  /** The second segment's start, "HH:MM"; with `betweenSegments`. */
+  nextSegmentStart?: string | null;
 }): ShiftMoment | null {
   const start = Date.parse(input.startsAt);
   const end = Date.parse(input.endsAt);
@@ -42,6 +48,10 @@ export function shiftMoment(input: {
       minutes: wholeMinutes(now - checkIn),
       endsInMinutes: now < end ? wholeMinutes(end - now) : null,
     };
+  }
+
+  if (input.betweenSegments && input.nextSegmentStart) {
+    return { kind: "next_segment", time: input.nextSegmentStart };
   }
 
   const checkOut = input.checkOut ? Date.parse(input.checkOut) : NaN;

@@ -19,6 +19,8 @@ class ShiftResource extends JsonResource
             'name_am' => $this->name_am,
             'start_time' => $this->start_time,
             'end_time' => $this->end_time,
+            'split_out_time' => $this->split_out_time !== null ? substr((string) $this->split_out_time, 0, 5) : null,
+            'split_in_time' => $this->split_in_time !== null ? substr((string) $this->split_in_time, 0, 5) : null,
             'crosses_midnight' => $this->crosses_midnight,
             'grace_minutes' => $this->grace_minutes,
             'early_departure_minutes' => $this->early_departure_minutes,

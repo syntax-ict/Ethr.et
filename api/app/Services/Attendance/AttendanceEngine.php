@@ -328,6 +328,10 @@ final class AttendanceEngine
     private function outcomeFor(AttendanceRecord $record, string $punch, ?string $zone = null): PunchOutcome
     {
         if ($punch === 'check_out') {
+            if ($this->isMiddayCheckOut($record, $zone)) {
+                return new PunchOutcome(PunchOutcome::CHECKED_OUT);
+            }
+
             return $this->isEarlyDeparture($record, $zone)
                 ? new PunchOutcome(PunchOutcome::CHECKED_OUT_EARLY, $this->earlyMinutes($record, $zone))
                 : new PunchOutcome(PunchOutcome::CHECKED_OUT);
@@ -336,6 +340,26 @@ final class AttendanceEngine
         return $record->status === AttendanceStatus::LATE && ! $this->isDayOff($record, $zone)
             ? new PunchOutcome(PunchOutcome::CHECKED_IN_LATE, $this->lateMinutes($record, $zone))
             : new PunchOutcome(PunchOutcome::CHECKED_IN);
+    }
+
+    /**
+     * A check-out on a split shift from the first segment's end less the
+     * early-departure minutes up to the second segment's start: the person is
+     * going to the gap, and is not told they left six hours early (AR-SPLIT-06).
+     */
+    private function isMiddayCheckOut(AttendanceRecord $record, ?string $zone): bool
+    {
+        // A duplicate answered from a record found by its rejoin key arrives
+        // without its shift; loadMissing keeps this safe under preventLazyLoading.
+        $record->loadMissing('shift');
+
+        if (! $record->shift?->isSplit() || ! $record->check_out) {
+            return false;
+        }
+
+        $zone ??= TenantTime::zone(Tenant::query()->find($record->tenant_id));
+
+        return $record->shift->isMiddayCheckOutAt($record->check_out, $record->workDate($zone), $zone);
     }
 
     /** The day is already open: who opened it, and when. */
@@ -532,7 +556,7 @@ final class AttendanceEngine
             return null;
         }
 
-        if ((int) $record->check_out->diffInMinutes($now, absolute: true) > AttendanceRules::MAX_BREAK_MINUTES) {
+        if ((int) $record->check_out->diffInMinutes($now, absolute: true) > $this->allowedAbsence($record, $now, $zone)) {
             return null;
         }
 
@@ -551,6 +575,24 @@ final class AttendanceEngine
         }
 
         return $record;
+    }
+
+    /**
+     * The longest absence a return may follow and still reopen the day:
+     * MAX_BREAK_MINUTES, and on a split shift also the minutes of the absence
+     * that fall inside the gap (AR-SPLIT-07).
+     */
+    private function allowedAbsence(AttendanceRecord $record, Carbon $now, string $zone): int
+    {
+        if (! $record->shift?->isSplit()) {
+            return AttendanceRules::MAX_BREAK_MINUTES;
+        }
+
+        [[, $out], [$in]] = $record->shift->segmentsOn($record->workDate($zone), $zone);
+        $from = max($record->check_out->getTimestamp(), $out->getTimestamp());
+        $to = min($now->getTimestamp(), $in->getTimestamp());
+
+        return AttendanceRules::MAX_BREAK_MINUTES + max(0, intdiv($to - $from, 60));
     }
 
     private function rejoinDay(AttendanceRecord $record, AttendanceInput $input, Employee $employee, Carbon $now, ?AttendanceSetting $settings): AttendanceResult
@@ -580,7 +622,9 @@ final class AttendanceEngine
 
         // The morning's check-out made it an early leave. It has no check-out
         // now, so it is rated as at arrival; the last check-out decides again.
-        if ($record->status === AttendanceStatus::EARLY_LEAVE) {
+        // A split shift is rated again whatever its status: the return itself
+        // may be late (AR-SPLIT-04).
+        if ($record->status === AttendanceStatus::EARLY_LEAVE || $record->shift?->isSplit()) {
             $this->reclassify($record);
         }
         $record = $record->fresh() ?? $record;
@@ -1054,6 +1098,12 @@ final class AttendanceEngine
             $record->workDate($zone),
         ));
 
+        // A split shift's return from the gap, later than the second
+        // segment's start plus grace, makes a present day late (AR-SPLIT-04).
+        if ($status === AttendanceStatus::PRESENT && $this->returnedLate($record, $zone)) {
+            $status = AttendanceStatus::LATE;
+        }
+
         // As at a live check-out, a late arrival stays late however the day
         // ended: early departure is read only for someone who arrived on time.
         if ($status === AttendanceStatus::PRESENT && $this->leftEarly($record, $zone)) {
@@ -1106,9 +1156,97 @@ final class AttendanceEngine
             return 0;
         }
 
+        if ($record->shift->isSplit()) {
+            return $this->splitLateMinutes($record, $zone);
+        }
+
         [$shiftStart] = $record->shift->windowOn($record->workDate($zone), $zone);
 
         return max(0, (int) $shiftStart->diffInMinutes($record->check_in, false));
+    }
+
+    /**
+     * A split shift's late minutes (AR-SPLIT-04): the arrival's lateness
+     * against the start of the segment it arrived in, counted only when the
+     * arrival was past that start plus grace, plus the late return.
+     */
+    private function splitLateMinutes(AttendanceRecord $record, string $zone): int
+    {
+        $shift = $record->shift;
+        $start = $shift->arrivalStartOn($record->workDate($zone), $zone, $record->check_in);
+        $arrival = $record->check_in->gt($start->copy()->addMinutes((int) $shift->grace_minutes))
+            ? max(0, (int) $start->diffInMinutes($record->check_in, false))
+            : 0;
+
+        return $arrival + $this->lateReturnMinutes($record, $zone);
+    }
+
+    /**
+     * The first return from the gap of a split shift's record that was checked
+     * in before the gap opened: the first `in` of its breaks at or after the
+     * first segment's end, of an absence that began before the second
+     * segment. Null for a plain shift, a record that arrived in the second
+     * segment, or one that never came back.
+     */
+    private function returnFromGap(AttendanceRecord $record, string $zone): ?Carbon
+    {
+        if (! $record->shift?->isSplit() || ! $record->check_in) {
+            return null;
+        }
+
+        [[, $out], [$in]] = $record->shift->segmentsOn($record->workDate($zone), $zone);
+        if ($record->check_in->gte($out)) {
+            return null;
+        }
+
+        // Pair each `out` with the `in` that follows it. Only an absence that
+        // began before the second segment is a return from the gap; one that
+        // begins at or after it is an ordinary break (AR-SPLIT-04).
+        $left = null;
+        $returns = [];
+        foreach ((array) ($record->metadata['breaks'] ?? []) as $entry) {
+            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
+                continue;
+            }
+
+            $at = Carbon::parse((string) $entry['at']);
+            if ($entry['type'] === 'out') {
+                $left = $at;
+            } elseif ($entry['type'] === 'in') {
+                if ($at->gte($out) && ($left === null || $left->lt($in))) {
+                    $returns[] = $at;
+                }
+                $left = null;
+            }
+        }
+
+        return collect($returns)->sort()->first();
+    }
+
+    /** Minutes from the second segment's start to the return, 0 when on time or not applicable. No grace taken off. */
+    public function lateReturnMinutes(AttendanceRecord $record, string $zone): int
+    {
+        $returned = $this->returnFromGap($record, $zone);
+        if ($returned === null) {
+            return 0;
+        }
+
+        [, [$in]] = $record->shift->segmentsOn($record->workDate($zone), $zone);
+
+        return max(0, (int) $in->diffInMinutes($returned, false));
+    }
+
+    /** Whether the return from the gap came after the second segment's start plus grace. */
+    private function returnedLate(AttendanceRecord $record, string $zone): bool
+    {
+        $returned = $this->returnFromGap($record, $zone);
+        if ($returned === null) {
+            return false;
+        }
+
+        [, [$in]] = $record->shift->segmentsOn($record->workDate($zone), $zone);
+
+        return $returned->gt($in->copy()->addMinutes((int) $record->shift->grace_minutes));
     }
 
     /** From an early departure's check-out to the shift's end. Zero on a day off; see lateMinutes(). */
@@ -1119,6 +1257,18 @@ final class AttendanceEngine
         }
 
         $zone ??= TenantTime::zone(Tenant::query()->find($record->tenant_id));
+
+        // The scheduled work left after the check-out, segment by segment
+        // (AR-SPLIT-05).
+        if ($record->shift->isSplit()) {
+            $left = 0;
+            foreach ($record->shift->segmentsOn($record->workDate($zone), $zone) as [$from, $to]) {
+                $left += max(0, (int) ($record->check_out->gt($from) ? $record->check_out : $from)->diffInMinutes($to, false));
+            }
+
+            return $left;
+        }
+
         [, $shiftEnd] = $record->shift->windowOn($record->workDate($zone), $zone);
 
         return max(0, (int) $record->check_out->diffInMinutes($shiftEnd, false));

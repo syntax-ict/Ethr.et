@@ -13,7 +13,7 @@ return [
         'invalid_year' => 'year ባለ አራት አሃዝ ዓመት መሆን አለበት።',
         'invalid_days' => ':field ቢበዛ አንድ አስርዮሽ ያለው የቀናት ቁጥር መሆን አለበት።',
         'used_exceeds' => 'used_days ከentitled_days እና carried_days ድምር ይበልጣል።',
-        'whole_year_figure' => 'ይህ ቀሪ ሒሳብ ሳይሆን የዓመቱ ሙሉ መብት (:yearly ቀናት) ይመስላል። የዚህ ወር ግብ :target ቀናት ነው፤ ከዚያ በላይ ያሉት ቀናት ከመጠራቀሙ በተጨማሪ ይቀመጣሉ።',
+        'whole_year_figure' => 'ይህ ቀሪ ፈቃድ ሳይሆን የዓመቱ ሙሉ መብት (:yearly ቀናት) ይመስላል። የዚህ ወር ግብ :target ቀናት ነው፤ ከዚያ በላይ ያሉት ቀናት ተጠብቀው ይቆያሉ፤ መጠራቀሙም ይቀጥላል።',
         'duplicate_row' => 'ተመሳሳይ ሠራተኛ፣ የፈቃድ ዓይነት እና ዓመት በረድፍ :line ላይ አለ።',
         'invalid_amount' => ':field እንደ 12500 ወይም 12500.50 ያለ የብር መጠን መሆን አለበት።',
         'principal_positive' => 'principal_etb ከዜሮ መብለጥ አለበት።',

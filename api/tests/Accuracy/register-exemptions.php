@@ -19,7 +19,6 @@ return [
     'AR-SHIFT-01' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
     'AR-SHIFT-02' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
     'AR-SHIFT-03' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
-    'AR-SHIFT-04' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
     'AR-STATUS-02' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
     'AR-BREAK-04' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
     'AR-BREAK-05' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
@@ -32,6 +31,9 @@ return [
     'AR-LATE-02' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-LATE-03' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-DAY-10' => 'No hand-valued golden case cites it yet (the rule entered the register with #951). The oracle implements it (Oracle/Resolver.php) and the refusal reason employee_has_left is asserted in OracleReadingsTest.php, tests/Feature/MobileOfflineAttendanceTest.php and tests/Feature/Device/DeviceQuarantineTest.php. A golden case belongs with the attendance cases.',
+
+    'AR-SPLIT-01' => 'Scheduled minutes are not a field the accuracy harness reads back: neither accuracyEngineAnswer() nor the oracle answers a scheduled figure. The figure shows only indirectly, as worked 480 on a full day in GC-SPLIT-001, GC-SPLIT-008 and GC-SPLIT-021, which cite AR-SPLIT-02. A case needs a scheduled-minutes field first.',
+    'AR-SPLIT-06' => 'Its content is the wording of the answer to a check-out (plain checked out, not checked out early). The harness records a punch outcome as ok, duplicate or refused only, so the wording cannot be asserted. The status half (early leave at 12:00, reclassified on a return) is covered by GC-SPLIT-009 and the AR-SPLIT-04 cases, which cite their own rules.',
 
     // Payroll: not figures. Each names the Feature test that covers it (read, 2026-11-28).
     'PYR-PER-02' => 'A refusal, not a figure. Covered by tests/Feature/Payroll/ContractSalaryAndRunOverlapTest.php (a partial overlap is an overlap).',

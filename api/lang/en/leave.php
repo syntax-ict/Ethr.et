@@ -40,7 +40,7 @@ return [
         'line_changed' => ':employee, :type, :start to :end: from :before to :after days (:holidays).',
         'line_cancelled' => ':employee, :type, :start to :end: cancelled, :before days given back (:holidays).',
         'line_started' => ':employee, :type, :start to :end: a new holiday falls in it (:holidays). Check it by hand.',
-        'line_skipped_payroll_closed' => ':employee, :type, :start to :end: its pay period is already approved. Void and reprocess the payroll run, then press Detect holidays for that year again and it is counted again. For next year the monthly run does it too.',
+        'line_skipped_payroll_closed' => ':employee, :type, :start to :end: its pay period is already approved. Void and reprocess the payroll run, then press Add Ethiopian public holidays for that year again and it is counted again. For next year the monthly run does it too.',
         'line_skipped_employee_missing' => ':employee, :type, :start to :end: the employee record is gone. Check it by hand.',
         'line_skipped_error' => ':employee, :type, :start to :end: it could not be counted again. Check it by hand.',
         'summary_more' => 'And :count more.',

@@ -207,6 +207,8 @@ class ShiftRotationController extends Controller
                     'name' => $shift->name,
                     'start_time' => $shift->start_time,
                     'end_time' => $shift->end_time,
+                    'split_out_time' => $shift->isSplit() ? substr((string) $shift->split_out_time, 0, 5) : null,
+                    'split_in_time' => $shift->isSplit() ? substr((string) $shift->split_in_time, 0, 5) : null,
                 ] : null,
                 'is_rest_day' => $shift === null,
             ];

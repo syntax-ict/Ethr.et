@@ -60,7 +60,7 @@ return [
         'title_access_held' => 'የስራ መደባቸውን የሚከተሉ :count መለያዎች ሚናቸውን እየጠበቁ ነው።',
         'leave_approved' => 'የፈቃድ ጥያቄዎ ጸድቋል።',
         'leave_changed' => 'የጸደቀ ፈቃድዎ በሰው ሀብት ተቀይሯል።',
-        'leave_recount_summary' => 'ከአዳዲስ በዓላት በኋላ ፈቃድ እንደገና ተቆጥሯል። የተለወጡ ጥያቄዎች፦ :changed። የተመለሱ ቀናት፦ :days። እርስዎ የሚያዩት፦ :other።',
+        'leave_recount_summary' => 'ከአዳዲስ በዓላት በኋላ ፈቃድ እንደገና ተቆጥሯል። የተለወጡ ጥያቄዎች፦ :changed። የተመለሱ ቀናት፦ :days። እርስዎ እንዲያዩ የቀሩ፦ :other።',
         'leave_recounted' => 'ከ:start የሚጀምረው ፈቃድዎ በአዳዲስ በዓላት ምክንያት አሁን :days ቀናት ይወስዳል። :given ቀናት ወደ ቀሪ ፈቃድዎ ተመልሰዋል።',
         'leave_recounted_cancelled' => 'ከ:start የሚጀምረው ፈቃድዎ በውስጡ ያሉት ቀናት ሁሉ በዓላት ስለሆኑ ተሰርዟል። :given ቀናት ወደ ቀሪ ፈቃድዎ ተመልሰዋል።',
         'leave_rejected' => 'የፈቃድ ጥያቄዎ ውድቅ ተደርጓል።',

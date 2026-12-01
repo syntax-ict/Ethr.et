@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import {
   checkLiveness,
   randomPrompt,
@@ -360,7 +361,11 @@ export default function MobilePunchPage() {
       ? "check_out"
       : "check_in"
     : manualType;
-  const finishedForToday = status === "checked_out" && !again;
+  // A split shift's midday check-out is not the end of the day: the second
+  // segment's check in is offered as the main button, as for a new day.
+  const betweenSegments = Boolean(shift?.attendance.between_segments);
+  const finishedForToday =
+    status === "checked_out" && !again && !betweenSegments;
   const photoRequired = Boolean(shift?.policy.photo_required);
   const fence: GeofenceState = shift
     ? geofenceState(shift, position)
@@ -801,38 +806,42 @@ export default function MobilePunchPage() {
     <div className="mx-auto max-w-md space-y-4">
       {hasEmployee && !phoneSettled && <DeviceCard />}
       {shift && !shift.policy.mobile_enabled && (
-        <div
-          role="status"
-          className="rounded-lg border border-warning-edge bg-warning-soft px-3 py-2 text-sm text-warning-on-soft"
-        >
+        <Alert variant="warning" role="status">
           {t(
             "attendance.punch.mobile_off",
             "Phone check-in is turned off where you work. Use the device, kiosk or web check-in your organisation provides.",
           )}
-        </div>
+        </Alert>
       )}
       {!isOnline && (
-        <div className="animate-fade-in space-y-1 rounded-lg border border-warning-edge bg-warning-soft px-3 py-2 text-sm text-warning-on-soft">
-          <p className="flex items-center gap-2">
-            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {t("attendance.mobile_page.offline_banner")}
-          </p>
-          {pendingCount > 0 && (
-            <p>
-              {pendingCount === 1
-                ? t(
-                    "attendance.punch.saved_here_one",
-                    ":count punch saved on this phone.",
-                    { count: pendingCount },
-                  )
-                : t(
-                    "attendance.punch.saved_here_many",
-                    ":count punches saved on this phone.",
-                    { count: pendingCount },
-                  )}
+        <Alert
+          variant="warning"
+          icon={false}
+          role="note"
+          className="animate-fade-in"
+        >
+          <div className="space-y-1">
+            <p className="flex items-center gap-2">
+              <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t("attendance.mobile_page.offline_banner")}
             </p>
-          )}
-        </div>
+            {pendingCount > 0 && (
+              <p>
+                {pendingCount === 1
+                  ? t(
+                      "attendance.punch.saved_here_one",
+                      ":count punch saved on this phone.",
+                      { count: pendingCount },
+                    )
+                  : t(
+                      "attendance.punch.saved_here_many",
+                      ":count punches saved on this phone.",
+                      { count: pendingCount },
+                    )}
+              </p>
+            )}
+          </div>
+        </Alert>
       )}
       <SyncStatus
         isOnline={isOnline}
@@ -988,62 +997,68 @@ export default function MobilePunchPage() {
                 </p>
               )}
               {unsentShown && (
-                <div
-                  ref={unsentRef}
+                <Alert
+                  variant="warning"
                   role="alert"
-                  className="w-full scroll-mb-24 space-y-3 rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
+                  ref={unsentRef}
+                  className="w-full scroll-mb-24"
                 >
-                  <p>
-                    {t(
-                      "attendance.punch.no_answer",
-                      "No answer from the server. Your :type at :time is not recorded yet.",
-                      {
-                        type:
-                          unsentShown.type === "check_in"
-                            ? t("common.check_in")
-                            : t("common.check_out"),
-                        time: timeOf(unsentShown.tappedAt),
-                      },
-                    )}
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    {canSaveHere && (
+                  <div className="space-y-3">
+                    <p>
+                      {t(
+                        "attendance.punch.no_answer",
+                        "No answer from the server. Your :type at :time is not recorded yet.",
+                        {
+                          type:
+                            unsentShown.type === "check_in"
+                              ? t("common.check_in")
+                              : t("common.check_out"),
+                          time: timeOf(unsentShown.tappedAt),
+                        },
+                      )}
+                    </p>
+                    <div className="flex flex-col gap-2">
+                      {canSaveHere && (
+                        <Button
+                          className="min-h-11"
+                          onClick={() =>
+                            void submit(false, {
+                              key: unsentShown.key,
+                              capturedAt: unsentShown.tappedAt,
+                              forceOffline: true,
+                              type: unsentShown.type,
+                            })
+                          }
+                        >
+                          {t(
+                            "attendance.punch.save_here",
+                            "Save on this phone",
+                          )}
+                        </Button>
+                      )}
                       <Button
+                        variant="outline"
                         className="min-h-11"
                         onClick={() =>
                           void submit(false, {
                             key: unsentShown.key,
-                            capturedAt: unsentShown.tappedAt,
-                            forceOffline: true,
                             type: unsentShown.type,
                           })
                         }
                       >
-                        {t("attendance.punch.save_here", "Save on this phone")}
+                        {t("attendance.punch.try_again", "Try again")}
                       </Button>
+                    </div>
+                    {canSaveHere && (
+                      <p className="text-xs">
+                        {t(
+                          "attendance.punch.save_here_hint",
+                          "Saved punches are sent when the connection returns.",
+                        )}
+                      </p>
                     )}
-                    <Button
-                      variant="outline"
-                      className="min-h-11"
-                      onClick={() =>
-                        void submit(false, {
-                          key: unsentShown.key,
-                          type: unsentShown.type,
-                        })
-                      }
-                    >
-                      {t("attendance.punch.try_again", "Try again")}
-                    </Button>
                   </div>
-                  {canSaveHere && (
-                    <p className="text-xs">
-                      {t(
-                        "attendance.punch.save_here_hint",
-                        "Saved punches are sent when the connection returns.",
-                      )}
-                    </p>
-                  )}
-                </div>
+                </Alert>
               )}
               {!unsentShown && slowShown && canSaveHere && (
                 <div

@@ -5994,6 +5994,75 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 
 **Known limits recorded in the register.** A late date is judged on the person's working days today, and the charged dates are not stored: a shift change between filing and the run can still give back a day that was charged (example in LVR-DAYS-10 (h)). Mail volume from the recount is bounded only when `mail.daily_cap` is set; with no cap, a run sends one notice per changed request and one summary per run. The error path of a single request (a thrown exception inside one request's transaction) is covered by code but has no test since the soft-deleted employee, its only easy trigger, is now excluded before it is reached.
 
+### 25ck. Two-segment shifts (split days) (2026-11-30)
+
+**What changed.** A shift can now have a second work segment: two nullable `TIME` columns on `shifts`, `split_out_time` (end of the first segment) and `split_in_time` (start of the second), in `2026_11_30_000002_add_split_times_to_shifts.php`. A shift with both null is an ordinary shift and every figure it produced before is the same. With both set, `Shift` answers every question about segments in one place (`isSplit`, `segmentsOn`, `gapMinutesOn`, `scheduledMinutesOn`), and the engine, the presence checks, the late-arrival list, coverage, the punch assistant, the timesheet report and PDF, the shift forms and lists, the punch screen between segments and the pattern scan read it from there. The plan and its consumer re-listing are in `SPLIT-SHIFT-PLAN-2026-11-30.md`; the rules are AR-SPLIT-01 to 13 in `ATTENDANCE-RULES.md`.
+
+**The compatibility proof was committed before the engine changed.** `tests/Feature/Attendance/PlainShiftCompatibilityTest.php` (commit `fdc9131c1b`, 14 cases) pins worked, scheduled, late, early, overtime and rejoin results of plain-shift days as literal values captured from the code as it stood, and no later commit edits a value in it. It passed again at the end of this work, and the existing accuracy suite (golden cases, oracle, generated months) ran with no hand value moved.
+
+**Evidence, measured 2026-11-30 on MariaDB 10.4.32 and PHP 8.3 (XAMPP).**
+
+- `SplitShiftEngineTest` 30 cases, `BetweenSegmentsTest` 11, `ShiftSegmentsApiTest` 40, `ShiftSegmentsModelTest` 8 and the 14 compatibility cases, all in the backend gate. 22 hand-valued golden cases `GC-SPLIT-001` to `022` (`tests/Accuracy/cases/split.php`, shifts `SP1` to `SP3`), with the oracle reading split shifts from the register alone.
+- Gates on the final rebased tree: backend collection check `595/595` test classes, `7554 passed, 1 skipped, 1 risky (49179 assertions)`, 1692 s, with Pint, PHPStan and Composer clean; frontend 481 files, 3713 tests passed (958 s), with i18n, Prettier, ESLint and tsc clean; `gates.sh docs` clean (link integrity and operations blocks); accuracy `842 passed, 38 skipped (1366 assertions)`, the second run (see below).
+- The accuracy gate **found one defect of ours**: three generated months (seeds 20261135, 20261136, 20261139) threw `LazyLoadingViolationException`, because answering a duplicate punch from a record found by its rejoin key read `$record->shift` on a record loaded without it. Fixed with `loadMissing('shift')` in `isMiddayCheckOut`; the SQLite backend gate does not reach that path, which is why only this suite saw it.
+- The accuracy gate failed once on the final tree: `GR-PAYSLIP-006` read no rows from the payslip PDF. Run alone, that file passed (8 passed), and the whole gate passed on the next run; the cause is not in the shift code, which no payslip path reads: it is the PDF reader defect found and fixed in 25cg. The MariaDB, concurrency and e2e runs below were made one rebase earlier, on a tree that differed from this one by six commits from main (an engine pin for AR-DAY-08, golden cases, front-end help text) and the `SP1` to `SP3` fixture rename.
+- MariaDB: all migrations up, our migration rolled back and run again on a scratch database, both ending `DONE`, columns `time NULL`. The suite on MariaDB (`gates.sh mysql`) ran 564 classes (7113 tests, none failed) and, separately, the remaining 30 classes (407 passed); `Tenancy/OrganisationErasureTest` did not finish on this machine, see below.
+- `gates.sh concurrency`: 14 passed (320 assertions), on a fresh scratch database, because the long-lived `ethr_concurrency` holds payroll rows that the 2026-11-29 uniqueness migration refuses.
+- `gates.sh e2e-attendance`: 18 journeys passed (5.3 minutes) against a real API, Next dev server, MariaDB and a `queue:work` worker, never `QUEUE_CONNECTION=sync`, driven by installed Google Chrome (`PW_CHANNEL=chrome`).
+
+**Rulings made 2026-11-30 under the owner's delegation, for the owner to accept or overturn** (register rows, status `Decided`): AR-SPLIT-10 work through the gap is unpaid and goes through an overtime request; AR-SPLIT-11 an afternoon-only day is rated against the second segment, so the missed morning shows as worked below scheduled and not as lateness; AR-SPLIT-12 a missing midday punch is never guessed, a missing midday check-in refuses the afternoon check-out as on a plain shift; AR-SPLIT-13 when a day is late only because of its return, the arrival's own minutes are not added.
+
+**Behaviour to know.** Two unjoined records of one split day show 240 early minutes until "Join split days" joins them. A person who returns late to the second segment is told "resumed", not "late". Editing the start or end of a shift that has attendance is guarded.
+
+**Not verified.** No human has used the shift form, the punch screen or the report in a browser; the e2e journeys do not create a split shift. The am and om wording of the new strings was not read by a native speaker. The timesheet PDF was not looked at rendered. The API-contract gate runs only in the full sweep and was not run locally: `generated.ts` was checked by its diff against `origin/main`, which holds only the new fields. `Tenancy/OrganisationErasureTest` was not run on MariaDB: each of its 16 cases walks every foreign key through `information_schema`, about 8 seconds a table on this server, and the run was stopped after 25 minutes in the first case; it passes in the SQLite backend gate. `ethr_concurrency` was not used (see above). The mutation gate was not run on the new code, so the split rules have no mutation score.
+
+### 25cn. Twenty-five calculator changes that no test caught now fail a test (2026-12-01)
+
+**What.** The mutation run of 2026-11-30 left changes in the payroll calculators that the accuracy cases did not catch (triaged in `MUTATION-PAYROLL-TRIAGE-2026-12-01.md`, on PR #990). A second run, of the ordinary suite (46605677638), compared id by id with the accuracy run, left 25 that no test of either kind caught. They sit in eight small guards. This section records the unit tests that reach them. Tests and this section only; nothing under `api/app` changed.
+
+**Where.** `api/tests/Unit/CentsTest.php`, and in `api/tests/Feature`: `Payroll/CostSharingTest.php`, `Payroll/OvertimeCalculatorTest.php`, `Payroll/AllowanceRuleGuardsTest.php` and the new `Payroll/PensionCalculatorGuardsTest.php`. Every expected value carries a comment naming its source: a register id (PYR-ROUND-01, PYR-PEN-05, -06, -09, -10, PYR-CS-01, PYR-ALW-02, -03, -05, PYR-OT-01), the arithmetic on the method's own docblock worked by hand, or `Characterisation, no register rule`.
+
+**Each was proved by hand.** For each id the change the mutator makes was typed into the source, the test aimed at it run, and the source restored (`git diff -- api/app` empty afterwards). Every one failed at least one test.
+
+| Id | Where | The change made by hand | Test that failed |
+|---|---|---|---|
+| `156e0228d8c65f50` | `Cents::mulDiv` 34 | `$den === -1` | CentsTest: a denominator of 0 with its own error; the negative denominator |
+| `38ff4c3e8473de3a` | `Cents::mulDiv` 34 | `$den === 1` | CentsTest: a denominator of 0 with its own error, and no other |
+| `4ee1d3f2d4573a61` | `Cents::mulDiv` 40 | `$den < -1` | CentsTest: the negative denominator (5 x 1 / -1 = -5) |
+| `ff158abc61b9a979` | `Cents::scaledRate` 78 | `=== 0` | CentsTest: the exact string rate; the string the pattern rejects |
+| `387bb53e49305a1b` | `Cents::scaledRate` 78 | `!== 1` | the same two |
+| `fbb681cf8ca0ed7b` | `Cents::scaledRate` 78 | `=== 2` | CentsTest: the exact string rate (922337203685.4775) |
+| `2cb73916dff58100` | `AllowanceService::amountFor` 96 | default percent -1 | AllowanceRuleGuardsTest: a percentage rule with no usable percent pays 0 (negative basic) |
+| `28d27cfc41b3cfeb` | `amountFor` 96 | default percent 1 | the same |
+| `15890c25c4b3b788` | `amountFor` 97 | default amount 1 | AllowanceRuleGuardsTest: a fixed rule with no amount pays 0 |
+| `51606ac37e7f1b8b` | `CostSharingService::calculateDeduction` 49 | `outstanding_cents <= -1` | CostSharingTest: nothing outstanding, at a negative rate |
+| `32b352e28c12843e` | `calculateDeduction` 49 | `outstanding_cents < 0` | the same |
+| `a2e08a793212ad68` | `applyDeduction` 72 | `<= -1` | CostSharingTest: a zero deduction does not complete an obligation that owes nothing |
+| `55612f6be0403d1a` | `applyDeduction` 72 | `< 0` | the same |
+| `2fe61efce6c10d0a` | `OvertimeCalculator::calculate` 46 | `$overtimeMinutes <= -1` | OvertimeCalculatorTest: zero minutes pay 0 without resolving a rate |
+| `a1635ea6f8830e31` | `calculate` 46 | `$workingDaysPerMonth <= 1` | OvertimeCalculatorTest: one minute, one working day and a one-hour day all pay |
+| `5b3178b4db2bcb15` | `calculate` 46 | `$overtimeMinutes < 0` | OvertimeCalculatorTest: zero minutes pay 0 without resolving a rate |
+| `53ed4c64aea85b7e` | `PensionCalculator::apply` 104 | `!== null \|\| $contributory > 0` | PensionCalculatorGuardsTest: does not raise a pensionable amount of 0 |
+| `bb690c8d5b31f87f` | `apply` 104 | `$contributory >= 0` | the same |
+| `7a715bfae4d530a5` | `apply` 104 | `$contributory <= 0` | PensionCalculatorGuardsTest: raises a positive amount, raises 1, ceiling and floor |
+| `c0ba59fa7eb8ecfa` | `apply` 104 | the condition negated | the same three |
+| `22131a136e841227` | `apply` 104 | `$contributory > 1` | PensionCalculatorGuardsTest: raises a pensionable amount of 1 |
+| `cfc3c9eaf86c0a5a` | `apply` 104 | `floorCents === null` | PensionCalculatorGuardsTest: the floor raises, the ceiling then floor |
+| `04e1f1b1eb794d06` | `PensionCalculator::exemption` 137 | `minServiceDays !== null \|\| hire_date !== null` | PensionCalculatorGuardsTest: does not exempt a person with no hire date |
+| `e8966986df75ddcf` | `contractExemption` 157 | `$appliesTo === null && ! in_array(...)` | PensionCalculatorGuardsTest: a null `applies_to` (a TypeError), and the others that pass null |
+| `de7156ff17911d88` | `contractExemption` 157 | `in_array(true, ...)` | PensionCalculatorGuardsTest: a person on an excluded type is exempt, including with every type false |
+
+Beside the 25, the other operands the list does not separate were tried and each also fails a test: `$hoursPerDay <= 1`, `$overtimeMinutes <= 1`, `$workingDaysPerMonth < 0` and `$hoursPerDay < 0` on overtime line 46.
+
+**Characterisations, where the register is silent and the test pins what the code does today.** A negative `deduction_rate_percent` with nothing outstanding gives 0 (the rate is only the input that tells the guard from its mutant). A negative outstanding balance gives 0 (PYR-CS-01 does not say whether it counts as "nothing outstanding"). A zero deduction applied to an active obligation with 0 outstanding leaves it active with no completion time. Overtime: zero minutes pay 0 without resolving the rates, so a date with no rate in force is no error; a 0 or negative working-day count or hours-per-day pays 0. Allowances: a percentage rule with no or a non-numeric percent, and a fixed rule with no amount, pay 0 and are left off. A floor on a pensionable amount of 0 leaves 0; a floor above the ceiling wins, because it is applied last. A person with no hire date is not exempted by a minimum-service rule. `Cents::scaledRate` of a string with more than four decimals goes through the float path and rounds half away from zero.
+
+**No findings.** Every figure taken from a register rule matched what the code returns. No survivor was left that no input could tell apart.
+
+**What confirms it.** Only the next mutation run of the ordinary suite: these tests were proved against each change by hand, one at a time, not by the mutation tool. That run should show the 25 ids caught.
+
+
+**Measured by the mutation tool.** The payroll-parts group against the ordinary tests on this branch ([run 46642463067](https://github.com/syntax-ict/Ethr.et/actions/runs/46642463067)): 409 mutants, 88 survived instead of 125, printed score 78.48% instead of 69.36%; 37 survivors died and none appeared. 22 of the 25 targets died. The three `AllowanceService` ones survived because their tests were in `tests/Feature/PayrollAllowanceTest.php`, which `phpunit.mutation.xml` does not collect (it reads `tests/Feature/Attendance`, `tests/Feature/Payroll` and `tests/Unit`). They were moved to `tests/Feature/Payroll/AllowanceRuleGuardsTest.php`, and the next run ([run 46652479607](https://github.com/syntax-ict/Ethr.et/actions/runs/46652479607)) found **all 25 dead**: 410 mutants, 84 survived, printed score 79.51% (it was 69.36%), 42 survivors of the first run gone. One mutant appeared that the first run never generated: with the allowance tests collected, `AllowanceService::resolve` line 63 counts as covered, and its `continue` made `break` (`6c6dedf598fa18f2`) survived. A test for it was added (a rule that pays 0 does not stop the rules after it, PYR-ALW-01 and PYR-ALW-05) and shown by hand to fail with the change applied.
+
 ### 25cl. Five golden cases for payroll scenarios the mutation run showed were unpinned (2026-12-01)
 
 **Why.** The first mutation run ([25bz](#25bz-the-first-mutation-run-of-the-accuracy-suite-scores-and-1131-survivors-listed-2026-11-30)) left 85 arithmetic, comparison, boundary and boolean-logic changes in the `payroll-parts` group that no accuracy test noticed. [`MUTATION-PAYROLL-TRIAGE-2026-12-01.md`](MUTATION-PAYROLL-TRIAGE-2026-12-01.md) sorts them: 14 a golden case can catch, 11 would need the harness to read one more field, 53 lie outside what a case can express, 7 cannot change any result. It proposed twelve scenarios.

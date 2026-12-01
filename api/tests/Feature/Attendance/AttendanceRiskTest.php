@@ -25,6 +25,7 @@ use App\Services\Payroll\RunRegisterService;
 use App\Support\ImageHash;
 use App\Support\PunchSignals;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -246,6 +247,34 @@ test('the nightly scan files a pair who keep punching on one phone', function ()
         ->and(app(AttendancePatternScan::class)->run($tenant)['buddy'])->toBe(0)
         ->and(AttendanceIntegrityFlag::where('type', 'buddy_pattern')->pluck('employee_id')->sort()->values()->all())
         ->toBe(collect([$a->id, $b->id])->sort()->values()->all());
+});
+
+test('the grace edge scan loads the shift with its split times, so a split shift reads as split', function () {
+    [$tenant, $branch] = arOrganisation();
+    $shift = Shift::factory()->create([
+        'tenant_id' => $tenant->id,
+        'start_time' => '08:00', 'end_time' => '18:00',
+        'split_out_time' => '12:00', 'split_in_time' => '14:00',
+        'grace_minutes' => 10,
+    ]);
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id]);
+    AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'shift_id' => $shift->id,
+        'status' => 'present', 'date' => Carbon::now()->format('Y-m-d'), 'check_in' => Carbon::now(),
+    ]);
+
+    $loaded = null;
+    DB::listen(function ($query) use (&$loaded): void {
+        if (str_contains($query->sql, 'from `shifts`') || str_contains($query->sql, 'from "shifts"')) {
+            $loaded = $query->sql;
+        }
+    });
+
+    app(AttendancePatternScan::class)->run($tenant);
+
+    expect($loaded)->not->toBeNull()
+        ->and($loaded)->toContain('split_out_time')
+        ->and($loaded)->toContain('split_in_time');
 });
 
 test('the payroll run lists people with serious punches still open', function () {

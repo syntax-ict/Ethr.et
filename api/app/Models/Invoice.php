@@ -25,6 +25,7 @@ class Invoice extends Model
         'line_items',
         'paid_at',
         'due_date',
+        'seller',
     ];
 
     protected $hidden = [
@@ -40,6 +41,7 @@ class Invoice extends Model
             'tax_cents' => 'integer',
             'total_cents' => 'integer',
             'line_items' => 'array',
+            'seller' => 'array',
             'paid_at' => 'datetime',
             'due_date' => 'date',
         ];

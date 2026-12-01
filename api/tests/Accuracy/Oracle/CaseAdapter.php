@@ -176,7 +176,7 @@ final class CaseAdapter
             $first = true;
             foreach (self::recordsOn($records, $date) as $i => $r) {
                 $takeBreak = $first || ! $readings->flag('break_once_per_day'); // AR-MIN-08
-                $rated[$i] = $raters[$date]->rate($r['in'], $r['out'], $shift, $date, $classes[$date], $tz, $takeBreak);
+                $rated[$i] = $raters[$date]->rate($r['in'], $r['out'], $shift, $date, $classes[$date], $tz, $takeBreak, $r['absences'] ?? []);
                 $first = false;
             }
         }

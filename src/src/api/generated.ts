@@ -12204,6 +12204,10 @@ export interface components {
             payment_instructions_am: string | null;
             payment_instructions_om: string | null;
             is_configured: boolean;
+            seller_legal_name: string | null;
+            seller_tin: string | null;
+            seller_vat_number: string | null;
+            charges_vat: boolean;
             platform_name: string | null;
             platform_name_am: string | null;
             platform_name_om: string | null;
@@ -12820,6 +12824,8 @@ export interface components {
             name_am: string | null;
             start_time: string;
             end_time: string;
+            split_out_time: string | null;
+            split_in_time: string | null;
             crosses_midnight: boolean;
             grace_minutes: number;
             early_departure_minutes: number;
@@ -13594,6 +13600,8 @@ export interface components {
             crosses_midnight?: boolean;
             grace_minutes?: number;
             early_departure_minutes?: number;
+            split_out_time?: string | null;
+            split_in_time?: string | null;
             break_minutes?: number;
             working_days?: string;
             is_default?: boolean;
@@ -14389,6 +14397,9 @@ export interface components {
              */
             bank_account_number?: string | null;
             bank_account_name?: string | null;
+            seller_legal_name?: string | null;
+            seller_tin?: string | null;
+            seller_vat_number?: string | null;
             payment_instructions?: string | null;
             payment_instructions_am?: string | null;
             payment_instructions_om?: string | null;
@@ -14569,6 +14580,8 @@ export interface components {
             crosses_midnight?: boolean;
             grace_minutes?: number;
             early_departure_minutes?: number;
+            split_out_time?: string | null;
+            split_in_time?: string | null;
             break_minutes?: number;
             working_days?: string;
             is_default?: boolean;
@@ -21065,6 +21078,7 @@ export interface operations {
                     "application/json": {
                         plan: string | null;
                         plan_price_cents: number | null;
+                        vat_rate_bps: number;
                         subscription_status: string | null;
                         /** Format: date-time */
                         current_period_end: string | null;
@@ -29166,6 +29180,8 @@ export interface operations {
                             name: string;
                             start_time: string;
                             end_time: string;
+                            split_out_time: string | null;
+                            split_in_time: string | null;
                             crosses_midnight: boolean;
                             grace_minutes: number;
                             early_departure_minutes: number;
@@ -29180,6 +29196,7 @@ export interface operations {
                             check_out: string | null;
                             status_label: string | null;
                             auto_checked_out: boolean;
+                            between_segments: boolean;
                         };
                         policy: {
                             mobile_enabled: boolean;
@@ -38798,6 +38815,8 @@ export interface operations {
                                 name: string;
                                 start_time: string;
                                 end_time: string;
+                                split_out_time: string | null;
+                                split_in_time: string | null;
                             } | null;
                             is_rest_day: boolean;
                         }[];

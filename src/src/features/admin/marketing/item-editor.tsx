@@ -314,17 +314,13 @@ export function ItemEditor({
         )}
 
         {uses("icon") && (
-          <div>
-            <IconPicker
-              id={ids.icon}
-              value={form.icon}
-              icons={icons}
-              onChange={(icon) => set("icon", icon)}
-            />
-            {errors.icon && (
-              <p className="mt-1 text-xs text-destructive">{errors.icon}</p>
-            )}
-          </div>
+          <IconPicker
+            id={ids.icon}
+            value={form.icon}
+            icons={icons}
+            error={errors.icon}
+            onChange={(icon) => set("icon", icon)}
+          />
         )}
 
         {uses("link_path") && (

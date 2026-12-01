@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShiftHours } from "@/features/shifts/segments";
 import { useMemo, useState } from "react";
 import { branchesApi, departmentsApi } from "@/features/organization/api";
 import Link from "next/link";
@@ -753,8 +754,9 @@ function RotationPreviewDialog({
                       <span key="s">
                         {day.shift?.name}{" "}
                         <span className="text-xs text-muted-foreground">
-                          {formatTimeOfDay(day.shift?.start_time ?? "")}–
-                          {formatTimeOfDay(day.shift?.end_time ?? "")}
+                          {day.shift
+                            ? formatShiftHours(day.shift, formatTimeOfDay)
+                            : ""}
                         </span>
                       </span>
                     ),

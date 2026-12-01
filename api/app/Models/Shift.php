@@ -24,6 +24,8 @@ class Shift extends Model
         'name_am',
         'start_time',
         'end_time',
+        'split_out_time',
+        'split_in_time',
         'crosses_midnight',
         'grace_minutes',
         'early_departure_minutes',
@@ -90,17 +92,107 @@ class Shift extends Model
     }
 
     /**
+     * A second work segment is set: both of its columns are. One alone is
+     * ignored, so a half-saved row reads as the plain shift it was before.
+     */
+    public function isSplit(): bool
+    {
+        return $this->split_out_time !== null && $this->split_in_time !== null;
+    }
+
+    /**
+     * Whether a check-out at this moment, on this work date, is a midday one:
+     * from the first segment's end less the early-departure minutes up to the
+     * second segment's start, so the person is going to the gap (AR-SPLIT-06).
+     * False on a plain shift.
+     */
+    public function isMiddayCheckOutAt(CarbonInterface $at, string $date, string $zone): bool
+    {
+        if (! $this->isSplit()) {
+            return false;
+        }
+
+        [[, $out], [$in]] = $this->segmentsOn($date, $zone);
+
+        return $at->gte($out->copy()->subMinutes((int) $this->early_departure_minutes))
+            && $at->lte($in);
+    }
+
+    /**
+     * The work segments of $date as instants in $zone: one element equal to
+     * `windowOn()` for a plain shift, two for a split shift (start to split
+     * out, split in to end). A split time at or before the shift's start on
+     * the clock is on the next day when the shift crosses midnight.
+     *
+     * @return list<array{0: Carbon, 1: Carbon}>
+     */
+    public function segmentsOn(string $date, string $zone): array
+    {
+        [$start, $end] = $this->windowOn($date, $zone);
+
+        if (! $this->isSplit()) {
+            return [[$start, $end]];
+        }
+
+        $out = $this->splitInstant($date, (string) $this->split_out_time, $zone);
+        $in = $this->splitInstant($date, (string) $this->split_in_time, $zone);
+
+        return [[$start, $out], [$in, $end]];
+    }
+
+    /** The unpaid minutes between the two segments on $date; 0 for a plain shift. */
+    public function gapMinutesOn(string $date, string $zone): int
+    {
+        if (! $this->isSplit()) {
+            return 0;
+        }
+
+        [[, $out], [$in]] = $this->segmentsOn($date, $zone);
+
+        return max(0, (int) $out->diffInMinutes($in));
+    }
+
+    /**
+     * The start of the segment a check-in at $at arrives in: the shift's start,
+     * or for a split shift the second segment's start when $at is at or after
+     * the first one's end (AR-SPLIT-03). A plain shift answers `windowOn()`'s
+     * start, as before.
+     */
+    public function arrivalStartOn(string $date, string $zone, CarbonInterface $at): Carbon
+    {
+        if (! $this->isSplit()) {
+            return $this->windowOn($date, $zone)[0];
+        }
+
+        [[$start, $out], [$in]] = $this->segmentsOn($date, $zone);
+
+        return $at->gte($out) ? $in : $start;
+    }
+
+    /**
      * The minutes this shift schedules on $date: the window between its start
      * and end, less the break the shift deducts from worked time
-     * (`AttendanceRecord::workedMinutes` takes the same break off). The one
-     * answer for "scheduled hours", so the timesheet's figure and a person's
-     * worked minutes are measured the same way.
+     * (`AttendanceRecord::workedMinutes` takes the same break off) and less
+     * the gap between the segments of a split shift. The one answer for
+     * "scheduled hours", so the timesheet's figure and a person's worked
+     * minutes are measured the same way.
      */
     public function scheduledMinutesOn(string $date, string $zone): int
     {
         [$start, $end] = $this->windowOn($date, $zone);
 
-        return max(0, (int) $start->diffInMinutes($end) - (int) $this->break_minutes);
+        return max(0, (int) $start->diffInMinutes($end) - (int) $this->break_minutes - $this->gapMinutesOn($date, $zone));
+    }
+
+    private function splitInstant(string $date, string $time, string $zone): Carbon
+    {
+        $instant = Carbon::parse($date.' '.substr($time, 0, 5), $zone);
+
+        if ($this->crossesMidnight() && substr($time, 0, 5) <= substr((string) $this->start_time, 0, 5)) {
+            $instant->addDay();
+        }
+
+        return $instant;
     }
 
     /** @return HasMany<ShiftAssignment, $this> */

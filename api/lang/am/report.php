@@ -95,6 +95,7 @@ return [
         'legend' => 'ኮዶች',
         'rules' => 'እንዴት እንደተቆጠረ',
         'rule_shift' => ':name፣ ከ:start እስከ :end፤ ከ:grace ደቂቃ በኋላ ዘግይቶ፣ ከ:early ደቂቃ በፊት ቀድሞ የወጣ፣ :break ደቂቃ የዕረፍት ጊዜ ተቀንሷል።',
+        'rule_shift_split' => ':name፣ :start እና :end፤ ከ:grace ደቂቃ በኋላ ዘግይቶ፣ ከ:early ደቂቃ በፊት ቀድሞ የወጣ፣ :break ደቂቃ የዕረፍት ጊዜ ተቀንሷል።',
         'rule_pairing' => 'የመጀመሪያው መግቢያ እስከ የመጨረሻው መውጫ ቀኑን ይሠራል። በ:minutes ደቂቃ ውስጥ ያሉ ምዝገባዎች አንድ ናቸው።',
         'rule_night' => 'የሌሊት ፈረቃ የሚታሰበው ለጀመረበት ቀን ነው።',
         'rule_auto_checkout' => 'ክፍት የቀረ ምዝገባ ከ:minutes ደቂቃ በኋላ በፈረቃው መጨረሻ ይዘጋል፤ ሰው እስኪያረጋግጠው ድረስ እንደ የጎደለ ምዝገባ ይታያል።',

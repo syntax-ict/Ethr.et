@@ -12,6 +12,18 @@ describe("nextPunch", () => {
     expect(nextPunch(day("checked_out"))).toBe("done");
   });
 
+  it("offers check in for the second segment between a split shift's segments", () => {
+    const between = {
+      attendance: { status: "checked_out", between_segments: true },
+    } as unknown as MyShift;
+    const over = {
+      attendance: { status: "checked_out", between_segments: false },
+    } as unknown as MyShift;
+
+    expect(nextPunch(between)).toBe("check_in");
+    expect(nextPunch(over)).toBe("done");
+  });
+
   it("has no answer without the server's record", () => {
     expect(nextPunch(undefined)).toBeNull();
   });

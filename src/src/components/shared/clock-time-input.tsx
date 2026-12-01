@@ -38,6 +38,9 @@ interface ClockTimeInputProps {
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;
+  /** From a `FormField`: the 24-hour input announces its error. */
+  "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
 }
 
 const HOURS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
@@ -73,6 +76,8 @@ export function ClockTimeInput(props: ClockTimeInputProps) {
         disabled={props.disabled}
         className={props.className}
         aria-label={props["aria-label"]}
+        aria-invalid={props["aria-invalid"]}
+        aria-describedby={props["aria-describedby"]}
       />
     );
   }

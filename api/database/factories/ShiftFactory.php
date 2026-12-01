@@ -53,6 +53,12 @@ class ShiftFactory extends Factory
         ]);
     }
 
+    /** A second segment: 08:30-12:30, then 14:30-17:30 (the gap is unpaid). */
+    public function split(string $out = '12:30', string $in = '14:30'): static
+    {
+        return $this->state(['split_out_time' => $out, 'split_in_time' => $in]);
+    }
+
     public function inactive(): static
     {
         return $this->state(['is_active' => false]);

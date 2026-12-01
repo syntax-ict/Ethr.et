@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { HowItWorks } from "@/components/patterns/SettingRow";
+import { FormField } from "@/components/patterns/FormField";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
 import {
   ACTIVATION_DOCUMENTS,
@@ -25,6 +27,7 @@ import {
   type ActivationDocument,
 } from "@/features/employees/activation-code";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { fieldErrors, type FieldErrors } from "@/lib/errors";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -59,6 +62,7 @@ export function IssueActivationCodeButton({
   const [password, setPassword] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fe, setFe] = useState<FieldErrors>({});
 
   const allowed = !email && hasPermission("users.issueActivationCode");
   // With a phone, the server decides: it counts only once texts can reach it.
@@ -83,6 +87,7 @@ export function IssueActivationCodeButton({
     setPassword("");
     setMfaCode("");
     setError(null);
+    setFe({});
     issue.reset();
   }
 
@@ -94,6 +99,7 @@ export function IssueActivationCodeButton({
   function submit() {
     if (!docType) return;
     setError(null);
+    setFe({});
     issue.mutate(
       {
         document_type: docType,
@@ -104,13 +110,18 @@ export function IssueActivationCodeButton({
       {
         // The password is not needed once it has been checked.
         onSuccess: () => setPassword(""),
-        onError: (err) =>
+        onError: (err) => {
+          const f = fieldErrors(err);
+          setFe(f);
           setError(
-            apiErrorMessage(
-              err,
-              t("activation_code.failed", "Could not issue the code"),
-            ),
-          ),
+            f.current_password || f.mfa_code
+              ? null
+              : apiErrorMessage(
+                  err,
+                  t("activation_code.failed", "Could not issue the code"),
+                ),
+          );
+        },
       },
     );
   }
@@ -240,12 +251,12 @@ export function IssueActivationCodeButton({
               }}
             >
               {status.data?.state === "live" && (
-                <p className="rounded-md bg-warning-soft p-3 text-xs text-foreground">
+                <Alert variant="warning" className="text-xs">
                   {t(
                     "activation_code.live_exists",
                     "A code is already live. Issuing a new one withdraws it.",
                   )}
-                </p>
+                </Alert>
               )}
 
               <div className="space-y-1.5">
@@ -302,41 +313,41 @@ export function IssueActivationCodeButton({
                 </Label>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="activation-password">
-                  {t("activation_code.password", "Your password")}
-                </Label>
+              <FormField
+                id="activation-password"
+                label={t("activation_code.password", "Your password")}
+                error={fe.current_password}
+              >
                 <Input
-                  id="activation-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   required
                 />
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="activation-mfa">
-                  {t(
-                    "activation_code.mfa",
-                    "Your authenticator code, if you use one",
-                  )}
-                </Label>
+              <FormField
+                id="activation-mfa"
+                label={t(
+                  "activation_code.mfa",
+                  "Your authenticator code, if you use one",
+                )}
+                error={fe.mfa_code}
+              >
                 <Input
-                  id="activation-mfa"
                   value={mfaCode}
                   inputMode="numeric"
                   maxLength={12}
                   onChange={(e) => setMfaCode(e.target.value)}
                   autoComplete="one-time-code"
                 />
-              </div>
+              </FormField>
 
               {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
 
               <DialogFooter>

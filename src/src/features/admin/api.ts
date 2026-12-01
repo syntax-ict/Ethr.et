@@ -696,6 +696,16 @@ export interface PlatformSettings {
   payment_instructions_om: string | null;
   is_configured: boolean;
 
+  /**
+   * Who sells ETHR, as its invoices name it. Once a VAT registration number is
+   * held, every new invoice adds VAT at 15%, and the legal name and TIN must be
+   * held too. Each invoice keeps a copy of these as they were when it was issued.
+   */
+  seller_legal_name: string | null;
+  seller_tin: string | null;
+  seller_vat_number: string | null;
+  charges_vat: boolean;
+
   // The facts the public marketing site states about ETHR. Same row and same
   // permission as the bank details above — see the migration for why these are
   // columns here rather than a new table.

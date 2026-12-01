@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CalendarX } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import type { PayrollAbsences } from "../api";
@@ -19,26 +20,28 @@ export function AbsencesBanner({ absences }: { absences: PayrollAbsences }) {
   if (absences.count === 0) return null;
 
   return (
-    <section
+    <Alert
+      role="region"
+      icon={false}
+      variant="warning"
       aria-label={t("payroll_absences.title", "Absences nobody explained")}
-      className="rounded-lg border border-warning-edge bg-warning-soft p-4 text-sm text-warning-on-soft"
     >
       <div className="flex gap-2">
-        <CalendarX className="mt-0.5 h-4 w-4 shrink-0" />
-        <div className="space-y-2">
-          <p className="font-medium">
+        <CalendarX className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <AlertTitle>
             {t(
               "payroll_absences.summary",
               ":count employee(s) missed :days workday(s) with no attendance, leave or holiday on record.",
               { count: absences.count, days: absences.days },
             )}
-          </p>
-          <p>
+          </AlertTitle>
+          <AlertDescription>
             {t(
               "payroll_absences.hint",
               "Pay was not reduced for these days. Before approving, check each one: it may be leave nobody recorded or a punch a device missed.",
             )}
-          </p>
+          </AlertDescription>
           <ul className="list-inside list-disc space-y-0.5">
             {absences.employees.map((e, i) => (
               <li key={`${e.employee_public_id ?? i}`}>
@@ -62,6 +65,6 @@ export function AbsencesBanner({ absences }: { absences: PayrollAbsences }) {
           </ul>
         </div>
       </div>
-    </section>
+    </Alert>
   );
 }

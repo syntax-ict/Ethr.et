@@ -1,10 +1,11 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -126,7 +127,7 @@ export function DeleteTenantDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+          <Alert variant="destructive" icon={false} role="status">
             <div className="flex items-start gap-2">
               <AlertTriangle
                 className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
@@ -161,14 +162,18 @@ export function DeleteTenantDialog({
                 "If the organisation may ask for a copy of its data, use Backup Data first.",
               )}
             </p>
-          </div>
+          </Alert>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="delete-reason">
-              {t("admin_tenant_detail_page.delete_reason_label", "Reason")}
-            </Label>
+          <FormField
+            id="delete-reason"
+            label={t("admin_tenant_detail_page.delete_reason_label", "Reason")}
+            hint={t(
+              "admin_tenant_detail_page.delete_reason_hint",
+              "Recorded in the audit log with your name.",
+            )}
+            error={fieldErrors.reason}
+          >
             <Textarea
-              id="delete-reason"
               rows={2}
               maxLength={500}
               value={reason}
@@ -177,18 +182,8 @@ export function DeleteTenantDialog({
                 "admin_tenant_detail_page.delete_reason_placeholder",
                 "For example: duplicate registration, or the organisation asked to close its account",
               )}
-              aria-invalid={fieldErrors.reason ? true : undefined}
             />
-            <p className="text-xs text-muted-foreground">
-              {t(
-                "admin_tenant_detail_page.delete_reason_hint",
-                "Recorded in the audit log with your name.",
-              )}
-            </p>
-            {fieldErrors.reason && (
-              <p className="text-xs text-destructive">{fieldErrors.reason}</p>
-            )}
-          </div>
+          </FormField>
 
           <DialogFooter>
             <Button

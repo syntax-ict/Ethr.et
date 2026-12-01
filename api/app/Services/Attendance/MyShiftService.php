@@ -126,6 +126,7 @@ final class MyShiftService
                 'check_out' => $record?->check_out?->toIso8601String(),
                 'status_label' => $record?->status?->value,
                 'auto_checked_out' => (bool) ($record?->metadata['auto_checkout'] ?? false),
+                'between_segments' => $this->betweenSegments($record, $shift, $day, $now),
             ],
             'policy' => [
                 'mobile_enabled' => $policy->isMethodEnabled('mobile'),
@@ -161,6 +162,34 @@ final class MyShiftService
     }
 
     /**
+     * A split shift's day that is closed for now but not over: the person
+     * checked out at midday, the system did not close the record, and the
+     * shift's end has not come. The server's clock decides, so a phone with a
+     * wrong clock cannot call the day done or open.
+     */
+    private function betweenSegments(?AttendanceRecord $record, ?Shift $shift, CarbonInterface $day, CarbonInterface $now): bool
+    {
+        if ($record === null || $record->check_out === null || $record->status === AttendanceStatus::VOIDED) {
+            return false;
+        }
+
+        if ((bool) ($record->metadata['auto_checkout'] ?? false)) {
+            return false;
+        }
+
+        $shift = $record->shift ?? $shift;
+
+        if ($shift === null || ! $shift->isSplit()) {
+            return false;
+        }
+
+        $segments = $shift->segmentsOn($day->format('Y-m-d'), $day->getTimezone()->getName());
+
+        return $now->lt($segments[count($segments) - 1][1])
+            && $shift->isMiddayCheckOutAt($record->check_out, $day->format('Y-m-d'), $day->getTimezone()->getName());
+    }
+
+    /**
      * The shift's start and end on the given day, as wall clock and as instants.
      *
      * @return array<string, mixed>
@@ -174,6 +203,8 @@ final class MyShiftService
             'name' => $shift->name,
             'start_time' => substr((string) $shift->start_time, 0, 5),
             'end_time' => substr((string) $shift->end_time, 0, 5),
+            'split_out_time' => $shift->isSplit() ? substr((string) $shift->split_out_time, 0, 5) : null,
+            'split_in_time' => $shift->isSplit() ? substr((string) $shift->split_in_time, 0, 5) : null,
             'crosses_midnight' => (bool) $shift->crosses_midnight,
             'grace_minutes' => (int) $shift->grace_minutes,
             'early_departure_minutes' => (int) $shift->early_departure_minutes,

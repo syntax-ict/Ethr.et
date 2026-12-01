@@ -20,6 +20,7 @@ final class AttendanceIntelligence
 
     public function __construct(
         private readonly ShiftMatcher $shiftMatcher,
+        private readonly AttendanceEngine $engine,
     ) {}
 
     /**
@@ -66,11 +67,28 @@ final class AttendanceIntelligence
                     $minutesLate = (int) max(0, $shiftStart->diffInMinutes($local, false));
                 }
 
+                // A split shift is late against the segment the check-in
+                // arrived in, and by its late return: the record's own
+                // lateness (AR-SPLIT-03, AR-SPLIT-04). It is already a late
+                // record, so it is not asked whether the day is a day off.
+                $shiftStart = $record->shift?->start_time;
+                if ($record->shift?->isSplit() && $record->check_in) {
+                    $minutesLate = $this->engine->lateMinutes($record, $zone, false);
+                    $shiftStart = $this->arrivalStartTime($record, $zone);
+                }
+
                 return [
                     'record' => $record,
                     'minutes_late' => $minutesLate,
+                    'shift_start' => $shiftStart,
                 ];
             });
+    }
+
+    /** The wall-clock start of the segment a split shift's record arrived in, as the shift stores a time. */
+    private function arrivalStartTime(AttendanceRecord $record, string $zone): ?string
+    {
+        return $record->shift?->arrivalStartOn($record->workDate($zone), $zone, $record->check_in)->format('H:i:s');
     }
 
     public function getEarlyDepartures(int $tenantId, ?string $date = null): Collection

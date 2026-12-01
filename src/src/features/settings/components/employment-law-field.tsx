@@ -1,7 +1,7 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
-import { Info } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -106,16 +106,17 @@ export function EmploymentLawField({
         </p>
       )}
       {unconfirmedReading && (
-        <p
+        <Alert
+          variant="warning"
           role="status"
-          className="mt-1 flex items-start gap-1.5 rounded-md border border-warning-edge bg-warning-soft p-2 text-xs text-warning-on-soft"
+          icon={false}
+          className="mt-1 p-2 text-xs"
         >
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {t(
             "settings.employment_law_ethr_reading",
             "This is ETHR's reading for your kind of organisation. A lawyer has not confirmed it yet.",
           )}
-        </p>
+        </Alert>
       )}
       {own && (
         <p className="mt-1 text-xs text-muted-foreground">

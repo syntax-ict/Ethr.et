@@ -95,6 +95,7 @@ return [
         'legend' => 'Codes',
         'rules' => 'How this is counted',
         'rule_shift' => ':name, :start to :end: late after :grace minutes, left early before :early minutes, :break minutes break taken off.',
+        'rule_shift_split' => ':name, :start and :end: late after :grace minutes, left early before :early minutes, :break minutes break taken off.',
         'rule_pairing' => 'The first check-in to the last check-out makes the day. Punches within :minutes minutes of each other are one.',
         'rule_night' => 'A night shift belongs to the day it started.',
         'rule_auto_checkout' => 'A punch left open is closed at the shift\'s end after :minutes minutes, and shown as a missing punch until someone confirms it.',
