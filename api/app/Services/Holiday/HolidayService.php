@@ -9,6 +9,8 @@ use App\Services\Calendar\EthiopianCalendar;
 use App\Services\CurrentTenant;
 use App\Services\Leave\LeaveHolidayRecount;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class HolidayService
 {
@@ -207,6 +209,17 @@ final class HolidayService
         $created = 0;
 
         foreach ($holidays as $holidayData) {
+            // An estimated feast (Hijri, by moon sighting) is moved by HR to the day it was seen.
+            // Its computed date is then free again, and a run that matched on the date alone
+            // would add the computed one back beside it. So an estimated feast is not made again
+            // when the organisation already has a row of that name within ten days of the
+            // computed date, wherever HR put it. Near, not anywhere in the year: a feast can
+            // fall twice in one Gregorian year, and a row for the first must not suppress the
+            // second (they are about 354 days apart).
+            if (($holidayData['is_estimated'] ?? false) && $this->hasMovedCopy($tenantId, $holidayData)) {
+                continue;
+            }
+
             // Match on the date alone, not name + date: a tenant that already
             // recorded "Ethiopian Christmas" must not gain a second row when
             // auto-detect proposes "Ethiopian Christmas (Genna)" for the same
@@ -239,6 +252,30 @@ final class HolidayService
         }
 
         return $created;
+    }
+
+    /**
+     * Whether a row with this feast's name (English or Amharic) sits within ten days of its
+     * computed date: the row HR moved.
+     *
+     * @param  array<string, mixed>  $feast
+     */
+    private function hasMovedCopy(int $tenantId, array $feast): bool
+    {
+        $date = Carbon::parse($feast['date']);
+
+        return Holiday::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenantId)
+            ->whereDate('date', '>=', $date->copy()->subDays(10)->format('Y-m-d'))
+            ->whereDate('date', '<=', $date->copy()->addDays(10)->format('Y-m-d'))
+            ->where(function ($q) use ($feast): void {
+                $q->where('name', $feast['name']);
+                if (is_string($feast['name_am'] ?? null) && $feast['name_am'] !== '') {
+                    $q->orWhere('name_am', $feast['name_am']);
+                }
+            })
+            ->exists();
     }
 
     /**
@@ -344,7 +381,20 @@ final class HolidayService
         // $toYear that was counted before these rows existed is counted again
         // (LVR-DAYS-10). Every run asks, not only one that created rows: a
         // recount that stopped part way is finished by the next one.
-        app(LeaveHolidayRecount::class)->forYear($tenantId, $toYear);
+        //
+        // Guarded: the rows are committed, and a failure here must not fail the job. A retry
+        // would run the recount again from the start, and the requests it had already
+        // changed would get no summary. A request not reached keeps its marker, and the next
+        // Detect holidays for the year counts it.
+        try {
+            app(LeaveHolidayRecount::class)->forYear($tenantId, $toYear);
+        } catch (Throwable $e) {
+            Log::error('HolidayService: the leave recount after the roll-forward failed', [
+                'tenant_id' => $tenantId,
+                'year' => $toYear,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return $created;
     }

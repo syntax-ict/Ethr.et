@@ -280,12 +280,12 @@ return [
 
     $c('GL-REQ-022', ['LVR-DAYS-10', 'LVR-DAYS-06'], 'register', [
         'filed 15 December 2026, Mon 2028-05-01 to Fri 2028-05-05 stores 5',
-        'HR then adds Mon 2028-05-01 and Fri 2028-05-05 by hand: a holiday made by hand recounts nothing (LVR-DAYS-06)',
+        'HR then adds Mon 2028-05-01 and Fri 2028-05-05 by hand on 20 December 2026, after the request was counted: a holiday made by hand recounts nothing (LVR-DAYS-06)',
         'the 1 January 2027 run finds a row on both dates and creates none there, so it has nothing to recount: R1 stays 5, pending 5.0',
     ], [$bal(160, 0, 0, 0, 2028)], [
         ['at' => '2026-12-15 09:00', ...$fileReq('R1', '2028-05-01', '2028-05-05')],
-        ['do' => 'add_holiday', 'date' => '2028-05-01'],
-        ['do' => 'add_holiday', 'date' => '2028-05-05'],
+        ['do' => 'add_holiday', 'date' => '2028-05-01', 'at' => '2026-12-20 09:00'],
+        ['do' => 'add_holiday', 'date' => '2028-05-05', 'at' => '2026-12-20 09:00'],
         ['do' => 'roll_forward', 'at' => '2027-01-01 01:30'],
     ], [
         'after' => [
@@ -298,14 +298,17 @@ return [
 
     $c('GL-REQ-023', 'LVR-DAYS-10', 'register', [
         'as GL-REQ-021: the 1 January 2027 run recounts R1 from 5 to 3, pending 3.0',
-        'the run of 1 February 2027 asks for the same 2028 rows, creates none and recounts nothing: R1 stays 3, pending 3.0',
+        'HR adds Wed 2028-05-03 by hand on 15 January 2027: it recounts nothing, and a count made afresh would be 2',
+        'the run of 1 February 2027 asks for the same 2028 rows, creates none and recounts nothing: R1 stays 3, pending 3.0 (a run that ignored the marker would take the two run rows off the 3 again and say 2)',
     ], [$bal(160, 0, 0, 0, 2028)], [
         ['at' => '2026-12-15 09:00', ...$fileReq('R1', '2028-05-01', '2028-05-05')],
         ['do' => 'roll_forward', 'at' => '2027-01-01 01:30'],
+        ['do' => 'add_holiday', 'date' => '2028-05-03', 'at' => '2027-01-15 09:00'],
         ['do' => 'roll_forward', 'at' => '2027-02-01 01:30'],
     ], [
         'after' => [
             ['refused' => false, 'requests' => ['R1' => ['days' => 5]]],
+            ['requests' => ['R1' => ['days' => 3]], 'balance' => [2028 => ['pending_tenths' => 30]]],
             ['requests' => ['R1' => ['days' => 3]], 'balance' => [2028 => ['pending_tenths' => 30]]],
             ['requests' => ['R1' => ['days' => 3]], 'balance' => [2028 => ['pending_tenths' => 30]]],
         ],
@@ -314,13 +317,14 @@ return [
     $c('GL-REQ-024', 'LVR-DAYS-10', 'register', [
         'a one-day request for Labour Day, Mon 2028-05-01, filed 15 December 2026 when 2028 has no rows: stores 1, pending 1.0',
         'the 1 January 2027 run creates the row: no day is left, so the request is cancelled and its 1 day goes back: pending 0.0',
+        'a cancelled request keeps the days it was charged, as an employee\'s cancel does: R1 still says 1',
     ], [$bal(160, 0, 0, 0, 2028)], [
         ['at' => '2026-12-15 09:00', ...$fileReq('R1', '2028-05-01', '2028-05-01')],
         ['do' => 'roll_forward', 'at' => '2027-01-01 01:30'],
     ], [
         'after' => [
             ['refused' => false, 'requests' => ['R1' => ['days' => 1, 'status' => 'pending']], 'balance' => [2028 => ['pending_tenths' => 10]]],
-            ['requests' => ['R1' => ['status' => 'cancelled']], 'balance' => [2028 => ['pending_tenths' => 0, 'remaining_tenths' => 160]]],
+            ['requests' => ['R1' => ['status' => 'cancelled', 'days' => 1]], 'balance' => [2028 => ['pending_tenths' => 0, 'remaining_tenths' => 160]]],
         ],
     ]),
 

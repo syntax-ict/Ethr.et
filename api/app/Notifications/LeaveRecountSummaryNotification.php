@@ -8,6 +8,7 @@ use App\Enums\NotificationType;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use App\Notifications\Contracts\BulkMail;
 use App\Support\FrontendUrl;
+use App\Support\HolidayLabel;
 use App\Support\NotificationMessage;
 use App\Support\ReaderDates;
 use Illuminate\Bus\Queueable;
@@ -80,10 +81,14 @@ class LeaveRecountSummaryNotification extends Notification implements BulkMail, 
         $listed = 0;
         $total = count($this->changed) + count($this->skipped) + count($this->started);
 
+        $running = array_values(array_filter($this->started, fn (array $l): bool => ! ($l['ended'] ?? false)));
+        $taken = array_values(array_filter($this->started, fn (array $l): bool => (bool) ($l['ended'] ?? false)));
+
         foreach ([
             ['summary_changed_heading', $this->changed],
             ['summary_skipped_heading', $this->skipped],
-            ['summary_started_heading', $this->started],
+            ['summary_started_heading', $running],
+            ['summary_ended_heading', $taken],
         ] as [$heading, $lines]) {
             if ($lines === [] || $room <= 0) {
                 continue;
@@ -111,7 +116,7 @@ class LeaveRecountSummaryNotification extends Notification implements BulkMail, 
     private function describe(array $line, ReaderDates $dates): string
     {
         $holidays = implode('; ', array_map(
-            fn (array $h): string => $h['name'].', '.$dates->date($h['date']),
+            fn (array $h): string => HolidayLabel::of($h).', '.$dates->date($h['date']),
             $line['holidays'] ?? [],
         ));
         $params = [

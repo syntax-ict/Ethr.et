@@ -62,6 +62,8 @@ final class LeaveRecallService
             'end_date' => $leaveRequest->end_date->format('Y-m-d'),
             'days' => (float) $leaveRequest->days,
         ];
+        // Before the count, as in `store`: the marker must not be later than what it vouches for.
+        $countedAt = now();
         $keptDays = $end === null ? 0.0 : $this->daysUntil($leaveRequest, $end);
 
         // Before the transaction (see planCarryRaise): the days a recall gives back
@@ -70,7 +72,7 @@ final class LeaveRecallService
             ? $this->balances->planCarryRaise($leaveRequest, $before['days'] - $keptDays)
             : null;
 
-        $changed = DB::transaction(function () use ($leaveRequest, $end, $keptDays, $before, $carry): bool {
+        $changed = DB::transaction(function () use ($leaveRequest, $end, $keptDays, $before, $carry, $countedAt): bool {
             $locked = LeaveRequest::query()->whereKey($leaveRequest->getKey())->lockForUpdate()->first();
             if ($locked === null
                 || $locked->status !== LeaveStatus::APPROVED
@@ -83,7 +85,7 @@ final class LeaveRecallService
 
             $locked->update($end === null
                 ? ['status' => LeaveStatus::CANCELLED]
-                : ['end_date' => $end->format('Y-m-d'), 'days' => $keptDays, 'days_counted_at' => now()]);
+                : ['end_date' => $end->format('Y-m-d'), 'days' => $keptDays, 'days_counted_at' => $countedAt]);
 
             $freed = $before['days'] - $keptDays;
             $balance = LeaveBalance::query()

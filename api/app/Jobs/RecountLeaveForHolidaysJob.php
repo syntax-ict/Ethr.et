@@ -60,8 +60,8 @@ class RecountLeaveForHolidaysJob implements ShouldQueue
 
     public function failed(Throwable $exception): void
     {
-        // Safe to leave: a request not recounted keeps its marker, and the next run of the
-        // monthly roll-forward looks at it again.
+        // Safe to leave: a request not recounted keeps its marker, and it is counted when HR
+        // presses Detect holidays for the year again (the monthly run does it for next year).
         Log::error('RecountLeaveForHolidaysJob failed', [
             'tenant_id' => $this->tenantId,
             'year' => $this->year,

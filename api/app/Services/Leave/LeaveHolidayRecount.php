@@ -17,6 +17,7 @@ use App\Notifications\LeaveRecountSummaryNotification;
 use App\Services\CurrentTenant;
 use App\Services\Payroll\PayrollPeriodLock;
 use App\Support\TenantTime;
+use App\Traits\DispatchesWebhooks;
 use App\Traits\SendsNotifications;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -57,7 +58,7 @@ use Throwable;
  */
 final class LeaveHolidayRecount
 {
-    use SendsNotifications;
+    use DispatchesWebhooks, SendsNotifications;
 
     /** The processes whose rows count: a row HR made by hand has a NULL source. */
     public const SOURCES = ['auto_detect', 'roll_forward'];
@@ -132,6 +133,8 @@ final class LeaveHolidayRecount
             ->whereDate('leave_requests.start_date', '<=', "{$year}-12-31")
             ->whereDate('leave_requests.end_date', '>=', "{$year}-01-01")
             ->whereHas('leaveType', fn ($q) => $q->where('leave_types.tenant_id', $tenantId)->where('counts_calendar_days', false))
+            // The soft-deleted are left out, so a leaver is not named in every monthly summary.
+            ->whereHas('employee', fn ($q) => $q->where('employees.tenant_id', $tenantId))
             ->whereExists(function ($sub) use ($tenantId): void {
                 $sub->selectRaw('1')
                     ->from('holidays')
@@ -145,7 +148,8 @@ final class LeaveHolidayRecount
     }
 
     /**
-     * Requests under way that a new holiday falls in: not changed, listed.
+     * Requests that have started, under way or over, that a new holiday falls in:
+     * never changed, listed for HR. `ended` says the leave is already taken.
      *
      * @return list<array<string, mixed>>
      */
@@ -155,7 +159,6 @@ final class LeaveHolidayRecount
 
         $running = $this->candidates($tenantId, $year)
             ->whereDate('start_date', '<=', $today)
-            ->whereDate('end_date', '>=', $today)
             ->with(['leaveType'])
             ->orderBy('id')
             ->get();
@@ -172,7 +175,7 @@ final class LeaveHolidayRecount
                     continue;
                 }
 
-                $lines[] = [...$this->describe($request, $employee), 'outcome' => 'started', 'holidays' => array_values($late)];
+                $lines[] = [...$this->describe($request, $employee), 'outcome' => 'started', 'ended' => $request->end_date->format('Y-m-d') < $today, 'holidays' => array_values($late)];
             } catch (Throwable $e) {
                 Log::warning('LeaveHolidayRecount: a started request could not be read', ['request' => $request->public_id, 'error' => $e->getMessage()]);
             }
@@ -195,6 +198,9 @@ final class LeaveHolidayRecount
 
         try {
             $result = DB::transaction(function () use ($tenantId, $id, $today, &$employee, &$request): ?array {
+                // Taken before the holidays are read: one made while this runs is then after
+                // the marker, and the next run counts it.
+                $countedAt = now();
                 $request = LeaveRequest::query()->where('tenant_id', $tenantId)->whereKey($id)->lockForUpdate()->first();
                 if ($request === null
                     || ! in_array($request->status, [LeaveStatus::PENDING, LeaveStatus::APPROVED], true)
@@ -229,7 +235,7 @@ final class LeaveHolidayRecount
                     // Looked at, nothing to give back: the marker alone. Not a change to the
                     // request, so `updated_at` stays (payroll reads it to see a request move).
                     $request->timestamps = false;
-                    $request->forceFill(['days_counted_at' => now()])->save();
+                    $request->forceFill(['days_counted_at' => $countedAt])->save();
 
                     return $line;
                 }
@@ -237,10 +243,11 @@ final class LeaveHolidayRecount
                 $wasPending = $request->status === LeaveStatus::PENDING;
                 $cancelled = $target <= 0.0;
 
+                // A cancelled request keeps the days it was charged, as an employee's cancel and a
+                // recall-cancel leave them; the balance gets back what it was charged.
                 $request->forceFill([
-                    'days' => $target,
-                    'days_counted_at' => now(),
-                    ...($cancelled ? ['status' => LeaveStatus::CANCELLED] : []),
+                    'days_counted_at' => $countedAt,
+                    ...($cancelled ? ['status' => LeaveStatus::CANCELLED] : ['days' => $target]),
                 ])->save();
 
                 $balance = LeaveBalance::query()
@@ -287,11 +294,20 @@ final class LeaveHolidayRecount
                 'days_before' => $line['before'],
                 'days_after' => $line['after'],
                 'cancelled' => $line['cancelled'],
-                'holidays' => $line['holidays'],
+                'holidays' => array_map(fn (array $h): array => ['name' => $h['name'], 'date' => $h['date']], $line['holidays']),
             ]);
         } catch (Throwable $e) {
             Log::warning('LeaveHolidayRecount: the audit entry could not be written', ['request' => $request->public_id, 'error' => $e->getMessage()]);
         }
+
+        $this->webhook((int) $request->tenant_id, 'leave.changed', [
+            'public_id' => $request->public_id,
+            'employee_name' => $employee?->name,
+            'status' => $request->status->value,
+            'end_date' => $request->end_date->format('Y-m-d'),
+            'days' => $line['after'],
+            'reason' => 'holiday_recount',
+        ]);
 
         $this->notify($this->userOf($employee), new LeaveRecountedNotification(
             publicId: $request->public_id,
@@ -377,7 +393,7 @@ final class LeaveHolidayRecount
             $before = $group->contains(fn (Holiday $h): bool => $h->created_at !== null && $h->created_at->lte($marker));
 
             if ($new !== null && ! $before) {
-                $late[(string) $date] = ['name' => $new->name, 'date' => (string) $date];
+                $late[(string) $date] = ['name' => $new->name, 'name_am' => $new->name_am, 'date' => (string) $date];
             }
         }
 

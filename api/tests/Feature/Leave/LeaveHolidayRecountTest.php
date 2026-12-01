@@ -15,6 +15,8 @@ use App\Models\LeaveType;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
+use App\Models\Webhook;
+use App\Models\WebhookDelivery;
 use App\Notifications\LeaveRecountedNotification;
 use App\Notifications\LeaveRecountSummaryNotification;
 use App\Services\CurrentTenant;
@@ -22,6 +24,7 @@ use App\Services\Holiday\HolidayService;
 use App\Services\Leave\LeaveHolidayRecount;
 use App\Services\Leave\LeaveRecallService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
@@ -130,6 +133,10 @@ it('changes nothing on a second run', function () {
     rcntHoliday($w['tenant'], '2028-05-05', 'roll_forward');
 
     rcntRun($w['tenant']);
+    // HR adds Wednesday by hand between the runs. Counted afresh the request would be 2; it is
+    // not counted afresh, so it stays 3. A second run that ignored the marker would take the two
+    // run rows off the stored 3 again and say 2.
+    rcntHoliday($w['tenant'], '2028-05-03', null, '2027-01-15 09:00');
     $second = rcntRun($w['tenant'], at: '2027-02-01 01:30');
 
     expect((float) $w['leave']->fresh()->days)->toBe(3.0)
@@ -258,6 +265,7 @@ it('cancels a request that has no day left and closes its approval', function ()
     $leave = $w['leave']->fresh();
     expect($leave->status)->toBe(LeaveStatus::CANCELLED)
         ->and((float) $w['balance']->fresh()->pending_days)->toBe(0.0)
+        ->and((float) $leave->days)->toBe(1.0)
         ->and($summary['changed'][0]['cancelled'])->toBeTrue()
         ->and($leave->approvalInstance?->status)->not->toBe('pending');
     $audit = AuditLog::query()->where('action', 'leave.recounted')->first();
@@ -289,11 +297,10 @@ it('ignores a holiday of another branch and an inactive one', function () {
         ->and($summary['changed'])->toBe([]);
 });
 
-it('goes on to the next request when one cannot be recounted', function () {
+it('leaves out the request of an employee whose record is gone, so no summary names them', function () {
     Notification::fake();
     $w = rcntSetup();
     rcntHoliday($w['tenant'], '2028-05-01', 'roll_forward');
-    // A second person whose record is gone, filed on the same day as the first request.
     Carbon::setTestNow(Carbon::parse('2026-12-15 09:00', 'UTC'));
     $gone = Employee::factory()->create(['tenant_id' => $w['tenant']->id, 'hire_date' => '2024-01-01', 'status' => 'confirmed']);
     LeaveRequest::factory()->create([
@@ -306,7 +313,7 @@ it('goes on to the next request when one cannot be recounted', function () {
 
     expect((float) $w['leave']->fresh()->days)->toBe(4.0)
         ->and($summary['changed'])->toHaveCount(1)
-        ->and($summary['skipped'])->toHaveCount(1);
+        ->and($summary['skipped'])->toBe([]);
 });
 
 it('sends HR one summary, to those who hold leave.adjustBalance over the whole organisation', function () {
@@ -410,6 +417,13 @@ it('queues the recount when HR runs auto-detect, with the response as it was', f
         ->assertJsonCount(2);
 
     Queue::assertPushed(RecountLeaveForHolidaysJob::class, 1);
+
+    // Again, when nothing is created the second time: it is queued all the same.
+    test()->actingAs($w['hr'])
+        ->postJson("http://{$w['tenant']->subdomain}.ethr.test/api/v1/holidays/auto-detect", ['year' => 2028])
+        ->assertOk()
+        ->assertJsonPath('created', 0);
+    Queue::assertPushed(RecountLeaveForHolidaysJob::class, 2);
 });
 
 it('sets the tenant itself when the job runs on a worker', function () {
@@ -485,4 +499,224 @@ it('does not give back twice when a recall follows a recount', function () {
 
     // Stored 3 after the recount; kept Tuesday and Wednesday = 2; 1 goes back.
     expect((float) $w['balance']->fresh()->used_days)->toBe(2.0);
+});
+
+// ── The fix round of 2026-12-01 ──
+
+it('does not give back a day when HR has moved an estimated feast and Detect holidays runs again', function () {
+    Notification::fake();
+    // Mon 31 July to Fri 4 August 2028. The Prophet's birthday is computed for Thursday 3 August.
+    $w = rcntSetup(start: '2028-07-31', end: '2028-08-04', days: 4);
+    $mawlid = collect(app(HolidayService::class)->getEthiopianHolidays(2028))->first(fn (array $h): bool => $h['name'] === 'Prophet Muhammad Birthday (Mawlid)');
+    expect($mawlid['date'])->toBe('2028-08-03');
+
+    // Counted with the feast on the computed day: 5 - 1 = 4.
+    $feast = rcntHoliday($w['tenant'], '2028-08-03', 'auto_detect', '2026-12-01 09:00');
+    $feast->forceFill(['name' => $mawlid['name'], 'name_am' => $mawlid['name_am'], 'is_estimated' => true])->save();
+
+    // The moon was seen a day later: HR moves it to Friday.
+    test()->actingAs($w['hr'])
+        ->putJson("http://{$w['tenant']->subdomain}.ethr.test/api/v1/holidays/{$feast->public_id}", ['date' => '2028-08-04'])
+        ->assertOk();
+    expect($feast->fresh()->source)->toBeNull();
+
+    Carbon::setTestNow(Carbon::parse('2027-01-02 09:00', 'UTC'));
+    test()->actingAs($w['hr'])
+        ->postJson("http://{$w['tenant']->subdomain}.ethr.test/api/v1/holidays/auto-detect", ['year' => 2028])
+        ->assertOk();
+
+    expect(Holiday::query()->whereDate('date', '2028-08-03')->count())->toBe(0)
+        ->and(Holiday::query()->where('name', $mawlid['name'])->whereYear('date', 2028)->count())->toBe(1)
+        ->and((float) $w['leave']->fresh()->days)->toBe(4.0)
+        ->and((float) $w['balance']->fresh()->pending_days)->toBe(4.0);
+});
+
+it('does not recount for a run row that HR moved, deactivated or re-activated', function () {
+    Notification::fake();
+    $w = rcntSetup();
+    $row = rcntHoliday($w['tenant'], '2028-05-01', 'roll_forward');
+    $url = "http://{$w['tenant']->subdomain}.ethr.test/api/v1/holidays/{$row->public_id}";
+
+    // A change of name leaves it a run row.
+    test()->actingAs($w['hr'])->putJson($url, ['name' => 'Labour Day (renamed)'])->assertOk();
+    expect($row->fresh()->source)->toBe('roll_forward');
+
+    test()->actingAs($w['hr'])->putJson($url, ['is_active' => false])->assertOk();
+    test()->actingAs($w['hr'])->putJson($url, ['is_active' => true])->assertOk();
+    expect($row->fresh()->source)->toBeNull();
+
+    $summary = rcntRun($w['tenant']);
+
+    expect((float) $w['leave']->fresh()->days)->toBe(5.0)
+        ->and($summary['changed'])->toBe([]);
+});
+
+it('counts a request again on a second Detect holidays that creates no rows, once its payroll run is voided', function () {
+    Notification::fake();
+    $w = rcntSetup();
+    $run = PayrollRun::factory()->create(['tenant_id' => $w['tenant']->id, 'status' => 'approved', 'period_start' => '2028-05-01', 'period_end' => '2028-05-31']);
+    PayrollEntry::factory()->create(['tenant_id' => $w['tenant']->id, 'payroll_run_id' => $run->id, 'employee_id' => $w['employee']->id]);
+    $detect = fn () => test()->actingAs($w['hr'])->postJson("http://{$w['tenant']->subdomain}.ethr.test/api/v1/holidays/auto-detect", ['year' => 2028]);
+
+    Carbon::setTestNow(Carbon::parse('2027-01-01 01:30', 'UTC'));
+    $detect()->assertOk();
+    expect((float) $w['leave']->fresh()->days)->toBe(5.0);
+
+    $run->update(['status' => 'draft']);
+    Carbon::setTestNow(Carbon::parse('2027-01-05 09:00', 'UTC'));
+    $detect()->assertOk()->assertJsonPath('created', 0);
+
+    expect((float) $w['leave']->fresh()->days)->toBe(3.0)
+        ->and((float) $w['balance']->fresh()->pending_days)->toBe(3.0);
+});
+
+it('lists a request that has ended, as already taken, and does not change it', function () {
+    Notification::fake();
+    $w = rcntSetup(start: '2027-01-04', end: '2027-01-08', days: 5);
+    rcntHoliday($w['tenant'], '2027-01-07', 'roll_forward', '2027-01-19 09:00');
+
+    $summary = rcntRun($w['tenant'], 2027, '2027-01-20 09:00');
+
+    expect((float) $w['leave']->fresh()->days)->toBe(5.0)
+        ->and($summary['started'])->toHaveCount(1)
+        ->and($summary['started'][0]['ended'])->toBeTrue();
+    Notification::assertSentTo($w['hr'], LeaveRecountSummaryNotification::class);
+});
+
+it('sends leave.changed with the new days, and the cancelled status when none is left', function () {
+    Notification::fake();
+    Queue::fake();
+    $w = rcntSetup();
+    $other = rcntSetup(start: '2028-05-01', end: '2028-05-01', days: 1);
+    foreach ([$w, $other] as $x) {
+        Webhook::factory()->create(['tenant_id' => $x['tenant']->id, 'events' => ['leave.changed']]);
+        rcntHoliday($x['tenant'], '2028-05-01', 'roll_forward');
+    }
+
+    rcntRun($w['tenant']);
+    rcntRun($other['tenant']);
+
+    $deliveries = WebhookDelivery::withoutGlobalScopes()->where('event', 'leave.changed')->orderBy('id')->get();
+    expect($deliveries)->toHaveCount(2)
+        ->and($deliveries[0]->payload['data']['days'])->toEqual(4)
+        ->and($deliveries[0]->payload['data']['status'])->toBe('pending')
+        ->and($deliveries[0]->payload['data']['reason'])->toBe('holiday_recount')
+        ->and($deliveries[0]->payload['data']['public_id'])->toBe($w['leave']->public_id)
+        ->and($deliveries[1]->payload['data']['status'])->toBe('cancelled')
+        ->and($deliveries[1]->payload['data']['days'])->toEqual(0);
+});
+
+it('does not fail the roll-forward when the recount throws', function () {
+    $w = rcntSetup();
+    Carbon::setTestNow(Carbon::parse('2027-01-01 01:30', 'UTC'));
+    app(CurrentTenant::class)->set($w['tenant']);
+    app()->bind(LeaveHolidayRecount::class, fn () => throw new RuntimeException('the recount broke'));
+
+    $created = app(HolidayService::class)->rollForward($w['tenant']->id, 2028);
+
+    expect($created)->toBeGreaterThan(0)
+        ->and((float) $w['leave']->fresh()->days)->toBe(5.0);
+});
+
+it('stamps the time before the days are counted, not after', function () {
+    Notification::fake();
+    $w = rcntSetup();
+    $t0 = Carbon::parse('2026-12-16 09:00:00', 'UTC');
+    Carbon::setTestNow($t0);
+    $seen = false;
+    // The first read of the holidays is the count. The clock moves on while it runs, as it does
+    // while the request waits on the lock; a stamp taken at insert would be later than the count.
+    DB::listen(function ($query) use (&$seen, $t0): void {
+        if (! $seen && preg_match('/from [`"]holidays[`"]/', $query->sql) === 1) {
+            $seen = true;
+            Carbon::setTestNow($t0->copy()->addSeconds(30));
+        }
+    });
+
+    $response = test()->actingAs($w['person'])
+        ->postJson("http://{$w['tenant']->subdomain}.ethr.test/api/v1/leave/request", [
+            'leave_type_public_id' => $w['leaveType']->public_id, 'start_date' => '2028-06-05', 'end_date' => '2028-06-09', 'reason' => 'x',
+        ])->assertCreated();
+
+    expect($seen)->toBeTrue()
+        ->and(LeaveRequest::query()->where('public_id', $response->json('public_id'))->first()->days_counted_at->toDateTimeString())->toBe($t0->toDateTimeString());
+});
+
+it('stamps a recall before the days are counted too', function () {
+    Notification::fake();
+    $w = rcntSetup(status: 'approved');
+    $by = createUser(['role' => UserRole::HR_ADMIN], $w['tenant']);
+    $t0 = Carbon::parse('2028-05-02 09:00:00', 'UTC');
+    Carbon::setTestNow($t0);
+    $seen = false;
+    DB::listen(function ($query) use (&$seen, $t0): void {
+        if (! $seen && preg_match('/from [`"]holidays[`"]/', $query->sql) === 1) {
+            $seen = true;
+            Carbon::setTestNow($t0->copy()->addSeconds(30));
+        }
+    });
+
+    app(LeaveRecallService::class)->recall($w['leave']->fresh(), $by, Carbon::parse('2028-05-03'), 'x');
+
+    expect($seen)->toBeTrue()
+        ->and($w['leave']->fresh()->days_counted_at->toDateTimeString())->toBe($t0->toDateTimeString());
+});
+
+it('names a holiday in Amharic for an Amharic reader and falls back to the English name', function () {
+    $w = rcntSetup();
+    app()->setLocale('am');
+    $holidays = [['name' => 'Labour Day', 'name_am' => 'የሠራተኞች ቀን', 'date' => '2028-05-01'], ['name' => 'Patriots Day', 'name_am' => null, 'date' => '2028-05-05']];
+
+    $mail = (new LeaveRecountedNotification('x', 'Annual', '2028-05-01', '2028-05-05', 5.0, 3.0, false, $holidays))->toMail($w['person']);
+
+    expect($mail->introLines[0])->toContain('የሠራተኞች ቀን')->toContain('Patriots Day')->not->toContain('Labour Day');
+});
+
+it('does not say every day is a holiday when the recount cancels in English', function () {
+    expect(__('leave.recount.body_cancelled', ['type' => 'A', 'start' => 's', 'end' => 'e', 'holidays' => 'h', 'given' => '1']))->toContain('No working days are left');
+});
+
+it('answers a recall refused because the days changed with its own message', function () {
+    Notification::fake();
+    $w = rcntSetup(status: 'approved');
+    $w['leave']->forceFill(['days' => 4])->save();
+    $stale = LeaveRequest::query()->find($w['leave']->id);
+    $w['leave']->forceFill(['days' => 3])->save();
+
+    $by = createUser(['role' => UserRole::HR_ADMIN], $w['tenant']);
+    expect(app(LeaveRecallService::class)->recall($stale, $by, Carbon::parse('2028-05-03'), 'x'))->toBeFalse()
+        ->and(__('leave.recall_changed'))->not->toBe('leave.recall_changed')
+        ->and(__('leave.recall_changed'))->not->toBe(__('leave.not_approved'));
+});
+
+it('cancels a one-day request when the monthly run copies the hand-made recurring holiday it sits on (LVR-DAYS-10 a)', function () {
+    Notification::fake();
+    $w = rcntSetup(start: '2027-12-24', end: '2027-12-24', days: 1);
+    // HR made 24 December recurring on 25 November 2026; the request was filed on 28 November.
+    rcntHoliday($w['tenant'], '2026-12-24', null, '2026-11-25 09:00')->forceFill(['recurring' => true])->save();
+    Carbon::setTestNow(Carbon::parse('2026-12-01 01:30', 'UTC'));
+    app(CurrentTenant::class)->set($w['tenant']);
+    $w['leave']->forceFill(['days_counted_at' => '2026-11-28 09:00:00'])->save();
+    $w['balance']->update(['year' => 2027]);
+
+    app(HolidayService::class)->rollForward($w['tenant']->id, 2027);
+
+    expect($w['leave']->fresh()->status)->toBe(LeaveStatus::CANCELLED)
+        ->and((float) $w['leave']->fresh()->days)->toBe(1.0)
+        ->and((float) $w['balance']->fresh()->pending_days)->toBe(0.0);
+});
+
+it('makes both occurrences of a feast that falls twice in a year, and not one a moved copy stands beside', function () {
+    $w = rcntSetup();
+    app(CurrentTenant::class)->set($w['tenant']);
+    $service = app(HolidayService::class);
+
+    // Eid al-Fitr falls on 3 January and 23 December 2033. HR has moved the first to the 4th.
+    $first = rcntHoliday($w['tenant'], '2033-01-04', null);
+    $first->forceFill(['name' => 'Eid al-Fitr', 'name_am' => 'ኢድ አል ፈጥር', 'is_estimated' => true])->save();
+
+    $service->autoDetect($w['tenant']->id, 2033);
+
+    $dates = Holiday::query()->where('name', 'Eid al-Fitr')->whereYear('date', 2033)->orderBy('date')->get()->map(fn (Holiday $h) => $h->date->format('Y-m-d'))->all();
+    expect($dates)->toBe(['2033-01-04', '2033-12-23']);
 });

@@ -97,6 +97,11 @@ return [
         'a request wholly inside the pay period deducts its stored days: 3 days = 3000 thousandths (it was 5000 before the recount existed)',
     ], [$ap('R1', '2028-05-01', '2028-05-05', 5)], 3000, [], [], [['do' => 'roll_forward', 'at' => '2027-01-01 01:30']]),
 
+    $p('GL-PAYDAYS-008', ['LVR-DAYS-06', 'LVR-PAY-02'], 'register', ['2028-05-01', '2028-05-31'], [
+        'what GL-PAYDAYS-005 pinned before the recount: a request stored at 5 with a holiday made BY HAND in its span (Mon 2028-05-01)',
+        'a hand-made holiday recounts nothing, so the stored 5 stays, and payroll reads the stored count for a request wholly inside the pay period: 5000 thousandths, not the 4 a fresh count gives',
+    ], [$ap('R1', '2028-05-01', '2028-05-05', 5)], 5000, [], [['date' => '2028-05-01']]),
+
     $p('GL-PAYDAYS-006', 'LVR-DAYS-11', 'register', ['2026-07-01', '2026-07-31'], [
         'a row written directly holds 0.5 days (decimal(5,1)), wholly inside the period: payroll deducts half a day',
         '0.5 day = 500 thousandths',

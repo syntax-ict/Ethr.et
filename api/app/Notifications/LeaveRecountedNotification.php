@@ -8,6 +8,7 @@ use App\Enums\NotificationType;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use App\Notifications\Contracts\BulkMail;
 use App\Support\FrontendUrl;
+use App\Support\HolidayLabel;
 use App\Support\NotificationMessage;
 use App\Support\ReaderDates;
 use Illuminate\Bus\Queueable;
@@ -30,7 +31,7 @@ class LeaveRecountedNotification extends Notification implements BulkMail, Shoul
     use Queueable, RespectsNotificationPreferences;
 
     /**
-     * @param  list<array{name: string, date: string}>  $holidays
+     * @param  list<array{name: string, name_am?: string|null, date: string}>  $holidays
      */
     public function __construct(
         private readonly string $publicId,
@@ -75,7 +76,7 @@ class LeaveRecountedNotification extends Notification implements BulkMail, Shoul
     public function toMail(object $notifiable): MailMessage
     {
         $dates = ReaderDates::for($notifiable);
-        $holidays = implode('; ', array_map(fn (array $h): string => $h['name'].', '.$dates->date($h['date']), $this->holidays));
+        $holidays = implode('; ', array_map(fn (array $h): string => HolidayLabel::of($h).', '.$dates->date($h['date']), $this->holidays));
 
         return (new MailMessage)
             ->subject(__($this->cancelled ? 'leave.recount.subject_cancelled' : 'leave.recount.subject'))

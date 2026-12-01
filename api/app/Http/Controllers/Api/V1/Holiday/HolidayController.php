@@ -105,7 +105,13 @@ class HolidayController extends Controller
             unset($data['branch_public_id']);
         }
 
-        $holiday->update($data);
+        $holiday->fill($data);
+        // A row HR moves, re-assigns or re-activates is HR's row from then on: the leave
+        // recount reads only what a run made and left alone (LVR-DAYS-10).
+        if ($holiday->isDirty(['date', 'branch_id', 'is_active'])) {
+            $holiday->source = null;
+        }
+        $holiday->save();
 
         AuditLog::record('holiday.updated', $holiday);
 
@@ -138,11 +144,10 @@ class HolidayController extends Controller
             'created' => $created,
         ]);
 
-        // Counted again off the request: a request that was counted before these
-        // rows existed is recounted by a worker, not while HR waits (LVR-DAYS-10).
-        if ($created > 0) {
-            RecountLeaveForHolidaysJob::dispatch($tenant->id, $year);
-        }
+        // Every time, not only when rows were made: a request the last recount had to
+        // skip (a closed payroll period) is counted again when HR presses Detect
+        // holidays again, and the job is idempotent through each request's marker.
+        RecountLeaveForHolidaysJob::dispatch($tenant->id, $year);
 
         return response()->json([
             'year' => $year,
