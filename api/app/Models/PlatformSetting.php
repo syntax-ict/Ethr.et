@@ -21,6 +21,12 @@ class PlatformSetting extends Model
 {
     use HasPublicId;
 
+    /**
+     * Ethiopia's standard VAT rate, 15%, in basis points. Proclamation No.
+     * 1341/2024 (class 2: docs/legal/LEGAL-REGISTRATION-REGISTER.md L30).
+     */
+    public const VAT_RATE_BPS = 1500;
+
     protected $fillable = [
         'bank_name',
         'bank_code',
@@ -64,6 +70,9 @@ class PlatformSetting extends Model
         'product_mark_label_am',
         'product_mark_label_om',
         'product_mark_url',
+        'seller_legal_name',
+        'seller_tin',
+        'seller_vat_number',
     ];
 
     protected $hidden = [
@@ -135,6 +144,30 @@ class PlatformSetting extends Model
      * configured account — showing half-empty payment fields on the screen that
      * tells customers where to send money is worse than showing none.
      */
+    /**
+     * Who sells ETHR, as an invoice must name it: the legal name, TIN and VAT
+     * registration number, and the VAT rate charged. Null until a legal name is
+     * entered. The rate is zero until a VAT registration number is: a seller
+     * that is not VAT-registered must not charge VAT.
+     *
+     * @return array{legal_name: string, tin: string|null, vat_number: string|null, vat_rate_bps: int}|null
+     */
+    public function seller(): ?array
+    {
+        if (! filled($this->seller_legal_name)) {
+            return null;
+        }
+
+        $vatNumber = filled($this->seller_vat_number) ? (string) $this->seller_vat_number : null;
+
+        return [
+            'legal_name' => (string) $this->seller_legal_name,
+            'tin' => filled($this->seller_tin) ? (string) $this->seller_tin : null,
+            'vat_number' => $vatNumber,
+            'vat_rate_bps' => $vatNumber !== null ? self::VAT_RATE_BPS : 0,
+        ];
+    }
+
     public function hasPaymentDetails(): bool
     {
         return filled($this->bank_name)
