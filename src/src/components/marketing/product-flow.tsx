@@ -190,11 +190,11 @@ function PayrollRow({
 }) {
   return (
     <div className="flex items-center gap-2">
-      {/* `text-foreground`, not `text-muted-foreground`: at 10px the muted
-          token measured 4.3:1 against white and small text needs 4.5:1.
+      {/* `text-foreground`, not `text-muted-foreground`: for small text the muted
+          token measured 4.3:1 against white and it needs 4.5:1.
           Moving the token itself would repaint every muted label in the
           product, so only this one changes. */}
-      <span className="w-20 shrink-0 truncate text-[10px] font-medium uppercase tracking-wide text-foreground">
+      <span className="w-36 shrink-0 truncate text-caption font-medium uppercase tracking-wide text-foreground">
         {label}
       </span>
       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
