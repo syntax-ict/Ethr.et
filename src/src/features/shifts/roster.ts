@@ -6,12 +6,26 @@ import {
   parseWorkingDays,
   toHHMM,
 } from "./dates";
+import { isSplitShift, type ShiftHours } from "./segments";
 
 export interface RosterEntry {
   name: string;
   start: string;
   end: string;
+  /** Present on a split shift: where the first segment ends and the second starts. */
+  split_out?: string;
+  split_in?: string;
   type: string;
+}
+
+/** A roster entry's hours in the shape `formatShiftHours` reads. */
+export function entryHours(entry: RosterEntry): ShiftHours {
+  return {
+    start_time: entry.start,
+    end_time: entry.end,
+    split_out_time: entry.split_out ?? null,
+    split_in_time: entry.split_in ?? null,
+  };
 }
 
 /**
@@ -47,6 +61,12 @@ export function buildRoster(
         name: a.shift.name,
         start: toHHMM(a.shift.start_time),
         end: toHHMM(a.shift.end_time),
+        ...(isSplitShift(a.shift)
+          ? {
+              split_out: toHHMM(a.shift.split_out_time),
+              split_in: toHHMM(a.shift.split_in_time),
+            }
+          : {}),
         type: a.assignable_type,
       });
     }

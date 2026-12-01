@@ -140,6 +140,33 @@ test('it states the rules it applied, from the shifts and the statutory rows', f
         ->and($rules)->toContain('not deducted from pay');
 });
 
+test('an ordinary shift prints exactly as before', function () {
+    ['tenant' => $tenant] = tpTenant();
+
+    $morning = Shift::query()->where('tenant_id', $tenant->id)->firstOrFail();
+    $reader = ReaderDates::forTenant($tenant, 'en');
+    $line = tpData($tenant, 'en')['rules'][0];
+
+    expect($line)->toBe(sprintf(
+        'Morning Shift, %s to %s: late after 15 minutes, left early before 15 minutes, 60 minutes break taken off.',
+        $reader->timeOfDay((string) $morning->start_time),
+        $reader->timeOfDay((string) $morning->end_time),
+    ));
+});
+
+test('a split shift prints both of its segments', function () {
+    ['tenant' => $tenant] = tpTenant();
+    Shift::query()->where('tenant_id', $tenant->id)->update([
+        'start_time' => '08:00', 'end_time' => '18:00', 'split_out_time' => '12:00', 'split_in_time' => '14:00',
+    ]);
+    $reader = ReaderDates::forTenant($tenant, 'en');
+
+    expect(tpData($tenant, 'en')['rules'][0])->toBe(sprintf(
+        'Morning Shift, %s-%s and %s-%s: late after 15 minutes, left early before 15 minutes, 60 minutes break taken off.',
+        $reader->timeOfDay('08:00'), $reader->timeOfDay('12:00'), $reader->timeOfDay('14:00'), $reader->timeOfDay('18:00'),
+    ));
+});
+
 test('payable days are printed only for someone who may see payroll', function () {
     ['tenant' => $tenant] = tpTenant();
 

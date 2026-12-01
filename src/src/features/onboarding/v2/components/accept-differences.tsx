@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -294,10 +295,7 @@ function AcceptDialog({
         </ul>
 
         {held > 0 && (
-          <p
-            role="status"
-            className="rounded-md border border-warning-edge bg-warning-soft px-3 py-2 text-xs text-warning-on-soft"
-          >
+          <Alert variant="warning" role="status" className="text-xs">
             {held === 1
               ? t(
                   "accept_differences.held_one",
@@ -308,7 +306,7 @@ function AcceptDialog({
                   ":count rows may be someone else. They are left for you to decide on their own rows.",
                   { count: held },
                 )}
-          </p>
+          </Alert>
         )}
 
         <DialogFooter>

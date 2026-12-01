@@ -3,7 +3,7 @@
 import { signInHref } from "@/lib/auth/entry-organisation";
 import { AuthHeading } from "@/features/auth/components/auth-heading";
 import { TenantAddressAffix } from "@/components/shared/tenant-address-affix";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -79,6 +79,16 @@ export function OtpForm() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [unavailable, setUnavailable] = useState(false);
+  // The paste-complete handler waits a beat before verifying. Its timer is held
+  // here so leaving the page clears it instead of letting it fire on a form
+  // that is gone.
+  const pasteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pasteTimer.current !== null) clearTimeout(pasteTimer.current);
+    };
+  }, []);
   // Per-field messages, so a bad subdomain or phone is reported under the
   // control that owns it rather than in the shared banner at the bottom of the
   // form — which on a two-field form is already ambiguous, and scrolls out of
@@ -173,6 +183,14 @@ export function OtpForm() {
     } finally {
       setRequesting(false);
     }
+  }
+
+  function schedulePasteVerify(code: string) {
+    if (pasteTimer.current !== null) clearTimeout(pasteTimer.current);
+    pasteTimer.current = setTimeout(() => {
+      pasteTimer.current = null;
+      void verifyCode(code);
+    }, 100);
   }
 
   async function verifyCode(code: string) {
@@ -436,9 +454,7 @@ export function OtpForm() {
               key={resetKey}
               digits={digits}
               onChange={setDigits}
-              onPasteComplete={(code) =>
-                void setTimeout(() => verifyCode(code), 100)
-              }
+              onPasteComplete={(code) => schedulePasteVerify(code)}
               disabled={verifying}
               autoFocus
             />

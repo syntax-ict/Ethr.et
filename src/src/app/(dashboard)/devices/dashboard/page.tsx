@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { StatCard } from "@/components/dashboard/stat-card";
 import Link from "next/link";
 import {
@@ -87,102 +88,103 @@ export default function DeviceDashboardPage() {
         </div>
 
         {stats && stats.quarantined.punches > 0 && (
-          <div
-            role="status"
-            className="space-y-1 rounded-md border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-          >
-            <p className="font-medium">
-              {t("devices_dashboard_page.quarantine_title")}
-            </p>
-            <p>
-              {stats.quarantined.punches === 1
-                ? t("devices_dashboard_page.quarantine_body_one")
-                : t("devices_dashboard_page.quarantine_body_many", undefined, {
-                    punches: stats.quarantined.punches.toLocaleString(),
-                  })}
-            </p>
-            <ul className="space-y-0.5">
-              {stats.quarantined.devices.map((entry) => (
-                <li key={entry.device_public_id}>
-                  <Link
-                    href={`/devices/${entry.device_public_id}#quarantine`}
-                    className="font-medium underline underline-offset-2"
-                  >
-                    {entry.punches === 1
-                      ? t(
-                          "devices_dashboard_page.quarantine_device_one",
-                          undefined,
-                          {
-                            device: entry.name,
-                          },
-                        )
-                      : t(
-                          "devices_dashboard_page.quarantine_device_many",
-                          undefined,
-                          {
-                            device: entry.name,
-                            punches: entry.punches.toLocaleString(),
-                          },
-                        )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <Alert variant="warning" role="status">
+            <div className="space-y-1">
+              <p className="font-medium">
+                {t("devices_dashboard_page.quarantine_title")}
+              </p>
+              <p>
+                {stats.quarantined.punches === 1
+                  ? t("devices_dashboard_page.quarantine_body_one")
+                  : t(
+                      "devices_dashboard_page.quarantine_body_many",
+                      undefined,
+                      {
+                        punches: stats.quarantined.punches.toLocaleString(),
+                      },
+                    )}
+              </p>
+              <ul className="space-y-0.5">
+                {stats.quarantined.devices.map((entry) => (
+                  <li key={entry.device_public_id}>
+                    <Link
+                      href={`/devices/${entry.device_public_id}#quarantine`}
+                      className="font-medium underline underline-offset-2"
+                    >
+                      {entry.punches === 1
+                        ? t(
+                            "devices_dashboard_page.quarantine_device_one",
+                            undefined,
+                            {
+                              device: entry.name,
+                            },
+                          )
+                        : t(
+                            "devices_dashboard_page.quarantine_device_many",
+                            undefined,
+                            {
+                              device: entry.name,
+                              punches: entry.punches.toLocaleString(),
+                            },
+                          )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Alert>
         )}
 
         {stats && stats.silent.length > 0 && (
-          <div
-            role="status"
-            className="space-y-1 rounded-md border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-          >
-            <p className="font-medium">
-              {t("devices_dashboard_page.silent_title")}
-            </p>
-            <p>{t("devices_dashboard_page.silent_body")}</p>
-            <ul className="space-y-0.5">
-              {stats.silent.map((entry) => (
-                <li key={entry.device_public_id}>
-                  <Link
-                    href={`/devices/${entry.device_public_id}`}
-                    className="font-medium underline underline-offset-2"
-                  >
-                    {entry.kind === "adms"
-                      ? t("devices_dashboard_page.silent_adms", undefined, {
-                          device: entry.name,
-                          time: formatDateTime(entry.since),
-                        })
-                      : t("devices_dashboard_page.silent_push", undefined, {
-                          device: entry.name,
-                        })}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <Alert variant="warning" role="status">
+            <div className="space-y-1">
+              <p className="font-medium">
+                {t("devices_dashboard_page.silent_title")}
+              </p>
+              <p>{t("devices_dashboard_page.silent_body")}</p>
+              <ul className="space-y-0.5">
+                {stats.silent.map((entry) => (
+                  <li key={entry.device_public_id}>
+                    <Link
+                      href={`/devices/${entry.device_public_id}`}
+                      className="font-medium underline underline-offset-2"
+                    >
+                      {entry.kind === "adms"
+                        ? t("devices_dashboard_page.silent_adms", undefined, {
+                            device: entry.name,
+                            time: formatDateTime(entry.since),
+                          })
+                        : t("devices_dashboard_page.silent_push", undefined, {
+                            device: entry.name,
+                          })}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Alert>
         )}
 
         {stats && stats.unmatched.badges > 0 && (
-          <div
-            role="status"
-            className="space-y-1 rounded-md border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-          >
-            <p className="font-medium">
-              {t("devices_dashboard_page.attention_title")}
-            </p>
-            <p>
-              {t("devices_dashboard_page.attention_body", undefined, {
-                badges: stats.unmatched.badges.toLocaleString(),
-                punches: stats.unmatched.punches.toLocaleString(),
-              })}
-            </p>
-            <Link
-              href="/devices#unmatched"
-              className="inline-block font-medium underline underline-offset-2"
-            >
-              {t("devices_dashboard_page.review_badges")}
-            </Link>
-          </div>
+          <Alert variant="warning" role="status">
+            <div className="space-y-1">
+              <p className="font-medium">
+                {t("devices_dashboard_page.attention_title")}
+              </p>
+              <p>
+                {t("devices_dashboard_page.attention_body", undefined, {
+                  badges: stats.unmatched.badges.toLocaleString(),
+                  punches: stats.unmatched.punches.toLocaleString(),
+                })}
+              </p>
+              <Link
+                href="/devices#unmatched"
+                className="inline-block font-medium underline underline-offset-2"
+              >
+                {t("devices_dashboard_page.review_badges")}
+              </Link>
+            </div>
+          </Alert>
         )}
 
         {statsError ? (

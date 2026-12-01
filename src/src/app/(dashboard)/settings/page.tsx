@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import { fieldErrors, toastError, type FieldErrors } from "@/lib/errors";
 import { useQueryTab } from "@/lib/hooks/useQueryTab";
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -592,16 +594,13 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
             </CardHeader>
             <CardContent className="space-y-6">
               {ssoNotReady && (
-                <p
-                  role="status"
-                  className="rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-                >
+                <Alert variant="warning" role="status">
                   {t(
                     "settings.sso_not_ready_missing",
                     "SSO is switched on but people cannot use it yet. Still missing: :items.",
                     { items: ssoMissing.join(", ") },
                   )}
-                </p>
+                </Alert>
               )}
               <SettingRow
                 id="sso-toggle"
@@ -619,62 +618,32 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
               </SettingRow>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="idp-entity-id">
-                    {t("settings.idp_entity_id", "IdP entity ID")}
-                  </Label>
+                <FormField
+                  id="idp-entity-id"
+                  label={t("settings.idp_entity_id", "IdP entity ID")}
+                  error={ssoError("idp_entity_id")}
+                >
                   <Input
-                    id="idp-entity-id"
                     placeholder="https://idp.example.com/entity"
                     value={getSsoValue("idp_entity_id") ?? ""}
                     onChange={(e) =>
                       updateSsoField("idp_entity_id", e.target.value)
                     }
-                    aria-invalid={ssoError("idp_entity_id") ? true : undefined}
-                    aria-describedby={
-                      ssoError("idp_entity_id")
-                        ? "idp-entity-id-error"
-                        : undefined
-                    }
-                    className="mt-1"
                   />
-                  {ssoError("idp_entity_id") && (
-                    <p
-                      id="idp-entity-id-error"
-                      className="mt-1 text-xs text-destructive"
-                      role="alert"
-                    >
-                      {ssoError("idp_entity_id")}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor="idp-sso-url">
-                    {t("settings.idp_sso_url", "IdP SSO URL")}
-                  </Label>
+                </FormField>
+                <FormField
+                  id="idp-sso-url"
+                  label={t("settings.idp_sso_url", "IdP SSO URL")}
+                  error={ssoError("idp_sso_url")}
+                >
                   <Input
-                    id="idp-sso-url"
                     placeholder="https://idp.example.com/sso"
                     value={getSsoValue("idp_sso_url") ?? ""}
                     onChange={(e) =>
                       updateSsoField("idp_sso_url", e.target.value)
                     }
-                    aria-invalid={ssoError("idp_sso_url") ? true : undefined}
-                    aria-describedby={
-                      ssoError("idp_sso_url") ? "idp-sso-url-error" : undefined
-                    }
-                    className="mt-1"
                   />
-                  {ssoError("idp_sso_url") && (
-                    <p
-                      id="idp-sso-url-error"
-                      className="mt-1 text-xs text-destructive"
-                      role="alert"
-                    >
-                      {ssoError("idp_sso_url")}
-                    </p>
-                  )}
-                </div>
+                </FormField>
               </div>
 
               <SettingRow
