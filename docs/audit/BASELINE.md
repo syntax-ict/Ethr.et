@@ -6032,7 +6032,7 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 
 **Not done.** The four CATCH scenarios not built (a negative percentage allowance and a negative cost-sharing balance need a register ruling, the two overflow corners need absurd figures) and the three that need the harness to read a new field are untouched, as are the 53 OUTSIDE and 7 NO-EFFECT survivors. Guide 13 (`docs/production testing/13-PAYROLL-ACCURACY.md`) has its counts and 19 traceability rows updated by hand; the table was not regenerated.
 
-### 25co. The days group: 28 surviving mutants now fail a test (2026-12-01)
+### 25cr. The days group: 28 surviving mutants now fail a test (2026-12-01)
 
 **Why.** The first mutation run ([25bz](#25bz-the-first-mutation-run-of-the-accuracy-suite-scores-and-1131-survivors-listed-2026-11-30)) left 51 mutants of `ExpectedDays.php` (14) and `TimesheetLedger.php` (37) that neither the accuracy suite nor the ordinary suite caught. [`MUTATION-DAYS-TRIAGE-2026-12-01.md`](MUTATION-DAYS-TRIAGE-2026-12-01.md) sorts them by reading the source, with the diff of each mutant, and gives the scenario for each group.
 
