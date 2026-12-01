@@ -510,4 +510,86 @@ return [
             ],
         ],
     ],
+
+    // Mutation survivors Cents 79 (MUTATION-RUN-2026-11-30), payroll-parts triage P-002.
+    // GP-ALW-008: a percentage allowance of 12.50 percent, a percent that is not a whole number
+    [
+        'id' => 'GP-ALW-008',
+        'rule' => ['PYR-ALW-01', 'PYR-ALW-02', 'PYR-ALW-04', 'PYR-ALW-05', 'PYR-GROSS-01', 'PYR-GROSS-02', 'PYR-TAX-01', 'PYR-TAX-03', 'PYR-PEN-05', 'PYR-NET-01'],
+        'source' => 'register',
+        'period' => $oct,
+        'org' => ['allowances' => [
+            'position' => ['type' => 'percentage', 'percent_x100' => 1250, 'taxable' => true],
+        ]],
+        'employees' => [
+            'A1' => $aEmp(1000000),
+        ],
+        'expect' => [
+            'A1' => [
+                'in_run' => 1, 'monthly_basic' => 1000000, 'days_in_period' => 31, 'days_employed' => 31, 'period_basic' => 1000000,
+                'prorated_basic' => 1000000, 'lateness_step_logged' => 0, 'basic' => 1000000, 'allowance.position' => 125000,
+                'allowances_total' => 125000, 'allowances_taxable' => 125000, 'allowances_non_taxable' => 0,
+                'gross' => 1125000, 'taxable' => 1125000, 'income_tax' => 202500, 'pension_exempt' => 0, 'pensionable' => 1000000,
+                'employee_pension' => 70000, 'employer_pension' => 110000, 'total_deductions' => 272500, 'net' => 852500,
+            ],
+        ],
+        'working' => [
+            'A1' => array_merge($aWk('1,000,000'), [
+                'basic = 1,000,000, no leave and no lateness (PYR-GROSS-01)',
+                'allowance.position = 12.50% of basic after proration, leave and lateness: 1,000,000 x 1,250 / 10,000 = 125,000 exactly; a percent held as 12 would give 120,000 and as 13 would give 130,000 (PYR-ALW-01, PYR-ALW-02)',
+                'allowances_total = 125,000 (PYR-ALW-05)',
+                'allowances_taxable = position 125,000 (PYR-ALW-04, PYR-ALW-05)',
+                'allowances_non_taxable = none = 0 (PYR-ALW-04, PYR-ALW-05)',
+                'gross = 1,000,000 + 0 + 125,000 = 1,125,000 (PYR-GROSS-01)',
+                'taxable = 1,125,000 - 0 = 1,125,000 (PYR-GROSS-02)',
+                'income_tax = 1,125,000 is in 1,000,001 to 1,400,000: 1,125,000 x 30 / 100 = 337,500 exactly; less 135,000 = 202,500 (PYR-TAX-01, PYR-TAX-03)',
+                'pensionable = basic = 1,000,000; allowances are not pensionable (PYR-PEN-03, PYR-PEN-04)',
+                'employee_pension = 1,000,000 x 7 / 100 = 70,000 (PYR-PEN-05)',
+                'employer_pension = 1,000,000 x 11 / 100 = 110,000 (PYR-PEN-05)',
+                'total_deductions = 202,500 + 70,000 + 0 + 0 = 272,500 (PYR-NET-01)',
+                'net = 1,125,000 - 272,500 = 852,500 (PYR-NET-01)',
+            ]),
+        ],
+    ],
+
+    // Mutation survivors AllowanceService 62 (MUTATION-RUN-2026-11-30), payroll-parts triage P-005.
+    // GP-ALW-009: a fixed allowance of one cent is paid and not left off
+    [
+        'id' => 'GP-ALW-009',
+        'rule' => ['PYR-ALW-01', 'PYR-ALW-03', 'PYR-ALW-04', 'PYR-ALW-05', 'PYR-GROSS-01', 'PYR-GROSS-02', 'PYR-TAX-01', 'PYR-TAX-03', 'PYR-PEN-05', 'PYR-NET-01'],
+        'source' => 'register',
+        'period' => $oct,
+        'org' => ['allowances' => [
+            'token' => ['type' => 'fixed', 'amount_cents' => 1, 'taxable' => true],
+        ]],
+        'employees' => [
+            'A1' => $aEmp(1000000),
+        ],
+        'expect' => [
+            'A1' => [
+                'in_run' => 1, 'monthly_basic' => 1000000, 'days_in_period' => 31, 'days_employed' => 31, 'period_basic' => 1000000,
+                'prorated_basic' => 1000000, 'lateness_step_logged' => 0, 'basic' => 1000000, 'allowance.token' => 1,
+                'allowances_total' => 1, 'allowances_taxable' => 1, 'allowances_non_taxable' => 0,
+                'gross' => 1000001, 'taxable' => 1000001, 'income_tax' => 165000, 'pension_exempt' => 0, 'pensionable' => 1000000,
+                'employee_pension' => 70000, 'employer_pension' => 110000, 'total_deductions' => 235000, 'net' => 765001,
+            ],
+        ],
+        'working' => [
+            'A1' => array_merge($aWk('1,000,000'), [
+                'basic = 1,000,000, no leave and no lateness (PYR-GROSS-01)',
+                'allowance.token = fixed 1 x 31 / 31 = 1 exactly; above 0, so it is paid and not left off (PYR-ALW-01, PYR-ALW-03, PYR-ALW-05)',
+                'allowances_total = 1 (PYR-ALW-05)',
+                'allowances_taxable = token 1 (PYR-ALW-04, PYR-ALW-05)',
+                'allowances_non_taxable = none = 0 (PYR-ALW-04, PYR-ALW-05)',
+                'gross = 1,000,000 + 0 + 1 = 1,000,001 (PYR-GROSS-01)',
+                'taxable = 1,000,001 - 0 = 1,000,001 (PYR-GROSS-02)',
+                'income_tax = 1,000,001 is in 1,000,001 to 1,400,000: 1,000,001 x 30 / 100 = 300,000.3, rounded 300,000; less 135,000 = 165,000; the 25% band would give the same 165,000 (PYR-TAX-01, PYR-TAX-03)',
+                'pensionable = basic = 1,000,000; allowances are not pensionable (PYR-PEN-03, PYR-PEN-04)',
+                'employee_pension = 1,000,000 x 7 / 100 = 70,000 (PYR-PEN-05)',
+                'employer_pension = 1,000,000 x 11 / 100 = 110,000 (PYR-PEN-05)',
+                'total_deductions = 165,000 + 70,000 + 0 + 0 = 235,000 (PYR-NET-01)',
+                'net = 1,000,001 - 235,000 = 765,001 (PYR-NET-01)',
+            ]),
+        ],
+    ],
 ];
