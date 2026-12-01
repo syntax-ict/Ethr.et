@@ -32,4 +32,5 @@ return [
     $case('GC-ABS-006', ['AR-ABS-04'], 'register', ['class' => 'workday', 'code' => null], ['now' => '10:00']),
     $case('GC-ABS-007', ['AR-ABS-03', 'AR-ABS-04'], '05 HOL-003', ['class' => 'workday', 'code' => 'A'], ['setup' => ['peer' => true, 'holiday_elsewhere' => true]]),
     $case('GC-ABS-008', ['AR-ABS-05'], 'register', ['class' => 'workday', 'code' => null], ['setup' => []]),
+    $case('GC-ABS-009', ['AR-ABS-05'], 'register', ['class' => 'workday', 'code' => null], ['now' => '+3 10:00', 'setup' => ['peer' => '2026-10-15']]),
 ];
