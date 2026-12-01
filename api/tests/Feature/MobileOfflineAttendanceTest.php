@@ -721,7 +721,9 @@ test('conflict resolver reports no conflict for an unrelated first check-in', fu
 
 // ── Conflict Resolver wired into the live check-in pipeline ──
 
-test('a second web check-in within a minute of the first is deduped automatically', function () {
+test('a second web check-in in the same cut minute is a duplicate, answered with the one record', function () {
+    // Held inside one minute so a boundary cannot fall between the two taps.
+    Carbon::setTestNow(now()->startOfMinute()->addSeconds(10));
     $tenant = createTenant();
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id]);
     $user = createUser(['role' => UserRole::EMPLOYEE, 'employee_id' => $employee->id], $tenant);
@@ -735,10 +737,12 @@ test('a second web check-in within a minute of the first is deduped automaticall
     test()->postJson("http://{$tenant->subdomain}.ethr.test/api/v1/attendance/check-in", [
         'idempotency_key' => 'web-ci-conflict-2',
         'source' => 'web',
-    ])->assertCreated();
+    ])->assertOk();
 
     expect(AttendanceRecord::where('employee_id', $employee->id)->where('status', '!=', 'voided')->count())->toBe(1);
-    $this->assertDatabaseHas('audit_log', ['action' => 'attendance.conflict_deduped']);
+    $this->assertDatabaseMissing('audit_log', ['action' => 'attendance.conflict_deduped']);
+
+    Carbon::setTestNow();
 });
 
 test('a flagged conflict is visible in the attendance record API response', function () {

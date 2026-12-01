@@ -146,8 +146,9 @@ final class Resolver
                 return null;
             }
 
-            if ($r['method'] === $method && abs($ts - $r['in']) < 60) {
-                // AR-DAY-03: a repeat adds no record and no time; what the person is told is not stated.
+            if ($r['method'] === $method && $ts !== $r['in'] && $this->readings->atMost(abs($ts - $r['in']), self::MERGE)) {
+                // AR-DAY-02: "under one minute" is the same cut minute. A same-method tap in another cut minute but
+                // within 5 minutes is a repeat of the arrival (AR-DAY-03): no record, no time.
                 $this->hit($wd, 'AR-DAY-03');
 
                 return null;

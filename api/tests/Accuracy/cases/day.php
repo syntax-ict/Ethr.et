@@ -128,6 +128,17 @@ return [
         'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '08:06']],
     ]),
 
+    // Ruled 2026-12-01 (AR-DAY-02): "under one minute" is the same cut minute. A same-method tap that straddles a
+    // minute boundary is a repeat of the arrival (AR-DAY-03), answered "already checked in", not a duplicate.
+    $case('GC-DAY-025', ['AR-DAY-02', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('07:55:39'), $in('07:56:14')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_in' => '07:55', 'check_out' => null]],
+    ]),
+    $case('GC-DAY-026', ['AR-DAY-02', 'AR-CLOCK-06'], 'register', [$in('07:55:10'), $in('07:55:50')], [
+        'outcomes' => ['ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '07:55', 'check_out' => null]],
+    ]),
+
     // Automatic check-out at the end of the shift (05 AUTO-001, AUTO-002).
     $case('GC-AUTO-001', ['AR-AUTO-01', 'AR-MIN-04'], '05 AUTO-001', [$in('08:30')], [
         'days' => [$d => ['live' => 1, 'check_out' => '17:30', 'worked' => 480, 'metadata' => ['auto_checkout' => true]]],

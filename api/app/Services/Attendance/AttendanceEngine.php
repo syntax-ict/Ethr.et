@@ -798,8 +798,11 @@ final class AttendanceEngine
         $live = ! in_array($input->source, [AttendanceSource::MANUAL, AttendanceSource::CSV], true);
         $open = $live ? $this->findOpenRecord($input, $now, $zone) : null;
         $already = null;
+        $sameMinute = false;
         if ($open !== null && $open->date->format('Y-m-d') === $workDate) {
             $already = $this->alreadyIn($open);
+
+            $sameMinute = $open->source === $input->source && $open->check_in->copy()->startOfMinute()->equalTo($now);
 
             if ($open->check_in->diffInMinutes($now, absolute: true) > AttendanceRules::MERGE_WINDOW_MINUTES) {
                 $this->logPunch($open, $input, 'check_in', $now, 'duplicate');
@@ -830,6 +833,15 @@ final class AttendanceEngine
             if ($geofenceVerified === false) {
                 throw new AttendanceRefused(__('attendance.outside_geofence'), 'outside_geofence');
             }
+        }
+
+        // AR-DAY-02: the same method in the same cut minute is a duplicate. In another minute but within
+        // the window it is a repeat of the arrival (AR-DAY-03), resolved below. After the geofence
+        // checks, so a tap that would have been refused is still refused.
+        if ($already !== null && $sameMinute) {
+            $this->logPunch($open, $input, 'check_in', $now, 'duplicate');
+
+            return new AttendanceResult($open, wasDuplicate: true, outcome: $already);
         }
 
         // Back from a break on the same day: the record is reopened, not

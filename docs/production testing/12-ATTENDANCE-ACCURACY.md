@@ -190,7 +190,7 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-CLOCK-06 | Decided | GC-BREAK-008, GC-DAY-022, GC-DAY-023, GC-EARLY-006, GC-STATUS-005, GC-WORK-005 | register only | `cases/day.php`, `cases/status.php` |
 | AR-CLOCK-07 | Decided | GC-OT-016 | register only | `cases/overtime.php` |
 | AR-DAY-01 | Decided | GC-BREAK-006, GC-BREAK-007, GC-DAY-010, GC-DAY-021 | 05 ATT-007 | `cases/day.php` |
-| AR-DAY-02 | Decided | GC-DAY-001, GC-DAY-007 | 05 PUNCH-008 | `cases/day.php` |
+| AR-DAY-02 | Decided | GC-DAY-001, GC-DAY-007, GC-DAY-025, GC-DAY-026 | 05 PUNCH-008 | `cases/day.php` |
 | AR-DAY-03 | Decided | GC-DAY-005, GC-DAY-006, GC-DAY-009, GC-DAY-018 | 05 CON-002; 05 MAN-003 | `cases/day.php` |
 | AR-DAY-04 | Decided | GC-DAY-002 | 05 PUNCH-007 | `cases/day.php` |
 | AR-DAY-05 | Decided | GC-DAY-003, GC-DAY-004, GC-NIGHT-007 | 05 PUNCH-007; 05 ATT-006 | `cases/day.php`, `cases/night.php` |

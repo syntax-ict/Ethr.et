@@ -186,7 +186,7 @@ it('answers the boundaries the 2026-12-01 rulings settled', function (array $row
 })->with(oracleReadingsRuledDataset());
 
 /**
- * What the person is told for a repeat (same method, under a minute) or a
+ * What the person is told for a repeat (same method, in another cut minute within 5 minutes) or a
  * merged second check-in is not stated (AR-DAY-03): no opinion, while the
  * record is still answered.
  *
@@ -195,9 +195,9 @@ it('answers the boundaries the 2026-12-01 rulings settled', function (array $row
 function oracleReadingsOutcomeDataset(): array
 {
     $rows = [
-        'AR-DAY-03 same method, 30 seconds apart' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25:00'), oracleReadingsIn('08:25:30')]],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25:00'), oracleReadingsIn('08:26:01')]],
+        'AR-DAY-03 same method, next cut minute' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25:40'), oracleReadingsIn('08:26:10')]],
+            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25:10'), oracleReadingsIn('08:25:50')]],
         ],
         'AR-DAY-03 other method, 3 minutes apart' => [
             'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25', 'mobile'), oracleReadingsIn('08:28', 'kiosk')]],
@@ -217,7 +217,7 @@ it('gives no opinion on what a repeat is answered with, and still answers the re
     expect($answer['live'])->toBe(1);
     expect($answer['days']['2026-10-13']['check_in'])->toBe('2026-10-13 08:25:00');
 
-    // one second past the window, "already checked in" is stated (AR-DAY-02)
+    // in the same cut minute, or past the window, a duplicate is stated (AR-DAY-02)
     $control = CaseAdapter::run($row['control'], $shifts);
     expect($control['outcomes'][1])->toBe('duplicate');
 })->with(oracleReadingsOutcomeDataset());
