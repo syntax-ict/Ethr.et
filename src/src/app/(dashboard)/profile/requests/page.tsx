@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { FormField } from "@/components/patterns/FormField";
+import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   useMyProfile,
@@ -224,11 +225,13 @@ function ProfileRequests({ profile }: { profile: ProfileResponse }) {
               />
             </div>
 
-            {emptySubmit && (
-              <p className="text-xs text-destructive">
-                {t("profile.request_empty", "Fill in at least one field.")}
-              </p>
-            )}
+            <FormErrorSummary
+              message={
+                emptySubmit
+                  ? t("profile.request_empty", "Fill in at least one field.")
+                  : null
+              }
+            />
 
             <div className="flex justify-end">
               <Button type="submit" size="sm" disabled={submit.isPending}>

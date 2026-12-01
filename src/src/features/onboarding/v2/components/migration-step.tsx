@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -1541,34 +1542,33 @@ export function MigrationStep({
                 {t("setup2.csv_details", "Only the name is required.")}
               </HowItWorks>
               {pending && (
-                <div
-                  role="alert"
-                  className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-foreground"
-                >
-                  <p>{pending.message}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => void carryOnStagingList()}
-                      disabled={carryOn.isPending}
-                    >
-                      {carryOn.isPending ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : null}
-                      {carryOn.isPending && staging
-                        ? stagingText(staging)
-                        : t("setup2.staging_carry_on", "Carry on")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={startOver}
-                      disabled={carryOn.isPending}
-                    >
-                      {t("setup2.start_over", "Start over")}
-                    </Button>
+                <Alert variant="destructive" role="alert">
+                  <div className="space-y-2">
+                    <p>{pending.message}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => void carryOnStagingList()}
+                        disabled={carryOn.isPending}
+                      >
+                        {carryOn.isPending ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : null}
+                        {carryOn.isPending && staging
+                          ? stagingText(staging)
+                          : t("setup2.staging_carry_on", "Carry on")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={startOver}
+                        disabled={carryOn.isPending}
+                      >
+                        {t("setup2.start_over", "Start over")}
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                </Alert>
               )}
               <Button
                 className="w-full"
@@ -1680,30 +1680,29 @@ export function MigrationStep({
           </div>
           {batch.mode !== "complete" &&
             sameNameCount * 2 > batch.rows.length && (
-              <div
-                role="status"
-                className="space-y-1 rounded-md border border-warning-edge bg-warning-soft px-4 py-3 text-sm text-warning-on-soft"
-              >
-                <p className="font-medium">
-                  {t(
-                    "setup2.same_name_most",
-                    ":count of these :total people are already here by name.",
-                    { count: sameNameCount, total: batch.rows.length },
-                  )}
-                </p>
-                <p className="text-xs">
-                  {t(
-                    "setup2.same_name_most_hint",
-                    "This list may have been brought in before. Each of them is held until you say whether it is the person already here.",
-                  )}
-                </p>
-                <HowItWorks>
-                  {t(
-                    "setup2.same_name_most_details",
-                    "Adding the list as it stands adds none of them again.",
-                  )}
-                </HowItWorks>
-              </div>
+              <Alert variant="warning" role="status">
+                <div className="space-y-1">
+                  <p className="font-medium">
+                    {t(
+                      "setup2.same_name_most",
+                      ":count of these :total people are already here by name.",
+                      { count: sameNameCount, total: batch.rows.length },
+                    )}
+                  </p>
+                  <p className="text-xs">
+                    {t(
+                      "setup2.same_name_most_hint",
+                      "This list may have been brought in before. Each of them is held until you say whether it is the person already here.",
+                    )}
+                  </p>
+                  <HowItWorks>
+                    {t(
+                      "setup2.same_name_most_details",
+                      "Adding the list as it stands adds none of them again.",
+                    )}
+                  </HowItWorks>
+                </div>
+              </Alert>
             )}
 
           {sameNameOpen > 0 && batch.status === "reviewing" && (

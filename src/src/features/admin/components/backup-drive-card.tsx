@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useId, useRef, useState } from "react";
 import { Copy, Eye, Link2, PlugZap, Save, Unplug } from "lucide-react";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { Switch } from "@/components/ui/switch";
 import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
@@ -262,35 +264,26 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
         </div>
 
         {refusedHere && (
-          <p
-            role="status"
-            className="rounded-lg bg-warning-soft p-3 text-sm text-warning-on-soft"
-          >
+          <Alert variant="warning" role="status">
             {t(
               "admin_backups.drive_refused_here",
               "Production does not copy backups to Google Drive, because it stores them outside Ethiopia (Proclamation 1321/2024, Art. 22). Archives already on Drive can still be restored.",
             )}
-          </p>
+          </Alert>
         )}
 
         {outcome?.ok === true && (
-          <p
-            role="status"
-            className="rounded-lg bg-success-soft p-3 text-sm text-success-on-soft"
-          >
+          <Alert variant="success" role="status">
             {t(
               "admin_backups.drive_connected_message",
               "Google Drive is connected. Test the connection next.",
             )}
-          </p>
+          </Alert>
         )}
         {outcome?.ok === false && (
-          <p
-            role="alert"
-            className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
-          >
+          <Alert variant="destructive" role="alert">
             {outcome.reason}
-          </p>
+          </Alert>
         )}
 
         <div className="space-y-2">
@@ -336,27 +329,25 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor={`${savedId}-client-id`}>
-              {t("admin_backups.drive_client_id", "Client ID")}
-            </Label>
+          <FormField
+            id={`${savedId}-client-id`}
+            label={t("admin_backups.drive_client_id", "Client ID")}
+            error={errors.client_id?.[0]}
+            className="space-y-2"
+          >
             <Input
-              id={`${savedId}-client-id`}
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
               autoComplete="off"
-              aria-invalid={errors.client_id ? true : undefined}
             />
-            {errors.client_id?.[0] && (
-              <p className="text-xs text-destructive">{errors.client_id[0]}</p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor={`${savedId}-client-secret`}>
-              {t("admin_backups.drive_client_secret", "Client secret")}
-            </Label>
+          </FormField>
+          <FormField
+            id={`${savedId}-client-secret`}
+            label={t("admin_backups.drive_client_secret", "Client secret")}
+            error={errors.client_secret?.[0]}
+            className="space-y-2"
+          >
             <Input
-              id={`${savedId}-client-secret`}
               type="password"
               value={clientSecret}
               onChange={(e) => setClientSecret(e.target.value)}
@@ -369,14 +360,8 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
                     )
                   : undefined
               }
-              aria-invalid={errors.client_secret ? true : undefined}
             />
-            {errors.client_secret?.[0] && (
-              <p className="text-xs text-destructive">
-                {errors.client_secret[0]}
-              </p>
-            )}
-          </div>
+          </FormField>
         </div>
         <p className="text-xs text-muted-foreground">
           {t(

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Device } from "@/features/devices/api";
@@ -37,10 +38,9 @@ export function AdmsSetupCard({ device }: { device: Device }) {
         <AdmsSetupValues server={adms.server} serial={device.serial_number} />
 
         {allowlist.length === 0 && (
-          <div className="flex gap-2 rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <Alert variant="warning">
             <p>{t("adms_setup.no_allowlist")}</p>
-          </div>
+          </Alert>
         )}
 
         {adms.last_rejected && (

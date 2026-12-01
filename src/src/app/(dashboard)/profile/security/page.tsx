@@ -554,9 +554,9 @@ export default function SecurityPage() {
               />
             </div>
             {changeError && (
-              <div className="rounded-lg bg-destructive/10 p-3">
+              <Alert variant="destructive">
                 <p className="text-sm text-destructive">{changeError}</p>
-              </div>
+              </Alert>
             )}
             <p className="text-xs text-muted-foreground">
               {t("security_page.sign_out_sessions_note")}

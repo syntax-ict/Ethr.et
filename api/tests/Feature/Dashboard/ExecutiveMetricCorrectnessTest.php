@@ -12,6 +12,7 @@ use App\Models\Department;
 use App\Models\Employee;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
+use App\Support\TenantTime;
 use Carbon\Carbon;
 
 // The four analytics figures that read wrong until 2026-10-29: payroll counted
@@ -36,10 +37,18 @@ function metricFixAttend(Employee $employee, string $date, array $state = []): A
     ]);
 }
 
-test('payroll figures count neither a voided nor an unfinished run', function () {
+test('payroll figures count neither a voided nor an unfinished run', function (?string $utc) {
+    if ($utc !== null) {
+        $this->travelTo(Carbon::parse($utc, 'UTC'));
+    }
+
     // Gregorian: the runs below cover the Gregorian month, and so must the default period.
     $tenant = createTenant(['settings' => ['calendar' => 'gregorian']]);
     actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+
+    // The organisation's month, in its own zone, is the dashboard's default
+    // period. The UTC month differs from 21:00 UTC on a month's last day.
+    $today = TenantTime::today($tenant);
 
     $branch = Branch::factory()->create(['tenant_id' => $tenant->id]);
     $department = Department::factory()->create(['tenant_id' => $tenant->id]);
@@ -54,8 +63,8 @@ test('payroll figures count neither a voided nor an unfinished run', function ()
         $run = PayrollRun::factory()->create([
             'tenant_id' => $tenant->id,
             'status' => $status,
-            'period_start' => now()->startOfMonth()->toDateString(),
-            'period_end' => now()->endOfMonth()->toDateString(),
+            'period_start' => $today->startOfMonth()->toDateString(),
+            'period_end' => $today->endOfMonth()->toDateString(),
             'gross_total_cents' => $gross,
             'net_total_cents' => $gross,
         ]);
@@ -77,7 +86,11 @@ test('payroll figures count neither a voided nor an unfinished run', function ()
             ->and(collect($payroll->json('by_department'))->sum('total_gross_cents'))->toBe(250000)
             ->and(collect($payroll->json('by_cost_center'))->sum('total_gross_cents'))->toBe(250000);
     }
-});
+})->with([
+    'at the hour it runs' => [null],
+    // The hour CI failed this on PR #986: still 30 November in UTC.
+    'on 1 December in Addis Ababa, 30 November in UTC' => ['2026-11-30 21:30:00'],
+]);
 
 test('the hires chart names six different months on the 31st', function () {
     $tenant = createTenant(['settings' => ['calendar' => 'gregorian']]);

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useId, useState } from "react";
 import { MessageSquareText, Send, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import {
 import { RoleGate } from "@/components/shared/role-gate";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { FormField } from "@/components/patterns/FormField";
+import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import {
   useRemoveSmsGateway,
   useSaveSmsGateway,
@@ -131,19 +133,16 @@ function StatusCard({ state }: { state: SmsDeliveryState }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {state.source === "env" && (
-          <p className="rounded-lg bg-info-soft p-3 text-sm text-info-on-soft">
+          <Alert variant="info">
             {t(
               "admin_sms.source_env",
               "SMS is currently configured in the server's .env file. Saving a gateway here takes over from it.",
             )}
-          </p>
+          </Alert>
         )}
 
         {paused && state.primary && (
-          <p
-            role="status"
-            className="rounded-lg bg-warning-soft p-3 text-sm text-warning-on-soft"
-          >
+          <Alert variant="warning" role="status">
             {t(
               "admin_sms.paused_note",
               "The gateway refused the last :count messages. SMS is offered again at :time, or as soon as a test succeeds.",
@@ -154,7 +153,7 @@ function StatusCard({ state }: { state: SmsDeliveryState }) {
                   : "",
               },
             )}
-          </p>
+          </Alert>
         )}
 
         <div className="flex items-center justify-between gap-4">
@@ -639,9 +638,11 @@ function TestPanel({
   const phoneId = useId();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
 
   function send() {
     setError("");
+    setPhoneError("");
     test.mutate(
       { slot, phone },
       {
@@ -654,15 +655,19 @@ function TestPanel({
               };
             }
           ).response;
+          const phoneProblem = data?.data?.errors?.phone?.[0];
+          if (phoneProblem) {
+            setPhoneError(phoneProblem);
+            return;
+          }
           setError(
-            data?.data?.errors?.phone?.[0] ??
-              (data?.status === 429
-                ? t(
-                    "admin_sms.test_throttled",
-                    "Too many tests. Try again later.",
-                  )
-                : (data?.data?.detail ??
-                  t("admin_sms.test_failed", "The test could not be sent"))),
+            data?.status === 429
+              ? t(
+                  "admin_sms.test_throttled",
+                  "Too many tests. Try again later.",
+                )
+              : (data?.data?.detail ??
+                  t("admin_sms.test_failed", "The test could not be sent")),
           );
         },
       },
@@ -671,25 +676,27 @@ function TestPanel({
 
   return (
     <div className="space-y-3 rounded-lg border border-border p-4">
-      <Label htmlFor={phoneId}>
-        {t("admin_sms.test_label", "Send a test SMS to")}
-      </Label>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <PhoneInput id={phoneId} value={phone} onChange={setPhone} />
-        <Button
-          variant="outline"
-          disabled={test.isPending || phone.trim() === ""}
-          onClick={send}
-        >
-          <Send className="mr-2 h-4 w-4" />
-          {t("admin_sms.test_send", "Send test")}
-        </Button>
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormField
+        id={phoneId}
+        label={t("admin_sms.test_label", "Send a test SMS to")}
+        error={phoneError || undefined}
+        className="space-y-3"
+      >
+        {(c) => (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <PhoneInput {...c} value={phone} onChange={setPhone} />
+            <Button
+              variant="outline"
+              disabled={test.isPending || phone.trim() === ""}
+              onClick={send}
+            >
+              <Send className="mr-2 h-4 w-4" />
+              {t("admin_sms.test_send", "Send test")}
+            </Button>
+          </div>
+        )}
+      </FormField>
+      <FormErrorSummary message={error} />
 
       {gateway.last_test_at && (
         <div className="space-y-1 text-sm">

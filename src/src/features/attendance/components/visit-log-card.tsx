@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useState } from "react";
 import { Camera, Loader2, MapPin, Route } from "lucide-react";
 import { toast } from "sonner";
@@ -207,66 +208,69 @@ export function VisitLogCard({ photoConsent }: { photoConsent: boolean }) {
           </p>
         )}
         {refused.length > 0 && (
-          <section
+          <Alert
+            variant="warning"
+            role="region"
             aria-labelledby="refused-visits-title"
-            className="space-y-2 rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
           >
-            <div className="space-y-1">
-              <h3 id="refused-visits-title" className="font-medium">
-                {t("visits.refused_title", "Visits that were not recorded")}
-              </h3>
-              <p>
-                {t(
-                  "attendance.punch.refused_hint",
-                  "Ask HR to enter them for you. Remove each one here once you have noted it.",
-                )}
-              </p>
-            </div>
-            <ul className="space-y-2">
-              {refused.map((v) => {
-                const at = loggedAt(v.idempotency_key);
-                return (
-                  <li
-                    key={v.idempotency_key}
-                    className="flex items-start justify-between gap-3 rounded-md bg-card px-3 py-2 text-foreground"
-                  >
-                    <div
-                      id={`refused-${v.idempotency_key}`}
-                      className="min-w-0"
+            <div className="space-y-2">
+              <div className="space-y-1">
+                <h3 id="refused-visits-title" className="font-medium">
+                  {t("visits.refused_title", "Visits that were not recorded")}
+                </h3>
+                <p>
+                  {t(
+                    "attendance.punch.refused_hint",
+                    "Ask HR to enter them for you. Remove each one here once you have noted it.",
+                  )}
+                </p>
+              </div>
+              <ul className="space-y-2">
+                {refused.map((v) => {
+                  const at = loggedAt(v.idempotency_key);
+                  return (
+                    <li
+                      key={v.idempotency_key}
+                      className="flex items-start justify-between gap-3 rounded-md bg-card px-3 py-2 text-foreground"
                     >
-                      <p className="font-medium">
-                        {v.note ?? t("visits.unnamed", "Visit")}
-                        {at && (
-                          <>
-                            {" "}
-                            <span className="tabular-nums">
-                              {formatTime(at)}
-                            </span>
-                          </>
-                        )}
-                      </p>
-                      <p className="text-muted-foreground">
-                        {v.refused?.reason ??
-                          t(
-                            "visits.refused_local",
-                            "The server will not accept this visit as it is.",
+                      <div
+                        id={`refused-${v.idempotency_key}`}
+                        className="min-w-0"
+                      >
+                        <p className="font-medium">
+                          {v.note ?? t("visits.unnamed", "Visit")}
+                          {at && (
+                            <>
+                              {" "}
+                              <span className="tabular-nums">
+                                {formatTime(at)}
+                              </span>
+                            </>
                           )}
-                      </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="min-h-11 shrink-0"
-                      aria-describedby={`refused-${v.idempotency_key}`}
-                      onClick={() => dropQueuedVisit(v.idempotency_key)}
-                    >
-                      {t("common.remove", "Remove")}
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+                        </p>
+                        <p className="text-muted-foreground">
+                          {v.refused?.reason ??
+                            t(
+                              "visits.refused_local",
+                              "The server will not accept this visit as it is.",
+                            )}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="min-h-11 shrink-0"
+                        aria-describedby={`refused-${v.idempotency_key}`}
+                        onClick={() => dropQueuedVisit(v.idempotency_key)}
+                      >
+                        {t("common.remove", "Remove")}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </Alert>
         )}
         {items.length > 0 && (
           <ul className="space-y-1 text-xs text-muted-foreground">

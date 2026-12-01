@@ -95,6 +95,7 @@ return [
         'legend' => 'Koodiiwwan',
         'rules' => 'Akkamitti akka lakkaa\'ame',
         'rule_shift' => ':name, :start hanga :end: daqiiqaa :grace booda boodatee, daqiiqaa :early dura dafee bahe, daqiiqaa boqonnaa :break hir\'ifameera.',
+        'rule_shift_split' => ':name, :start fi :end: daqiiqaa :grace booda boodatee, daqiiqaa :early dura dafee bahe, daqiiqaa boqonnaa :break hir\'ifameera.',
         'rule_pairing' => 'Galmeen jalqabaa hanga isa dhumaa guyyaa tokko ta\'a. Galmeewwan daqiiqaa :minutes keessa jiran tokko dha.',
         'rule_night' => 'Shiftiin halkanii guyyaa itti jalqabe irratti lakkaa\'ama.',
         'rule_auto_checkout' => 'Galmeen banaa hafe daqiiqaa :minutes booda xumura shiftii irratti cufama; hanga nama tokkoon mirkanaa\'utti akka galmee hir\'ate mul\'ata.',

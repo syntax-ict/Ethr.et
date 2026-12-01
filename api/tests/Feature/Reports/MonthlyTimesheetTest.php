@@ -216,7 +216,7 @@ test('the grid says what rules it applied, from the engine and the statutory row
 
     $rules = test()->getJson(mtUrl($tenant, 'timesheet', 'from=2026-10-12&to=2026-10-25'))->assertOk()->json('rules_applied');
 
-    expect($rules['shifts'][0])->toMatchArray(['name' => 'Morning Shift', 'grace_minutes' => 15, 'early_departure_minutes' => 15, 'break_minutes' => 60])
+    expect($rules['shifts'][0])->toMatchArray(['name' => 'Morning Shift', 'grace_minutes' => 15, 'early_departure_minutes' => 15, 'break_minutes' => 60, 'split_out_time' => null, 'split_in_time' => null])
         ->and($rules['merge_window_minutes'])->toBe(5)
         ->and($rules['punch_pairing'])->toBe('first_in_last_out')
         ->and($rules['overtime']['legal_daily_limit_minutes'])->toBe(240)

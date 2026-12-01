@@ -9,7 +9,7 @@ import { Plus, Save, Trash2, Loader2, Pencil, X, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { OptionSelect } from "@/components/shared/option-select";
 import { PhoneInput } from "@/components/shared/phone-input";
 import {
@@ -189,61 +189,63 @@ function PersonalDetails({ profile }: { profile: ProfileResponse }) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="phone">
-                  {t("profile.phone_number", "Phone Number")}
-                </Label>
-                <Controller
-                  control={control}
-                  name="phone"
-                  render={({ field }) => (
-                    <PhoneInput
-                      id="phone"
-                      international
-                      value={field.value ?? ""}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-                {errors.phone && (
-                  <p className="text-xs text-destructive">
-                    {errors.phone.message}
-                  </p>
+              <FormField
+                id="phone"
+                label={t("profile.phone_number", "Phone Number")}
+                error={errors.phone?.message}
+                className="space-y-2"
+              >
+                {(c) => (
+                  <Controller
+                    control={control}
+                    name="phone"
+                    render={({ field }) => (
+                      <PhoneInput
+                        {...c}
+                        international
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
                 )}
-              </div>
+              </FormField>
 
-              <div className="space-y-2">
-                <Label htmlFor="marital_status">
-                  {t("employee.detail.marital_status", "Marital status")}
-                </Label>
-                <Controller
-                  control={control}
-                  name="marital_status"
-                  render={({ field }) => (
-                    <OptionSelect
-                      id="marital_status"
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={MARITAL_STATUSES}
-                      getLabel={maritalLabel}
-                    />
-                  )}
-                />
-              </div>
+              <FormField
+                id="marital_status"
+                label={t("employee.detail.marital_status", "Marital status")}
+                className="space-y-2"
+              >
+                {(c) => (
+                  <Controller
+                    control={control}
+                    name="marital_status"
+                    render={({ field }) => (
+                      <OptionSelect
+                        {...c}
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={MARITAL_STATUSES}
+                        getLabel={maritalLabel}
+                      />
+                    )}
+                  />
+                )}
+              </FormField>
 
-              <div className="space-y-2">
-                <Label htmlFor="nationality">
-                  {t("employee.detail.nationality", "Nationality")}
-                </Label>
+              <FormField
+                id="nationality"
+                label={t("employee.detail.nationality", "Nationality")}
+                className="space-y-2"
+              >
                 <Input
-                  id="nationality"
                   placeholder={t(
                     "employee.detail.nationality_placeholder",
                     "Ethiopian",
                   )}
                   {...register("nationality")}
                 />
-              </div>
+              </FormField>
             </div>
 
             <fieldset className="space-y-3">
@@ -492,80 +494,91 @@ function ContactForm({
       className="space-y-3 rounded-md border border-border-strong bg-surface-secondary p-3"
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="contact_name">
-            {t("profile.ec_name", "Emergency Contact Name")}
-          </Label>
+        <FormField
+          id="contact_name"
+          label={t("profile.ec_name", "Emergency Contact Name")}
+          error={
+            errors.name
+              ? t("validation.required", "This field is required")
+              : undefined
+          }
+          className="space-y-2"
+        >
           <Input
-            id="contact_name"
             placeholder={t("profile.placeholder.full_name", "Full name")}
             {...register("name")}
           />
-          {errors.name && (
-            <p className="text-xs text-destructive">
-              {t("validation.required", "This field is required")}
-            </p>
-          )}
-        </div>
+        </FormField>
 
-        <div className="space-y-2">
-          <Label htmlFor="contact_relationship">
-            {t("employee.emergency.relationship", "Relationship")}
-          </Label>
-          <Controller
-            control={control}
-            name="relationship"
-            render={({ field }) => (
-              <OptionSelect
-                id="contact_relationship"
-                value={field.value}
-                onChange={field.onChange}
-                options={RELATIONSHIPS}
-                getLabel={relationshipText}
-                otherValue="other"
-                otherLabel={t(
-                  "relationship.other_specify",
-                  "Say how they are related",
-                )}
-              />
-            )}
-          />
-          {errors.relationship && (
-            <p className="text-xs text-destructive">
-              {t("validation.required", "This field is required")}
-            </p>
+        <FormField
+          id="contact_relationship"
+          label={t("employee.emergency.relationship", "Relationship")}
+          error={
+            errors.relationship
+              ? t("validation.required", "This field is required")
+              : undefined
+          }
+          className="space-y-2"
+        >
+          {(c) => (
+            <Controller
+              control={control}
+              name="relationship"
+              render={({ field }) => (
+                <OptionSelect
+                  {...c}
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={RELATIONSHIPS}
+                  getLabel={relationshipText}
+                  otherValue="other"
+                  otherLabel={t(
+                    "relationship.other_specify",
+                    "Say how they are related",
+                  )}
+                />
+              )}
+            />
           )}
-        </div>
+        </FormField>
 
-        <div className="space-y-2">
-          <Label htmlFor="contact_phone">
-            {t("profile.ec_phone", "Emergency Contact Phone")}
-          </Label>
-          <Controller
-            control={control}
-            name="phone"
-            render={({ field }) => (
-              <PhoneInput
-                id="contact_phone"
-                international
-                value={field.value ?? ""}
-                onChange={field.onChange}
-              />
-            )}
-          />
-          {errors.phone && (
-            <p className="text-xs text-destructive">
-              {t("validation.required", "This field is required")}
-            </p>
+        <FormField
+          id="contact_phone"
+          label={t("profile.ec_phone", "Emergency Contact Phone")}
+          error={
+            errors.phone
+              ? t("validation.required", "This field is required")
+              : undefined
+          }
+          className="space-y-2"
+        >
+          {(c) => (
+            <Controller
+              control={control}
+              name="phone"
+              render={({ field }) => (
+                <PhoneInput
+                  {...c}
+                  international
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                />
+              )}
+            />
           )}
-        </div>
+        </FormField>
 
-        <div className="space-y-2">
-          <Label htmlFor="contact_email">
-            {t("common.email", "Email")} ({t("common.optional", "optional")})
-          </Label>
-          <Input id="contact_email" type="email" {...register("email")} />
-        </div>
+        <FormField
+          id="contact_email"
+          label={
+            <>
+              {t("common.email", "Email")} ({t("common.optional", "optional")})
+            </>
+          }
+          className="space-y-2"
+        >
+          <Input type="email" {...register("email")} />
+        </FormField>
       </div>
 
       <div className="flex justify-end gap-2">
