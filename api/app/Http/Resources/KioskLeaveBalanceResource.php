@@ -24,7 +24,7 @@ class KioskLeaveBalanceResource extends JsonResource
         return [
             'leave_type' => $type?->name,
             'leave_type_am' => $type?->name_am,
-            'entitled_days' => (float) $this->entitled_days + (float) $this->carried_days,
+            'entitled_days' => (float) $this->entitled_days + (float) $this->carried_days + (float) $this->imported_excess_days,
             'used_days' => (float) $this->used_days,
             'pending_days' => (float) $this->pending_days,
             'remaining_days' => $this->remainingDays(),

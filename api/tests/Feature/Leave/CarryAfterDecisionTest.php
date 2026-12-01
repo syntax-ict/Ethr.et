@@ -106,6 +106,33 @@ it('raises the carry when a rejection comes after the first week', function () {
     expect(carryLateCarried($employee, $type, $cal['new']))->toBe(16.0);
 });
 
+it('counts the imported excess of the year that ended in the carry a rejection raises', function () {
+    [$tenant, $hr, $employee, , $type, $balance, $cal] = carryLateSetup(cap: 30);
+    // Remaining once the 5 pending days are back: 10 entitled + 6 kept from an import = 16.
+    $old = $balance($cal['old'], 10, 0, 0, 5);
+    $old->update(['imported_excess_days' => 6]);
+    $balance($cal['new'], 0, 0, 11, 0);
+    $leave = carryLateRequest($tenant, $employee, $type, LeaveStatus::PENDING, $cal['from'], $cal['to']);
+
+    test()->actingAs($hr)->putJson(carryLateUrl($tenant, $leave, 'reject'), ['reason' => 'Busy period'])->assertOk();
+
+    expect(carryLateCarried($employee, $type, $cal['new']))->toBe(16.0)
+        ->and((float) carryLateRow($employee, $type, $cal['new'])->imported_excess_days)->toBe(0.0)
+        ->and((float) carryLateRow($employee, $type, $cal['old'])->imported_excess_days)->toBe(6.0);
+});
+
+it('plans and raises a carry from an old year whose only days are an imported excess', function () {
+    [$tenant, $hr, $employee, , $type, $balance, $cal] = carryLateSetup();
+    // Entitled 0, excess 5, pending 5: nothing remains until the rejection gives the 5 days back.
+    $balance($cal['old'], 0, 0, 0, 5)->update(['imported_excess_days' => 5]);
+    $leave = carryLateRequest($tenant, $employee, $type, LeaveStatus::PENDING, $cal['from'], $cal['to']);
+
+    test()->actingAs($hr)->putJson(carryLateUrl($tenant, $leave, 'reject'), ['reason' => 'Busy period'])->assertOk();
+
+    expect(carryLateRow($employee, $type, $cal['new']))->not->toBeNull()
+        ->and(carryLateCarried($employee, $type, $cal['new']))->toBe(5.0);
+});
+
 it('raises the carry when the employee cancels a pending request after the first week', function () {
     [$tenant, , $employee, $person, $type, $balance, $cal] = carryLateSetup();
     $balance($cal['old'], 16, 0, 0, 5);
