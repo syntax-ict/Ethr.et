@@ -55,6 +55,13 @@ return [
         'days' => [$d => ['live' => 2]],
     ]),
 
+    // Ruled 2026-12-01 (AR-BREAK-01 with AR-CLOCK-06): out 10:00:20 and back 10:00:50 are both 10:00, a gap of 0
+    // minutes, which is inside the 180: the day reopens, with a break of no minutes.
+    $case('GC-BREAK-009', ['AR-BREAK-01', 'AR-CLOCK-06'], 'register', [$in('08:25'), $out('10:00:20'), $in('10:00:50')], [
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:25', 'check_out' => null, 'breaks' => ['out', 'in']]],
+    ]),
+
     // Duplicates and the same arrival seen twice.
     $case('GC-DAY-001', ['AR-DAY-02'], '05 PUNCH-008', [$in('08:25', 'mobile'), $in('08:50', 'kiosk')], [
         'outcomes' => ['ok', 'duplicate'],
@@ -139,6 +146,22 @@ return [
         'days' => [$d => ['live' => 1, 'check_in' => '07:55', 'check_out' => null]],
     ]),
 
+    // Ruled 2026-12-01 (AR-DAY-02): a duplicate is judged per method, from every tap on the day's record, not from
+    // the tap that survived a merge. The kiosk tap and the phone tap merge; a later kiosk or phone tap in the
+    // same cut minute as its own method's earlier tap is a duplicate.
+    $case('GC-DAY-027', ['AR-DAY-02', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10', 'kiosk'), $in('08:00:40', 'mobile'), $in('08:00:55', 'kiosk')], [
+        'outcomes' => ['ok', 'ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
+    ]),
+    $case('GC-DAY-028', ['AR-DAY-02', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10', 'kiosk'), $in('08:00:40', 'mobile'), $in('08:00:58', 'mobile')], [
+        'outcomes' => ['ok', 'ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
+    ]),
+    // A queued phone tap and a live phone tap are two methods: in one minute they are a repeat of the arrival.
+    $case('GC-DAY-029', ['AR-DAY-02', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10', 'offline_mobile'), $in('08:00:40', 'mobile')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
+    ]),
     // Automatic check-out at the end of the shift (05 AUTO-001, AUTO-002).
     $case('GC-AUTO-001', ['AR-AUTO-01', 'AR-MIN-04'], '05 AUTO-001', [$in('08:30')], [
         'days' => [$d => ['live' => 1, 'check_out' => '17:30', 'worked' => 480, 'metadata' => ['auto_checkout' => true]]],

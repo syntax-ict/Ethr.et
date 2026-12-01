@@ -265,6 +265,18 @@ final class MonthGenerator
 
             case 'lunch':
                 $gone = $arrive + $this->int(150, 300);
+
+                if ($this->chance(0.15)) {
+                    // Out and back inside one cut minute (AR-BREAK-01): a break of no minutes, the day reopened.
+                    $base = $i * self::DAY + $gone * 60;
+                    $returns = [
+                        ['type' => 'out', 'at' => $base + $this->int(0, 29), 'method' => $m()],
+                        ['type' => 'in', 'at' => $base + $this->int(30, 59), 'method' => $m()],
+                    ];
+
+                    return [$in($arrive, $m()), ...$returns, $out(max($leave, $gone + 30), $m())];
+                }
+
                 $back = $gone + $this->int(20, 200);
 
                 return [

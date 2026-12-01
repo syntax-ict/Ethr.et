@@ -139,17 +139,22 @@ final class Resolver
         $open = $this->openOn($wd, $ts);
         if ($open !== null) {
             $r = $this->records[$open];
-            if ($r['method'] !== $method && $this->readings->atMost(abs($ts - $r['in']), self::MERGE)) {
-                $this->hit($wd, 'AR-DAY-03');
-                $this->records[$open]['in'] = min($r['in'], $ts);
 
-                return null;
+            // AR-DAY-02: a duplicate is a tap by the same method in the same cut minute as one that method
+            // already made on the day's record, whichever tap opened it or survived a merge.
+            foreach ($r['taps'] as [$tapMethod, $tapTs]) {
+                if ($tapMethod === $method && $tapTs === $ts) {
+                    $this->hit($wd, 'AR-DAY-02');
+
+                    return 'duplicate';
+                }
             }
 
-            if ($r['method'] === $method && $ts !== $r['in'] && $this->readings->atMost(abs($ts - $r['in']), self::MERGE)) {
-                // AR-DAY-02: "under one minute" is the same cut minute. A same-method tap in another cut minute but
-                // within 5 minutes is a repeat of the arrival (AR-DAY-03): no record, no time.
+            if ($this->readings->atMost(abs($ts - $r['in']), self::MERGE)) {
+                // AR-DAY-03: within 5 minutes it is one arrival: the earliest check-in is kept, no new record.
                 $this->hit($wd, 'AR-DAY-03');
+                $this->records[$open]['in'] = min($r['in'], $ts);
+                $this->records[$open]['taps'][] = [$method, $ts];
 
                 return null;
             }
@@ -170,6 +175,7 @@ final class Resolver
             if ($gap >= 0 && $this->readings->atMost($gap, self::MAX_BREAK) && $beforeEnd) {
                 $this->hit($wd, 'AR-BREAK-01');
                 $this->records[$closed]['out'] = null;
+                $this->records[$closed]['taps'][] = [$method, $ts];
                 $this->records[$closed]['breaks'][] = 'out';
                 $this->records[$closed]['breaks'][] = 'in';
 
@@ -235,7 +241,7 @@ final class Resolver
             }
 
             // Yesterday's open record. AR-NIGHT-03 needs a shift end; with no shift the 14 hours of
-            // AR-NIGHT-02 decide, as for a check-out (AR-NIGHT-05, read from the engine: no ruling names an Automatic punch).
+            // AR-NIGHT-02 decide, as for a check-out (AR-NIGHT-05, ruled 2026-12-01).
             $closes = $this->shift !== null
                 ? $this->readings->inside($ts - $this->shiftEnd($r['wd']), self::CLOSE_AFTER_END)
                 : $this->readings->inside($ts - $r['in'], self::MAX_OPEN);
@@ -447,6 +453,7 @@ final class Resolver
             'in' => $in,
             'out' => $out,
             'method' => $method,
+            'taps' => [[$method, $in]],
             'wd' => $wd,
             'conflict' => $conflict,
             'breaks' => [],

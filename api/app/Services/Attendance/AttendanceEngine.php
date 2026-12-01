@@ -526,7 +526,7 @@ final class AttendanceEngine
             ->whereDate('date', $workDate)
             ->whereNotNull('check_in')
             ->whereNotNull('check_out')
-            ->where('check_out', '<', $now)
+            ->where('check_out', '<=', $now)
             ->where('status', '!=', AttendanceStatus::VOIDED)
             ->with('shift')
             ->latest('check_out')
@@ -798,11 +798,14 @@ final class AttendanceEngine
         $live = ! in_array($input->source, [AttendanceSource::MANUAL, AttendanceSource::CSV], true);
         $open = $live ? $this->findOpenRecord($input, $now, $zone) : null;
         $already = null;
-        $sameMinute = false;
+        $duplicate = false;
         if ($open !== null && $open->date->format('Y-m-d') === $workDate) {
             $already = $this->alreadyIn($open);
 
-            $sameMinute = $open->source === $input->source && $open->check_in->copy()->startOfMinute()->equalTo($now);
+            // AR-DAY-02: a duplicate is a tap by the same method in the same cut minute, judged from the
+            // day's punch log and not from which record survived a merge. It still runs through create and
+            // resolve, so the loser keeps its idempotency key; only the answer is a duplicate.
+            $duplicate = $this->tappedInMinute($open, $input->source, $now);
 
             if ($open->check_in->diffInMinutes($now, absolute: true) > AttendanceRules::MERGE_WINDOW_MINUTES) {
                 $this->logPunch($open, $input, 'check_in', $now, 'duplicate');
@@ -833,15 +836,6 @@ final class AttendanceEngine
             if ($geofenceVerified === false) {
                 throw new AttendanceRefused(__('attendance.outside_geofence'), 'outside_geofence');
             }
-        }
-
-        // AR-DAY-02: the same method in the same cut minute is a duplicate. In another minute but within
-        // the window it is a repeat of the arrival (AR-DAY-03), resolved below. After the geofence
-        // checks, so a tap that would have been refused is still refused.
-        if ($already !== null && $sameMinute) {
-            $this->logPunch($open, $input, 'check_in', $now, 'duplicate');
-
-            return new AttendanceResult($open, wasDuplicate: true, outcome: $already);
         }
 
         // Back from a break on the same day: the record is reopened, not
@@ -950,7 +944,29 @@ final class AttendanceEngine
             default => $this->outcomeFor($record, 'check_in', $zone),
         };
 
+        if ($duplicate && in_array($resolution->action, ['merged', 'deduped'], true)) {
+            return new AttendanceResult($record, wasDuplicate: true, outcome: $already);
+        }
+
         return new AttendanceResult($record, outcome: $outcome);
+    }
+
+    /**
+     * Whether this method already tapped in at the same cut minute on the day's record (AR-DAY-02),
+     * from the punch log, which keeps every method's taps whichever record survived.
+     */
+    private function tappedInMinute(AttendanceRecord $record, AttendanceSource $source, Carbon $now): bool
+    {
+        foreach ((array) ($record->metadata['punches'] ?? []) as $punch) {
+            if (($punch['kind'] ?? null) !== 'check_in' || ($punch['source'] ?? null) !== $source->value || empty($punch['at'])) {
+                continue;
+            }
+            if (Carbon::parse($punch['at'])->startOfMinute()->equalTo($now)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function processCheckOut(AttendanceInput $input, Employee $employee, string $zone, ?AttendanceSetting $settings = null): AttendanceResult

@@ -99,7 +99,7 @@ return [
         'outcomes' => ['ok', 'ok'],
         'days' => [$d => ['status' => 'pending', 'check_out' => '08:30']],
     ], ['shift' => null]),
-    // AR-NIGHT-05, read from the engine and not named by the ruling: an Automatic punch counts as a check-out for
+    // AR-NIGHT-05 (ruled 2026-12-01): an Automatic punch counts as a check-out for
     // a record with no shift, so it closes yesterday's record within 14 hours of its check-in.
     $case('GC-NIGHT-014', ['AR-NIGHT-05', 'AR-NIGHT-02', 'AR-SHIFT-06'], 'register', [$in('19:00'), ['type' => 'auto', 'at' => '+1 08:00', 'method' => 'kiosk']], [
         'outcomes' => ['ok', 'ok'],

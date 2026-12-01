@@ -181,17 +181,17 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-AUTO-02 | Decided | GC-AUTO-003, GC-AUTO-004 | 05 AUTO-002 | `cases/day.php` |
 | AR-AUTO-03 | Decided | GC-AUTO-005, GC-AUTO-006 | register only | `cases/day.php` |
 | AR-AUTO-04 | Decided | GC-AUTO-009, GC-AUTO-010, GC-AUTO-011, GC-AUTO-012 | register only | `cases/day.php` |
-| AR-BREAK-01 | Decided | GC-BREAK-001, GC-BREAK-002, GC-BREAK-006, GC-BREAK-007, GC-DAY-020 | 05 PUNCH-011 | `cases/day.php` |
+| AR-BREAK-01 | Decided | GC-BREAK-001, GC-BREAK-002, GC-BREAK-006, GC-BREAK-007, GC-BREAK-009, GC-DAY-020 | 05 PUNCH-011 | `cases/day.php` |
 | AR-BREAK-02 | Decided | GC-BREAK-003, GC-BREAK-004 | 05 PUNCH-012 | `cases/day.php` |
 | AR-BREAK-03 | Decided | GC-BREAK-001, GC-BREAK-005, GC-BREAK-006 | 05 PUNCH-011 | `cases/day.php` |
 | AR-CLOCK-01 | Decided | GC-ZONE-001, GC-ZONE-002, GC-ZONE-003 | 05 ATT-002; 05 ATT-003 | `cases/status.php` |
 | AR-CLOCK-02 | Decided | GC-DATE-001 | 05 ATT-008 | `cases/status.php` |
-| AR-CLOCK-04 | Implemented | GC-EARLY-006, GC-MIN-001, GC-STATUS-010, GC-WORK-002, GC-WORK-004 | register only | `cases/status.php` |
+| AR-CLOCK-04 | Decided | GC-EARLY-006, GC-MIN-001, GC-STATUS-010, GC-WORK-002, GC-WORK-004 | register only | `cases/status.php` |
 | AR-CLOCK-06 | Decided | GC-BREAK-008, GC-DAY-022, GC-DAY-023, GC-EARLY-006, GC-STATUS-005, GC-WORK-005 | register only | `cases/day.php`, `cases/status.php` |
 | AR-CLOCK-07 | Decided | GC-OT-016 | register only | `cases/overtime.php` |
 | AR-DAY-01 | Decided | GC-BREAK-006, GC-BREAK-007, GC-DAY-010, GC-DAY-021 | 05 ATT-007 | `cases/day.php` |
-| AR-DAY-02 | Decided | GC-DAY-001, GC-DAY-007, GC-DAY-025, GC-DAY-026 | 05 PUNCH-008 | `cases/day.php` |
-| AR-DAY-03 | Decided | GC-DAY-005, GC-DAY-006, GC-DAY-009, GC-DAY-018 | 05 CON-002; 05 MAN-003 | `cases/day.php` |
+| AR-DAY-02 | Decided | GC-DAY-001, GC-DAY-007, GC-DAY-025, GC-DAY-026, GC-DAY-027, GC-DAY-028, GC-DAY-029 | 05 PUNCH-008 | `cases/day.php` |
+| AR-DAY-03 | Decided | GC-DAY-005, GC-DAY-006, GC-DAY-009, GC-DAY-018, GC-DAY-025 | 05 CON-002; 05 MAN-003 | `cases/day.php` |
 | AR-DAY-04 | Decided | GC-DAY-002 | 05 PUNCH-007 | `cases/day.php` |
 | AR-DAY-05 | Decided | GC-DAY-003, GC-DAY-004, GC-NIGHT-007 | 05 PUNCH-007; 05 ATT-006 | `cases/day.php`, `cases/night.php` |
 | AR-DAY-06 | Decided | GC-DAY-011, GC-DAY-017 | 05 PUNCH-004 | `cases/day.php` |
@@ -228,4 +228,4 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-STATUS-07 | Decided | GC-STATUS-005, GC-STATUS-010 | register only | `cases/status.php` |
 | AR-STATUS-08 | Implemented | GC-REST-003 | register only | `cases/overtime.php` |
 
-Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-MIN-08 (undecided), AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10 (undecided), AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-12 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-AUTO-04 (undecided).
+Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-MIN-08 (undecided), AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10, AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided).

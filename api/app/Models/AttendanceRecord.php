@@ -75,6 +75,13 @@ class AttendanceRecord extends Model
     public function setAttribute($key, $value)
     {
         if (($key === 'check_in' || $key === 'check_out') && $value !== null && $value !== '') {
+            // A value written back unchanged is not a new punch: a row stored with seconds before the rule keeps them
+            // and is not made dirty (a merge writes the survivor's own check_in back).
+            $stored = $this->exists && ! $this->isDirty($key) ? $this->getOriginal($key) : null;
+            if ($stored !== null && $this->asDateTime($value)->equalTo($this->asDateTime($stored))) {
+                return $this;
+            }
+
             $value = $this->asDateTime($value)->copy()->startOfMinute();
         }
 

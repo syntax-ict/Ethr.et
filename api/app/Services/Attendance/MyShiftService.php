@@ -59,7 +59,7 @@ final class MyShiftService
             ->where('status', '!=', AttendanceStatus::VOIDED)
             ->whereNotNull('check_in')
             ->whereNull('check_out')
-            ->where('check_in', '>=', Carbon::now('UTC')->subHours(AttendanceRules::MAX_OPEN_HOURS))
+            ->where('check_in', '>=', Carbon::now('UTC')->startOfMinute()->subHours(AttendanceRules::MAX_OPEN_HOURS))
             ->with('shift')
             ->latest('check_in')
             ->first();

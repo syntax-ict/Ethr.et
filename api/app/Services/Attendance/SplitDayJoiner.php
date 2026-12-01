@@ -91,7 +91,7 @@ final class SplitDayJoiner
 
         [$first, $second] = $a->check_in->lte($b->check_in) ? [$a, $b] : [$b, $a];
 
-        if ($first->check_out === null || ! $second->check_in->gt($first->check_out)) {
+        if ($first->check_out === null || ! $second->check_in->gte($first->check_out)) {
             return null;
         }
 
