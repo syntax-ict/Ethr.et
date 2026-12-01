@@ -7705,6 +7705,7 @@
   "audit.action.leave.cancelled": "Boqonnaan dhiifame",
   "audit.action.leave.rejected": "Boqonnaan didame",
   "audit.action.leave.recalled": "Boqonnaan HR'n jijjiirame",
+  "audit.action.leave.recounted": "Boqonnaan ayyaanota haaraa booda irra deebi'amee lakkaa'ameera",
   "audit.action.leave.requested": "Boqonnaan gaafatame",
   "audit.action.leave_type.created": "Gosti boqonnaa uumame",
   "audit.action.leave_type.deleted": "Gosti boqonnaa haqame",
