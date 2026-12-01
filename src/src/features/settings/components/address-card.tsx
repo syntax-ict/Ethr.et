@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { DnsRecord } from "@/components/shared/dns-record";
 import { useSaveStatus } from "@/components/shared/save-status";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
@@ -299,34 +299,20 @@ export function AddressCard({ address }: AddressCardProps) {
         </fieldset>
 
         {mode === "custom_domain" && address.custom_domain_allowed && (
-          <div>
-            <Label htmlFor="address-custom-domain">
-              {t("settings.address_custom_domain_label", "Domain")}
-            </Label>
+          <FormField
+            id="address-custom-domain"
+            label={t("settings.address_custom_domain_label", "Domain")}
+            error={domainError ?? undefined}
+          >
             <Input
-              id="address-custom-domain"
               value={domain}
               onChange={(e) => {
                 setDomain(e.target.value);
                 setDomainError(null);
               }}
               placeholder="hr.example.com"
-              className="mt-1"
-              aria-invalid={domainError ? true : undefined}
-              aria-describedby={
-                domainError ? "address-custom-domain-error" : undefined
-              }
             />
-            {domainError && (
-              <p
-                id="address-custom-domain-error"
-                role="alert"
-                className="mt-1 text-xs text-destructive"
-              >
-                {domainError}
-              </p>
-            )}
-          </div>
+          </FormField>
         )}
 
         {address.custom_domain_status === "pending" &&

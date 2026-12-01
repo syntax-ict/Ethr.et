@@ -89,7 +89,19 @@ import en from "@/lib/i18n/locales/en.json";
  *    configure hint, which carries bold text in its sentence, and the landing
  *    editor's `{empty}` prop (`landing-card.tsx`, another slice). A weekday
  *    header is a label, which `font-medium` excludes.
- * 14. A hand-tinted callout: a `div`, `p`, `section`, `aside` or `li` whose
+ * 14. A hand-written error line: a `<p>` or `<span>` whose className holds
+ *    `text-destructive`, outside `components/ui/` and `components/patterns/`.
+ *    A message under one input is `FormField`'s `error` prop, so the input gets
+ *    `aria-invalid` and `aria-describedby`; a failure of the whole form is
+ *    `FormErrorSummary` (S4c, 2026-12-01). 100 on main, 80
+ *    after, 78 measured once the callout slice (15) merged with it. What
+ *    remains: the auth forms (sign-in must not change; they wire
+ *    `aria-invalid` by hand), the kiosk screens, required asterisks and
+ *    destructive figures, failures inside a table or a tinted box (another
+ *    slice), group or status-line errors that name no single control, and the
+ *    settings rows (`SettingRow`, payroll, devices, roles) that already carry
+ *    an `id`, `role="alert"` and `aria-describedby` by hand.
+ * 15. A hand-tinted callout: a `div`, `p`, `section`, `aside` or `li` whose
  *    opening tag pairs a soft or status tint (`bg-…-soft`, `bg-destructive/5`,
  *    `bg-status-…/10`) with a `border` or a `rounded-*` corner. A callout is an
  *    `Alert` (variant, `AlertTitle`, `AlertDescription`, `action`, `dismiss`),
@@ -214,6 +226,18 @@ function h1ClassOf(tag: string): string {
   return tag.includes("style=") ? "(inline style)" : "(no class)";
 }
 
+/** `<p>` and `<span>` elements whose className holds `text-destructive`. */
+function countRawFieldErrors(file: string, src: string): number {
+  if (/^components\/(ui|patterns)\//.test(file)) return 0;
+  return ["p", "span"].reduce(
+    (n, name) =>
+      n +
+      openingTags(src, name).filter((t) => /text-destructive/.test(t.text))
+        .length,
+    0,
+  );
+}
+
 function tallyFiles(count: (file: string, src: string) => number): {
   total: number;
   byFile: string[];
@@ -286,7 +310,7 @@ const NOT_APPLICATION_HELP = [
 ];
 
 const LOCAL_SHARED_COPY =
-  /^s*(?:exports+)?(?:function|const)s+(?:Field|StatCard|StatusCard|Metric|Stat|Tile)/;
+  /^\s*(?:export\s+)?(?:function|const)\s+(?:Field|StatCard|StatusCard|Metric|Stat|Tile)\b/;
 
 const CEILINGS = {
   sub12pxText: 1,
@@ -294,7 +318,7 @@ const CEILINGS = {
   discardedErrors: 0,
   silentLoadFailures: 0,
   gluedSentences: 0,
-  rawSpinner: 221,
+  rawSpinner: 220,
   rawButton: 104,
   helpTextLength: 0,
   localStatusMaps: 2,
@@ -302,6 +326,7 @@ const CEILINGS = {
   localSharedCopies: 3,
   h1ClassVariants: 9,
   handMadeEmpty: 6,
+  rawFieldError: 78,
   tintedCallouts: 13,
 };
 
@@ -516,7 +541,7 @@ describe("design ratchets", () => {
   it(`has no more than ${CEILINGS.handMadeEmpty} hand-made empty states`, () => {
     const { total, byFile } = tallyFiles(
       (_file, src) =>
-        [...src.matchAll(/className="([^"]*)"/g)].filter(([, classes]) => {
+        [...src.matchAll(/\bclassName="([^"]*)"/g)].filter(([, classes]) => {
           const has = (re: RegExp) => re.test(classes);
           return (
             has(/(?:^|\s)text-center(?:\s|$)/) &&
@@ -530,6 +555,14 @@ describe("design ratchets", () => {
       total,
       `A centred, muted, padded block is how an empty state was drawn by hand, and this grew past the ceiling of ${CEILINGS.handMadeEmpty}. Render <EmptyState title=... /> (size="sm" inside a card or a popover) so the icon, the heading and the action are the same everywhere. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.handMadeEmpty);
+  });
+
+  it(`has no more than ${CEILINGS.rawFieldError} hand-written error lines`, () => {
+    const { total, byFile } = tallyFiles(countRawFieldErrors);
+    expect(
+      total,
+      `A <p> or <span> with text-destructive grew past the ceiling of ${CEILINGS.rawFieldError}. A message under one input is FormField's error prop (aria-invalid and aria-describedby come with it); a failed submit is FormErrorSummary. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.rawFieldError);
   });
 
   it(`has no more than ${CEILINGS.tintedCallouts} hand-tinted callouts outside components/ui`, () => {
@@ -558,5 +591,25 @@ describe("design ratchets", () => {
       total,
       `A tinted box that is a message grew past the ceiling of ${CEILINGS.tintedCallouts}. Render it with <Alert variant=... /> (AlertTitle, AlertDescription, action, dismiss) so it carries the live role, the icon and the edge tokens. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.tintedCallouts);
+  });
+
+  it("keeps its own counting patterns intact", () => {
+    const self = readFileSync(
+      join(SRC, "test", "design-ratchets.test.ts"),
+      "utf8",
+    );
+    const controlBytes = [...self].filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code < 32 && ch !== "\n" && ch !== "\r" && ch !== "\t";
+    }).length;
+    expect(
+      controlBytes,
+      "This file holds a control byte. A pattern written through a JavaScript string loses its backslashes (a word boundary becomes a backspace), and the ratchet that uses it then counts nothing while still passing.",
+    ).toBe(0);
+    expect(LOCAL_SHARED_COPY.test("function Field({ label }) {")).toBe(true);
+    expect(
+      LOCAL_SHARED_COPY.test("  export const StatCard = () => null;"),
+    ).toBe(true);
+    expect(LOCAL_SHARED_COPY.test("const Fieldset = 1;")).toBe(false);
   });
 });

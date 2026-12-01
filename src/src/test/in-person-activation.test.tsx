@@ -315,6 +315,44 @@ describe("issuing a code (HR's side)", () => {
     expect(screen.queryByTestId("activation-code")).toBeNull();
   });
 
+  it("marks a wrong password on the password box and leaves focus there", async () => {
+    server.use(
+      http.get("*/api/v1/employees/*/activation-code", () =>
+        HttpResponse.json(status),
+      ),
+      http.post("*/api/v1/employees/*/activation-code", () =>
+        HttpResponse.json(
+          {
+            type: "https://ethr.et/errors/validation",
+            title: "Validation Failed",
+            status: 422,
+            detail: "The given data was invalid.",
+            errors: { current_password: ["That password is not right."] },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderButton();
+
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: /activate in person/i }),
+    );
+    await user.selectOptions(
+      await screen.findByLabelText(/document checked/i),
+      "national_id",
+    );
+    const password = screen.getByLabelText(/your password/i);
+    await user.click(screen.getByLabelText(/checked this person's identity/i));
+    await user.type(password, "wrong{Enter}");
+
+    const message = await screen.findByText("That password is not right.");
+    expect(password).toHaveAttribute("aria-invalid", "true");
+    expect(password.getAttribute("aria-describedby")).toContain(message.id);
+    expect(password).toHaveFocus();
+  });
+
   it("shows why a code was refused", async () => {
     server.use(
       http.get("*/api/v1/employees/*/activation-code", () =>

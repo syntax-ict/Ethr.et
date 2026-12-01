@@ -160,7 +160,73 @@ class AttendanceRecord extends Model
         $total = $this->check_in->diffInMinutes($this->check_out);
         $breakMinutes = $this->shift?->break_minutes ?? 0;
 
+        // A split shift also loses its gap (AR-SPLIT-02); a plain shift
+        // takes the line below and nothing else.
+        if ($this->shift?->isSplit()) {
+            return max(0, (int) $total - $breakMinutes - $this->splitGapMinutes($this->shift));
+        }
+
         return max(0, (int) $total - $breakMinutes);
+    }
+
+    /**
+     * The minutes of this record's span that a split shift does not pay: the
+     * union of the scheduled gap and every recorded absence (a `breaks` out
+     * and its in) that overlaps it, cut to the record's own check-in and
+     * check-out, so a record that does not span the gap loses none of it
+     * (AR-SPLIT-02). Reads the loaded shift and the record's metadata only;
+     * the zone is the cached per-tenant one `overtimeWindow()` uses.
+     */
+    private function splitGapMinutes(Shift $shift): int
+    {
+        $zone = $this->tenantZone();
+        [[, $out], [$in]] = $shift->segmentsOn($this->workDate($zone), $zone);
+        $gapStart = $out->getTimestamp();
+        $gapEnd = $in->getTimestamp();
+
+        $spans = [[$gapStart, $gapEnd]];
+        $open = null;
+        foreach ((array) ($this->metadata['breaks'] ?? []) as $entry) {
+            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
+                continue;
+            }
+
+            $at = Carbon::parse((string) $entry['at'])->getTimestamp();
+            if ($entry['type'] === 'out') {
+                $open = $at;
+            } elseif ($entry['type'] === 'in' && $open !== null) {
+                if ($open < $gapEnd && $at > $gapStart) {
+                    $spans[] = [$open, $at];
+                }
+                $open = null;
+            }
+        }
+
+        $from = $this->check_in->getTimestamp();
+        $to = $this->check_out->getTimestamp();
+        $clipped = [];
+        foreach ($spans as [$a, $b]) {
+            $a = max($a, $from);
+            $b = min($b, $to);
+            if ($b > $a) {
+                $clipped[] = [$a, $b];
+            }
+        }
+        usort($clipped, static fn (array $x, array $y): int => $x[0] <=> $y[0]);
+
+        $seconds = 0;
+        $reach = null;
+        foreach ($clipped as [$a, $b]) {
+            if ($reach !== null && $a < $reach) {
+                $a = $reach;
+            }
+            if ($b > $a) {
+                $seconds += $b - $a;
+                $reach = $b;
+            }
+        }
+
+        return intdiv($seconds, 60);
     }
 
     public function overtimeMinutes(): int

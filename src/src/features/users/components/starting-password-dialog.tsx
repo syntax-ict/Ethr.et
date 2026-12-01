@@ -13,13 +13,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import {
   STARTING_PASSWORD_BATCH,
   STARTING_PASSWORD_HOURS,
   useIssueStartingPassword,
 } from "@/features/users/starting-password";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { fieldErrors, type FieldErrors } from "@/lib/errors";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
@@ -54,6 +55,7 @@ export function StartingPasswordDialog({
   const [password, setPassword] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fe, setFe] = useState<FieldErrors>({});
   const issue = useIssueStartingPassword();
 
   // Kept on screen while open: issuing takes these people off the caller's
@@ -74,12 +76,14 @@ export function StartingPasswordDialog({
       setPassword("");
       setMfaCode("");
       setError(null);
+      setFe({});
       issue.reset();
     }
   }
 
   function submit() {
     setError(null);
+    setFe({});
     issue.mutate(
       {
         employee_ids: batch,
@@ -93,16 +97,21 @@ export function StartingPasswordDialog({
           setMfaCode("");
           onIssued?.();
         },
-        onError: (err) =>
+        onError: (err) => {
+          const f = fieldErrors(err);
+          setFe(f);
           setError(
-            apiErrorMessage(
-              err,
-              t(
-                "starting_password.failed",
-                "Could not give a starting password",
-              ),
-            ),
-          ),
+            f.current_password || f.mfa_code
+              ? null
+              : apiErrorMessage(
+                  err,
+                  t(
+                    "starting_password.failed",
+                    "Could not give a starting password",
+                  ),
+                ),
+          );
+        },
       },
     );
   }
@@ -278,41 +287,41 @@ export function StartingPasswordDialog({
                 </p>
               )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="starting-password-own">
-                  {t("activation_code.password", "Your password")}
-                </Label>
+              <FormField
+                id="starting-password-own"
+                label={t("activation_code.password", "Your password")}
+                error={fe.current_password}
+              >
                 <Input
-                  id="starting-password-own"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   required
                 />
-              </div>
+              </FormField>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="starting-password-mfa">
-                  {t(
-                    "activation_code.mfa",
-                    "Your authenticator code, if you use one",
-                  )}
-                </Label>
+              <FormField
+                id="starting-password-mfa"
+                label={t(
+                  "activation_code.mfa",
+                  "Your authenticator code, if you use one",
+                )}
+                error={fe.mfa_code}
+              >
                 <Input
-                  id="starting-password-mfa"
                   value={mfaCode}
                   inputMode="numeric"
                   maxLength={12}
                   onChange={(e) => setMfaCode(e.target.value)}
                   autoComplete="one-time-code"
                 />
-              </div>
+              </FormField>
 
               {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
 
               <DialogFooter>

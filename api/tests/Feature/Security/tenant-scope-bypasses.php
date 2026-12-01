@@ -407,7 +407,7 @@ return [
     // for the overview, by intent.
     'Services/Features/FeatureControls.php' => 2,
     'Services/Features/FeatureGate.php' => 1,
-    'Services/Holiday/HolidayService.php' => 2,
+    'Services/Holiday/HolidayService.php' => 3,
     'Services/Identity/EmployeeIntake.php' => 1,
     'Services/Identity/IdentityResolver.php' => 2,
     'Services/Import/EmployeeImporter.php' => 1,

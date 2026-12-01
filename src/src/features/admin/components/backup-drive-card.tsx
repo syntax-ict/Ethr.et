@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/patterns/FormField";
 import { Switch } from "@/components/ui/switch";
 import { HowItWorks } from "@/components/patterns/SettingRow";
 import {
@@ -328,27 +329,25 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor={`${savedId}-client-id`}>
-              {t("admin_backups.drive_client_id", "Client ID")}
-            </Label>
+          <FormField
+            id={`${savedId}-client-id`}
+            label={t("admin_backups.drive_client_id", "Client ID")}
+            error={errors.client_id?.[0]}
+            className="space-y-2"
+          >
             <Input
-              id={`${savedId}-client-id`}
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
               autoComplete="off"
-              aria-invalid={errors.client_id ? true : undefined}
             />
-            {errors.client_id?.[0] && (
-              <p className="text-xs text-destructive">{errors.client_id[0]}</p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor={`${savedId}-client-secret`}>
-              {t("admin_backups.drive_client_secret", "Client secret")}
-            </Label>
+          </FormField>
+          <FormField
+            id={`${savedId}-client-secret`}
+            label={t("admin_backups.drive_client_secret", "Client secret")}
+            error={errors.client_secret?.[0]}
+            className="space-y-2"
+          >
             <Input
-              id={`${savedId}-client-secret`}
               type="password"
               value={clientSecret}
               onChange={(e) => setClientSecret(e.target.value)}
@@ -361,14 +360,8 @@ export function BackupDriveCard({ state }: { state: BackupDriveState }) {
                     )
                   : undefined
               }
-              aria-invalid={errors.client_secret ? true : undefined}
             />
-            {errors.client_secret?.[0] && (
-              <p className="text-xs text-destructive">
-                {errors.client_secret[0]}
-              </p>
-            )}
-          </div>
+          </FormField>
         </div>
         <p className="text-xs text-muted-foreground">
           {t(

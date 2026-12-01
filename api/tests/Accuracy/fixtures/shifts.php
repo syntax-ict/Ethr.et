@@ -23,4 +23,10 @@ return [
     // Added 2026-11-30 for the mutation survivors on AttendanceEngine::lateMinutes and earlyMinutes
     // (GC-STATUS-010, GC-EARLY-006); no generated month or property draws it.
     'S4' => ['name' => 'S4', 'start_time' => '08:30', 'end_time' => '17:30', 'crosses_midnight' => false, 'grace_minutes' => 0, 'early_departure_minutes' => 0, 'break_minutes' => 60, 'working_days' => '1,2,3,4,5'],
+    // Split shifts (register section 11). SP1 is the register's own example: 08:00 to 12:00 and 14:00 to 18:00, grace 10, early departure 15, no break.
+    'SP1' => ['name' => 'SP1', 'start_time' => '08:00', 'end_time' => '18:00', 'split_out_time' => '12:00', 'split_in_time' => '14:00', 'crosses_midnight' => false, 'grace_minutes' => 10, 'early_departure_minutes' => 15, 'break_minutes' => 0, 'working_days' => '1,2,3,4,5'],
+    // A split night shift: 18:00 to 22:00 and 23:00 to 04:00 the next day, a gap of 60 minutes before midnight.
+    'SP2' => ['name' => 'SP2', 'start_time' => '18:00', 'end_time' => '04:00', 'split_out_time' => '22:00', 'split_in_time' => '23:00', 'crosses_midnight' => true, 'grace_minutes' => 10, 'early_departure_minutes' => 15, 'break_minutes' => 0, 'working_days' => '1,2,3,4,5'],
+    // A wide gap: 08:00 to 12:00 and 16:00 to 20:00 (the register's AR-SPLIT-07 example).
+    'SP3' => ['name' => 'SP3', 'start_time' => '08:00', 'end_time' => '20:00', 'split_out_time' => '12:00', 'split_in_time' => '16:00', 'crosses_midnight' => false, 'grace_minutes' => 10, 'early_departure_minutes' => 15, 'break_minutes' => 0, 'working_days' => '1,2,3,4,5'],
 ];

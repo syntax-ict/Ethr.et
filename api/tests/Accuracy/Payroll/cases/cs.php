@@ -450,4 +450,78 @@ return [
             ],
         ],
     ],
+
+    // Mutation survivors CostSharingService 49 (MUTATION-RUN-2026-11-30), payroll-parts triage P-004.
+    // GP-CS-007: one cent left to pay, far below one month of deduction
+    [
+        'id' => 'GP-CS-007',
+        'rule' => ['PYR-CS-01', 'PYR-CS-05', 'PYR-CS-06', 'PYR-NET-01', 'PYR-TAX-01', 'PYR-PEN-05'],
+        'source' => 'register',
+        'period' => ['start' => '2026-10-01', 'end' => '2026-10-31', 'pagume_days' => 0, 'label' => 'October 2026'],
+        'org' => ['lateness_deductions' => false],
+        'employees' => ['A' => [
+            'status' => 'confirmed', 'hire_date' => '2025-01-01', 'termination_date' => null, 'salary_cents' => 1000000,
+            'cost_sharing' => [['rate_pct_x1000' => 10000, 'outstanding_cents' => 1, 'status' => 'active', 'started_on' => '2025-01-01']],
+        ]],
+        'expect' => ['A' => [
+            'in_run' => 1, 'lateness_step_logged' => 0, 'basic' => 1000000, 'gross' => 1000000, 'taxable' => 1000000,
+            'income_tax' => 165000, 'pensionable' => 1000000, 'employee_pension' => 70000, 'employer_pension' => 110000,
+            'loans' => 0, 'cost_sharing' => 1, 'cost_sharing_outstanding_after' => 0, 'other_deductions' => 1,
+            'total_deductions' => 235001, 'net' => 764999,
+        ]],
+        'working' => ['A' => [
+            'in_run = confirmed, salary 1,000,000 > 0 = 1 (PYR-SAL-05, PYR-SAL-07)',
+            'lateness_step_logged = deductions switched off = 0 (PYR-LATE-01)',
+            'basic = 1,000,000, no leave, no lateness (PYR-LATE-01, PYR-GROSS-01)',
+            'gross = 1,000,000 + 0 + 0 = 1,000,000 (PYR-GROSS-01)',
+            'taxable = 1,000,000 - 0 = 1,000,000 (PYR-GROSS-02)',
+            'income_tax = 1,000,000 is in 700,001 to 1,000,000: 1,000,000 x 25 / 100 = 250,000; less 85,000 = 165,000 (PYR-TAX-01, PYR-TAX-03)',
+            'pensionable = basic = 1,000,000 (PYR-PEN-03)',
+            'employee_pension = 1,000,000 x 7 / 100 = 70,000 (PYR-PEN-05)',
+            'employer_pension = 1,000,000 x 11 / 100 = 110,000 (PYR-PEN-05)',
+            'loans = none = 0 (PYR-LOAN-01)',
+            'cost_sharing = the only obligation is active and is picked (PYR-CS-05); rate 10.000% stored as 10.00%, r = round(10.00 x 100) = 1,000 (PYR-CS-06); intdiv(1,000,000 x 1,000, 10,000) = 100,000; min with outstanding 1 = 1 (PYR-CS-01)',
+            'cost_sharing_outstanding_after = 1 - 1 = 0 (PYR-CS-01)',
+            'other_deductions = 0 + 1 = 1 (PYR-NET-01)',
+            'total_deductions = 165,000 + 70,000 + 0 + 1 = 235,001 (PYR-NET-01)',
+            'net = 1,000,000 - 235,001 = 764,999 (PYR-NET-01)',
+        ]],
+    ],
+
+    // Mutation survivors CostSharingService 49 (MUTATION-RUN-2026-11-30), payroll-parts triage P-007.
+    // GP-CS-008: cost sharing at 100 percent on a salary of one cent takes the whole cent
+    [
+        'id' => 'GP-CS-008',
+        'rule' => ['PYR-CS-01', 'PYR-CS-05', 'PYR-CS-06', 'PYR-NET-01', 'PYR-TAX-01', 'PYR-PEN-05', 'PYR-ROUND-01'],
+        'source' => 'register',
+        'period' => ['start' => '2026-10-01', 'end' => '2026-10-31', 'pagume_days' => 0, 'label' => 'October 2026'],
+        'org' => ['lateness_deductions' => false],
+        'employees' => ['A' => [
+            'status' => 'confirmed', 'hire_date' => '2025-01-01', 'termination_date' => null, 'salary_cents' => 1,
+            'cost_sharing' => [['rate_pct_x1000' => 100000, 'outstanding_cents' => 1000, 'status' => 'active', 'started_on' => '2025-01-01']],
+        ]],
+        'expect' => ['A' => [
+            'in_run' => 1, 'lateness_step_logged' => 0, 'basic' => 1, 'gross' => 1, 'taxable' => 1,
+            'income_tax' => 0, 'pensionable' => 1, 'employee_pension' => 0, 'employer_pension' => 0,
+            'loans' => 0, 'cost_sharing' => 1, 'cost_sharing_outstanding_after' => 999, 'other_deductions' => 1,
+            'total_deductions' => 1, 'net' => 0,
+        ]],
+        'working' => ['A' => [
+            'in_run = confirmed, salary 1 > 0 = 1; the only lower limit the register gives a salary is above 0 (PYR-SAL-05, PYR-SAL-07)',
+            'lateness_step_logged = deductions switched off = 0 (PYR-LATE-01)',
+            'basic = 1 (monthly 1, full_month, 31 of 31 days: 1 x 31 / 31 = 1), no leave, no lateness (PYR-PAG-02, PYR-PRO-02, PYR-LATE-01, PYR-GROSS-01)',
+            'gross = 1 + 0 + 0 = 1 (PYR-GROSS-01)',
+            'taxable = 1 - 0 = 1 (PYR-GROSS-02)',
+            'income_tax = 1 is in 0 to 200,000 at 0% = 0 (PYR-TAX-01, PYR-TAX-03)',
+            'pensionable = basic = 1 (PYR-PEN-03)',
+            'employee_pension = 1 x 7 / 100 = 0.07, below half, rounded 0 (PYR-PEN-05, PYR-ROUND-01)',
+            'employer_pension = 1 x 11 / 100 = 0.11, below half, rounded 0 (PYR-PEN-05, PYR-ROUND-01)',
+            'loans = none = 0 (PYR-LOAN-01)',
+            'cost_sharing = the only obligation is active and is picked (PYR-CS-05); 100.000% is stored as 100.00%, r = round(100.00 x 100) = 10,000 (PYR-CS-06); gross 1 > 0 and outstanding 1,000 > 0; intdiv(1 x 10,000, 10,000) = 1 exactly; min with outstanding 1,000 = 1 (PYR-CS-01)',
+            'cost_sharing_outstanding_after = 1,000 - 1 = 999 (PYR-CS-01)',
+            'other_deductions = 0 + 1 = 1 (PYR-NET-01)',
+            'total_deductions = 0 + 0 + 0 + 1 = 1 (PYR-NET-01)',
+            'net = 1 - 1 = 0; exactly 0, not below 0, so PYR-NET-02 does not apply (PYR-NET-01)',
+        ]],
+    ],
 ];

@@ -291,4 +291,42 @@ return [
             ]),
         ],
     ],
+
+    // Mutation survivors Cents 84 (MUTATION-RUN-2026-11-30), payroll-parts triage P-001.
+    // GP-OT-008: an organisation's own overtime rates of 1.61 and 2.01, which are not whole tenths
+    [
+        'id' => 'GP-OT-008',
+        'rule' => ['PYR-OT-01', 'PYR-OT-02', 'PYR-OT-03', 'PYR-ROUND-03', 'PYR-GROSS-01', 'PYR-GROSS-02', 'PYR-TAX-01', 'PYR-TAX-03', 'PYR-PEN-05', 'PYR-NET-01'],
+        'source' => 'register',
+        'period' => $oct,
+        'org' => ['overtime_rates_x100' => ['normal' => 161, 'night' => 201]],
+        'employees' => [
+            'O1' => $oEmp(2000000, ['normal' => 240, 'night' => 240]),
+        ],
+        'expect' => [
+            'O1' => $oStd(2000000) + [
+                'overtime_normal' => 73182, 'overtime_night' => 91364, 'overtime_rest_day' => 0, 'overtime_holiday' => 0,
+                'overtime_holiday_night' => 0, 'overtime' => 164546,
+                'gross' => 2164546, 'taxable' => 2164546, 'income_tax' => 552591,
+                'employee_pension' => 140000, 'employer_pension' => 220000, 'total_deductions' => 692591, 'net' => 1471955,
+            ],
+        ],
+        'working' => [
+            'O1' => array_merge($oWk('2,000,000'), [
+                'overtime_normal = own rate 1.61 beats floor 1.5, so 1.61: 2,000,000 x 240 x 1.61 / (22 x 8 x 60) = 772,800,000 / 10,560 = 73,181.82, rounded 73,182; a rate held to one decimal (1.6) would give 72,727 (PYR-OT-01, PYR-OT-02, PYR-OT-03)',
+                'overtime_night = own rate 2.01 beats floor 1.75, so 2.01: 2,000,000 x 240 x 2.01 / 10,560 = 964,800,000 / 10,560 = 91,363.64, rounded 91,364; a rate held to one decimal (2.0) would give 90,909 (PYR-OT-01, PYR-OT-02, PYR-OT-03)',
+                'overtime_rest_day = no minutes = 0 (PYR-OT-01)',
+                'overtime_holiday = no minutes = 0 (PYR-OT-01)',
+                'overtime_holiday_night = no minutes = 0 (PYR-OT-01)',
+                'overtime = 73,182 + 91,364 + 0 + 0 + 0 = 164,546; each kind rounded once, the sum not rounded again (PYR-OT-01, PYR-ROUND-03)',
+                'gross = 2,000,000 + 164,546 + 0 = 2,164,546 (PYR-GROSS-01)',
+                'taxable = 2,164,546 - 0 = 2,164,546; overtime is taxable (PYR-GROSS-02)',
+                'income_tax = 2,164,546 is in 1,400,001 and over: 2,164,546 x 35 / 100 = 757,591.1, rounded 757,591; less 205,000 = 552,591 (PYR-TAX-01, PYR-TAX-03)',
+                'employee_pension = on basic only: 2,000,000 x 7 / 100 = 140,000 (PYR-PEN-04, PYR-PEN-05)',
+                'employer_pension = 2,000,000 x 11 / 100 = 220,000 (PYR-PEN-04, PYR-PEN-05)',
+                'total_deductions = 552,591 + 140,000 + 0 + 0 = 692,591 (PYR-NET-01)',
+                'net = 2,164,546 - 692,591 = 1,471,955 (PYR-NET-01)',
+            ]),
+        ],
+    ],
 ];
