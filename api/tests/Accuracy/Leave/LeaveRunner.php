@@ -132,6 +132,9 @@ final class LeaveRunner
     private static function payDays(array $ctx, array $case, array $expect, \Closure $say): void
     {
         [$from, $to] = $case['pay_period'];
+        foreach ($case['act'] as $act) {
+            LeaveFixture::act($ctx, $act);
+        }
         $got = (int) round(app(PayrollEngine::class)->gatherUnpaidLeaveDays($ctx['employee'], Carbon::parse($from), Carbon::parse($to)) * 1000);
         if ($got !== $expect['unpaid_thousandths']) {
             $say("unpaid days in {$from} to {$to} (thousandths)", $expect['unpaid_thousandths'], $got);
