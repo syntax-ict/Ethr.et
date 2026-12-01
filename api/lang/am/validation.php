@@ -177,6 +177,12 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
+        'seller_tin' => [
+            'digits' => 'የግብር ከፋይ መለያ ቁጥሩ (TIN) በትክክል 10 አሃዞች መሆን አለበት።',
+        ],
+        'seller_vat_number' => [
+            'digits' => 'የተጨማሪ እሴት ታክስ (VAT) ምዝገባ ቁጥሩ ከ8 እስከ 15 አሃዞች ብቻ ሊይዝ ይችላል።',
+        ],
         'bank_account_number' => [
             'digits' => 'የሂሳብ ቁጥሩ አሃዞች፣ ክፍተቶች እና ሰረዞች ብቻ ሊይዝ ይችላል፤ በአሃዝ መጀመርና ማለቅ አለበት።',
         ],

@@ -30,6 +30,17 @@
     <td>
       <div class="brand">ETHR</div>
       <div class="brand-sub">Ethiopian Workforce Operating System</div>
+      @if(!empty($invoice->seller))
+      <div style="margin-top:8px">
+        <div style="font-weight:bold">{{ $invoice->seller['legal_name'] }}</div>
+        @if(!empty($invoice->seller['tin']))
+        <div class="meta">TIN: {{ $invoice->seller['tin'] }}</div>
+        @endif
+        @if(!empty($invoice->seller['vat_number']))
+        <div class="meta">VAT Reg. No: {{ $invoice->seller['vat_number'] }}</div>
+        @endif
+      </div>
+      @endif
     </td>
     <td style="text-align:right">
       <h2>RECEIPT</h2>
@@ -90,6 +101,16 @@
       @endif
     </tbody>
     <tfoot>
+      @if(($invoice->tax_cents ?? 0) > 0)
+      <tr>
+        <td>Subtotal (excluding VAT)</td>
+        <td class="amount">{{ number_format(($invoice->amount_cents ?? 0) / 100, 2) }} ETB</td>
+      </tr>
+      <tr>
+        <td>VAT ({{ rtrim(rtrim(number_format(($invoice->seller['vat_rate_bps'] ?? 0) / 100, 2), '0'), '.') }}%)</td>
+        <td class="amount">{{ number_format($invoice->tax_cents / 100, 2) }} ETB</td>
+      </tr>
+      @endif
       <tr class="total-row">
         <td>Total</td>
         <td class="amount">{{ number_format(($invoice->total_cents ?? $invoice->amount_cents ?? 0) / 100, 2) }} ETB</td>
