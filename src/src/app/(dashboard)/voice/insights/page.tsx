@@ -204,12 +204,16 @@ function PulseOverview() {
                 }))}
               />
             ) : (data?.trend ?? []).every((w) => w.average === null) ? (
-              <p className="flex h-64 items-center justify-center text-center text-sm text-muted-foreground">
-                {t(
-                  "voice.trend_empty",
-                  "The chart appears once a week has 5 or more answers.",
-                )}
-              </p>
+              <div className="flex h-64 items-center justify-center">
+                <EmptyState
+                  size="sm"
+                  headingLevel="h4"
+                  title={t(
+                    "voice.trend_empty",
+                    "The chart appears once a week has 5 or more answers.",
+                  )}
+                />
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={260}>
                 <AreaChart
@@ -445,9 +449,10 @@ function ConcernQueue() {
         ) : isError ? (
           <ErrorState onRetry={() => refetch()} />
         ) : rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {t("voice.no_concerns", "No concerns here.")}
-          </p>
+          <EmptyState
+            size="sm"
+            title={t("voice.no_concerns", "No concerns here.")}
+          />
         ) : (
           <ul className="divide-y">
             {rows.map((c) => (
