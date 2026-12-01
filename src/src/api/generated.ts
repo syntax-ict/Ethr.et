@@ -12820,6 +12820,8 @@ export interface components {
             name_am: string | null;
             start_time: string;
             end_time: string;
+            split_out_time: string | null;
+            split_in_time: string | null;
             crosses_midnight: boolean;
             grace_minutes: number;
             early_departure_minutes: number;
@@ -13594,6 +13596,8 @@ export interface components {
             crosses_midnight?: boolean;
             grace_minutes?: number;
             early_departure_minutes?: number;
+            split_out_time?: string | null;
+            split_in_time?: string | null;
             break_minutes?: number;
             working_days?: string;
             is_default?: boolean;
@@ -14569,6 +14573,8 @@ export interface components {
             crosses_midnight?: boolean;
             grace_minutes?: number;
             early_departure_minutes?: number;
+            split_out_time?: string | null;
+            split_in_time?: string | null;
             break_minutes?: number;
             working_days?: string;
             is_default?: boolean;
@@ -29166,6 +29172,8 @@ export interface operations {
                             name: string;
                             start_time: string;
                             end_time: string;
+                            split_out_time: string | null;
+                            split_in_time: string | null;
                             crosses_midnight: boolean;
                             grace_minutes: number;
                             early_departure_minutes: number;
@@ -29180,6 +29188,7 @@ export interface operations {
                             check_out: string | null;
                             status_label: string | null;
                             auto_checked_out: boolean;
+                            between_segments: boolean;
                         };
                         policy: {
                             mobile_enabled: boolean;
@@ -38798,6 +38807,8 @@ export interface operations {
                                 name: string;
                                 start_time: string;
                                 end_time: string;
+                                split_out_time: string | null;
+                                split_in_time: string | null;
                             } | null;
                             is_rest_day: boolean;
                         }[];
