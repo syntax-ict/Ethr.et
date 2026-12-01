@@ -14,8 +14,8 @@ import en from "@/lib/i18n/locales/en.json";
  * 1. Text below 12px (any `text-[Npx]` under 12, such as `text-[9px]`,
  *    `text-[10px]`, `text-[11px]`). The type scale's floor is 12px; density
  *    comes from row height and padding, not smaller type. 82 on 2026-11-30,
- *    1 after S5 (marketing `product-flow.tsx`). SVG chart ticks (chart-theme
- *    fontSize 11) are attributes, not classes, and are not measured.
+ *    1 after S5, 0 once `product-flow.tsx` moved to `text-caption`. SVG chart
+ *    ticks (chart-theme fontSize 11) are attributes, not classes, and are not measured.
  * 2. Native `confirm()`. It cannot be translated, styled or keyboard-tested,
  *    and six of today's calls are literal English. `ConfirmDialog` (and the
  *    `useConfirm` hook the plan introduces) is the replacement.
@@ -313,7 +313,7 @@ const LOCAL_SHARED_COPY =
   /^\s*(?:export\s+)?(?:function|const)\s+(?:Field|StatCard|StatusCard|Metric|Stat|Tile)\b/;
 
 const CEILINGS = {
-  sub12pxText: 1,
+  sub12pxText: 0,
   nativeConfirm: 0,
   discardedErrors: 0,
   silentLoadFailures: 0,
