@@ -169,8 +169,7 @@ final class BillingService
                     'tenant_id' => $tenant->id,
                     'subscription_id' => $subscription->id,
                     'amount_cents' => $prorationAmount,
-                    'tax_cents' => 0,
-                    'total_cents' => $prorationAmount,
+                    ...self::taxed($prorationAmount),
                     'status' => 'sent',
                     'line_items' => [[
                         'description' => ($oldPlan->name ?? 'Plan').' → '.$newPlan->name.' — rest of the period',
@@ -195,6 +194,31 @@ final class BillingService
             'new_plan' => $newPlan->name,
             'proration_cents' => (int) $prorationAmount,
             'effective_immediately' => true,
+        ];
+    }
+
+    /**
+     * VAT on a price, and the seller who charges it, as the invoice is issued.
+     *
+     * ETHR's prices exclude VAT (owner, 2026-12-01), so VAT is added to them.
+     * It is charged only when the platform settings carry the seller's VAT
+     * registration number: an invoice that names no VAT-registered seller must
+     * not charge VAT. The seller and the rate are copied onto the invoice, so a
+     * later change to the settings cannot rewrite an issued invoice. Rounded to
+     * the nearest cent, half up.
+     *
+     * @return array{tax_cents: int, total_cents: int, seller: array{legal_name: string, tin: string|null, vat_number: string|null, vat_rate_bps: int}|null}
+     */
+    public static function taxed(int $amountCents): array
+    {
+        $seller = PlatformSetting::current()->seller();
+        $rate = $seller['vat_rate_bps'] ?? 0;
+        $tax = $amountCents > 0 ? intdiv($amountCents * $rate + 5000, 10000) : 0;
+
+        return [
+            'tax_cents' => $tax,
+            'total_cents' => $amountCents + $tax,
+            'seller' => $seller,
         ];
     }
 
@@ -287,8 +311,7 @@ final class BillingService
             'tenant_id' => $tenant->id,
             'subscription_id' => $subscription->id,
             'amount_cents' => $amount,
-            'tax_cents' => 0,
-            'total_cents' => $amount,
+            ...self::taxed($amount),
 
             // `sent`, not `draft` - owner decision, 2026-09-15.
             //
@@ -362,10 +385,12 @@ final class BillingService
         // the array keys because Scramble turns any adjacent comment into the public
         // field description, and this is an implementation note, not API documentation.
         $settings = PlatformSetting::current();
+        $vatRateBps = (int) ($settings->seller()['vat_rate_bps'] ?? 0);
 
         return [
             'plan' => $subscription?->plan?->name,
             'plan_price_cents' => $subscription?->effectivePriceCents(),
+            'vat_rate_bps' => $vatRateBps,
             'subscription_status' => $subscription?->status?->value,
             'current_period_end' => $subscription?->current_period_end,
             'invoices' => $invoices,
