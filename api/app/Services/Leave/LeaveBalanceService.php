@@ -92,6 +92,50 @@ final class LeaveBalanceService
         );
     }
 
+    /**
+     * What a monthly-accrual type has earned `$employee` by the end of `$month`
+     * of leave year `$year`: the yearly entitlement their service had reached
+     * then, for the months they were employed so far, to one decimal. The one
+     * formula behind both the monthly run and the split of an imported balance
+     * (importSplit).
+     */
+    public function monthlyTarget(Employee $employee, LeaveType $leaveType, int $year, int $month, LeaveYear $leaveYear): float
+    {
+        $months = $this->monthsEmployed($employee, $year, $month, $leaveYear);
+
+        return round(
+            $this->yearlyEntitlement($employee, $leaveType, $leaveYear->monthEnds($year, $month)) * $months / 12,
+            1,
+        );
+    }
+
+    /**
+     * An opening balance imported for `$year` (LVR-ACC-10, Reading B): what to
+     * write as entitled, and what to keep as the person's own days above it.
+     * For a monthly-accrual type that is active and open to the person's
+     * gender, in the current leave year, a figure above this month's target is
+     * split: entitled becomes the target and the rest is the excess, so accrual
+     * goes on month by month. A target of 0 splits too: the whole figure is
+     * excess. Any other row is written as given, with no excess.
+     *
+     * @return array{0: float, 1: float} [entitled, excess]
+     */
+    public function importSplit(Employee $employee, LeaveType $leaveType, int $year, float $entitled, LeaveYear $leaveYear, Carbon $today): array
+    {
+        if (
+            $leaveType->accrual_type !== AccrualType::MONTHLY
+            || ! $leaveType->is_active
+            || ! $leaveType->isAvailableForGender($employee->gender)
+            || $year !== $leaveYear->yearOf($today)
+        ) {
+            return [$entitled, 0.0];
+        }
+
+        $target = $this->monthlyTarget($employee, $leaveType, $year, $leaveYear->monthOf($today), $leaveYear);
+
+        return $entitled > $target ? [$target, round($entitled - $target, 1)] : [$entitled, 0.0];
+    }
+
     public function accrueMonthly(int $tenantId): int
     {
         // Explicitly scoped for the same reason as carryForward() — the tenant
@@ -110,12 +154,11 @@ final class LeaveBalanceService
         $currentMonth = $leaveYear->monthOf($today);
 
         // Accrual is for the months someone was employed this year, at the
-        // entitlement their service has reached. Until 2026-10-20 every
-        // employee on the books accrued from January at the base rate: a
-        // March hire was credited January and February, a leaver went on
-        // accruing for good, and a ten-year employee accrued what a new one
-        // did (blueprint assessment LV2, LV6).
-        $asOf = $leaveYear->monthEnds($year, $currentMonth);
+        // entitlement their service has reached (monthlyTarget()). Until
+        // 2026-10-20 every employee on the books accrued from January at the
+        // base rate: a March hire was credited January and February, a leaver
+        // went on accruing for good, and a ten-year employee accrued what a new
+        // one did (blueprint assessment LV2, LV6).
 
         foreach ($leaveTypes as $leaveType) {
             $employees = Employee::query()
@@ -133,7 +176,7 @@ final class LeaveBalanceService
                     continue;
                 }
 
-                $targetEntitled = round($this->yearlyEntitlement($employee, $leaveType, $asOf) * $months / 12, 1);
+                $targetEntitled = $this->monthlyTarget($employee, $leaveType, $year, $currentMonth, $leaveYear);
 
                 $balance = $this->getOrCreateBalance($employee, $leaveType, $year, $leaveYear);
 
@@ -315,11 +358,16 @@ final class LeaveBalanceService
             ->update(['carried_days' => $carry, 'updated_at' => now()]);
     }
 
-    /** Entitled plus carried less used and pending, to one decimal, from a raw row. */
+    /**
+     * Entitled plus carried plus the imported excess, less used and pending, to
+     * one decimal, from a raw row. The excess is in it: without it the year-end
+     * carry and the late-decision raise would carry too little.
+     */
     private function remainingOf(object $row): float
     {
         return round(
             (float) $row->entitled_days + (float) $row->carried_days
+                + (float) ($row->imported_excess_days ?? 0)
                 - (float) $row->used_days - (float) $row->pending_days,
             1,
         );

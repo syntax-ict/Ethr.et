@@ -24,6 +24,7 @@ class LeaveBalance extends Model
         'entitled_days',
         'used_days',
         'carried_days',
+        'imported_excess_days',
         'pending_days',
     ];
 
@@ -39,6 +40,7 @@ class LeaveBalance extends Model
             'entitled_days' => 'decimal:1',
             'used_days' => 'decimal:1',
             'carried_days' => 'decimal:1',
+            'imported_excess_days' => 'decimal:1',
             'pending_days' => 'decimal:1',
         ];
     }
@@ -64,6 +66,7 @@ class LeaveBalance extends Model
     {
         return round(
             (float) $this->entitled_days + (float) $this->carried_days
+                + (float) $this->imported_excess_days
                 - (float) $this->used_days - (float) $this->pending_days,
             1,
         );

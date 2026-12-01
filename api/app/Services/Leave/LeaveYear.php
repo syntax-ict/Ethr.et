@@ -143,7 +143,8 @@ final class LeaveYear
             ->where('tenant_id', $tenantId)
             ->where(fn ($q) => $q->where('used_days', '>', 0)
                 ->orWhere('pending_days', '>', 0)
-                ->orWhere('carried_days', '>', 0))
+                ->orWhere('carried_days', '>', 0)
+                ->orWhere('imported_excess_days', '>', 0))
             ->exists();
     }
 

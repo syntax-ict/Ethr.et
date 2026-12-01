@@ -101,13 +101,13 @@ final class EmployeeDashboardService
             ->where('year', LeaveYear::forTenantId($employee->tenant_id)->current())
             ->whereHas('leaveType', fn ($q) => $q->where('kind', 'leave'))
             ->with('leaveType')
-            ->orderByDesc('entitled_days')
+            ->orderByRaw('(entitled_days + carried_days + imported_excess_days) desc')
             ->limit(3)
             ->get()
             ->map(fn ($b) => [
                 'type' => $b->leaveType?->name,
                 'type_am' => $b->leaveType?->name_am,
-                'entitled' => (float) $b->entitled_days,
+                'entitled' => round((float) $b->entitled_days + (float) $b->carried_days + (float) $b->imported_excess_days, 1),
                 'used' => (float) $b->used_days,
                 'remaining' => $b->remainingDays(),
                 'sick_leave' => $this->sickLeave($b, $employee),

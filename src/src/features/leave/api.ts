@@ -27,6 +27,10 @@ export interface LeaveBalance {
   leave_type: { name: string; code: string; public_id: string } | string;
   entitled_days: number;
   used_days: number;
+  /** Days carried from the year before. */
+  carried_days?: number;
+  /** Days imported above the month's accrual target; the person sees them as carried days. */
+  imported_excess_days?: number;
   remaining_days: number;
   sick_leave?: SickLeaveStanding;
 }
