@@ -249,7 +249,7 @@ export default function KioskSessionsPage() {
           <ErrorState onRetry={() => refetch()} />
         ) : list.length === 0 ? (
           <Card>
-            <CardContent>
+            <CardContent className="pt-6">
               <EmptyState
                 icon={Monitor}
                 headingLevel="h2"

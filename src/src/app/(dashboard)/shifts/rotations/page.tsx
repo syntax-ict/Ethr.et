@@ -235,7 +235,7 @@ export default function ShiftRotationsPage() {
           isEmpty={(d) => (d?.data?.length ?? 0) === 0}
           empty={
             <Card>
-              <CardContent>
+              <CardContent className="pt-6">
                 <EmptyState
                   icon={CalendarSync}
                   size="sm"

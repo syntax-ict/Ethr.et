@@ -145,7 +145,13 @@ export function DeviceCommandsTab({
             </div>
           }
           isEmpty={(data) => data.data.length === 0}
-          empty={<EmptyState size="sm" title={t("device_commands.empty")} />}
+          empty={
+            <EmptyState
+              size="sm"
+              headingLevel="h2"
+              title={t("device_commands.empty")}
+            />
+          }
         >
           {(data) => (
             <>

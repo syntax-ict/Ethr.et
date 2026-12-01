@@ -287,7 +287,7 @@ export default function ShiftsPage() {
           <ErrorState onRetry={() => refetch()} />
         ) : filtered.length === 0 ? (
           <Card>
-            <CardContent>
+            <CardContent className="pt-6">
               <EmptyState
                 icon={Clock}
                 headingLevel="h2"

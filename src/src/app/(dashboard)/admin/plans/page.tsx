@@ -101,7 +101,7 @@ export default function AdminPlansPage() {
           isEmpty={(plans) => plans.length === 0}
           empty={
             <EmptyState
-              size="sm"
+              headingLevel="h2"
               title={t("admin_plans.empty", "No plans in the catalog yet.")}
             />
           }

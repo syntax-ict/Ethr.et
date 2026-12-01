@@ -226,7 +226,7 @@ function AssignmentsContent() {
         <ErrorState onRetry={() => refetch()} />
       ) : assignments.length === 0 ? (
         <Card>
-          <CardContent>
+          <CardContent className="pt-6">
             <EmptyState
               icon={CalendarRange}
               headingLevel="h2"

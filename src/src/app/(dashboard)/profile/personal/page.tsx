@@ -160,11 +160,15 @@ function PersonalDetails({ profile }: { profile: ProfileResponse }) {
   if (!employee) {
     return (
       <Card>
-        <CardContent>
+        <CardContent className="pt-6">
           <EmptyState
             size="sm"
             headingLevel="h2"
             title={t(
+              "dashboard.no_employee_title",
+              "Your account has no employee record",
+            )}
+            description={t(
               "profile.no_employee_record",
               "Your account is not linked to an employee record yet. Ask your HR administrator to link it.",
             )}

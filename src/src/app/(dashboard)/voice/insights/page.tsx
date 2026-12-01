@@ -207,6 +207,7 @@ function PulseOverview() {
               <div className="flex h-64 items-center justify-center">
                 <EmptyState
                   size="sm"
+                  headingLevel="h4"
                   title={t(
                     "voice.trend_empty",
                     "The chart appears once a week has 5 or more answers.",

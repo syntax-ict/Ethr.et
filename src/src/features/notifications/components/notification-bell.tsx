@@ -64,9 +64,9 @@ export function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between px-4 py-3">
-          <h4 className="text-sm font-semibold">
+          <h2 className="text-sm font-semibold">
             {t("common.notifications", "Notifications")}
-          </h4>
+          </h2>
           {count > 0 && (
             <Button
               variant="ghost"

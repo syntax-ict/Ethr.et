@@ -81,6 +81,10 @@ describe("NotificationBell", () => {
     expect(
       screen.getByRole("heading", { level: 3, name: "No notifications" }),
     ).toBeInTheDocument();
+    // The popover's own title outranks the empty inside it.
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Notifications" }),
+    ).toBeInTheDocument();
   });
 
   it('renders "View all notifications" link', async () => {

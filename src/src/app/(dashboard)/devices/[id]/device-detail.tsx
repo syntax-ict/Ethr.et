@@ -478,6 +478,7 @@ export function DeviceDetail({ routeId }: { routeId: string }) {
                 ) : syncLogItems.length === 0 ? (
                   <EmptyState
                     size="sm"
+                    headingLevel="h2"
                     title={
                       sendsOnly || device.adapter_type === "zkteco_adms"
                         ? t("device_detail_page.push_no_sync_history")
@@ -615,6 +616,7 @@ export function DeviceDetail({ routeId }: { routeId: string }) {
                 ) : eventItems.length === 0 ? (
                   <EmptyState
                     size="sm"
+                    headingLevel="h2"
                     title={t("device_detail_page.no_events")}
                   />
                 ) : (
