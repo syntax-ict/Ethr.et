@@ -43,3 +43,23 @@ test('a fixed rule with no amount pays 0', function () {
 
     expect($result['items'])->toBe([])->and($result['total_cents'])->toBe(0);
 });
+
+// A rule that comes to 0 is left off, and the rules after it are still applied
+// (survivor 6c6dedf598fa18f2, `continue` made `break` on AllowanceService line 63,
+// which the mutation run reached once these tests were collected).
+test('a rule that pays 0 does not stop the rules after it', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id]);
+
+    // PYR-ALW-01: every active rule applies. PYR-ALW-05: one that comes to 0 is left off and out of
+    // every sum. The first rule, by sort order, has no figure and pays 0 (PYR-ALW-08); the second is a
+    // fixed 600.00 (PYR-ALW-03, the whole period employed), so the total is 60,000 cents.
+    PayrollRule::factory()->fixed(100)->create(['tenant_id' => $tenant->id, 'formula' => [], 'sort_order' => 1]);
+    PayrollRule::factory()->fixed(60_000)->create(['tenant_id' => $tenant->id, 'sort_order' => 2]);
+
+    $result = app(AllowanceService::class)->resolve($employee, 800_000);
+
+    expect($result['items'])->toHaveCount(1)
+        ->and($result['items'][0]['amount_cents'])->toBe(60_000)
+        ->and($result['total_cents'])->toBe(60_000);
+});
