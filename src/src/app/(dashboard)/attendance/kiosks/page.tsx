@@ -62,6 +62,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { ErrorState } from "@/components/shared/error-state";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { KioskLockGuide } from "@/features/kiosk/components/kiosk-lock-guide";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export default function KioskSessionsPage() {
   const { t } = useT();
@@ -248,15 +249,18 @@ export default function KioskSessionsPage() {
           <ErrorState onRetry={() => refetch()} />
         ) : list.length === 0 ? (
           <Card>
-            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <Monitor className="h-12 w-12 text-muted-foreground/40" />
-              <p className="mt-3 text-sm text-muted-foreground">
-                {t("attendance.kiosks_page.empty")}
-              </p>
-              <Button className="mt-4" onClick={() => setShowRegister(true)}>
-                <Plus className="mr-2 h-4 w-4" />{" "}
-                {t("attendance.kiosks_page.register_first")}
-              </Button>
+            <CardContent className="pt-6">
+              <EmptyState
+                icon={Monitor}
+                headingLevel="h2"
+                title={t("attendance.kiosks_page.empty")}
+                action={
+                  <Button onClick={() => setShowRegister(true)}>
+                    <Plus className="mr-2 h-4 w-4" />{" "}
+                    {t("attendance.kiosks_page.register_first")}
+                  </Button>
+                }
+              />
             </CardContent>
           </Card>
         ) : (

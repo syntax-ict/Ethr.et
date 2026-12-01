@@ -35,6 +35,7 @@ import { useT } from "@/lib/i18n/useT";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { apiErrorDetail } from "@/lib/api/error-message";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export default function QrGeneratorPage() {
   const { t } = useT();
@@ -268,12 +269,10 @@ export default function QrGeneratorPage() {
             </CardHeader>
             <CardContent>
               {!result ? (
-                <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
-                  <QrCode className="h-12 w-12 opacity-30" />
-                  <p className="mt-3 text-sm">
-                    {t("attendance.qr_page.configure_prompt")}
-                  </p>
-                </div>
+                <EmptyState
+                  icon={QrCode}
+                  title={t("attendance.qr_page.configure_prompt")}
+                />
               ) : (
                 <div className="text-center space-y-4 py-6">
                   {/* Countdown timer */}

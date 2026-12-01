@@ -79,6 +79,10 @@ class LeaveRequestController extends Controller
             ], 422)->header('Content-Type', 'application/problem+json');
         }
 
+        // Before the days are counted: a holiday made while the count waits on the lock below
+        // is then after this time, and the next run counts it (LVR-DAYS-10).
+        $countedAt = now();
+
         $startDate = Carbon::parse($request->validated('start_date'));
         $endDate = Carbon::parse($request->validated('end_date'));
 
@@ -193,6 +197,7 @@ class LeaveRequestController extends Controller
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'days' => $days,
+                'days_counted_at' => $countedAt,
                 'reason' => $request->validated('reason'),
                 'attachment_path' => $request->validated('attachment_path'),
                 'status' => LeaveStatus::PENDING,
@@ -481,7 +486,7 @@ class LeaveRequestController extends Controller
                 'type' => 'https://ethr.et/errors/invalid-state',
                 'title' => 'Invalid State',
                 'status' => 422,
-                'detail' => __('leave.not_approved'),
+                'detail' => __('leave.recall_changed'),
             ], 422)->header('Content-Type', 'application/problem+json');
         }
 
