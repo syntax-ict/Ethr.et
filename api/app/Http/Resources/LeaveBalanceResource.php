@@ -21,6 +21,7 @@ class LeaveBalanceResource extends JsonResource
             'entitled_days' => (float) $this->entitled_days,
             'used_days' => (float) $this->used_days,
             'carried_days' => (float) $this->carried_days,
+            'imported_excess_days' => (float) $this->imported_excess_days,
             'pending_days' => (float) $this->pending_days,
             'remaining_days' => $this->remainingDays(),
             'sick_leave' => $this->when($this->followsArt85(), fn () => $this->sickLeave()),

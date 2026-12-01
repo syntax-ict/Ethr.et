@@ -9,6 +9,8 @@ export interface BalanceRow {
   employee_code?: string;
   employee_name?: string | null;
   errors: string[];
+  /** Said about a valid row without refusing it, such as a figure that looks like a whole year's entitlement. */
+  warnings?: string[];
   valid: boolean;
   [column: string]: unknown;
 }

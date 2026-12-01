@@ -87,6 +87,19 @@ return [
         ['balance' => [2026 => ['carried_tenths' => 0], 2025 => ['remaining_tenths' => 160]]],
     ]),
 
+    $c('GL-CARRY-010', ['LVR-ACC-10', 'LVR-CARRY-01', 'LVR-BAL-01'], 'register, item 22 (the review example)', [
+        'Gregorian, 16-day monthly carry-forward type, cap 16. 2025 leaves 6.0 (entitled 16, used 10)',
+        '2 January 2026: 10.0 is imported for 2026. Month 1, target round(16 x 1 / 12, 1) = 1.3: entitled 1.3, excess 8.7',
+        '3 January: the carry run assigns carried 6.0 to 2026 and does not touch the excess',
+        '2026 remaining 1.3 + 6.0 + 8.7 = 16.0 (the excess in carried_days would have been overwritten: 7.3)',
+    ], [$row(160, 100)], ['max_carry_days' => 16], [
+        ['at' => '2026-01-02 06:00', 'do' => 'import', 'year' => 2026, 'entitled_tenths' => 100],
+        $carry('2026-01-03 01:00'),
+    ], [
+        ['balance' => [2026 => ['entitled_tenths' => 13, 'excess_tenths' => 87, 'carried_tenths' => 0, 'remaining_tenths' => 100]]],
+        ['balance' => [2026 => ['entitled_tenths' => 13, 'excess_tenths' => 87, 'carried_tenths' => 60, 'remaining_tenths' => 160]]],
+    ]),
+
     // LVR-CARRY-03 is undecided: typed from the register's reading A, never asserted.
     $c('GL-CARRY-008', 'LVR-CARRY-03', 'register', [
         'carried days never expire and are carried again: 2025 entitled 16, carried 16, used 0',
@@ -100,4 +113,21 @@ return [
     ], [$row(160, 0, 160)], ['max_carry_days' => null], [$carry()], [
         ['balance' => [2026 => ['carried_tenths' => 320], 2025 => ['remaining_tenths' => 320]]],
     ], ['undecided' => true]),
+
+    $c('GL-CARRY-011', ['LVR-ACC-10', 'LVR-CARRY-01'], 'register, item 22', [
+        '2026: entitled 16.0, imported excess 6.0, used 0: remaining 22.0 (the excess counts)',
+        'cap 16: the carry into 2027 is the smaller of 22.0 and 16 = 16.0',
+    ], [['year' => 2026, 'entitled_tenths' => 160, 'used_tenths' => 0, 'carried_tenths' => 0, 'pending_tenths' => 0, 'excess_tenths' => 60]], ['max_carry_days' => 16], [
+        ['at' => '2027-01-01 01:00', 'do' => 'carry', 'from' => 2026, 'to' => 2027],
+    ], [
+        ['balance' => [2027 => ['carried_tenths' => 160], 2026 => ['remaining_tenths' => 220]]],
+    ]),
+
+    $c('GL-CARRY-012', ['LVR-ACC-10', 'LVR-CARRY-01'], 'register, item 22', [
+        'the same balance with no cap: all of remaining 22.0 is carried into 2027',
+    ], [['year' => 2026, 'entitled_tenths' => 160, 'used_tenths' => 0, 'carried_tenths' => 0, 'pending_tenths' => 0, 'excess_tenths' => 60]], ['max_carry_days' => null], [
+        ['at' => '2027-01-01 01:00', 'do' => 'carry', 'from' => 2026, 'to' => 2027],
+    ], [
+        ['balance' => [2027 => ['carried_tenths' => 220], 2026 => ['remaining_tenths' => 220]]],
+    ]),
 ];
