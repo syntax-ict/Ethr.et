@@ -112,7 +112,7 @@ final class AttendancePatternScan
             ->whereNotNull('check_in')
             ->where('status', AttendanceStatus::PRESENT)
             ->where('created_at', '>=', Carbon::now()->subDays(30))
-            ->with('shift:id,start_time,end_time,grace_minutes')
+            ->with('shift:id,start_time,end_time,grace_minutes,split_out_time,split_in_time')
             ->orderByDesc('check_in')
             ->get(['id', 'employee_id', 'shift_id', 'check_in', 'date']);
 

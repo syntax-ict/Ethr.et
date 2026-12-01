@@ -604,6 +604,8 @@ final class TimesheetReport
                 'name_am' => $shift->name_am,
                 'start_time' => substr((string) $shift->start_time, 0, 5),
                 'end_time' => substr((string) $shift->end_time, 0, 5),
+                'split_out_time' => $shift->split_out_time === null ? null : substr((string) $shift->split_out_time, 0, 5),
+                'split_in_time' => $shift->split_in_time === null ? null : substr((string) $shift->split_in_time, 0, 5),
                 'grace_minutes' => (int) $shift->grace_minutes,
                 'early_departure_minutes' => (int) $shift->early_departure_minutes,
                 'break_minutes' => (int) $shift->break_minutes,
