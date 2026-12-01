@@ -38,6 +38,13 @@ const inter = Inter({
  * right side of the trade — a brief fallback on the Amharic pages costs less
  * than 198 KB on every page that has no use for it, on the mobile networks this
  * product is actually used over.
+ *
+ * The swap gap is covered by the `ETHR Ethiopic Fallback` faces in
+ * `globals.css`, which size a local Ebrima to Noto's width so the page does not
+ * reflow when the font arrives. Preload stays off on purpose even for Amharic
+ * pages: with `display: swap` the text paints at once in the fallback, so a
+ * preload would not bring the first paint forward, and one layout module serves
+ * all three languages, so `next/font` cannot preload for `/am` alone.
  */
 const notoEthiopic = Noto_Sans_Ethiopic({
   subsets: ["ethiopic"],
