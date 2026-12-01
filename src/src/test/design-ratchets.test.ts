@@ -89,6 +89,17 @@ import en from "@/lib/i18n/locales/en.json";
  *    configure hint, which carries bold text in its sentence, and the landing
  *    editor's `{empty}` prop (`landing-card.tsx`, another slice). A weekday
  *    header is a label, which `font-medium` excludes.
+ * 14. A hand-written error line: a `<p>` or `<span>` whose className holds
+ *    `text-destructive`, outside `components/ui/` and `components/patterns/`.
+ *    A message under one input is `FormField`'s `error` prop, so the input gets
+ *    `aria-invalid` and `aria-describedby`; a failure of the whole form is
+ *    `FormErrorSummary` (S4c, 2026-12-01). 100 on main, 80
+ *    after. What remains: the auth forms (sign-in must not change; they wire
+ *    `aria-invalid` by hand), the kiosk screens, required asterisks and
+ *    destructive figures, failures inside a table or a tinted box (another
+ *    slice), group or status-line errors that name no single control, and the
+ *    settings rows (`SettingRow`, payroll, devices, roles) that already carry
+ *    an `id`, `role="alert"` and `aria-describedby` by hand.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -199,6 +210,18 @@ function h1ClassOf(tag: string): string {
   return tag.includes("style=") ? "(inline style)" : "(no class)";
 }
 
+/** `<p>` and `<span>` elements whose className holds `text-destructive`. */
+function countRawFieldErrors(file: string, src: string): number {
+  if (/^components\/(ui|patterns)\//.test(file)) return 0;
+  return ["p", "span"].reduce(
+    (n, name) =>
+      n +
+      openingTags(src, name).filter((t) => /text-destructive/.test(t.text))
+        .length,
+    0,
+  );
+}
+
 function tallyFiles(count: (file: string, src: string) => number): {
   total: number;
   byFile: string[];
@@ -287,6 +310,7 @@ const CEILINGS = {
   localSharedCopies: 3,
   h1ClassVariants: 9,
   handMadeEmpty: 6,
+  rawFieldError: 80,
 };
 
 function walk(dir: string): string[] {
@@ -514,5 +538,13 @@ describe("design ratchets", () => {
       total,
       `A centred, muted, padded block is how an empty state was drawn by hand, and this grew past the ceiling of ${CEILINGS.handMadeEmpty}. Render <EmptyState title=... /> (size="sm" inside a card or a popover) so the icon, the heading and the action are the same everywhere. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.handMadeEmpty);
+  });
+
+  it(`has no more than ${CEILINGS.rawFieldError} hand-written error lines`, () => {
+    const { total, byFile } = tallyFiles(countRawFieldErrors);
+    expect(
+      total,
+      `A <p> or <span> with text-destructive grew past the ceiling of ${CEILINGS.rawFieldError}. A message under one input is FormField's error prop (aria-invalid and aria-describedby come with it); a failed submit is FormErrorSummary. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.rawFieldError);
   });
 });
