@@ -82,20 +82,14 @@ export function ActivationCodeCard({ hours }: { hours: number }) {
           "From 1 to 72 hours. Printed sheets set their own lifetime. A change applies to codes issued from now on.",
         )}
         error={
-          showError && (
-            <p
-              id="activation-code-hours-error"
-              className="text-xs text-destructive"
-              role="alert"
-            >
-              {invalid
-                ? t(
-                    "settings.activation_code_hours_invalid",
-                    "Enter a whole number from 1 to 72.",
-                  )
-                : serverError}
-            </p>
-          )
+          showError
+            ? invalid
+              ? t(
+                  "settings.activation_code_hours_invalid",
+                  "Enter a whole number from 1 to 72.",
+                )
+              : serverError
+            : undefined
         }
       >
         <InputWithUnit
@@ -106,12 +100,6 @@ export function ActivationCodeCard({ hours }: { hours: number }) {
           max={MAX_HOURS}
           value={draft ?? String(hours)}
           onChange={(e) => setDraft(e.target.value)}
-          aria-invalid={showError ? true : undefined}
-          aria-describedby={
-            showError
-              ? "activation-code-hours-error activation-code-hours-desc"
-              : "activation-code-hours-desc"
-          }
         />
       </SettingRow>
       <div className="flex justify-end">
