@@ -254,9 +254,12 @@ export default function AttendanceIntelligencePage() {
                   </CardHeader>
                   <CardContent>
                     {(data?.early_departures?.records ?? []).length === 0 ? (
-                      <p className="text-sm text-muted-foreground py-4 text-center">
-                        {t("attendance.intelligence_page.no_early_departures")}
-                      </p>
+                      <EmptyState
+                        size="sm"
+                        title={t(
+                          "attendance.intelligence_page.no_early_departures",
+                        )}
+                      />
                     ) : (
                       <div className="space-y-1">
                         {data!.early_departures.records.map((r) => (
@@ -286,9 +289,12 @@ export default function AttendanceIntelligencePage() {
                   </CardHeader>
                   <CardContent>
                     {(data?.missing_punches?.records ?? []).length === 0 ? (
-                      <p className="text-sm text-muted-foreground py-4 text-center">
-                        {t("attendance.intelligence_page.no_missing_punches")}
-                      </p>
+                      <EmptyState
+                        size="sm"
+                        title={t(
+                          "attendance.intelligence_page.no_missing_punches",
+                        )}
+                      />
                     ) : (
                       <div className="space-y-1">
                         {data!.missing_punches.records.map((r) => (

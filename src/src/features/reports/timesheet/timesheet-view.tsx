@@ -61,6 +61,7 @@ import { localizedName } from "@/lib/i18n/localizedName";
 import { useT } from "@/lib/i18n/useT";
 import { buildCsv, saveCsv } from "@/lib/utils/csv-export";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/shared/empty-state";
 
 type T = ReturnType<typeof useT>["t"];
 
@@ -184,26 +185,28 @@ export function TimesheetView() {
         }
         isEmpty={(data) => data.data.length === 0}
         empty={
-          <div className="space-y-3 py-12 text-center">
-            <p className="text-sm text-muted-foreground">
-              {t(
-                "reports_page.timesheet.empty",
-                "No one has a day on the timesheet for this month and these filters.",
-              )}
-            </p>
-            {filters.page > 1 ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setFilters({ page: 1 })}
-              >
-                {t(
-                  "reports_page.timesheet.first_page",
-                  "Back to the first page",
-                )}
-              </Button>
-            ) : null}
-          </div>
+          <EmptyState
+            size="sm"
+            headingLevel="h2"
+            title={t(
+              "reports_page.timesheet.empty",
+              "No one has a day on the timesheet for this month and these filters.",
+            )}
+            action={
+              filters.page > 1 ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFilters({ page: 1 })}
+                >
+                  {t(
+                    "reports_page.timesheet.first_page",
+                    "Back to the first page",
+                  )}
+                </Button>
+              ) : null
+            }
+          />
         }
       >
         {(data) => (

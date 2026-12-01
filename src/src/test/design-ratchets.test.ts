@@ -77,7 +77,19 @@ import en from "@/lib/i18n/locales/en.json";
  *    hero, the 404 numeral and the heading of `global-error.tsx`, which has no
  *    stylesheet. A new one-off h1 anywhere in `src/` fails it. 21 distinct class
  *    strings before S5, 9 after (2026-11-30).
- * 13. A hand-written error line: a `<p>` or `<span>` whose className holds
+ * 13. A hand-made empty state: a `className` literal that is centred
+ *    (`text-center`), muted (`text-muted-foreground`), padded (`py-N` or `p-N`)
+ *    and not a `font-medium` label. That is how every "nothing here" block was
+ *    drawn before `EmptyState` (S4e, 2026-12-01): 24 on main, 6 after. A
+ *    real list, table or panel with nothing to show renders `<EmptyState>`
+ *    (`size="sm"` inside a card or a popover). The six left are not empties:
+ *    the platform-activity "needs two-factor" notice (`admin/page.tsx`), the
+ *    scanner's "verifying" line, the device and the redirect "not found"
+ *    notices (`device-detail.tsx`, `route-redirect.tsx`), the report builder's
+ *    configure hint, which carries bold text in its sentence, and the landing
+ *    editor's `{empty}` prop (`landing-card.tsx`, another slice). A weekday
+ *    header is a label, which `font-medium` excludes.
+ * 14. A hand-written error line: a `<p>` or `<span>` whose className holds
  *    `text-destructive`, outside `components/ui/` and `components/patterns/`.
  *    A message under one input is `FormField`'s `error` prop, so the input gets
  *    `aria-invalid` and `aria-describedby`; a failure of the whole form is
@@ -297,6 +309,7 @@ const CEILINGS = {
   bareSettingSwitch: 1,
   localSharedCopies: 3,
   h1ClassVariants: 9,
+  handMadeEmpty: 6,
   rawFieldError: 80,
 };
 
@@ -506,6 +519,25 @@ describe("design ratchets", () => {
       long.length,
       `Help text over ${HELP_MAX_LENGTH} characters grew past the ceiling of ${CEILINGS.helpTextLength}. Keep one line in the _help key and move the law, the limits and the edge cases to a _details key, shown behind SettingRow's "How it works". Keys:\n${long.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.helpTextLength);
+  });
+
+  it(`has no more than ${CEILINGS.handMadeEmpty} hand-made empty states`, () => {
+    const { total, byFile } = tallyFiles(
+      (_file, src) =>
+        [...src.matchAll(/className="([^"]*)"/g)].filter(([, classes]) => {
+          const has = (re: RegExp) => re.test(classes);
+          return (
+            has(/(?:^|\s)text-center(?:\s|$)/) &&
+            has(/(?:^|\s)text-muted-foreground(?:\s|$)/) &&
+            has(/(?:^|\s)p[y]?-\d+(?:\s|$)/) &&
+            !has(/(?:^|\s)font-medium(?:\s|$)/)
+          );
+        }).length,
+    );
+    expect(
+      total,
+      `A centred, muted, padded block is how an empty state was drawn by hand, and this grew past the ceiling of ${CEILINGS.handMadeEmpty}. Render <EmptyState title=... /> (size="sm" inside a card or a popover) so the icon, the heading and the action are the same everywhere. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.handMadeEmpty);
   });
 
   it(`has no more than ${CEILINGS.rawFieldError} hand-written error lines`, () => {

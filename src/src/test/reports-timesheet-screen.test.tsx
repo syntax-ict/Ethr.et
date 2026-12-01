@@ -599,4 +599,30 @@ describe("Monthly timesheet screen", () => {
       await screen.findByRole("button", { name: "Back to the first page" }),
     ).toBeInTheDocument();
   });
+
+  // S4e: the empty month is the shared EmptyState (the sentence as its h2
+  // title, the way back as its action), not a hand-made centred line.
+  it("draws the empty page through EmptyState, with its action beside the sentence", async () => {
+    serve(
+      sheet({
+        data: [],
+        meta: { current_page: 9, last_page: 1, per_page: 25, total: 1 },
+      }),
+    );
+    window.history.replaceState(
+      null,
+      "",
+      "/reports/timesheet?from=2026-10-12&to=2026-10-14&page=9",
+    );
+    render(<TimesheetView />, { wrapper: Wrap });
+
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: /No one has a day on the timesheet for this month and these filters/,
+    });
+    const block = heading.parentElement as HTMLElement;
+    expect(
+      within(block).getByRole("button", { name: "Back to the first page" }),
+    ).toBeInTheDocument();
+  });
 });

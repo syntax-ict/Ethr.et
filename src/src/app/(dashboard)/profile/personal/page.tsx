@@ -40,6 +40,7 @@ import {
   useRelationshipLabel,
 } from "@/lib/options/relationship";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/shared/empty-state";
 
 /** Server-side cap; kept here so the Add button disables instead of 422-ing. */
 const MAX_CONTACTS = 5;
@@ -159,11 +160,19 @@ function PersonalDetails({ profile }: { profile: ProfileResponse }) {
   if (!employee) {
     return (
       <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          {t(
-            "profile.no_employee_record",
-            "Your account is not linked to an employee record yet. Ask your HR administrator to link it.",
-          )}
+        <CardContent className="pt-6">
+          <EmptyState
+            size="sm"
+            headingLevel="h2"
+            title={t(
+              "dashboard.no_employee_title",
+              "Your account has no employee record",
+            )}
+            description={t(
+              "profile.no_employee_record",
+              "Your account is not linked to an employee record yet. Ask your HR administrator to link it.",
+            )}
+          />
         </CardContent>
       </Card>
     );
@@ -342,12 +351,13 @@ function EmergencyContactsCard({ contacts }: { contacts: EmergencyContact[] }) {
       </CardHeader>
       <CardContent className="space-y-3">
         {contacts.length === 0 && editing !== "new" && (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {t(
+          <EmptyState
+            size="sm"
+            title={t(
               "profile.no_emergency_contacts",
               "No emergency contacts on file. Add someone we should call in an emergency.",
             )}
-          </p>
+          />
         )}
 
         {contacts.map((contact) =>

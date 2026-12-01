@@ -18,6 +18,7 @@ import {
 } from "../api";
 import { NotificationItem } from "./notification-item";
 import { useT } from "@/lib/i18n/useT";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export function NotificationBell() {
   const { t } = useT();
@@ -63,9 +64,9 @@ export function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between px-4 py-3">
-          <h4 className="text-sm font-semibold">
+          <h2 className="text-sm font-semibold">
             {t("common.notifications", "Notifications")}
-          </h4>
+          </h2>
           {count > 0 && (
             <Button
               variant="ghost"
@@ -80,12 +81,11 @@ export function NotificationBell() {
         </div>
         <Separator />
         {notifications.length === 0 ? (
-          <div className="px-4 py-8 text-center">
-            <Bell className="mx-auto h-8 w-8 text-muted-foreground/40" />
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t("common.no_notifications", "No notifications")}
-            </p>
-          </div>
+          <EmptyState
+            icon={Bell}
+            size="sm"
+            title={t("common.no_notifications", "No notifications")}
+          />
         ) : (
           <div className="max-h-80 overflow-y-auto">
             {notifications.map((n: Notification) => (
