@@ -18,10 +18,9 @@
    styles on the live page this gave 0px and 1 element at 1280px, 0px and 0
    elements at 768px, and 78px and 3 elements at 390px. The `unicode-range`
    keeps the face from ever painting a Latin glyph.
-   It does not cover everything. Android paints its own system Noto Sans
-   Ethiopic, so nothing shifts there and the face is skipped because Ebrima is
-   absent. macOS and iOS fall back to their own Ethiopic face; they are
-   unchanged and were not measured. */
+   It covers Windows only. Android, macOS and iOS have no Ebrima, so the face
+   is skipped and they fall back to their own Ethiopic face as before. They
+   are unchanged and were not measured. */
 @font-face {
   font-family: "ETHR Ethiopic Fallback";
   src: local("Ebrima");
