@@ -325,6 +325,15 @@ export function PricingContent() {
               );
             })}
           </div>
+          {/* Syntax Technology, which sells ETHR, is VAT-registered, and its
+              prices exclude VAT (owner, 2026-12-01); BillingService adds it on
+              the invoice. */}
+          <p className="mt-8 text-center text-sm text-muted-foreground">
+            {t(
+              "marketing.pricing_page.vat_note",
+              "Prices exclude VAT. VAT at 15% is added on the invoice.",
+            )}
+          </p>
         </div>
       </section>
 

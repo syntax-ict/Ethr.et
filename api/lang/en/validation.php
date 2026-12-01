@@ -183,6 +183,12 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
+        'seller_tin' => [
+            'digits' => 'The TIN must be exactly 10 digits.',
+        ],
+        'seller_vat_number' => [
+            'digits' => 'The VAT registration number may contain only digits, between 8 and 15 of them.',
+        ],
         'bank_account_number' => [
             'digits' => 'The account number may contain only digits, spaces and hyphens, and must start and end with a digit.',
         ],
