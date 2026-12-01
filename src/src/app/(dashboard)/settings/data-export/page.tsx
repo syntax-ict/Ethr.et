@@ -19,6 +19,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { useT } from "@/lib/i18n/useT";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
+import { EmptyState } from "@/components/shared/empty-state";
 
 // While an export is being built the list is polled every 10 seconds, so the
 // row turns to "Ready" on its own. The hook polls more slowly on its own; this
@@ -241,9 +242,10 @@ export default function DataExportPage() {
               // check saw a non-empty object and never showed the empty state.
               isEmpty={(r) => r.data.length === 0}
               empty={
-                <p className="py-6 text-center text-sm text-muted-foreground">
-                  {t("data_export.none", "No exports yet.")}
-                </p>
+                <EmptyState
+                  size="sm"
+                  title={t("data_export.none", "No exports yet.")}
+                />
               }
             >
               {(list) => (

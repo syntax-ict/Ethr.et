@@ -97,7 +97,7 @@ final class AdditionUse
             $balances = DB::table('leave_balances')
                 ->where('tenant_id', $tenantId)
                 ->whereIn('employee_id', $ids)
-                ->where(fn (Builder $q) => $q->where('used_days', '>', 0)->orWhere('pending_days', '>', 0)->orWhere('carried_days', '>', 0))
+                ->where(fn (Builder $q) => $q->where('used_days', '>', 0)->orWhere('pending_days', '>', 0)->orWhere('carried_days', '>', 0)->orWhere('imported_excess_days', '>', 0))
                 ->distinct()
                 ->pluck('employee_id');
             foreach ($balances as $id) {

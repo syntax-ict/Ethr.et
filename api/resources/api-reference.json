@@ -55211,6 +55211,9 @@
                     "carried_days": {
                         "type": "number"
                     },
+                    "imported_excess_days": {
+                        "type": "number"
+                    },
                     "pending_days": {
                         "type": "number"
                     },
@@ -55257,6 +55260,7 @@
                     "entitled_days",
                     "used_days",
                     "carried_days",
+                    "imported_excess_days",
                     "pending_days",
                     "remaining_days"
                 ],

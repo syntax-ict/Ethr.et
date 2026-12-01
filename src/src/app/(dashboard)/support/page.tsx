@@ -191,9 +191,10 @@ function OrganisationRequests({ onOpen }: { onOpen: (id: string) => void }) {
           onOpen={onOpen}
           showRequester
           empty={
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {t("support.none_here", "No requests here.")}
-            </p>
+            <EmptyState
+              size="sm"
+              title={t("support.none_here", "No requests here.")}
+            />
           }
         />
         <PaginationControls meta={query.data?.meta} onPageChange={setPage} />

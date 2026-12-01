@@ -24,7 +24,9 @@ use Illuminate\Support\Facades\DB;
  * no longer takes go back to the balance of the year it was charged to. The
  * controller has already refused what may not change (own leave, a closed
  * payroll period, an end date outside the leave); this applies the change
- * once, under a lock.
+ * once, under a lock. The days it read before the lock must still be the days
+ * under it: a holiday recount that committed in between has already given
+ * some back, and this would give them back again.
  */
 final class LeaveRecallService
 {
@@ -60,6 +62,8 @@ final class LeaveRecallService
             'end_date' => $leaveRequest->end_date->format('Y-m-d'),
             'days' => (float) $leaveRequest->days,
         ];
+        // Before the count, as in `store`: the marker must not be later than what it vouches for.
+        $countedAt = now();
         $keptDays = $end === null ? 0.0 : $this->daysUntil($leaveRequest, $end);
 
         // Before the transaction (see planCarryRaise): the days a recall gives back
@@ -68,17 +72,20 @@ final class LeaveRecallService
             ? $this->balances->planCarryRaise($leaveRequest, $before['days'] - $keptDays)
             : null;
 
-        $changed = DB::transaction(function () use ($leaveRequest, $end, $keptDays, $before, $carry): bool {
+        $changed = DB::transaction(function () use ($leaveRequest, $end, $keptDays, $before, $carry, $countedAt): bool {
             $locked = LeaveRequest::query()->whereKey($leaveRequest->getKey())->lockForUpdate()->first();
             if ($locked === null
                 || $locked->status !== LeaveStatus::APPROVED
-                || $locked->end_date->format('Y-m-d') !== $before['end_date']) {
+                || $locked->end_date->format('Y-m-d') !== $before['end_date']
+                // A recount of the holidays (LeaveHolidayRecount) may have committed after
+                // the days were read: the days given back here would be counted twice.
+                || (float) $locked->days !== $before['days']) {
                 return false;
             }
 
             $locked->update($end === null
                 ? ['status' => LeaveStatus::CANCELLED]
-                : ['end_date' => $end->format('Y-m-d'), 'days' => $keptDays]);
+                : ['end_date' => $end->format('Y-m-d'), 'days' => $keptDays, 'days_counted_at' => $countedAt]);
 
             $freed = $before['days'] - $keptDays;
             $balance = LeaveBalance::query()

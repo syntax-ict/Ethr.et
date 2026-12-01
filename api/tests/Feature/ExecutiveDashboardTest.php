@@ -81,6 +81,29 @@ test('leave utilization totals are tenths of a day, not float sums', function ()
     expect($response->json('leave_utilization.used_days'))->toBe(0.3);
 });
 
+test('leave utilization counts carried days and an imported excess in what was available', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+
+    // 10.0 imported in March for a 16-day monthly type: entitled 4.0 and 6.0 kept; 2.0 carried; 7.0 used.
+    LeaveBalance::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => Employee::factory()->create(['tenant_id' => $tenant->id])->id,
+        'leave_type_id' => LeaveType::factory()->create(['tenant_id' => $tenant->id])->id,
+        'year' => now()->year,
+        'entitled_days' => 4,
+        'carried_days' => 2,
+        'imported_excess_days' => 6,
+        'used_days' => 6,
+    ]);
+
+    $response = test()->getJson("http://{$tenant->subdomain}.ethr.test/api/v1/dashboard/executive");
+
+    $response->assertOk();
+    expect($response->json('leave_utilization.entitled_days'))->toEqual(12);
+    expect($response->json('leave_utilization.utilization_rate'))->toEqual(50);
+});
+
 test('executive dashboard supports date range', function () {
     $tenant = createTenant();
     actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);

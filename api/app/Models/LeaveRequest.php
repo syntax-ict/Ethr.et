@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property-read Employee|null $employee
  * @property Carbon|null $start_date
  * @property Carbon|null $end_date
+ * @property Carbon|null $days_counted_at
  */
 class LeaveRequest extends Model
 {
@@ -32,6 +33,7 @@ class LeaveRequest extends Model
         'start_date',
         'end_date',
         'days',
+        'days_counted_at',
         'reason',
         'attachment_path',
         'status',
@@ -56,6 +58,7 @@ class LeaveRequest extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'days' => 'decimal:1',
+            'days_counted_at' => 'datetime',
             'status' => LeaveStatus::class,
             'approved_by' => 'array',
         ];
