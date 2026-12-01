@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Globe, Landmark, PanelLeft, Save } from "lucide-react";
+import { Globe, Landmark, PanelLeft, ReceiptText, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,7 @@ export default function PlatformSettingsPage() {
           {(settings) => (
             <div className="space-y-6">
               <PaymentForm settings={settings} />
+              <SellerForm settings={settings} />
               <SiteContentForm settings={settings} />
               <ProductMarkForm settings={settings} />
             </div>
@@ -238,6 +239,113 @@ function PaymentForm({ settings }: { settings: PlatformSettings }) {
               : t(
                   "platform_settings.incomplete",
                   "Tenants see no payment details until all three fields are filled.",
+                )}
+          </p>
+          <Button onClick={save} disabled={update.isPending}>
+            <Save className="mr-2 h-4 w-4" />
+            {t("common.save_changes", "Save Changes")}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * The seller named on ETHR's invoices, for VAT.
+ *
+ * ETHR's prices exclude VAT. Once a VAT registration number is saved, every new
+ * invoice adds VAT at 15% and names the seller with its TIN and VAT number; an
+ * invoice already issued keeps what it was issued with. Blank fields are sent as
+ * null, so clearing the VAT number stops VAT on the next invoice.
+ */
+function SellerForm({ settings }: { settings: PlatformSettings }) {
+  const { t } = useT();
+  const update = useUpdatePlatformSettings();
+
+  const seed = (s: PlatformSettings) => ({
+    seller_legal_name: s.seller_legal_name ?? "",
+    seller_tin: s.seller_tin ?? "",
+    seller_vat_number: s.seller_vat_number ?? "",
+  });
+
+  const [form, setForm] = useSeededForm(settings, seed);
+
+  const set = (key: keyof typeof form) => (value: string) =>
+    setForm((prev) => ({ ...prev, [key]: value }));
+
+  function save() {
+    update.mutate(
+      {
+        seller_legal_name: form.seller_legal_name.trim() || null,
+        seller_tin: form.seller_tin.trim() || null,
+        seller_vat_number: form.seller_vat_number.trim() || null,
+      },
+      {
+        onSuccess: () =>
+          toast.success(
+            t("platform_settings.seller_saved", "Invoice seller updated"),
+          ),
+        onError: (err) =>
+          toast.error(
+            apiErrorMessage(
+              err,
+              t("platform_settings.save_failed", "Could not save changes"),
+            ),
+          ),
+      },
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <ReceiptText className="h-4 w-4 text-status-info" />
+          {t("platform_settings.seller_title", "Seller on invoices")}
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "platform_settings.seller_desc",
+            "The business that sells ETHR, as its invoices name it. Prices exclude VAT. Changes are recorded in the audit log.",
+          )}
+        </p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <TextField
+            label={t("platform_settings.seller_legal_name", "Legal name")}
+            value={form.seller_legal_name}
+            onChange={set("seller_legal_name")}
+          />
+          <TextField
+            label={t("platform_settings.seller_tin", "TIN")}
+            value={form.seller_tin}
+            onChange={set("seller_tin")}
+            placeholder="0000000000"
+            mono
+          />
+          <TextField
+            label={t(
+              "platform_settings.seller_vat_number",
+              "VAT registration number",
+            )}
+            value={form.seller_vat_number}
+            onChange={set("seller_vat_number")}
+            mono
+          />
+        </div>
+
+        <div className="flex items-center justify-between border-t pt-4">
+          <p className="text-xs text-muted-foreground">
+            {settings.charges_vat
+              ? t(
+                  "platform_settings.seller_charges_vat",
+                  "New invoices add VAT at 15%. Invoices already issued keep what they were issued with.",
+                )
+              : t(
+                  "platform_settings.seller_no_vat",
+                  "No VAT is added until a VAT registration number is saved.",
                 )}
           </p>
           <Button onClick={save} disabled={update.isPending}>

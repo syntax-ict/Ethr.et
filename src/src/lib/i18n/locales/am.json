@@ -8729,5 +8729,15 @@
   "security_page.revoke_confirm": "ክፍለ ጊዜውን አውጣ",
   "security_page.device_remove_confirm_title": "ይህ የታመነ መሣሪያ ይወገድ?",
   "security_page.device_remove_confirm_description": "በሚቀጥለው ጊዜ ወደ መለያዎ ሲገባ የማረጋገጫ ኮድ እንደገና ይጠየቃል።",
-  "security_page.device_remove_confirm": "መሣሪያ አስወግድ"
+  "security_page.device_remove_confirm": "መሣሪያ አስወግድ",
+  "platform_settings.seller_saved": "የደረሰኝ ሻጭ ተዘምኗል",
+  "platform_settings.seller_title": "በደረሰኞች ላይ ያለው ሻጭ",
+  "platform_settings.seller_desc": "ETHRን የሚሸጠው ድርጅት፣ በደረሰኞቹ ላይ እንደሚጠራው። ዋጋዎቹ VAT አያካትቱም። ለውጦች በኦዲት መዝገቡ ይመዘገባሉ።",
+  "platform_settings.seller_legal_name": "ሕጋዊ ስም",
+  "platform_settings.seller_tin": "የግብር ከፋይ መለያ ቁጥር (TIN)",
+  "platform_settings.seller_vat_number": "የVAT ምዝገባ ቁጥር",
+  "platform_settings.seller_charges_vat": "አዲስ ደረሰኞች 15% VAT ይጨምራሉ። ቀድሞ የተሰጡ ደረሰኞች እንደተሰጡ ይቆያሉ።",
+  "platform_settings.seller_no_vat": "የVAT ምዝገባ ቁጥር እስኪቀመጥ ድረስ VAT አይጨመርም።",
+  "marketing.pricing_page.vat_note": "ዋጋዎቹ VAT አያካትቱም። 15% VAT በደረሰኙ ላይ ይጨመራል።",
+  "billing.etb_per_month_excl_vat": "ብር / በወር፣ :rate% VAT ሳይጨምር"
 }
