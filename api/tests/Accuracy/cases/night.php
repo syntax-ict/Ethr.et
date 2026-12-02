@@ -74,6 +74,38 @@ return [
         'outcomes' => ['ok', 'refused:no_open_check_in'],
         'days' => [$d => ['check_out' => null]],
     ]),
+    // Ruled 2026-12-01 (AR-NIGHT-05): exactly 14 hours after the check-in is still inside the closing window.
+    $case('GC-NIGHT-009', ['AR-NIGHT-05', 'AR-NIGHT-02'], 'register', [$in('19:00'), $out('+1 09:00')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['check_out' => '09:00']],
+    ], ['shift' => 'S1']),
+    $case('GC-NIGHT-010', ['AR-NIGHT-05', 'AR-NIGHT-02', 'AR-DAY-05'], 'register', [$in('19:00'), $out('+1 09:01')], [
+        'outcomes' => ['ok', 'refused:no_open_check_in'],
+        'days' => [$d => ['check_out' => null]],
+    ], ['shift' => 'S1']),
+    // Ruled 2026-12-01 (AR-NIGHT-05): exactly 6 hours after the shift's end (06:00 to 12:00) is still inside, for a
+    // check-out and for an Automatic punch (AR-NIGHT-03).
+    $case('GC-NIGHT-011', ['AR-NIGHT-05', 'AR-NIGHT-02'], 'register', [$in('21:55'), $out('+1 12:00')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['check_out' => '12:00']],
+    ]),
+    $case('GC-NIGHT-012', ['AR-NIGHT-05', 'AR-NIGHT-03'], 'register', [$in('21:55'), ['type' => 'auto', 'at' => '+1 12:00', 'method' => 'kiosk']], [
+        'outcomes' => ['ok', 'ok'],
+        'live' => 1,
+        'days' => [$d => ['check_out' => '12:00']],
+    ]),
+    // Ruled 2026-12-01 (AR-NIGHT-05): a record with no shift can be closed by a check-out within 14 hours.
+    $case('GC-NIGHT-013', ['AR-NIGHT-05', 'AR-NIGHT-02', 'AR-SHIFT-06'], 'register', [$in('19:00'), $out('+1 08:30')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['status' => 'pending', 'check_out' => '08:30']],
+    ], ['shift' => null]),
+    // AR-NIGHT-05 (ruled 2026-12-01): an Automatic punch counts as a check-out for
+    // a record with no shift, so it closes yesterday's record within 14 hours of its check-in.
+    $case('GC-NIGHT-014', ['AR-NIGHT-05', 'AR-NIGHT-02', 'AR-SHIFT-06'], 'register', [$in('19:00'), ['type' => 'auto', 'at' => '+1 08:00', 'method' => 'kiosk']], [
+        'outcomes' => ['ok', 'ok'],
+        'live' => 1,
+        'days' => [$d => ['status' => 'pending', 'check_out' => '08:00']],
+    ], ['shift' => null]),
     // Mutation survivors 271, 703 (MUTATION-RUN-2026-11-30). H-10.
     // An Automatic punch 7 h after the shift's end is a new arrival, not the check-out of the night's record.
     $case('GC-NIGHT-008', ['AR-NIGHT-03', 'AR-DAY-09', 'AR-MIN-05'], 'register', [$in('+1 00:30'), ['type' => 'auto', 'at' => '+1 13:00', 'method' => 'kiosk']], [

@@ -27,6 +27,7 @@ return [
     'AR-OT-05' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-OT-06' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-OT-07' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
+    'AR-OT-10' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. The limits (240 and 720) are held by tests/Feature/Payroll/OvertimeLimitWarningTest.php; they are payroll warnings, not attendance figures.',
     'AR-LATE-01' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-LATE-02' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-LATE-03' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
@@ -54,6 +55,7 @@ return [
     // Leave: Decided rules that are not computations a golden case can pin.
     'LVR-YEAR-03' => 'A settings refusal (the leave year cannot change once leave is recorded), not a figure. 06 LB-009 and LB-011 and the Feature tests cover it.',
     'LVR-ENT-05' => 'A refusal on saving a leave type (the statutory floor on default_days), not a figure. 06 LT-006 and the Feature tests cover it.',
+    'LVR-ENT-06' => 'A refusal on saving a leave type (the law is a floor under the seniority formula for every year from 1 to 45), not a figure the engine pays. Its hand-valued table is in tests/Feature/Leave/LeaveSeniorityFloorTest.php.',
     'LVR-CARRY-02' => 'A setting the setup wizard writes (annual carries forward, capped at 16), not a computation. The carry arithmetic is covered by the GL-CARRY cases.',
     'LVR-DAYS-07' => 'The attendance side of a leave day (how attendance reads an approved leave day), covered by the attendance cases AR-ABS-01, not by a leave figure.',
     'LVR-BAL-07' => 'Concurrency: two requests filed at the same moment need separate processes, which a golden case in one process cannot make. Covered by 06 LR-022 and gates.sh concurrency.',

@@ -268,7 +268,7 @@ overtime limits stay `locked`: they only flag a run, but they are the law's.
 | `fiscal_year.start_month` | 11 (Hamle) | `government` | yes | Federal fiscal year | no |
 | `pagume.proration` | full_month | all | yes | ETHR default | no |
 | `leave.annual.base_days` | 16 | all | no (locked, `min`: a leave type may grant more) | 1156/2019, Art. 77(1) | no |
-| `leave.annual.seniority` | +1 day every 2 years | all | no (locked, `min`) | 1156/2019, Art. 77(1) | no |
+| `leave.annual.seniority` | +1 day for every additional 2 years after the first year (the law's reading: the first extra day after 3 completed years, LVR-ENT-03; a leave type made before 2026-12-01 keeps its own, more generous reading, the first extra day after 2) | all | no (locked, `min`) | 1156/2019, Art. 77(1) | no |
 | `leave.maternity.days` | 120 (calendar days) | all | no (locked, `min`) | 1156/2019, Art. 88 | no |
 | `leave.paternity.days` | 3 | all | no (locked, `min`) | 1156/2019 (article to cite) | no |
 | `leave.sick.tiers` | 1 month full, 2 half, 3 unpaid | all | no | 1156/2019, Art. 85 | no |

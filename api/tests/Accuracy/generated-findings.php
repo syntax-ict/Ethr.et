@@ -21,4 +21,5 @@ declare(strict_types=1);
  * more fails until it is removed.
  */
 
-return [];
+return [
+];

@@ -12,6 +12,7 @@ use App\Models\AuditLog;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Services\Leave\LeaveYear;
 use App\Support\CopyName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -69,7 +70,17 @@ class LeaveTypeController extends Controller
     {
         Gate::authorize('leave.manageTypes');
 
-        $leaveType->update($request->validated());
+        $data = $request->validated();
+        if (array_key_exists('seniority_first_step_after_years', $data)) {
+            // Applies from the next leave year (LVR-ENT-03): the model keeps this year on the reading it had.
+            $leaveType->moveSeniorityFirstStep(
+                (int) $data['seniority_first_step_after_years'],
+                LeaveYear::forTenantId((int) $leaveType->tenant_id)->current(),
+            );
+            unset($data['seniority_first_step_after_years']);
+        }
+
+        $leaveType->update($data);
 
         AuditLog::record('leave_type.updated', $leaveType);
 

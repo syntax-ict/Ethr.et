@@ -25,6 +25,10 @@ test('hr admin can create a leave type', function () {
         'default_days' => 20,
         'accrual_type' => 'annual',
         'min_notice_days' => 3,
+        // An annual type is held to the law at every length of service (LVR-ENT-06): 20 with no step
+        // is below 21 from 11 completed years, so the step is stated.
+        'seniority_every_years' => 2,
+        'seniority_extra_days' => 1,
     ]);
 
     $response->assertStatus(201)

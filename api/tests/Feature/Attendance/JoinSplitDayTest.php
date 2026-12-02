@@ -343,11 +343,18 @@ it('changes no record when a merged pair is not a split day', function (array $a
         ['check_in' => joinSplitAt('08:30'), 'check_out' => joinSplitAt('17:00')],
         ['check_in' => joinSplitAt('12:00'), 'check_out' => joinSplitAt('13:00')],
     ],
-    'the second opens the minute the first closes' => [
-        ['check_in' => joinSplitAt('08:30'), 'check_out' => joinSplitAt('12:00')],
-        ['check_in' => joinSplitAt('12:00'), 'check_out' => joinSplitAt('17:00')],
-    ],
 ]);
+
+// AR-BREAK-01 with AR-CLOCK-06: the second opens in the very minute the first closes, a break of no minutes.
+it('joins a pair whose second record opens in the minute the first closes', function () {
+    [$tenant, $employee, $shift] = joinSplitSetup();
+    actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+    [$a, $b, $conflict] = joinSplitDay($tenant, $employee, $shift, a: ['check_in' => joinSplitAt('08:30'), 'check_out' => joinSplitAt('12:00')], b: ['check_in' => joinSplitAt('12:00'), 'check_out' => joinSplitAt('17:00')]);
+
+    joinSplitResolve($tenant, $conflict)->assertOk()->assertJsonPath('resolution', 'merged');
+
+    expect($a->fresh()->check_out->equalTo(joinSplitAt('17:00')))->toBeTrue();
+});
 
 it('changes no record when the two records are on different dates, or one is void', function (string $case) {
     [$tenant, $employee, $shift] = joinSplitSetup();

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -89,6 +90,10 @@ const leaveTypeSchema = z
     // additional two years of service. Both empty means no step.
     seniority_every_years: rules.integer({ min: 1, max: 10 }).or(z.literal("")),
     seniority_extra_days: rules.integer({ min: 1, max: 30 }).or(z.literal("")),
+    // Which completed year earns the first extra day (LVR-ENT-03): "0" after
+    // one step's worth of years (more than the law), "1" one step later (the
+    // law). A string through the form, converted on submit.
+    seniority_first_step_after_years: z.enum(["0", "1"]),
     accrual_type: z.enum(ACCRUAL_TYPES),
     is_paid: z.boolean(),
     is_active: z.boolean(),
@@ -108,6 +113,8 @@ const EMPTY_LEAVE_TYPE: LeaveTypeValues = {
   default_days: "",
   seniority_every_years: "",
   seniority_extra_days: "",
+  // A new type follows the law.
+  seniority_first_step_after_years: "1",
   accrual_type: "monthly",
   is_paid: true,
   is_active: true,
@@ -117,6 +124,10 @@ export default function LeaveTypesPage() {
   const { t } = useT();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // The first year of service at which the type being edited is below the law.
+  const [editingBelowFloor, setEditingBelowFloor] = useState<number | null>(
+    null,
+  );
   const { requestConfirm, confirmDialog } = useConfirm();
 
   const {
@@ -124,12 +135,39 @@ export default function LeaveTypesPage() {
     control,
     submit,
     reset,
+    watch,
     rootError,
     formState: { errors, isSubmitting, isDirty },
   } = useZodForm<LeaveTypeValues>({
     schema: leaveTypeSchema,
     defaultValues: EMPTY_LEAVE_TYPE,
   });
+
+  // The two readings of the first extra day, worded with the step as it is
+  // typed: after one step period (more than the law) or one year later (the
+  // law). Only the standard step, every 2 years and 1 day, is called the law.
+  const stepEvery = Number(watch("seniority_every_years"));
+  const stepExtra = Number(watch("seniority_extra_days"));
+  const hasStep = stepEvery > 0 && stepExtra > 0;
+  const isLawStep = stepEvery === 2 && stepExtra === 1;
+  const readingA = !hasStep
+    ? t("leave_types_page.seniority_first_step_a_none")
+    : t(
+        isLawStep
+          ? "leave_types_page.seniority_first_step_a_more"
+          : "leave_types_page.seniority_first_step_a",
+        undefined,
+        { n: stepEvery },
+      );
+  const readingB = !hasStep
+    ? t("leave_types_page.seniority_first_step_b_none")
+    : t(
+        isLawStep
+          ? "leave_types_page.seniority_first_step_b_law"
+          : "leave_types_page.seniority_first_step_b",
+        undefined,
+        { n: stepEvery + 1 },
+      );
 
   // The dialog is the form. Saving or closing it resets the form, so what is
   // left unsaved is exactly what a reload would lose.
@@ -144,6 +182,7 @@ export default function LeaveTypesPage() {
 
   function openEdit(lt: LeaveType) {
     setEditingId(lt.public_id);
+    setEditingBelowFloor(lt.below_statutory_floor_from_year ?? null);
     // `reset` rather than per-field setValue: it also clears errors and the
     // dirty/touched state, so a field rejected on the previous record does not
     // open the dialog already showing a stale message against a valid value.
@@ -157,6 +196,8 @@ export default function LeaveTypesPage() {
           : String(lt.seniority_every_years),
       seniority_extra_days:
         lt.seniority_extra_days == null ? "" : String(lt.seniority_extra_days),
+      seniority_first_step_after_years:
+        lt.seniority_first_step_after_years === 1 ? "1" : "0",
       // This was the literal "monthly", so editing an annual leave type to
       // fix its name quietly saved it back as monthly accrual.
       accrual_type: isAccrualType(lt.accrual_type)
@@ -190,6 +231,9 @@ export default function LeaveTypesPage() {
         values.seniority_extra_days === ""
           ? null
           : Number(values.seniority_extra_days),
+      seniority_first_step_after_years: Number(
+        values.seniority_first_step_after_years,
+      ),
       accrual_type: values.accrual_type,
       is_paid: values.is_paid,
     };
@@ -336,6 +380,16 @@ export default function LeaveTypesPage() {
                     cells: [
                       <span key="n" className="font-medium">
                         {lt.name}
+                        {lt.below_statutory_floor_from_year != null && (
+                          <Badge
+                            variant="warning"
+                            className="mt-1 block w-fit whitespace-normal font-normal"
+                          >
+                            {t("leave_types_page.below_floor", undefined, {
+                              year: lt.below_statutory_floor_from_year,
+                            })}
+                          </Badge>
+                        )}
                       </span>,
                       <span key="c" className="font-mono text-muted-foreground">
                         {lt.code}
@@ -448,6 +502,13 @@ export default function LeaveTypesPage() {
               noValidate
             >
               <FormErrorSummary message={rootError} />
+              {editingId && editingBelowFloor != null && (
+                <Alert variant="warning">
+                  {t("leave_types_page.below_floor", undefined, {
+                    year: editingBelowFloor,
+                  })}
+                </Alert>
+              )}
 
               <FormField
                 id="lt_name"
@@ -533,6 +594,39 @@ export default function LeaveTypesPage() {
                   )}
                 </HowItWorks>
               </div>
+
+              <FormField
+                id="lt_seniority_first_step"
+                label={t("leave_types_page.seniority_first_step")}
+                error={fieldMessage(
+                  t,
+                  errors.seniority_first_step_after_years?.message,
+                )}
+              >
+                {(control_) => (
+                  <Controller
+                    name="seniority_first_step_after_years"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger {...control_} className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="0">{readingA}</SelectItem>
+                          <SelectItem value="1">{readingB}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                )}
+              </FormField>
+              <p className="-mt-2 text-caption text-muted-foreground">
+                {t("leave_types_page.seniority_first_step_hint")}
+              </p>
 
               <FormField
                 id="lt_accrual"

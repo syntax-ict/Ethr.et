@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api } from "../helpers";
-import { addisDate, as, devicePunch, earlierToday, employeeId, live, minutesAgo, recordsOf, recordsWhen } from "./support";
+import { addisDate, as, cutToMinute, devicePunch, earlierToday, employeeId, live, minutesAgo, recordsOf, recordsWhen } from "./support";
 
 /**
  * J3, acceptance matrix A5 and A7: one arrival reported again and again. The
@@ -48,7 +48,7 @@ test("one arrival reported four times is one live record", async ({ browser, req
     expect(open[0].check_out).toBeNull();
     expect(open[0].source).toBe("biometric");
     // The earliest sighting is the arrival.
-    expect(Math.abs(new Date(open[0].check_in!).getTime() - arrived.getTime())).toBeLessThan(2000);
+    expect(new Date(open[0].check_in!).getTime()).toBe(cutToMinute(arrived));
     // The kiosk's punch is on the day's record as a repeat, not a second record.
     expect(open[0].punches.some((punch) => punch.source === "kiosk" && punch.outcome === "duplicate")).toBe(true);
 

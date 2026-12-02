@@ -39,6 +39,9 @@ final class AttendanceEngine
     /** The live self-service check-ins a required geofence refuses outside the place. */
     private const GEOFENCED = [AttendanceSource::MOBILE, AttendanceSource::QR, AttendanceSource::WEB];
 
+    /** @var \WeakMap<AttendanceInput, Carbon>|null */
+    private ?\WeakMap $moments = null;
+
     public function __construct(
         private readonly ConfidenceScorer $scorer,
         private readonly ShiftMatcher $shiftMatcher,
@@ -285,7 +288,7 @@ final class AttendanceEngine
             return $this->processCheckIn($input, $employee, $zone, $settings);
         }
 
-        if ($open->check_in->diffInMinutes($now, absolute: true) < AttendanceRules::MERGE_WINDOW_MINUTES) {
+        if ($open->check_in->diffInMinutes($now, absolute: true) <= AttendanceRules::MERGE_WINDOW_MINUTES) {
             $this->logPunch($open, $input, 'check_in', $now, 'duplicate');
 
             return new AttendanceResult($open, wasDuplicate: true, outcome: $this->alreadyIn($open));
@@ -410,7 +413,8 @@ final class AttendanceEngine
         $punches[] = [
             'kind' => $kind,
             'source' => $input->source->value,
-            'at' => $at->toIso8601String(),
+            // The device's raw time, seconds included (AR-CLOCK-06); the record stores it cut.
+            'at' => $this->rawMoment($input)->toIso8601String(),
             'outcome' => $outcome,
         ];
         $metadata['punches'] = array_slice($punches, -30);
@@ -546,7 +550,7 @@ final class AttendanceEngine
             ->whereDate('date', $workDate)
             ->whereNotNull('check_in')
             ->whereNotNull('check_out')
-            ->where('check_out', '<', $now)
+            ->where('check_out', '<=', $now)
             ->where('status', '!=', AttendanceStatus::VOIDED)
             ->with('shift')
             ->latest('check_out')
@@ -734,7 +738,7 @@ final class AttendanceEngine
     private function closableAmong(Collection $records, Carbon $now, string $zone, string $today, bool $directionGuessed, bool $autoClosed): ?AttendanceRecord
     {
         $recent = fn (AttendanceRecord $r): bool => $r->shift !== null
-            && $now->lt($r->shift->windowOn($r->workDate($zone), $zone)[1]->addHours(AttendanceRules::CLOSE_HOURS_AFTER_SHIFT_END));
+            && $now->lte($r->shift->windowOn($r->workDate($zone), $zone)[1]->addHours(AttendanceRules::CLOSE_HOURS_AFTER_SHIFT_END));
 
         return $records->first(function (AttendanceRecord $r) use ($today, $directionGuessed, $autoClosed, $recent): bool {
             return $r->date->format('Y-m-d') === $today && (! ($autoClosed && $directionGuessed) || $recent($r));
@@ -748,7 +752,7 @@ final class AttendanceEngine
                     return $nearShiftEnd;
                 }
 
-                return $r->check_in->diffInMinutes($now, absolute: true) < AttendanceRules::MAX_OPEN_HOURS * 60
+                return $r->check_in->diffInMinutes($now, absolute: true) <= AttendanceRules::MAX_OPEN_HOURS * 60
                     || ($nearShiftEnd && $r->shift->crossesMidnight());
             });
     }
@@ -786,9 +790,25 @@ final class AttendanceEngine
      */
     private function resolveMoment(AttendanceInput $input): Carbon
     {
-        return $input->occurredAt !== null
+        // AR-CLOCK-06: the time is cut to the whole minute where it enters the
+        // engine, so the stored time and every comparison use the same minute.
+        return $this->rawMoment($input)->startOfMinute();
+    }
+
+    /**
+     * The device's own time, seconds included. Kept in the punch log only.
+     * One reading per input, so the log and the stored minute cannot straddle a
+     * minute boundary when the time is the server's "now".
+     */
+    private function rawMoment(AttendanceInput $input): Carbon
+    {
+        $this->moments ??= new \WeakMap;
+
+        $this->moments[$input] ??= $input->occurredAt !== null
             ? Carbon::parse($input->occurredAt)->utc()
             : Carbon::now('UTC');
+
+        return $this->moments[$input]->copy();
     }
 
     /**
@@ -822,8 +842,14 @@ final class AttendanceEngine
         $live = ! in_array($input->source, [AttendanceSource::MANUAL, AttendanceSource::CSV], true);
         $open = $live ? $this->findOpenRecord($input, $now, $zone) : null;
         $already = null;
+        $duplicate = false;
         if ($open !== null && $open->date->format('Y-m-d') === $workDate) {
             $already = $this->alreadyIn($open);
+
+            // AR-DAY-02: a duplicate is a tap by the same method in the same cut minute, judged from the
+            // day's punch log and not from which record survived a merge. It still runs through create and
+            // resolve, so the loser keeps its idempotency key; only the answer is a duplicate.
+            $duplicate = $this->tappedInMinute($open, $input->source, $now);
 
             if ($open->check_in->diffInMinutes($now, absolute: true) > AttendanceRules::MERGE_WINDOW_MINUTES) {
                 $this->logPunch($open, $input, 'check_in', $now, 'duplicate');
@@ -962,7 +988,29 @@ final class AttendanceEngine
             default => $this->outcomeFor($record, 'check_in', $zone),
         };
 
+        if ($duplicate && in_array($resolution->action, ['merged', 'deduped'], true)) {
+            return new AttendanceResult($record, wasDuplicate: true, outcome: $already);
+        }
+
         return new AttendanceResult($record, outcome: $outcome);
+    }
+
+    /**
+     * Whether this method already tapped in at the same cut minute on the day's record (AR-DAY-02),
+     * from the punch log, which keeps every method's taps whichever record survived.
+     */
+    private function tappedInMinute(AttendanceRecord $record, AttendanceSource $source, Carbon $now): bool
+    {
+        foreach ((array) ($record->metadata['punches'] ?? []) as $punch) {
+            if (($punch['kind'] ?? null) !== 'check_in' || ($punch['source'] ?? null) !== $source->value || empty($punch['at'])) {
+                continue;
+            }
+            if (Carbon::parse($punch['at'])->startOfMinute()->equalTo($now)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function processCheckOut(AttendanceInput $input, Employee $employee, string $zone, ?AttendanceSetting $settings = null): AttendanceResult
