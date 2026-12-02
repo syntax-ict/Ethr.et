@@ -25,6 +25,7 @@ import {
   gridProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -47,6 +48,7 @@ export function PayrollTab({
     storedPeriodLabel(stored, calendar, locale);
   const query = useExecutivePayroll({ branchPublicId, ...range });
   const forecast = useExecutiveForecast(branchPublicId);
+  const motion = useSeriesMotion();
 
   // isEmpty is disabled: each chart below hides itself when it has no rows, so
   // the tab as a whole is never "empty".
@@ -216,6 +218,7 @@ export function PayrollTab({
                           stackId="cost"
                           fill={seriesColor(1)}
                           maxBarSize={28}
+                          {...motion}
                         />
                         <Bar
                           dataKey="Deductions"
@@ -224,6 +227,7 @@ export function PayrollTab({
                           fill={seriesColor(0)}
                           radius={[4, 4, 0, 0]}
                           maxBarSize={28}
+                          {...motion}
                         />
                         <Bar
                           dataKey="Projected"
@@ -235,6 +239,7 @@ export function PayrollTab({
                           fillOpacity={0.35}
                           radius={[4, 4, 0, 0]}
                           maxBarSize={28}
+                          {...motion}
                         />
                       </BarChart>
                     </ResponsiveContainer>
@@ -285,6 +290,7 @@ export function PayrollTab({
                         fill={seriesColor(2)}
                         radius={[4, 4, 0, 0]}
                         maxBarSize={36}
+                        {...motion}
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -344,6 +350,7 @@ export function PayrollTab({
                           fill={seriesColor(0)}
                           radius={[0, 4, 4, 0]}
                           maxBarSize={22}
+                          {...motion}
                         />
                       </BarChart>
                     </ResponsiveContainer>
@@ -402,6 +409,7 @@ export function PayrollTab({
                           fill={seriesColor(3)}
                           radius={[0, 4, 4, 0]}
                           maxBarSize={22}
+                          {...motion}
                         />
                       </BarChart>
                     </ResponsiveContainer>

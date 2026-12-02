@@ -36,6 +36,7 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -117,6 +118,7 @@ export default function VoiceInsightsPage() {
 function PulseOverview() {
   const { t } = useT();
   const { formatDayMonth } = useDateFormatters();
+  const motion = useSeriesMotion();
   // "Tikimt 22" or "2 Nov": the day the week starts, in the reader's calendar.
   const weekLabel = (week: string) => {
     const start = isoWeekStart(week);
@@ -264,6 +266,7 @@ function PulseOverview() {
                     fill="url(#voice-pulse)"
                     strokeWidth={2}
                     connectNulls={false}
+                    {...motion}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -322,6 +325,7 @@ function PulseOverview() {
                       fill={seriesColor(0)}
                       radius={[0, 6, 6, 0]}
                       maxBarSize={22}
+                      {...motion}
                     />
                   </BarChart>
                 </ResponsiveContainer>

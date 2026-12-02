@@ -21,6 +21,7 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
@@ -58,6 +59,7 @@ export function OverviewTab({
   // the left: upright, every name was forced onto the axis (`interval={0}`)
   // and they overlapped at 375 px (dashboard review, 2026-11-03, PR 8).
   const narrow = useMediaQuery("(max-width: 479px)");
+  const motion = useSeriesMotion();
   const versus = t("analytics_page.vs_previous_period", "vs previous period");
   const points = ` ${t("analytics_page.points", "pts")}`;
 
@@ -173,6 +175,7 @@ export function OverviewTab({
           <div className="grid gap-6 lg:grid-cols-2">
             {data.headcount.by_department.length > 0 && (
               <ChartCard
+                picture={false}
                 title={t("analytics_page.headcount_by_department")}
                 description={t(
                   "executive_dashboard.click_to_drill_down",
@@ -264,6 +267,7 @@ export function OverviewTab({
                           radius={narrow ? [0, 6, 6, 0] : [6, 6, 0, 0]}
                           maxBarSize={narrow ? 22 : 48}
                           cursor="pointer"
+                          {...motion}
                           onClick={(bar: {
                             payload?: { publicId?: string | null };
                           }) => {
@@ -331,6 +335,7 @@ export function OverviewTab({
                           fill={seriesColor(1)}
                           radius={[4, 4, 0, 0]}
                           maxBarSize={36}
+                          {...motion}
                         />
                       </BarChart>
                     </ResponsiveContainer>

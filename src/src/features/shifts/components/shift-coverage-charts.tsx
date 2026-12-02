@@ -19,6 +19,7 @@ import {
   gridProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { useShiftCoverage, type ShiftCoverageRow } from "@/features/shifts/api";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -44,6 +45,7 @@ export function ShiftCoverageCharts() {
   // the left, where upright bars would overlap their labels.
   const narrow = useMediaQuery("(max-width: 479px)");
   const query = useShiftCoverage();
+  const motion = useSeriesMotion();
 
   const shiftName = (row: ShiftCoverageRow) => localizedName(row, locale);
   const hoursLabel = (value: number) =>
@@ -109,6 +111,7 @@ export function ShiftCoverageCharts() {
         return (
           <div className="grid gap-6 lg:grid-cols-2">
             <ChartCard
+              picture={false}
               title={peopleTitle}
               description={t(
                 "shifts_page.coverage_people_desc",
@@ -251,6 +254,7 @@ export function ShiftCoverageCharts() {
                                 : 0
                             }
                             maxBarSize={narrow ? 22 : 40}
+                            {...motion}
                           />
                         ))}
                       </BarChart>

@@ -60,7 +60,10 @@ describe("attendance punches by day and hour", () => {
       await screen.findByRole("heading", { name: "Punches by day and hour" }),
     ).toBeInTheDocument();
     // 7 weekdays x the 10 hours from 08 to 17.
-    expect(screen.getAllByRole("img")).toHaveLength(70);
+    // The daily trend card beside it is a named picture too, so count cells.
+    expect(screen.getAllByRole("img", { name: /: \d+ punches$/ })).toHaveLength(
+      70,
+    );
     expect(
       screen.getByRole("img", { name: "Monday, 08: 12 punches" }),
     ).toHaveAttribute("data-level", "5");

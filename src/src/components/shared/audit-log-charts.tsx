@@ -20,6 +20,7 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { dayKeyLabel } from "@/app/(dashboard)/analytics/axis-format";
 import {
@@ -41,6 +42,7 @@ export function AuditLogCharts({ filters }: { filters: AuditLogFilters }) {
   const { t, locale } = useT();
   const { calendar } = useCalendar();
   const query = useAuditLogStats(filters);
+  const motion = useSeriesMotion();
   const events = t("audit_logs_page.events", "Events");
   const day = (value: unknown) => dayKeyLabel(value, calendar, locale);
 
@@ -113,6 +115,7 @@ export function AuditLogCharts({ filters }: { filters: AuditLogFilters }) {
                         strokeWidth={2.25}
                         dot={{ r: 3, strokeWidth: 0, fill: seriesColor(0) }}
                         activeDot={{ r: 5, strokeWidth: 0 }}
+                        {...motion}
                       />
                     </LineChart>
                   </ResponsiveContainer>
@@ -172,6 +175,7 @@ export function AuditLogCharts({ filters }: { filters: AuditLogFilters }) {
                           fill={seriesColor(1)}
                           radius={[0, 4, 4, 0]}
                           maxBarSize={20}
+                          {...motion}
                         />
                       </BarChart>
                     </ResponsiveContainer>

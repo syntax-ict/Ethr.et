@@ -29,6 +29,7 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
 import { Heatmap, HeatmapTable } from "@/components/dashboard/heatmap";
@@ -58,6 +59,7 @@ export function AttendanceTab({
   const { formatWeekday } = useDateFormatters();
   // Under 480 px only every fourth hour is labelled over the heatmap.
   const narrow = useMediaQuery("(max-width: 479px)");
+  const motion = useSeriesMotion();
   const query = useExecutiveAttendance({ branchPublicId, ...range });
 
   // Every section below hides itself when it has no rows, so with no
@@ -205,6 +207,7 @@ export function AttendanceTab({
                           strokeWidth={2}
                           fill="url(#analytics-present)"
                           activeDot={{ r: 4, strokeWidth: 0 }}
+                          {...motion}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
@@ -215,6 +218,7 @@ export function AttendanceTab({
 
             {punches.length > 0 && (
               <ChartCard
+                picture={false}
                 title={punchesTitle}
                 description={t(
                   "analytics_page.punches_by_hour_desc",
@@ -291,6 +295,7 @@ export function AttendanceTab({
                                 outerRadius={90}
                                 paddingAngle={2}
                                 strokeWidth={0}
+                                {...motion}
                               >
                                 {sources.map((_, i) => (
                                   <Cell key={i} fill={seriesColor(i)} />

@@ -29,6 +29,7 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
 import { namedGenders } from "@/lib/i18n/genderLabel";
@@ -37,6 +38,7 @@ export function WorkforceTab({ branchPublicId }: { branchPublicId?: string }) {
   const { t, locale } = useT();
   const query = useExecutiveWorkforce(branchPublicId);
   const forecast = useExecutiveForecast(branchPublicId);
+  const motion = useSeriesMotion();
 
   // isEmpty is disabled: each chart below hides itself when it has no rows, so
   // the tab as a whole is never "empty".
@@ -137,6 +139,7 @@ export function WorkforceTab({ branchPublicId }: { branchPublicId?: string }) {
                         strokeWidth={2.25}
                         dot={{ r: 3, strokeWidth: 0, fill: seriesColor(0) }}
                         activeDot={{ r: 5, strokeWidth: 0 }}
+                        {...motion}
                       />
                       <Line
                         type="monotone"
@@ -147,6 +150,7 @@ export function WorkforceTab({ branchPublicId }: { branchPublicId?: string }) {
                         strokeWidth={2}
                         strokeDasharray="5 5"
                         dot={{ r: 3, strokeWidth: 0, fill: seriesColor(0) }}
+                        {...motion}
                       />
                     </LineChart>
                   </ResponsiveContainer>
@@ -185,6 +189,7 @@ export function WorkforceTab({ branchPublicId }: { branchPublicId?: string }) {
                               outerRadius={90}
                               paddingAngle={2}
                               strokeWidth={0}
+                              {...motion}
                             >
                               {namedGenders(t, data.by_gender).map((_, i) => (
                                 <Cell key={i} fill={seriesColor(i)} />
@@ -250,6 +255,7 @@ export function WorkforceTab({ branchPublicId }: { branchPublicId?: string }) {
                           fill={seriesColor(1)}
                           radius={[6, 6, 0, 0]}
                           maxBarSize={48}
+                          {...motion}
                         />
                       </BarChart>
                     </ResponsiveContainer>

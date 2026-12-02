@@ -22,6 +22,7 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import {
   leaveTypeName,
@@ -111,6 +112,7 @@ export function LeaveCharts({ balances }: { balances: LeaveBalance[] }) {
   const { t, locale } = useT();
   const { calendar, timeZone } = useDateFormatters();
   const approved = useMyApprovedLeave();
+  const motion = useSeriesMotion();
   const daysUnit = t("common.days", "days");
 
   const byType = balances
@@ -189,6 +191,7 @@ export function LeaveCharts({ balances }: { balances: LeaveBalance[] }) {
                     fill={seriesColor(1)}
                     radius={[0, 6, 6, 0]}
                     maxBarSize={22}
+                    {...motion}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -228,6 +231,7 @@ export function LeaveCharts({ balances }: { balances: LeaveBalance[] }) {
                         outerRadius={90}
                         paddingAngle={2}
                         strokeWidth={0}
+                        {...motion}
                       >
                         <Cell fill={seriesColor(1)} />
                         <Cell
@@ -313,6 +317,7 @@ export function LeaveCharts({ balances }: { balances: LeaveBalance[] }) {
                     strokeWidth={2.25}
                     dot={{ r: 3, strokeWidth: 0, fill: seriesColor(1) }}
                     activeDot={{ r: 5, strokeWidth: 0 }}
+                    {...motion}
                   />
                 </LineChart>
               </ResponsiveContainer>

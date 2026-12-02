@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +28,7 @@ export function ChartCard({
   className,
   contentClassName,
   titleId,
+  picture = true,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -37,10 +38,22 @@ export function ChartCard({
   className?: string;
   contentClassName?: string;
   titleId?: string;
+  /**
+   * The drawn chart is named as one picture. Pass `false` when its parts
+   * speak for themselves (heatmap cells with their own names) or answer
+   * clicks (a drill-down): `role="img"` would hide them from assistive
+   * technology.
+   */
+  picture?: boolean;
 }) {
   const { t } = useT();
   const [view, setView] = useState<ChartView>("chart");
   const switchable = typeof children === "function";
+  const generatedId = useId();
+  const headingId = titleId ?? generatedId;
+  // The drawn chart is a picture: it takes the card's title as its name. The
+  // table view and plain children keep their own semantics.
+  const drawn = switchable && view === "chart" && picture;
 
   return (
     <section
@@ -53,7 +66,7 @@ export function ChartCard({
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5">
         <div className="min-w-0">
           <h3
-            id={titleId}
+            id={headingId}
             className="text-sm font-semibold leading-6 tracking-tight text-foreground"
           >
             {title}
@@ -83,7 +96,23 @@ export function ChartCard({
         )}
       </header>
       <div className={cn("min-w-0 flex-1 px-5 pb-5 pt-4", contentClassName)}>
-        {typeof children === "function" ? children(view) : children}
+        {typeof children === "function" ? (
+          drawn ? (
+            <div
+              role="img"
+              aria-label={typeof title === "string" ? title : undefined}
+              aria-labelledby={
+                typeof title === "string" ? undefined : headingId
+              }
+            >
+              {children(view)}
+            </div>
+          ) : (
+            children(view)
+          )
+        ) : (
+          children
+        )}
       </div>
       {footer && (
         <footer className="border-t border-border px-5 py-3 text-xs text-muted-foreground">

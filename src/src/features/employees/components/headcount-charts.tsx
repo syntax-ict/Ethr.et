@@ -21,6 +21,7 @@ import {
   gridProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import {
   useExecutiveOverview,
@@ -55,6 +56,7 @@ export function HeadcountCharts() {
 function DepartmentBars() {
   const { t } = useT();
   const query = useExecutiveOverview(useThisMonth());
+  const motion = useSeriesMotion();
   const title = t("analytics_page.headcount_by_department");
   const people = t("dashboard.total_employees", "Employees");
 
@@ -113,6 +115,7 @@ function DepartmentBars() {
                       fill={seriesColor(0)}
                       radius={[0, 6, 6, 0]}
                       maxBarSize={22}
+                      {...motion}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -128,6 +131,7 @@ function DepartmentBars() {
 function GenderDonut() {
   const { t } = useT();
   const query = useExecutiveWorkforce();
+  const motion = useSeriesMotion();
   const title = t("analytics_page.gender_distribution");
   const people = t("dashboard.total_employees", "Employees");
 
@@ -168,6 +172,7 @@ function GenderDonut() {
                           outerRadius={90}
                           paddingAngle={2}
                           strokeWidth={0}
+                          {...motion}
                         >
                           {named.map((_, i) => (
                             <Cell key={i} fill={seriesColor(i)} />
