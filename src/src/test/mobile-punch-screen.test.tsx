@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -946,6 +947,112 @@ describe("the phone punch screen", () => {
 
       expect(await screen.findByText(/Saved offline/)).toBeInTheDocument();
       expect(queue.enqueue).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("the punch type choice, with no answer about the shift", () => {
+    async function withNoShiftAnswer() {
+      signedInAs("E1");
+      server.use(
+        http.get("*/api/v1/attendance/my-shift", () =>
+          HttpResponse.json({ message: "down" }, { status: 500 }),
+        ),
+      );
+      renderScreen();
+      return screen.findByRole("radiogroup", { name: "Punch type" });
+    }
+
+    it("is one radio group with two radios and one tab stop", async () => {
+      const group = await withNoShiftAnswer();
+
+      const radios = within(group).getAllByRole("radio");
+      expect(radios.map((radio) => radio.textContent)).toEqual([
+        "Check In",
+        "Check Out",
+      ]);
+      expect(radios[0]).toBeChecked();
+      expect(radios[1]).not.toBeChecked();
+      // One tab stop for the pair: Radix makes the group the stop (focus
+      // passes to the checked radio) and the arrow keys reach the other.
+      const stops = [group, ...radios].filter((el) => el.tabIndex >= 0);
+      expect(stops).toEqual([group]);
+    });
+
+    /** The punch's type is its route: it is the one thing the request sends. */
+    function recordPunchRoutes() {
+      const routes: string[] = [];
+      server.use(
+        http.post("*/api/v1/attendance/mobile/check-in", () => {
+          routes.push("check_in");
+          return HttpResponse.json({ id: "R1" });
+        }),
+        http.post("*/api/v1/attendance/mobile/check-out", () => {
+          routes.push("check_out");
+          return HttpResponse.json({ id: "R2" });
+        }),
+      );
+      return routes;
+    }
+
+    it("sends a check-in by default", async () => {
+      const routes = recordPunchRoutes();
+      await withNoShiftAnswer();
+
+      const button = await screen.findByRole("button", { name: /^check in/i });
+      await untilReady(button);
+      fireEvent.click(button);
+
+      await waitFor(() => expect(routes).toHaveLength(1));
+      expect(routes).toEqual(["check_in"]);
+    });
+
+    it("sends a check-out once Check out is chosen", async () => {
+      const routes = recordPunchRoutes();
+      const group = await withNoShiftAnswer();
+
+      const choice = within(group).getByRole("radio", { name: /^check out$/i });
+      fireEvent.click(choice);
+      expect(choice).toBeChecked();
+      const button = await screen.findByRole("button", { name: /^check out/i });
+      await untilReady(button);
+      fireEvent.click(button);
+
+      await waitFor(() => expect(routes).toHaveLength(1));
+      expect(routes).toEqual(["check_out"]);
+    });
+
+    it("saves the chosen type on the phone when offline", async () => {
+      sync.isOnline = false;
+      const group = await withNoShiftAnswer();
+
+      fireEvent.click(
+        within(group).getByRole("radio", { name: /^check out$/i }),
+      );
+      const button = await screen.findByRole("button", { name: /^check out/i });
+      await untilReady(button);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      fireEvent.click(button);
+
+      expect(await screen.findByText(/Saved offline/)).toBeInTheDocument();
+      expect(queue.enqueue).toHaveBeenCalledTimes(1);
+      expect(queue.enqueue.mock.calls[0][0].type).toBe("check_out");
+    });
+
+    it("moves the choice with an arrow key", async () => {
+      const group = await withNoShiftAnswer();
+      const checkIn = within(group).getByRole("radio", { name: /^check in$/i });
+
+      checkIn.focus();
+      fireEvent.keyDown(checkIn, { key: "ArrowRight" });
+      await waitFor(() =>
+        expect(
+          within(group).getByRole("radio", { name: /^check out$/i }),
+        ).toBeChecked(),
+      );
+      expect(checkIn).not.toBeChecked();
+      fireEvent.keyUp(document.activeElement ?? checkIn, {
+        key: "ArrowRight",
+      });
     });
   });
 
