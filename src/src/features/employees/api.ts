@@ -25,6 +25,7 @@ export interface EmployeeFilters {
   status?: string;
   departmentId?: string;
   branchId?: string;
+  positionId?: string;
   /**
    * Current staff with one gap in their record: `tin`, `bank`,
    * `emergency_contact` or `phone`. The set a Next Steps row counted.
@@ -42,6 +43,7 @@ function filterParams(f: EmployeeFilters): Record<string, string | number> {
   if (f.status) out["filter[status]"] = f.status;
   if (f.departmentId) out["filter[department_id]"] = f.departmentId;
   if (f.branchId) out["filter[branch_id]"] = f.branchId;
+  if (f.positionId) out["filter[position_id]"] = f.positionId;
   return out;
 }
 
@@ -61,6 +63,7 @@ export function useEmployees(
         status,
         departmentId,
         branchId,
+        positionId,
         missing,
         archived,
         search,
@@ -75,6 +78,7 @@ export function useEmployees(
             status,
             departmentId,
             branchId,
+            positionId,
             missing,
             archived,
           }),

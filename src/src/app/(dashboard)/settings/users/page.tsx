@@ -63,7 +63,10 @@ import {
 } from "@/features/users/api";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SearchInput } from "@/components/shared/search-input";
-import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  PaginationControls,
+  usePageWithinRange,
+} from "@/components/shared/pagination-controls";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useCurrentUser } from "@/features/auth/api";
 import { OwnershipCard } from "@/features/settings/components/ownership-card";
@@ -166,6 +169,9 @@ export default function UsersSettingsPage() {
     titleAccess: differsOnly ? "held" : undefined,
     customRole: filters.values.custom_role || undefined,
   });
+  // The empty state replaces the pager, so a page past the end is stepped
+  // back here, and reads as loading until the list is fetched again.
+  const pastEnd = usePageWithinRange(usersQuery.data?.meta, setPage);
   const applyTitle = useApplyTitleAccess();
   const invite = useInviteUser();
   const update = useUpdateUser();
@@ -495,7 +501,7 @@ export default function UsersSettingsPage() {
           )}
         </FilterBar>
 
-        {usersQuery.isLoading ? (
+        {usersQuery.isLoading || pastEnd ? (
           <div className="space-y-2">
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className="h-16 w-full" />

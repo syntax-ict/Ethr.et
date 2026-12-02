@@ -27,7 +27,10 @@ import { cn } from "@/lib/utils";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
 import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { FilterBar } from "@/components/shared/filter-bar";
-import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  PaginationControls,
+  usePageWithinRange,
+} from "@/components/shared/pagination-controls";
 import { orgTypeLabel } from "@/features/settings/org-type-label";
 import { useOrganizationTypes } from "@/features/settings/api";
 import {
@@ -96,6 +99,10 @@ export default function AdminTenantsPage() {
     page,
     per_page: 25,
   });
+
+  // The empty state replaces the pager, so a page past the end is stepped
+  // back here, and reads as loading until the list is fetched again.
+  const pastEnd = usePageWithinRange(data?.meta, setPage);
 
   const tenants = data?.data ?? [];
 
@@ -236,7 +243,7 @@ export default function AdminTenantsPage() {
           </Select>
         </FilterBar>
 
-        {isLoading ? (
+        {isLoading || pastEnd ? (
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton key={i} className="h-16 w-full" />

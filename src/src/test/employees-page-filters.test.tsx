@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -29,7 +29,10 @@ const page = (data: unknown[]) => ({
 /** Every list request the page made, as its query string. */
 let listQueries: URLSearchParams[] = [];
 
-function renderAt(search: string) {
+function renderAt(
+  search: string,
+  respond: (params: URLSearchParams) => unknown = () => page([buildEmployee()]),
+) {
   window.history.replaceState(null, "", `/employees${search}`);
   listQueries = [];
   server.use(
@@ -47,13 +50,21 @@ function renderAt(search: string) {
     http.get("*/api/v1/employees", ({ request }) => {
       const params = new URL(request.url).searchParams;
       if (params.get("per_page") === "25") listQueries.push(params);
-      return HttpResponse.json(page([buildEmployee()]));
+      return HttpResponse.json(respond(params) as Record<string, unknown>);
     }),
     http.get("*/api/v1/organization/departments", () =>
       HttpResponse.json(page([{ public_id: "D1", name: "Engineering" }])),
     ),
     http.get("*/api/v1/organization/branches", () =>
       HttpResponse.json(page([{ public_id: "B1", name: "Bole" }])),
+    ),
+    http.get("*/api/v1/organization/positions", () =>
+      HttpResponse.json(
+        page([
+          { public_id: "P1", title: "Accountant", is_active: true },
+          { public_id: "P2", title: "Driver", is_active: true },
+        ]),
+      ),
     ),
   );
   const qc = new QueryClient({
@@ -68,8 +79,46 @@ function renderAt(search: string) {
 
 const lastQuery = () => listQueries[listQueries.length - 1];
 
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+});
+
 afterEach(() => {
   window.history.replaceState(null, "", "/");
+});
+
+// The empty state replaces the table and its pager, so the pager's own
+// "past the end" safeguard never ran and ?page=5 stayed under "No employees".
+describe("Employees list past its last page", () => {
+  it("asks again for page 1 and drops ?page= from the address", async () => {
+    renderAt("?page=5", (params) =>
+      params.get("page") === "5"
+        ? {
+            data: [],
+            meta: { current_page: 5, last_page: 1, per_page: 25, total: 13 },
+            links: { first: null, last: null, prev: null, next: null },
+          }
+        : page([buildEmployee()]),
+    );
+
+    await screen.findByText("Abebe Kebede");
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(listQueries.some((q) => q.get("page") === "5")).toBe(true);
+    expect(lastQuery().get("page")).toBe("1");
+    expect(screen.queryByText(/no employees found/i)).not.toBeInTheDocument();
+  });
+
+  it("leaves a filter with no matches on its empty state", async () => {
+    renderAt("?q=zzz", () => ({
+      data: [],
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 },
+      links: { first: null, last: null, prev: null, next: null },
+    }));
+
+    await waitFor(() => expect(lastQuery()).toBeDefined());
+    expect(await screen.findByText(/no employees found/i)).toBeInTheDocument();
+    expect(window.location.search).toBe("?q=zzz");
+  });
 });
 
 // Filters lived in component state, and the list offered no status,
@@ -180,6 +229,94 @@ describe("Employees list filters", () => {
     await waitFor(() => expect(lastQuery()).toBeDefined());
     expect(lastQuery().get("filter[missing]")).toBeNull();
     expect(screen.queryByText(/Showing current employees/)).toBeNull();
+  });
+
+  describe("position", () => {
+    it("sends the chosen position and writes it to the address", async () => {
+      renderAt("");
+      await screen.findByText("Abebe Kebede");
+
+      fireEvent.click(screen.getByRole("combobox", { name: "Position" }));
+      fireEvent.click(await screen.findByRole("option", { name: "Driver" }));
+
+      await waitFor(() => expect(window.location.search).toBe("?position=P2"));
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBe("P2"),
+      );
+    });
+
+    it("reads the position from the address, selects it and sends it", async () => {
+      renderAt("?position=P1");
+
+      await screen.findByText("Abebe Kebede");
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBe("P1"),
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("combobox", { name: "Position" }),
+        ).toHaveTextContent("Accountant"),
+      );
+    });
+
+    it("treats a position the organisation does not have as All positions", async () => {
+      renderAt("?position=GONE");
+
+      await screen.findByText("Abebe Kebede");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("combobox", { name: "Position" }),
+        ).toHaveTextContent("All positions"),
+      );
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBeNull(),
+      );
+    });
+
+    it("returns to page 1 when the position changes", async () => {
+      renderAt("?page=3");
+      await screen.findByText("Abebe Kebede");
+
+      fireEvent.click(screen.getByRole("combobox", { name: "Position" }));
+      fireEvent.click(await screen.findByRole("option", { name: "Driver" }));
+
+      await waitFor(() => expect(window.location.search).toBe("?position=P2"));
+      expect(new URLSearchParams(window.location.search).has("page")).toBe(
+        false,
+      );
+    });
+
+    it("is cleared with the other filters", async () => {
+      renderAt("?position=P1&sort=-name");
+      await screen.findByText("Abebe Kebede");
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBe("P1"),
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /clear filters/i }));
+
+      await waitFor(() => expect(window.location.search).toBe("?sort=-name"));
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBeNull(),
+      );
+    });
+
+    it("exports the list narrowed to the position", async () => {
+      let exported: URLSearchParams | undefined;
+      server.use(
+        http.get("*/api/v1/employees/export", ({ request }) => {
+          exported = new URL(request.url).searchParams;
+          return HttpResponse.json({ csv: "name\n", count: 1 });
+        }),
+      );
+      renderAt("?position=P1");
+
+      await screen.findByText("Abebe Kebede");
+      fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+      await waitFor(() => expect(exported).toBeDefined());
+      expect(exported!.get("filter[position_id]")).toBe("P1");
+    });
   });
 
   it("clears the filters but keeps the sort", async () => {
