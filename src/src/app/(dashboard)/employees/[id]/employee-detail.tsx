@@ -369,8 +369,11 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
                 {editing ? (
                   <>
                     <div>
-                      <Label>{t("common.name", "Name")}</Label>
+                      <Label htmlFor="edit-name">
+                        {t("common.name", "Name")}
+                      </Label>
                       <Input
+                        id="edit-name"
                         value={editForm.name}
                         onChange={(e) =>
                           setEditForm((p) => ({ ...p, name: e.target.value }))
@@ -379,8 +382,11 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
                       />
                     </div>
                     <div>
-                      <Label>{t("common.email", "Email")}</Label>
+                      <Label htmlFor="edit-email">
+                        {t("common.email", "Email")}
+                      </Label>
                       <Input
+                        id="edit-email"
                         type="email"
                         value={editForm.email}
                         onChange={(e) =>

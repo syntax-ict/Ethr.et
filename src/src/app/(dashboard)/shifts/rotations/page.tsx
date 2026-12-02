@@ -389,8 +389,14 @@ export default function ShiftRotationsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label>{t("rotations_page.pattern", "Pattern")}</Label>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              <Label id="rotation-pattern-label">
+                {t("rotations_page.pattern", "Pattern")}
+              </Label>
+              <div
+                role="group"
+                aria-labelledby="rotation-pattern-label"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+              >
                 {form.steps.map((step) => (
                   <div
                     key={step.day_offset}
