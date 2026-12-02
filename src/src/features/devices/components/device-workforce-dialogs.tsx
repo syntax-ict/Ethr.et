@@ -334,12 +334,14 @@ export function ImportHistoryDialog({
 
         <div className="space-y-3">
           <div>
-            <Label>{t("devices_page.window", "Period")}</Label>
+            <Label htmlFor="history-window">
+              {t("devices_page.window", "Period")}
+            </Label>
             <Select
               value={window}
               onValueChange={(v) => setWindow(v as HistoryWindow)}
             >
-              <SelectTrigger className="mt-1">
+              <SelectTrigger id="history-window" className="mt-1">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

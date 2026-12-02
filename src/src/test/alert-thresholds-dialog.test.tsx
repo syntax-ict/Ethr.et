@@ -132,6 +132,8 @@ describe("<AlertThresholdsDialog>", () => {
     await screen.findByText("No alert rules yet");
 
     const valueInput = screen.getByPlaceholderText("5");
+    expect(screen.getByLabelText("Value")).toBe(valueInput);
+    expect(screen.getByLabelText("Severity")).toBeInTheDocument();
     fireEvent.change(valueInput, { target: { value: "12" } });
     fireEvent.click(screen.getByText("Add rule"));
 
