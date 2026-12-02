@@ -118,12 +118,13 @@ import en from "@/lib/i18n/locales/en.json";
  *    `compliance-card.tsx`, a list item with a badge, not a banner; and the
  *    wizard's leave prompt in `device-setup-wizard.tsx`, an inline
  *    `alertdialog` with its own buttons, not a message.
- * 16. A hand-built choice row: the literal text `role="radio"` or
+ * 17. A hand-built choice row: the literal text `role="radio"` or
  *    `role="tab"` in a `.tsx` file outside `components/ui/`. A button given
  *    one of those roles has the name but not the behaviour: every option is its
  *    own tab stop and the arrow keys do nothing (W-13 in
  *    `docs/audit/WEB-INTERFACE-GUIDELINES-2026-11-18.md`). One value among a
- *    few is `RadioGroup variant="segmented"`; panels below a list are `Tabs`.
+ *    few is `RadioGroup variant="segmented"` (`variant="cards"` for bordered
+ *    cards); panels below a list are `Tabs`.
  *    21 across 15 files on 2026-12-02, 14 across 8 after the first batch. The
  *    eight are the next batch: `login/otp/otp-form.tsx` (sign-in changes only
  *    by the owner's decision), `attendance/mobile/page.tsx` (the punch screen),

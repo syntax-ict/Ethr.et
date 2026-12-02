@@ -318,7 +318,7 @@ export function LifecycleTab({
                 {t("employee.lifecycle.new_status", "New Status")} *
               </Label>
               <RadioGroup
-                variant="segmented"
+                variant="cards"
                 aria-labelledby="transition_status_label"
                 aria-invalid={errors.to_status ? true : undefined}
                 value={selectedStatus ?? ""}
@@ -327,14 +327,10 @@ export function LifecycleTab({
                   if (status)
                     setValue("to_status", status, { shouldValidate: true });
                 }}
-                className="mt-2 grid min-h-0 w-full items-stretch justify-stretch gap-2 rounded-none bg-transparent p-0 text-foreground sm:grid-cols-2"
+                className="mt-2 sm:grid-cols-2"
               >
                 {allowed.map((status) => (
-                  <RadioGroupItem
-                    key={status}
-                    value={status}
-                    className="justify-start gap-2 whitespace-normal rounded-lg border-2 border-border p-3 text-left hover:border-primary/50 data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 data-[state=checked]:shadow-none"
-                  >
+                  <RadioGroupItem key={status} value={status}>
                     <div
                       className={cn(
                         "h-2.5 w-2.5 rounded-full",

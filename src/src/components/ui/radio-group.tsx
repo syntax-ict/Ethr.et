@@ -6,12 +6,14 @@ import { Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * `default` is a column of round radios. `segmented` is the pill look of
- * `ui/tabs`: a few short options in one row, one of them selected. It has real
- * radio semantics, so arrow keys move the choice and a screen reader says
- * "radio, 2 of 3", where a row of buttons would say neither.
+ * All three have real radio semantics, so arrow keys move the choice and a
+ * screen reader says "radio, 2 of 3", where a row of buttons would say neither.
+ * - `default`: a column of round radios.
+ * - `segmented`: the pill look of `ui/tabs`, a few short options in one row.
+ * - `cards`: each option a bordered card holding its own content (a dot, a
+ *   label); the caller sets the columns on the group.
  */
-type RadioGroupVariant = "default" | "segmented";
+type RadioGroupVariant = "default" | "segmented" | "cards";
 const VariantContext = React.createContext<RadioGroupVariant>("default");
 
 const RadioGroup = React.forwardRef<
@@ -40,6 +42,21 @@ const RadioGroupItem = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>
 >(({ className, children, ...props }, ref) => {
   const variant = React.useContext(VariantContext);
+
+  if (variant === "cards") {
+    return (
+      <RadioGroupPrimitive.Item
+        ref={ref}
+        className={cn(
+          "flex items-center gap-2 rounded-lg border-2 border-border p-3 text-left text-sm transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary/5",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </RadioGroupPrimitive.Item>
+    );
+  }
 
   if (variant === "segmented") {
     return (

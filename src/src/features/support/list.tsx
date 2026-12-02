@@ -22,8 +22,8 @@ export function StatusFilter({
   filters: Array<{ value: string; label: string; count: number | undefined }>;
   value: string;
   onChange: (value: string) => void;
-  /** The group's accessible name. Optional so the two callers keep compiling; they should pass it. */
-  label?: string;
+  /** The group's accessible name: the heading beside the filter. */
+  label: string;
 }) {
   return (
     <RadioGroup
