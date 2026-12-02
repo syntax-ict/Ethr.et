@@ -468,6 +468,8 @@ final class ReportEngine
     /** @return array<string, mixed> */
     private function attendanceRow(AttendanceRecord $r): array
     {
+        $share = app(RecordDayShares::class)->of($r);
+
         return [
             'employee_name' => $r->employee?->name,
             'employee_code' => $r->employee?->employee_code,
@@ -482,8 +484,8 @@ final class ReportEngine
             // `worked_minutes` attribute that no column or accessor provides,
             // so every row said 0.
             // From the work date read as a day, the record's share of its day (R8).
-            'worked_minutes' => ($share = app(RecordDayShares::class)->of($r))?->worked ?? $r->workedMinutes(),
-            'overtime_minutes' => $share?->overtime ?? $r->overtimeMinutes(),
+            'worked_minutes' => $share !== null ? $share->worked : $r->workedMinutes(),
+            'overtime_minutes' => $share !== null && $share->overtime !== null ? $share->overtime : $r->overtimeMinutes(),
         ];
     }
 

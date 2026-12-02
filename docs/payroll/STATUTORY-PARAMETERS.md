@@ -275,6 +275,7 @@ overtime limits stay `locked`: they only flag a run, but they are the law's.
 | `leave.sick.window_months` | 12 | all | no | 1156/2019, Art. 85 | no |
 | `leave.sick.half_pay_ratio` | 1/2 | all | no | 1156/2019, Art. 85 | no |
 | `leave.sick.month_rule` | `payroll_days` to 2026-12-31, `weekly_days` from 2027-01-01 (dated platform rows) | all | no | 1156/2019, Art. 85; ruled by the owner through the development session on 2026-12-01; no counsel or accountant has signed | no |
+| `attendance.day_reading` | `per_record` to 2026-12-31, `day` from 2027-01-01 (dated platform rows, locked). From the work date it names, a day's worked, late, early and missed minutes are read from the union of its records, and overlapping records pay overtime once on a carrier rated with the group's span (AR-MIN-08, AR-MIN-09, AR-OT-14). It depends on the work date alone; a period that holds both reads each side its own way | all | no (locked) | Owner's ruling 2026-12-01 through the development session, amended 2026-12-02; no accountant has signed | no |
 | `payroll.deduction_cap_ratio` | 1/3 of the month's wage | all | no (locked, `max`) | 1156/2019, Art. 59 | no |
 | `pension.applies_to` | every contract type | all | no | 1268/2022, Art. 2; research P11 | no |
 

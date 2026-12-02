@@ -10253,6 +10253,7 @@ export interface components {
             status_label: "Pending" | "Present" | "Late" | "Absent" | "Early Leave" | "On Leave" | "Holiday" | "Voided";
             worked_minutes: number;
             overtime_minutes: number;
+            overtime_counted_on: string | null;
             conflict: {
                 action: string;
                 with_record_public_id: string | null;
@@ -10302,6 +10303,7 @@ export interface components {
             status_label: "Pending" | "Present" | "Late" | "Absent" | "Early Leave" | "On Leave" | "Holiday" | "Voided";
             worked_minutes: number;
             overtime_minutes: number;
+            overtime_counted_on: string | null;
             conflict: {
                 action: string;
                 with_record_public_id: string | null;
@@ -18539,6 +18541,14 @@ export interface operations {
                         status: 422;
                         /** @constant */
                         detail: "This day is in an approved payroll run, so its attendance cannot be changed. Void the run first to reopen it.";
+                    } | {
+                        /** @constant */
+                        type: "https://ethr.et/errors/lateness-above-day";
+                        /** @constant */
+                        title: "Lateness above the day";
+                        /** @constant */
+                        status: 422;
+                        detail: string;
                     } | {
                         /** @constant */
                         type: "https://ethr.et/errors/invalid-state";

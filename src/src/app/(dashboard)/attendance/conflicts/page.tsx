@@ -587,6 +587,14 @@ function RecordSummary({
           </>
         )}
       </p>
+      {typeof record.overtime_counted_on === "string" && (
+        <p className="mt-1 text-muted-foreground">
+          {t(
+            "attendance.conflicts.counted_on",
+            "Overtime 0 min, counted on the other record",
+          )}
+        </p>
+      )}
     </div>
   );
 }

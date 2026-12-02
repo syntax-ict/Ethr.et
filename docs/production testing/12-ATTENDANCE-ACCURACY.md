@@ -208,7 +208,9 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-MIN-05 | Implemented | GC-BREAK-006, GC-NIGHT-008, GC-SHIFT-001, GC-WORK-003 | 05 ATT-009 | `cases/day.php`, `cases/night.php`, `cases/status.php` |
 | AR-MIN-06 | Implemented | GC-REST-001, GC-REST-002, GC-REST-003 | register only | `cases/overtime.php` |
 | AR-MIN-07 | Decided | GC-STATUS-008 | register only | `cases/status.php` |
-| AR-MIN-09 | Undecided | GC-DAY-016 | register only | `cases/day.php` |
+| AR-MIN-08 | Decided from 2027-01-01 | GC-DAYMIN-001 to GC-DAYMIN-007 (written by the other session; the engine's own pins are `tests/Feature/Attendance/DayMinutesTest.php`) | register only | `cases/day-minutes.php` |
+| AR-MIN-09 | Decided from 2027-01-01 | GC-DAY-016, GC-DAYMIN-002, GC-DAYMIN-005 | register only | `cases/day.php`, `cases/day-minutes.php` |
+| AR-OT-14 | Decided from 2027-01-01 | GC-OT-017 to GC-OT-022 (engine pins in `DayMinutesTest.php` and `DayReadingOvertimeTest.php`) | register only | `cases/overtime.php` |
 | AR-NIGHT-01 | Decided | GC-CHAN-001, GC-CHAN-002, GC-CHAN-003, GC-NIGHT-001, GC-NIGHT-002, GC-NIGHT-005, GC-OT-005, GC-OT-013 | 05 SHF-003; 05 SHF-004; 05 CAP-001; 05 CAP-001, MAN-002; 05 CAP-001, AIMP-002 | `cases/night.php`, `cases/overtime.php` |
 | AR-NIGHT-02 | Decided | GC-NIGHT-003, GC-NIGHT-004, GC-NIGHT-005, GC-NIGHT-006, GC-NIGHT-007 | 05 SHF-013 | `cases/night.php` |
 | AR-NIGHT-03 | Decided | GC-NIGHT-008 | register only | `cases/night.php` |
@@ -230,4 +232,4 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-STATUS-07 | Decided | GC-STATUS-005, GC-STATUS-010 | register only | `cases/status.php` |
 | AR-STATUS-08 | Implemented | GC-REST-003 | register only | `cases/overtime.php` |
 
-Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-MIN-08 (undecided), AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10, AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-STATUS-09, AR-MIN-11, AR-ABS-09, AR-ABS-10 (undecided).
+Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10, AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-STATUS-09, AR-MIN-11, AR-ABS-09, AR-ABS-10 (undecided).

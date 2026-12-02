@@ -180,3 +180,20 @@ None of these has been run. Each is a read-only query on production, to be run b
 - **A native read** of the Amharic and Afaan Oromoo strings is not done.
 - **Habru's punches and HR's sheet** (the real-world agreement of the session 1 report, criterion 7) are still owed.
 - **Nothing here is signed by an outside professional.** The sign-off pack stays unsigned.
+
+## Amendment of 2026-12-02: attendance batch B (AR-MIN-08, AR-MIN-09, AR-OT-14)
+
+After the plan review, the owner, through the development session, amended the three attendance items of batch B. No accountant has signed, and nothing here is an outside signature. The amended rulings R0 to R9 replace the wording above where they differ:
+
+- **R0, dating by work date.** The day reading applies to every work date on or after 2027-01-01, for every reader. It is the locked platform rule `attendance.day_reading` (two dated rows, `per_record` and `day`), not a date taken from the period. A period that holds both sides reads each its own way, in the timesheet and in payroll alike.
+- **R1, worked.** The minutes covered by the union of the day's spans, less max(0, the break less the gaps between sessions). The gap between two sessions counts toward the break (08:25 to 10:00 and 13:01 to 17:30 is 364, not 304).
+- **R2, missed.** Late + early + the minutes between sessions inside the shift's window that the break does not cover. Late from the earliest check-in, early from the latest check-out. It is the most a lateness decision may deduct for the day, counting approved and pending decisions on all the day's records, checked when filed and again when approved.
+- **R3, split shifts.** The scheduled gap is taken from the union, and a late return reads the same whether it is one record or two.
+- **R4.** While a record of the day is open its early minutes are 0 and the day is not settled.
+- **R5, carrier.** Longest span among the group's records with a shift, then earliest check-in, then lowest id; with no shift among them, the longest of all.
+- **R6.** Records of two work dates that overlap: the later-dated record is read from the earlier one's check-out, and it is listed (`overtime_clipped`) for HR.
+- **R7.** The day's shift is that of the earliest record that has one.
+- **R8.** Each record's share is the minutes no earlier record covers, the break taken from the earliest record first. Other records of an overtime group show 0 and name the carrier (`overtime_counted_on`).
+- **R9.** The answer to a punch that opens a second session does not state late minutes.
+
+This replaces "per-record lists show span minus break on the earliest record only" in the AR-MIN-08 row above. Built in the pull request of 2026-12-02 (BASELINE 25cv); the register's rows move to Decided in the change that adds their golden cases.
