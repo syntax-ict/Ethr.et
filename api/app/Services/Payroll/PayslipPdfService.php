@@ -83,6 +83,7 @@ final class PayslipPdfService
             'employer_pension_rate' => self::rate($entry, 'employer_rate'),
             'other_deductions_cents' => $entry->other_deductions_cents,
             'deductions' => self::deductionLines($entry->getAttribute('deductions'), $locale),
+            'not_taken_lines' => self::notTakenLines($entry, $locale),
             'net_cents' => $entry->net_cents,
             'generated_at' => $reader->dateTime(now()),
             'is_voided' => $entry->payrollRun->status === 'voided',
@@ -181,6 +182,29 @@ final class PayslipPdfService
                 ? (string) __($key, [], $locale)
                 : ucfirst(str_replace('_', ' ', $type));
             $lines[] = $deduction;
+        }
+
+        return $lines;
+    }
+
+    /**
+     * What was not taken because net pay may not fall below 0 (PYR-NET-02),
+     * with the reason in the reader's language: a loan instalment and cost
+     * sharing, each only when the entry's log says something was left on the
+     * balance. An entry from before log 1.12 has none.
+     *
+     * @return list<array{label: string, amount_cents: int}>
+     */
+    private static function notTakenLines(PayrollEntry $entry, string $locale): array
+    {
+        $lines = [];
+        $loan = (int) (self::step($entry, 'loan_deductions')['not_taken_cents'] ?? 0);
+        if ($loan > 0) {
+            $lines[] = ['label' => (string) __('payslip.not_taken_loan', [], $locale), 'amount_cents' => $loan];
+        }
+        $costSharing = (int) (self::step($entry, 'cost_sharing')['not_taken_cents'] ?? 0);
+        if ($costSharing > 0) {
+            $lines[] = ['label' => (string) __('payslip.not_taken_cost_sharing', [], $locale), 'amount_cents' => $costSharing];
         }
 
         return $lines;
