@@ -265,7 +265,9 @@ function BranchRulesDialog({
                 key={key}
                 className="flex flex-wrap items-center justify-between gap-2"
               >
-                <Label className="text-sm">{switchLabel[key]}</Label>
+                <Label htmlFor={`branch-switch-${key}`} className="text-sm">
+                  {switchLabel[key]}
+                </Label>
                 <Select
                   value={
                     current === null || current === undefined
@@ -277,6 +279,7 @@ function BranchRulesDialog({
                   onValueChange={(v) => setSwitch(key, v)}
                 >
                   <SelectTrigger
+                    id={`branch-switch-${key}`}
                     className="w-[210px]"
                     aria-label={switchLabel[key]}
                   >
@@ -362,7 +365,7 @@ function BranchRulesDialog({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label className="text-sm">
+            <Label htmlFor="branch-device-binding" className="text-sm">
               {t("branch_rules.device_binding", "Registered phone")}
             </Label>
             <Select
@@ -376,6 +379,7 @@ function BranchRulesDialog({
               }
             >
               <SelectTrigger
+                id="branch-device-binding"
                 className="w-[210px]"
                 aria-label={t(
                   "branch_rules.device_binding",
@@ -400,7 +404,7 @@ function BranchRulesDialog({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label className="text-sm">
+            <Label htmlFor="branch-presence-checks" className="text-sm">
               {t("branch_rules.presence_checks", "Presence checks")}
             </Label>
             <Select
@@ -418,6 +422,7 @@ function BranchRulesDialog({
               }
             >
               <SelectTrigger
+                id="branch-presence-checks"
                 className="w-[210px]"
                 aria-label={t(
                   "branch_rules.presence_checks",
