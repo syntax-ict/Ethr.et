@@ -6320,6 +6320,45 @@ Readers: `PayrollEngine::unexplainedAbsences` and `unexplainedAbsencesFor` (so t
 
 Under the old 1.2 times limit, about 149 seconds in the accuracy suite, every accuracy survivor slower than that was a timeout. A survivor that crosses the new limit now shows as a named timeout line, not a silent catch.
 
+**Every group at factor 2.** CI run 46830635352, at `d45bbb8bc3`, ran all eight groups on the accuracy suite. Old figures are from run 46379625947 on 2026-11-30 at the plugin's own limit. "Caught" is tested over mutants.
+
+| Group | Mutants | Untested | Timeout | Tested | Caught | Old mutants | Old timeout | Old caught |
+|---|---|---|---|---|---|---|---|---|
+| `engine` | 613 | 238 | 2 | 373 | 60.8% | 480 | 3 | 47.1% |
+| `shifts` | 305 | 132 | 5 | 168 | 55.1% | 231 | 73 | 53.2% |
+| `overtime` | 330 | 105 | 1 | 224 | 67.9% | 207 | 66 | 67.6% |
+| `days` | 427 | 163 | 0 | 264 | 61.8% | 425 | 5 | 55.5% |
+| `payroll-engine` | 778 | 335 | 1 | 442 | 56.8% | 721 | 5 | 58.7% |
+| `payroll-parts` | 361 | 139 | 0 | 222 | 61.5% | 361 | 0 | 61.5% |
+| `leave` | 373 | 138 | 0 | 235 | 63.0% | 264 | 6 | 65.2% |
+| `calendar` | 406 | 167 | 2 | 237 | 58.4% | 406 | 27 | 58.4% |
+| **All eight** | **3,593** | **1,417** | **11** | **2,165** | **60.3%** | 3,095 | 185 | 57.5% |
+
+- **Timeouts fell from 185 to 11.** Each of the 11 is named in its group's results file.
+- **`calendar` is the clean control.** Its code did not change: 406 mutants and 237 tested both times. All 25 of the timeouts it lost reappear as survivors, and none as kills.
+- **`payroll-parts` is the same on both runs.**
+- **Mutant counts grew elsewhere.** In the other groups the code grew between the runs (split shifts #986 and #992, the minute cut #1008, and the survivor PRs), so there the old and new figures are not like for like.
+- **The plugin's own printed score was wrong by most in `overtime`.** It printed 99.52% on 2026-11-30; tested over mutants is 67.9% now.
+
+The 11 timeouts each ended exactly at their limit:
+
+| File and line | Mutator | Count |
+|---|---|---|
+| `EthiopianCalendar.php:230` | `PostDecrementToPostIncrement` | 1 |
+| `EthiopianCalendar.php:232` | `SmallerOrEqualToGreater` | 1 |
+| `AttendanceEngine.php:129` | `IfNegated` | 1 |
+| `AttendanceEngine.php:131` | `RemoveMethodCall` | 1 |
+| `OvertimeClassifier.php:94` | `RemoveMethodCall` | 1 |
+| `PayrollEngine.php:1669` | `ContinueToBreak` | 1 |
+| `ShiftMatcher.php:380` and `:381` | `UnwrapArrayMap` | 2 |
+| `ShiftRotation.php:46` and `:47` | `RemoveArrayItem` | 2 |
+| `Shift.php:46` | `RemoveArrayItem` | 1 |
+
+The two calendar mutants turn a loop counter or its bound around, so they look like real infinite loops. The rest were not read.
+
+Survivors came close to the limit in three groups. The slowest survivor in `days` took 216 s of 255 s, in `leave` 250 s of 304 s, and in `payroll-parts` 91 s of 247 s.
+
 **Not verified.**
-- **Other groups at factor 2.** Shifts and overtime, which recorded many timeouts (overtime 66), have not been run.
+- **The 11 timeouts.** Whether each is a real loop or a slow survivor has not been read from the code.
+- **The default suite.** It was rerun only for `days`.
 - **Real infinite loops.** A mutant that is slow because of a real infinite loop still ends as a timeout; the results file is what shows which.
