@@ -295,14 +295,16 @@ export function ScheduleDialog({
             </Alert>
           )}
           <div>
-            <Label>{t("reports_page.frequency")}</Label>
+            <Label htmlFor="schedule-frequency">
+              {t("reports_page.frequency")}
+            </Label>
             <Select
               value={frequency}
               onValueChange={(v) =>
                 setFrequency(v as "daily" | "weekly" | "monthly")
               }
             >
-              <SelectTrigger className="mt-1">
+              <SelectTrigger id="schedule-frequency" className="mt-1">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -320,9 +322,12 @@ export function ScheduleDialog({
           </div>
 
           <div>
-            <Label>{t("reports_page.recipients")}</Label>
+            <Label htmlFor="schedule-recipients">
+              {t("reports_page.recipients")}
+            </Label>
             <div className="mt-1 flex gap-2">
               <Input
+                id="schedule-recipients"
                 type="email"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}

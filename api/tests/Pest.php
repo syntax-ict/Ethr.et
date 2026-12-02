@@ -14,7 +14,11 @@ use App\Services\CurrentTenant;
 use App\Services\Features\FeatureGate;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\MutationTelemetry;
 use Tests\TestCase;
+
+// Inert unless MUTATION_TIMEOUT_FACTOR is set (scripts/gates.sh mutation).
+MutationTelemetry::register();
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)

@@ -14,6 +14,7 @@ use App\Http\Resources\AttendancePunchResource;
 use App\Http\Resources\AttendanceRecordResource;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\AttendanceEngine;
 use App\Services\Attendance\AttendanceInput;
 use App\Services\Attendance\Device\AttendanceDeviceGate;
@@ -218,6 +219,8 @@ class AttendanceController extends Controller
 
     public function today(Request $request): JsonResponse
     {
+        // AR-ABS-10: present is an attended record (not voided, holding a
+        // punch). AR-ABS-11: absent only on or after the attendance start date.
         Gate::authorize('attendance.viewAll');
 
         $date = TenantTime::today(app(CurrentTenant::class)->get());
@@ -236,20 +239,23 @@ class AttendanceController extends Controller
         // Absent means expected at work with no check-in. Expected comes from
         // ExpectedDays, so leavers, leave, holidays and rest days are not.
         $expected = $this->expectedDays->onDate($employees, $date);
-        $checkedIn = array_flip($records->whereNotNull('check_in')->pluck('employee_id')->all());
         $kinds = collect($expected);
 
         // Present is everyone who checked in, counted once. Counting only
         // the rated statuses left out a PENDING punch (no shift to rate it
         // against), so a new organisation's first check-ins showed nobody
         // present and nobody absent.
-        $attended = $records->where('status', '!=', AttendanceStatus::VOIDED)->whereNotNull('check_in');
+        $attended = $records->filter(fn (AttendanceRecord $r): bool => $r->status !== AttendanceStatus::VOIDED && ($r->check_in !== null || $r->check_out !== null));
+        $checkedIn = array_flip($attended->pluck('employee_id')->all());
+        $absenceCounts = app(AbsenceWindow::class)->countsOn((int) app(CurrentTenant::class)->get()?->id, $today);
 
         return response()->json([
             'date' => $today,
             'total_employees' => $kinds->reject(fn (ExpectedDay $kind): bool => $kind === ExpectedDay::NOT_EMPLOYED)->count(),
             'present' => $attended->pluck('employee_id')->unique()->count(),
-            'absent' => $kinds->filter(fn (ExpectedDay $kind, int $id): bool => $kind === ExpectedDay::WORKDAY && ! isset($checkedIn[$id]))->count(),
+            'absent' => $absenceCounts
+                ? $kinds->filter(fn (ExpectedDay $kind, int $id): bool => $kind === ExpectedDay::WORKDAY && ! isset($checkedIn[$id]))->count()
+                : 0,
             'late' => $records->where('status', AttendanceStatus::LATE)->count(),
             'early_leave' => $records->where('status', AttendanceStatus::EARLY_LEAVE)->count(),
             'on_leave' => $kinds->filter(fn (ExpectedDay $kind): bool => $kind === ExpectedDay::ON_LEAVE)->count(),

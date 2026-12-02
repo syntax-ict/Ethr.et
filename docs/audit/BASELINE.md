@@ -6323,3 +6323,94 @@ Readers: `PayrollEngine::unexplainedAbsences` and `unexplainedAbsencesFor` (so t
 **Merged with [25cr](#25cr-the-days-group-28-surviving-mutants-now-fail-a-test-2026-12-01).** 25cr landed first with AR-ABS-10 as an Undecided row and its own reading of `peer` in the oracle. This ruling replaces both: the register row is the Decided one above, and the oracle reads `peer` through the span and the start. 25cr's `GC-ABS-009` (a peer record dated after the days read) keeps its hand value and now cites AR-ABS-10 beside AR-ABS-05, since "a record dated outside the span never counts" is the rule it exercises.
 
 **Not done or not verified.** The migration was not run on MariaDB here (done by the owner's side). The new settings field was not seen in a browser. The page's own vitest (`settings-help-standard`) and `tsc` first failed on this checkout because `@radix-ui/react-radio-group` was missing from its copied `node_modules`; after `npm ci` both passed, and `./scripts/gates.sh quick` ended "All gates passed". The am and om wording of the four new strings was not read by a native speaker. Saving `attendance_start_date` bumps `DashboardCacheVersion`, so the dashboard's cached rate does not keep the old start date; a settings test pins it. Regenerating the API contract locally also rewrote `PayrollRunTrail.created_at` and `Position.access_role` (the local database differs from CI's); those hunks were left out of `generated.ts` and `api-reference.json`, which carry only this change.
+
+### 25cv. Today's attendance counts follow AR-ABS-10 and AR-ABS-11 (2026-12-02)
+
+**Why.** [25cs](#25cs-absences-read-through-one-window-ar-abs-10-and-ar-abs-11-2026-12-01) put payroll, the timesheet, reconciliation, the absence report, the timeline and the executive dashboard behind one window, and left three live readers of today on the old rule. `GET /attendance/today`, the manager and department dashboards (`ManagerDashboardService::attendanceToday`) and the team view (`TeamMonitoringController`) all called a workday with no record absent. An organisation that had not begun recording, or whose start date was still ahead, showed every employee absent; a voided record with a check-in hid an absence in `/attendance/today` and counted as present on the manager dashboard.
+
+**What changed.** `AbsenceWindow::countsOn(tenant, day)` is AR-ABS-11 alone: true only when there is a start date and the day is on or after it. Today is not over, so it takes neither the yesterday clip nor the span test, the same reading the executive dashboard's today figure uses. `GET /attendance/today` builds its checked-in set from attended records only (not voided, holding a punch) and reports `absent` 0 unless `countsOn`. `ManagerDashboardService::attendanceToday` reads `->attended()` records, counts `present` as distinct employees with one, and reports `absent` 0 unless `countsOn`; the department view shares it. `GET /team/attendance/today` reads `->attended()` records, so a voided record no longer turns an absence into `voided`, and reads a workday member with no record as `not_tracked` (the word the timeline uses) unless `countsOn`; the summary's `absent` follows. `GET /team/attendance/summary` reads `->attended()` records and counts a day's absences only inside `AbsenceWindow::for` for the past, and for today only when `countsOn`. A day outside that still lists who was in, with `absent` 0, when it holds attended records (a trial punch before HR's date stays visible); a day outside with none is not listed, as a day with no due members and no records already was. `GET /attendance/today` takes a record holding a check-out only as attended, as `AttendanceRecord::scopeAttended()` does.
+
+**Tenancy.** No new `withoutGlobalScope`; the inventory test and the count in the project `CLAUDE.md` do not move. `countsOn` reads through `startDate`, which states `tenant_id` on scoped models. The three readers are tenant requests; with no tenant resolved the id is 0, which reads no start date and counts no absence.
+
+**What changes for organisations already live.** An organisation with no HR start date takes the date of its first attended record, so nothing changes for one that has recorded for a while. One that has never recorded shows 0 absent and `not_tracked` in the team list where it showed everyone absent. A voided record no longer makes someone present on the manager dashboard or hides their absence on the organisation's today. No migration.
+
+**Review.** An independent review (Opus, 2026-12-02) of the first implementation found three defects, each verified in the code and fixed: the team today list let a voided record read `voided` instead of absent; `/attendance/today` required a check-in where `scopeAttended()` accepts a check-out alone; and the team summary dropped presence on a day before the start date, which AR-ABS-11 does not say. A case was added for each.
+
+**Evidence.** Measured 2026-12-02 on SQLite and PHP 8.3. New `tests/Feature/Attendance/TodayCountsWindowTest.php`, 10 cases. With `ExpectedDaysTest` after the review fixes: 27 passed (191 assertions). After the review fixes, `tests/Feature/Attendance`, `tests/Feature/Dashboard`, `tests/Feature/NextSteps`, `tests/Unit`, `tests/Feature/Security` (bypass inventory and cross-tenant sweep included), `tests/Feature/Navigation` and `StartingPasswordGateTest`, run together: 1671 passed, 3 incomplete, none failed (11605 assertions). The first draft's seven cases: 7 passed (45 assertions). `tests/Feature/Attendance`, `tests/Feature/Dashboard`, `tests/Unit` and the team summary, team today, attendance engine and manager portal tests, run together before the one fixture fix below: 922 passed, 3 incomplete, 1 failed (8234 assertions). After the fix `ExpectedDaysTest` and `TodayCountsWindowTest`: 24 passed (175 assertions). `DepartmentDashboardTest`, `StartingPasswordGateTest`, `NavigationBadgesTest` and `tests/Feature/NextSteps`: 92 passed (449 assertions). Pint clean. PHPStan on the four changed `app/` files: no errors. `./scripts/gates.sh quick`: all gates passed (composer, Pint, i18n, Prettier, ESLint with 15 existing warnings, tsc, docs links). `./scripts/gates.sh docs`: passed. `scripts/api-types-check.sh` carries no hunk from this change (the docblocks first put on the controller methods were published by Scramble as operation summaries, so they became plain comments inside the methods); it still fails on three hunks that the local database produces (`minimum: 0` and two nullable date-time fields), the drift 25cs already records, and `generated.ts` was not regenerated.
+
+**Existing test changed, no assertion weakened.** `ExpectedDaysTest` "the team view drops leavers and shows a holiday as a holiday" read an `absent` member in an organisation that had never recorded; it now gives the fixture HR's start date of 2026-10-01. Its assertions are unchanged.
+
+**Not done.** No frontend change: `not_tracked` is a new value of the team list's `status`; a search of `src/src` for the team list's other statuses (`checked_in`, `early_leave`) found no screen that maps them, so none was changed, but none was seen in a browser. The full backend suite and MariaDB were not run.
+
+### 25cx. Mutation timeouts hid survivors: the limit gets headroom and every timeout is named (2026-12-02)
+
+**Why.** The plugin (`pestphp/pest-plugin-mutate` 3.0.5) counts a mutant whose tests it stopped on a time limit as caught. On the days group, accuracy suite, main at `0836ec88eb` recorded 61 untested, 100 timeout and 264 tested, against 154 untested, 7 timeout and 264 tested at `d02f4e24fe`. The tested count did not move; about 90 survivors moved into the timeout column. The score read higher than the tests earned, because a timeout counts as caught. The CI log lists only the untested ids, so the timeouts could not be identified afterwards.
+
+**Mechanism.** The limit for one mutant is the initial suite duration plus the larger of 5 seconds and 20 percent of it, so 1.2 times the initial run. The initial run is serial: the plugin takes `--parallel` for itself. The mutants then run four at a time on a four vCPU runner, and with `--bail` a killed mutant stops early while a survivor runs every covering test to the end. Under four way contention a survivor with a large covering set exceeded the 20 percent headroom and was recorded as a timeout.
+
+**What changed.** `api/tests/Support/MutationTelemetry.php` swaps the plugin's `TelemetryRepository` in the container for a subclass that multiplies the initial duration by `MUTATION_TIMEOUT_FACTOR`, so no vendor file is patched. It also registers two subscribers that append one line per untested or timeout mutant to `MUTATION_RESULT_LOG`: kind, mutant id, file and line, mutator, duration and limit. `api/tests/Pest.php` calls `register()`, which does nothing unless the factor is a number of at least 1, and does nothing in a mutant's own process. `./scripts/gates.sh mutation` defaults the factor to 2, so the limit is 2.4 times the initial run (`MUTATION_TIMEOUT_FACTOR=1` keeps the plugin's own limit and still writes the file), writes `storage/logs/mutation-<group>-<suite>-results.txt`, and prints and adds to the job summary the factor, the counts, every timeout line, and the share caught by a failing test (tested over tested, untested and timeout). `.github/workflows/mutation.yml` uploads the results file with the log.
+
+**Proof.** CI run 46811159219 on this branch at `9f1f29b971`, days group, both suites, factor 2. The expected outcome was written down before the run. No local gate run was possible, because this machine has no PCOV or Xdebug.
+
+| Suite | Untested | Timeout | Tested | Caught by a failing test |
+|---|---|---|---|---|
+| accuracy | 163 | 0 | 264 | 264 of 427 = 61.8% |
+| default | 35 | 0 | 394 | 394 of 429 = 91.8% |
+
+- **Tested did not move.** Tested is 264 in the accuracy suite, the same as at `d02f4e24fe` and at `0836ec88eb`. The change alters how a survivor is recorded, never whether a test fails, and every former timeout is now a named survivor.
+- **Survivor ids, against the 154 at `d02f4e24fe`.** Ten ids are new and one is gone. #1008 moved lines in `TimesheetLedger.php`, which changes some ids, so this difference is not read as kills.
+- **Above the written range.** Untested came out at 163. The range written beforehand was 90 to 155, on the guess that newer cases would kill some survivors. Tested stayed at 264, so they killed at most one.
+- **The four `rank()` mutants.** `23389528cfd74e2b`, `83e6ff59f2d637f1`, `e240638ef9ec68d3` and `fcd0235d13cea267` all came out untested in the default suite, as equivalent mutants should.
+- **The gate's own summary.** It printed these counts from the job log, which proves the parsing in `gates.sh` end to end.
+
+**Headroom is real but not wide.** Factor 2 leaves about 20 percent margin on this group:
+
+| Suite | Slowest survivor | Limit | Times the initial run |
+|---|---|---|---|
+| accuracy | 242.1 s | 297 s (initial run about 124 s) | about 1.95 |
+| default | 173.3 s | 254 s | about 1.64 |
+
+Under the old 1.2 times limit, about 149 seconds in the accuracy suite, every accuracy survivor slower than that was a timeout. A survivor that crosses the new limit now shows as a named timeout line, not a silent catch.
+
+**Every group at factor 2.** CI run 46830635352, at `d45bbb8bc3`, ran all eight groups on the accuracy suite. Old figures are from run 46379625947 on 2026-11-30 at the plugin's own limit. "Caught" is tested over mutants.
+
+| Group | Mutants | Untested | Timeout | Tested | Caught | Old mutants | Old timeout | Old caught |
+|---|---|---|---|---|---|---|---|---|
+| `engine` | 613 | 238 | 2 | 373 | 60.8% | 480 | 3 | 47.1% |
+| `shifts` | 305 | 132 | 5 | 168 | 55.1% | 231 | 73 | 53.2% |
+| `overtime` | 330 | 105 | 1 | 224 | 67.9% | 207 | 66 | 67.6% |
+| `days` | 427 | 163 | 0 | 264 | 61.8% | 425 | 5 | 55.5% |
+| `payroll-engine` | 778 | 335 | 1 | 442 | 56.8% | 721 | 5 | 58.7% |
+| `payroll-parts` | 361 | 139 | 0 | 222 | 61.5% | 361 | 0 | 61.5% |
+| `leave` | 373 | 138 | 0 | 235 | 63.0% | 264 | 6 | 65.2% |
+| `calendar` | 406 | 167 | 2 | 237 | 58.4% | 406 | 27 | 58.4% |
+| **All eight** | **3,593** | **1,417** | **11** | **2,165** | **60.3%** | 3,095 | 185 | 57.5% |
+
+- **Timeouts fell from 185 to 11.** Each of the 11 is named in its group's results file.
+- **`calendar` is the clean control.** Its code did not change: 406 mutants and 237 tested both times. All 25 of the timeouts it lost reappear as survivors, and none as kills.
+- **`payroll-parts` is the same on both runs.**
+- **Mutant counts grew elsewhere.** In the other groups the code grew between the runs (split shifts #986 and #992, the minute cut #1008, and the survivor PRs), so there the old and new figures are not like for like.
+- **The plugin's own printed score was wrong by most in `overtime`.** It printed 99.52% on 2026-11-30; tested over mutants is 67.9% now.
+
+The 11 timeouts each ended exactly at their limit:
+
+| File and line | Mutator | Count |
+|---|---|---|
+| `EthiopianCalendar.php:230` | `PostDecrementToPostIncrement` | 1 |
+| `EthiopianCalendar.php:232` | `SmallerOrEqualToGreater` | 1 |
+| `AttendanceEngine.php:129` | `IfNegated` | 1 |
+| `AttendanceEngine.php:131` | `RemoveMethodCall` | 1 |
+| `OvertimeClassifier.php:94` | `RemoveMethodCall` | 1 |
+| `PayrollEngine.php:1669` | `ContinueToBreak` | 1 |
+| `ShiftMatcher.php:380` and `:381` | `UnwrapArrayMap` | 2 |
+| `ShiftRotation.php:46` and `:47` | `RemoveArrayItem` | 2 |
+| `Shift.php:46` | `RemoveArrayItem` | 1 |
+
+The two calendar mutants turn a loop counter or its bound around, so they look like real infinite loops. The rest were not read.
+
+Survivors came close to the limit in three groups. The slowest survivor in `days` took 216 s of 255 s, in `leave` 250 s of 304 s, and in `payroll-parts` 91 s of 247 s.
+
+**Not verified.**
+- **The 11 timeouts.** Whether each is a real loop or a slow survivor has not been read from the code.
+- **The default suite.** It was rerun only for `days`.
+- **Real infinite loops.** A mutant that is slow because of a real infinite loop still ends as a timeout; the results file is what shows which.

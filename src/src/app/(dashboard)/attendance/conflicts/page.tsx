@@ -106,7 +106,7 @@ export default function AttendanceConflictsPage() {
     toast.success(
       t(
         "attendance.conflicts.join_result",
-        "Joined :joined days. :left left as they were.",
+        "Days joined: :joined. Left as they were: :left.",
         { joined: joinDays.state.joined, left: joinDays.state.left },
       ),
     );

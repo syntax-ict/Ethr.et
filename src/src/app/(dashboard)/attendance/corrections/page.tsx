@@ -675,8 +675,11 @@ function RequestDialog({
           className="space-y-4"
         >
           <div>
-            <Label>{t("attendance.date_required")}</Label>
+            <Label htmlFor="correction-date">
+              {t("attendance.date_required")}
+            </Label>
             <DualCalendarDateInput
+              id="correction-date"
               value={form.date}
               onChange={(v) =>
                 setForm((p) => ({ ...p, date: v, record_public_id: "" }))

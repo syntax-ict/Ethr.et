@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -230,33 +231,30 @@ function PulseCard() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div
-          role="radiogroup"
+        <RadioGroup
+          variant="cards"
           aria-label={t(
             "voice.pulse_question",
             "How was work for you this week?",
           )}
-          className="grid grid-cols-5 gap-2"
+          value={score === null ? "" : String(score)}
+          onValueChange={(next) => {
+            const face = FACES.find((f) => String(f.score) === next);
+            if (face) setScore(face.score);
+          }}
+          className="grid-cols-5"
         >
           {FACES.map(({ score: s, icon: Icon }) => (
-            <button
+            <RadioGroupItem
               key={s}
-              type="button"
-              role="radio"
-              aria-checked={score === s}
-              onClick={() => setScore(s)}
-              className={cn(
-                "flex flex-col items-center gap-1.5 rounded-xl border p-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                score === s
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted",
-              )}
+              value={String(s)}
+              className="flex-col gap-1.5 rounded-xl border text-center text-xs font-medium text-muted-foreground data-[state=unchecked]:hover:bg-muted data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary"
             >
               <Icon className="h-7 w-7" aria-hidden="true" />
               {faceLabel(s)}
-            </button>
+            </RadioGroupItem>
           ))}
-        </div>
+        </RadioGroup>
 
         <div>
           <p className="text-sm font-medium">

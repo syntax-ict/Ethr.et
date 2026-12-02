@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,13 @@ export default function GlobalError({
   reset: () => void;
 }) {
   const { t } = useT();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // The page was replaced by this one, so focus lands on the message instead
+  // of on a page that changed silently.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     // Guarded on the DSN so a build without one carries no Sentry code (see
@@ -43,15 +50,24 @@ export default function GlobalError({
         />
       </div>
 
-      <h1 className="mt-6 text-title text-foreground">
-        {t("error.title", "Something went wrong")}
-      </h1>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        {t(
-          "error.description_global",
-          "An unexpected error occurred. Please try again or return to the dashboard.",
-        )}
-      </p>
+      <div
+        role="alert"
+        className="flex flex-col items-center [&_h1]:outline-none"
+      >
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-6 text-title text-foreground"
+        >
+          {t("error.title", "Something went wrong")}
+        </h1>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+          {t(
+            "error.description_global",
+            "An unexpected error occurred. Please try again or return to the dashboard.",
+          )}
+        </p>
+      </div>
 
       {error.digest && (
         <p className="mt-3 font-mono text-xs text-muted-foreground">

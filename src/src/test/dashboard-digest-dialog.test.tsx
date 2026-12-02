@@ -119,6 +119,7 @@ describe("<DashboardDigestDialog>", () => {
     await screen.findByText("No digests scheduled");
 
     const emailInput = screen.getByPlaceholderText("ceo@example.com");
+    expect(screen.getByLabelText("Recipients")).toBe(emailInput);
     fireEvent.change(emailInput, { target: { value: "hr@example.com" } });
     fireEvent.click(screen.getByText("Add"));
 

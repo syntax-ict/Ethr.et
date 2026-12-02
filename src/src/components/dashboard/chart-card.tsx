@@ -1,11 +1,63 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ReactNode,
+} from "react";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
 
 /** How a chart card is being read: drawn, or as the figures behind it. */
 export type ChartView = "chart" | "table";
+
+interface ChartNameValue {
+  label?: string;
+  labelledBy?: string;
+}
+
+/** The name a card gives the drawing inside it; empty outside a card. */
+const ChartName = createContext<ChartNameValue>({});
+
+/**
+ * The drawn chart, and only the drawing: a picture with the card's name, so a
+ * screen reader says what it is instead of reading every axis tick. Keep the
+ * loading, error and empty states, and anything with a button, outside it,
+ * since everything inside an image is hidden from assistive technology. Leave
+ * out a chart whose bars answer clicks, and a grid whose cells are named
+ * images already.
+ *
+ * `label` overrides the card's name, for a card that holds two drawings.
+ * Without any name it renders its children bare rather than an unnamed image.
+ */
+export function ChartPicture({
+  children,
+  className,
+  label,
+}: {
+  children: ReactNode;
+  className?: string;
+  label?: string;
+}) {
+  const name = useContext(ChartName);
+  const labelledBy = label ? undefined : name.labelledBy;
+  const text = label ?? name.label;
+  if (!text && !labelledBy) {
+    return className ? <div className={className}>{children}</div> : children;
+  }
+  return (
+    <div
+      role="img"
+      aria-label={text}
+      aria-labelledby={labelledBy}
+      className={className}
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * The frame every dashboard chart and panel sits in: a title, an optional
@@ -41,6 +93,12 @@ export function ChartCard({
   const { t } = useT();
   const [view, setView] = useState<ChartView>("chart");
   const switchable = typeof children === "function";
+  const generatedId = useId();
+  const headingId = titleId ?? generatedId;
+  // What a `<ChartPicture>` in this card is called: the title itself when it
+  // is a string, otherwise the heading that holds it.
+  const name: ChartNameValue =
+    typeof title === "string" ? { label: title } : { labelledBy: headingId };
 
   return (
     <section
@@ -53,7 +111,7 @@ export function ChartCard({
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5">
         <div className="min-w-0">
           <h3
-            id={titleId}
+            id={headingId}
             className="text-sm font-semibold leading-6 tracking-tight text-foreground"
           >
             {title}
@@ -83,7 +141,9 @@ export function ChartCard({
         )}
       </header>
       <div className={cn("min-w-0 flex-1 px-5 pb-5 pt-4", contentClassName)}>
-        {typeof children === "function" ? children(view) : children}
+        <ChartName.Provider value={name}>
+          {typeof children === "function" ? children(view) : children}
+        </ChartName.Provider>
       </div>
       {footer && (
         <footer className="border-t border-border px-5 py-3 text-xs text-muted-foreground">

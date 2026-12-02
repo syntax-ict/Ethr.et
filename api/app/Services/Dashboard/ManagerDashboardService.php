@@ -12,6 +12,7 @@ use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\User;
 use App\Services\Approval\DecidableApprovals;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\CurrentTenant;
 use App\Support\TenantTime;
@@ -47,7 +48,9 @@ final class ManagerDashboardService
     /**
      * Present, absent and late today among the given employees. Shared with
      * the department view, so a department head and a supervisor count a day
-     * the same way.
+     * the same way. A record counts as present only when it is attended
+     * (AR-ABS-10: not voided, holding a punch), and nobody is absent before
+     * the attendance start date (AR-ABS-11).
      *
      * @param  list<int>  $teamIds
      * @return array{present: int, absent: int, late: int}
@@ -58,23 +61,27 @@ final class ManagerDashboardService
             return ['present' => 0, 'absent' => 0, 'late' => 0];
         }
 
-        $today = TenantTime::today(app(CurrentTenant::class)->get());
+        $tenant = app(CurrentTenant::class)->get();
+        $today = TenantTime::today($tenant);
 
         $records = AttendanceRecord::query()
             ->whereIn('employee_id', $teamIds)
             ->whereDate('date', $today->format('Y-m-d'))
+            ->attended()
             ->get();
 
-        $present = $records->count();
+        $present = $records->pluck('employee_id')->unique()->count();
         $late = $records->where('status', AttendanceStatus::LATE)->count();
 
         // Team size minus present counted leavers, approved leave, holidays
         // and rest days as absent. Only a workday with no record is one.
         $checkedIn = array_flip($records->pluck('employee_id')->all());
         $absent = 0;
-        foreach (app(ExpectedDays::class)->onDate(Employee::query()->whereIn('id', $teamIds)->get(), $today) as $id => $kind) {
-            if ($kind === ExpectedDay::WORKDAY && ! isset($checkedIn[$id])) {
-                $absent++;
+        if (app(AbsenceWindow::class)->countsOn((int) $tenant?->id, $today->format('Y-m-d'))) {
+            foreach (app(ExpectedDays::class)->onDate(Employee::query()->whereIn('id', $teamIds)->get(), $today) as $id => $kind) {
+                if ($kind === ExpectedDay::WORKDAY && ! isset($checkedIn[$id])) {
+                    $absent++;
+                }
             }
         }
 

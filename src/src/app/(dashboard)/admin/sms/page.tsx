@@ -85,6 +85,7 @@ function StatusCard({ state }: { state: SmsDeliveryState }) {
   const { t } = useT();
   const update = useUpdateSmsSettings();
   const capId = useId();
+  const routeId = useId();
   const [cap, setCap] = useState(String(state.daily_cap));
   const shareId = useId();
   const [share, setShare] = useState(String(state.invitation_share));
@@ -183,7 +184,9 @@ function StatusCard({ state }: { state: SmsDeliveryState }) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label>{t("admin_sms.route_label", "Second gateway for")}</Label>
+            <Label htmlFor={routeId}>
+              {t("admin_sms.route_label", "Second gateway for")}
+            </Label>
             <Select
               value={state.route_prefix ?? "none"}
               onValueChange={(value) =>
@@ -193,6 +196,7 @@ function StatusCard({ state }: { state: SmsDeliveryState }) {
               }
             >
               <SelectTrigger
+                id={routeId}
                 aria-label={t("admin_sms.route_label", "Second gateway for")}
               >
                 <SelectValue />
@@ -814,11 +818,12 @@ function Choice({
   onChange: (value: string) => void;
   options: Array<[string, string]>;
 }) {
+  const id = useId();
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger aria-label={label}>
+        <SelectTrigger id={id} aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

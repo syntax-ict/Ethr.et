@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { usePermissions } from "@/lib/hooks/usePermissions";
-import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -201,31 +201,24 @@ export default function VacanciesPage() {
       />
 
       {can.manageVacancies && (
-        <div
-          role="tablist"
-          className="inline-flex rounded-lg border bg-muted/40 p-0.5"
+        <RadioGroup
+          variant="segmented"
+          aria-label={t("nav.vacancies", "Vacancies")}
+          value={filter}
+          onValueChange={(next) => {
+            const option = filters.find((f) => f.value === next);
+            if (option) queryFilters.set({ status: option.value });
+          }}
         >
           {filters.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              role="tab"
-              aria-selected={filter === f.value}
-              onClick={() => queryFilters.set({ status: f.value })}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                filter === f.value
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
+            <RadioGroupItem key={f.value} value={f.value}>
               {f.label}
               <span className="ml-1.5 tabular-nums text-xs text-muted-foreground">
                 {counts[f.value]}
               </span>
-            </button>
+            </RadioGroupItem>
           ))}
-        </div>
+        </RadioGroup>
       )}
 
       {isLoading ? (

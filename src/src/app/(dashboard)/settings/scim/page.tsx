@@ -211,8 +211,20 @@ export default function ScimSettingsPage() {
                   </p>
                 </div>
 
+                {/* Announces THAT a token was made, never the token: the live
+                    region holds only the warning, and the box below is a note,
+                    not a live region, so the token is not read aloud. */}
+                <p role="status" className="sr-only">
+                  {generatedToken
+                    ? t(
+                        "settings.token_warning",
+                        "Copy this token now. It will not be shown again.",
+                      )
+                    : ""}
+                </p>
+
                 {generatedToken && (
-                  <Alert variant="warning" icon={false}>
+                  <Alert variant="warning" icon={false} role="note">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <AlertTriangle

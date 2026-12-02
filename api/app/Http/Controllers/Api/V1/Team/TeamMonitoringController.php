@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\CurrentTenant;
 use App\Services\FileStorageService;
@@ -30,6 +31,8 @@ class TeamMonitoringController extends Controller
 
     public function attendanceToday(Request $request): JsonResponse
     {
+        // AR-ABS-11: a workday with no record reads absent only on or after the
+        // attendance start date; before it, it reads not_tracked.
         Gate::authorize('attendance.viewTeam');
 
         $teamIds = $this->getTeamEmployeeIds($request->user()->employee);
@@ -38,11 +41,14 @@ class TeamMonitoringController extends Controller
             return response()->json(['employees' => [], 'summary' => ['present' => 0, 'absent' => 0, 'late' => 0, 'on_leave' => 0]]);
         }
 
-        $date = TenantTime::today(app(CurrentTenant::class)->get());
+        $tenant = app(CurrentTenant::class)->get();
+        $date = TenantTime::today($tenant);
+        $absenceCounts = app(AbsenceWindow::class)->countsOn((int) $tenant?->id, $date->format('Y-m-d'));
 
         $records = AttendanceRecord::query()
             ->whereIn('employee_id', $teamIds)
             ->whereDate('date', $date->format('Y-m-d'))
+            ->attended()
             ->with('employee:id,public_id,name,photo_path')
             ->get()
             ->keyBy('employee_id');
@@ -58,7 +64,7 @@ class TeamMonitoringController extends Controller
 
         $employees = $team
             ->reject(fn (Employee $emp): bool => ($expected[$emp->id] ?? null) === ExpectedDay::NOT_EMPLOYED)
-            ->map(function (Employee $emp) use ($records, $expected) {
+            ->map(function (Employee $emp) use ($records, $expected, $absenceCounts) {
                 $record = $records->get($emp->id);
                 $kind = $expected[$emp->id] ?? ExpectedDay::WORKDAY;
 
@@ -69,7 +75,7 @@ class TeamMonitoringController extends Controller
                         ? ($record->check_out ? 'present' : 'checked_in')
                         : $record->status->value;
                 } elseif ($kind === ExpectedDay::WORKDAY) {
-                    $status = 'absent';
+                    $status = $absenceCounts ? 'absent' : 'not_tracked';
                 } else {
                     $status = $kind->value;
                 }
@@ -104,6 +110,8 @@ class TeamMonitoringController extends Controller
 
     public function attendanceSummary(Request $request): JsonResponse
     {
+        // AR-ABS-10 and AR-ABS-11: records are read as attended, and a day
+        // outside the absence window, or today before the start date, is not listed.
         Gate::authorize('attendance.viewTeam');
 
         $period = $request->query('period', 'weekly');
@@ -124,10 +132,15 @@ class TeamMonitoringController extends Controller
 
         $today = $tenantToday->format('Y-m-d');
 
+        $tenantId = (int) app(CurrentTenant::class)->get()?->id;
+        $window = app(AbsenceWindow::class)->for($tenantId, $from, $to);
+        $todayCounts = app(AbsenceWindow::class)->countsOn($tenantId, $today);
+
         $records = AttendanceRecord::query()
             ->whereIn('employee_id', $teamIds)
             ->whereDate('date', '>=', $from->format('Y-m-d'))
             ->whereDate('date', '<=', $to->format('Y-m-d'))
+            ->attended()
             ->get();
 
         $attended = [];
@@ -155,12 +168,19 @@ class TeamMonitoringController extends Controller
 
             $dayRecords = collect($attended[$key] ?? []);
             $due = collect($expected[$key] ?? [])->filter(fn (ExpectedDay $kind): bool => $kind === ExpectedDay::WORKDAY);
+            $absencesCount = $key === $today ? $todayCounts : AbsenceWindow::contains($window, $key);
 
             if ($due->isEmpty() && $dayRecords->isEmpty()) {
                 continue;
             }
 
-            $absent = $due->keys()->reject(fn (int $id): bool => $dayRecords->has($id))->count();
+            // Outside the window nobody is absent, but a day that holds
+            // attended records still shows who was in.
+            if (! $absencesCount && $dayRecords->isEmpty()) {
+                continue;
+            }
+
+            $absent = $absencesCount ? $due->keys()->reject(fn (int $id): bool => $dayRecords->has($id))->count() : 0;
 
             $data[] = [
                 'date' => $key,

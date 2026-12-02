@@ -351,6 +351,10 @@ function CaseCard({
                 "employee.discipline.note_placeholder",
                 "Add an investigation note...",
               )}
+              aria-label={t(
+                "employee.discipline.note_placeholder",
+                "Add an investigation note...",
+              )}
               className="h-8 text-sm"
             />
             <Button
@@ -1069,14 +1073,14 @@ function ResolveAppealDialog({
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <Label className="text-xs">
+            <Label htmlFor="appeal-outcome" className="text-xs">
               {t("employee.discipline.field.outcome", "Outcome")}
             </Label>
             <Select
               value={outcome}
               onValueChange={(v) => setOutcome(v as "upheld" | "denied")}
             >
-              <SelectTrigger className="mt-1">
+              <SelectTrigger id="appeal-outcome" className="mt-1">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1099,10 +1103,11 @@ function ResolveAppealDialog({
           </div>
 
           <div>
-            <Label className="text-xs">
+            <Label htmlFor="appeal-decision-notes" className="text-xs">
               {t("employee.discipline.field.decision_notes", "Decision notes")}
             </Label>
             <Textarea
+              id="appeal-decision-notes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
