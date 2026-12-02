@@ -3250,6 +3250,40 @@
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
                     },
+                    "409": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "const": "https://ethr.et/errors/lateness-day-busy"
+                                        },
+                                        "title": {
+                                            "type": "string",
+                                            "const": "Another decision for this day is being approved"
+                                        },
+                                        "status": {
+                                            "type": "integer",
+                                            "const": 409
+                                        },
+                                        "detail": {
+                                            "type": "string",
+                                            "const": "Another decision for this person and day is being approved. Try again in a moment."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "title",
+                                        "status",
+                                        "detail"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
@@ -10086,8 +10120,7 @@
                                             "minimum": 0
                                         },
                                         "absent": {
-                                            "type": "integer",
-                                            "minimum": 0
+                                            "type": "integer"
                                         },
                                         "late": {
                                             "type": "integer",
@@ -46040,8 +46073,7 @@
                                                                 "minimum": 0
                                                             },
                                                             "absent": {
-                                                                "type": "integer",
-                                                                "minimum": 0
+                                                                "type": "integer"
                                                             },
                                                             "late": {
                                                                 "type": "integer",

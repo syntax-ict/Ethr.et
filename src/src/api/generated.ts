@@ -18527,6 +18527,23 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "https://ethr.et/errors/lateness-day-busy";
+                        /** @constant */
+                        title: "Another decision for this day is being approved";
+                        /** @constant */
+                        status: 409;
+                        /** @constant */
+                        detail: "Another decision for this person and day is being approved. Try again in a moment.";
+                    };
+                };
+            };
             422: {
                 headers: {
                     [name: string]: unknown;
