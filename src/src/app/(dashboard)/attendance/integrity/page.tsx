@@ -19,8 +19,8 @@ import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useCurrentUser } from "@/features/auth/api";
 import { apiErrorDetail } from "@/lib/api/error-message";
 import { formatDistance } from "@/lib/attendance/format-distance";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -229,29 +229,21 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div
-      role="radiogroup"
+    <RadioGroup
+      variant="segmented"
       aria-label={label}
-      className="inline-flex rounded-lg border bg-muted/40 p-0.5"
+      value={value}
+      onValueChange={(next) => {
+        const option = options.find((o) => o.value === next);
+        if (option) onChange(option.value);
+      }}
     >
       {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            value === o.value
-              ? "bg-background text-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
+        <RadioGroupItem key={o.value} value={o.value}>
           {o.label}
-        </button>
+        </RadioGroupItem>
       ))}
-    </div>
+    </RadioGroup>
   );
 }
 

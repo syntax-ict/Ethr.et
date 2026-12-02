@@ -129,6 +129,18 @@ import en from "@/lib/i18n/locales/en.json";
  *    read-only `<code>` address with no control to tie to. The reconcile
  *    panel (period start and end) and the report builder (template name)
  *    labels are tied.
+ * 17. A hand-built choice row: the literal text `role="radio"` or
+ *    `role="tab"` in a `.tsx` file outside `components/ui/`. A button given
+ *    one of those roles has the name but not the behaviour: every option is its
+ *    own tab stop and the arrow keys do nothing (W-13 in
+ *    `docs/audit/WEB-INTERFACE-GUIDELINES-2026-11-18.md`). One value among a
+ *    few is `RadioGroup variant="segmented"` (`variant="cards"` for bordered
+ *    cards); panels below a list are `Tabs`.
+ *    21 across 15 files on 2026-12-02, 14 across 8 after the first batch. The
+ *    eight are the next batch: `login/otp/otp-form.tsx` (sign-in changes only
+ *    by the owner's decision), `attendance/mobile/page.tsx` (the punch screen),
+ *    `voice/page.tsx` and `voice/insights/page.tsx`, `settings/users/page.tsx`,
+ *    `landing-card.tsx`, `portal-preview.tsx` (7) and `industry-config-step.tsx`.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -363,7 +375,17 @@ const CEILINGS = {
   rawFieldError: 66,
   tintedCallouts: 13,
   bareLabel: 1,
+  handBuiltRadio: 14,
 };
+
+/** `role="radio"` and `role="tab"` written by hand, as plain text. */
+function countHandBuiltRadio(file: string, src: string): number {
+  if (/(^|\/)components\/ui\//.test(file)) return 0;
+  return ['role="radio"', 'role="tab"'].reduce(
+    (n, needle) => n + src.split(needle).length - 1,
+    0,
+  );
+}
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -634,6 +656,14 @@ describe("design ratchets", () => {
       total,
       `A <Label> with no htmlFor and no id (a class does not tie it) grew past the ceiling of ${CEILINGS.bareLabel}. One is left on purpose: the caption over a read-only address in devices/[id]/device-detail.tsx. Use FormField, or put htmlFor on the label and a matching id on the control (SelectTrigger for a Select). A label for a group takes an id and the group takes role="group" with aria-labelledby. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.bareLabel);
+  });
+
+  it(`has no more than ${CEILINGS.handBuiltRadio} hand-built radio or tab roles outside components/ui`, () => {
+    const { total, byFile } = tallyFiles(countHandBuiltRadio);
+    expect(
+      total,
+      `A role="radio" or role="tab" grew past the ceiling of ${CEILINGS.handBuiltRadio}. Use <RadioGroup variant="segmented"> and <RadioGroupItem> for one value among a few, or Tabs when the choice switches the panel below it: both give one tab stop and the arrow keys. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.handBuiltRadio);
   });
 
   it("keeps its own counting patterns intact", () => {
