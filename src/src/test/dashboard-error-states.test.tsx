@@ -75,9 +75,10 @@ describe("dashboard analytics error states", () => {
       const { container } = renderWithClient(element);
 
       expect(await screen.findByText("Couldn't load this")).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /try again/i }),
-      ).toBeInTheDocument();
+      const retry = screen.getByRole("button", { name: /try again/i });
+      expect(retry).toBeInTheDocument();
+      // An image hides what is inside it from assistive technology.
+      expect(retry.closest('[role="img"]')).toBeNull();
       expect(container.querySelectorAll(".animate-pulse")).toHaveLength(0);
     });
   }

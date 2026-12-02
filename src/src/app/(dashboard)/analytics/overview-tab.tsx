@@ -21,8 +21,13 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { CompactCurrency } from "@/components/shared/currency-display";
@@ -58,6 +63,7 @@ export function OverviewTab({
   // the left: upright, every name was forced onto the axis (`interval={0}`)
   // and they overlapped at 375 px (dashboard review, 2026-11-03, PR 8).
   const narrow = useMediaQuery("(max-width: 479px)");
+  const motion = useSeriesMotion();
   const versus = t("analytics_page.vs_previous_period", "vs previous period");
   const points = ` ${t("analytics_page.points", "pts")}`;
 
@@ -264,6 +270,7 @@ export function OverviewTab({
                           radius={narrow ? [0, 6, 6, 0] : [6, 6, 0, 0]}
                           maxBarSize={narrow ? 22 : 48}
                           cursor="pointer"
+                          {...motion}
                           onClick={(bar: {
                             payload?: { publicId?: string | null };
                           }) => {
@@ -298,42 +305,45 @@ export function OverviewTab({
                       }))}
                     />
                   ) : (
-                    <ResponsiveContainer width="100%" height={260}>
-                      {/* Hires are whole numbers per month: bars. As an area
+                    <ChartPicture>
+                      <ResponsiveContainer width="100%" height={260}>
+                        {/* Hires are whole numbers per month: bars. As an area
                       chart a month with no figure broke the line, and the
                       chart read as scattered dots (QA 2026-10-13). */}
-                      <BarChart
-                        data={data.workforce_growth}
-                        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                      >
-                        <CartesianGrid {...gridProps} />
-                        <XAxis
-                          dataKey="month"
-                          {...axisProps}
-                          tickFormatter={(value) =>
-                            monthKeyLabel(value, locale, "short")
-                          }
-                        />
-                        <YAxis
-                          {...axisProps}
-                          allowDecimals={false}
-                          width={36}
-                        />
-                        <Tooltip
-                          {...lineTooltipProps}
-                          labelFormatter={(label) =>
-                            monthKeyLabel(label, locale)
-                          }
-                        />
-                        <Bar
-                          dataKey="hires"
-                          name={t("analytics_page.hires", "Hires")}
-                          fill={seriesColor(1)}
-                          radius={[4, 4, 0, 0]}
-                          maxBarSize={36}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
+                        <BarChart
+                          data={data.workforce_growth}
+                          margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                        >
+                          <CartesianGrid {...gridProps} />
+                          <XAxis
+                            dataKey="month"
+                            {...axisProps}
+                            tickFormatter={(value) =>
+                              monthKeyLabel(value, locale, "short")
+                            }
+                          />
+                          <YAxis
+                            {...axisProps}
+                            allowDecimals={false}
+                            width={36}
+                          />
+                          <Tooltip
+                            {...lineTooltipProps}
+                            labelFormatter={(label) =>
+                              monthKeyLabel(label, locale)
+                            }
+                          />
+                          <Bar
+                            dataKey="hires"
+                            name={t("analytics_page.hires", "Hires")}
+                            fill={seriesColor(1)}
+                            radius={[4, 4, 0, 0]}
+                            maxBarSize={36}
+                            {...motion}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                   )
                 }
               </ChartCard>
