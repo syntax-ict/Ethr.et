@@ -23,6 +23,7 @@ import { useCalendar } from "@/lib/calendar/calendar-context";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   ChartCard,
   ChartTable,
@@ -81,31 +82,28 @@ export function InteractiveCharts() {
       }
       action={
         tabs.length > 1 && (
-          <div
-            role="tablist"
+          <RadioGroup
+            variant="segmented"
             aria-label={t("dashboard.analytics_overview", "Analytics Overview")}
-            className="flex rounded-lg border border-border bg-muted p-0.5"
+            value={activeTab}
+            onValueChange={(next) => {
+              const match = tabs.find((tab) => tab === next);
+              if (match) setActiveTab(match);
+            }}
+            className="min-h-0"
           >
             {tabs.map((tab) => (
-              <button
+              <RadioGroupItem
                 key={tab}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab}
-                onClick={() => setActiveTab(tab)}
-                className={cn(
-                  "rounded-md px-3 py-1 text-xs font-medium transition-colors",
-                  activeTab === tab
-                    ? "bg-card text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                value={tab}
+                className="px-3 py-1 text-xs"
               >
                 {tab === "attendance"
                   ? t("dashboard.chart_attendance", "Attendance")
                   : t("dashboard.chart_workforce", "Workforce")}
-              </button>
+              </RadioGroupItem>
             ))}
-          </div>
+          </RadioGroup>
         )
       }
     >
