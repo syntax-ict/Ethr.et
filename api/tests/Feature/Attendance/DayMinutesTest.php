@@ -1,0 +1,386 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\AttendanceSource;
+use App\Enums\AttendanceStatus;
+use App\Models\AttendanceRecord;
+use App\Models\Employee;
+use App\Models\Shift;
+use App\Models\StatutoryParameter;
+use App\Models\Tenant;
+use App\Services\Attendance\TimesheetLedger;
+use App\Services\Payroll\StatutoryRules;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/*
+ * AR-MIN-08, AR-MIN-09 and AR-OT-14, ruled by the owner through the development
+ * session on 2026-12-01 and amended 2026-12-02 (R0 to R10); no accountant has
+ * signed. From the work date in `attendance.day_reading` (2027-01-01) a day's
+ * worked, late and early minutes are the DAY's, read from the union of its
+ * records, and overlapping records pay overtime once on a carrier rated with
+ * the group's span. Before that date nothing changes.
+ *
+ * Every case runs twice: on a Wednesday after the date (2027-01-13, Saturday
+ * 2027-01-16) and, with the same punches, on a Tuesday before it (2026-10-13,
+ * Saturday 2026-10-17), where the figures are those the engine gave before
+ * this change. The clock is after both, so no day is today.
+ */
+
+const DMIN_WEEKDAY = ['after' => '2027-01-13', 'before' => '2026-10-13'];
+const DMIN_SATURDAY = ['after' => '2027-01-16', 'before' => '2026-10-17'];
+const DMIN_FRIDAY = ['after' => '2027-01-15', 'before' => '2026-10-16'];
+
+beforeEach(function () {
+    Carbon::setTestNow(Carbon::parse('2027-01-20 10:00', 'Africa/Addis_Ababa'));
+});
+
+afterEach(fn () => Carbon::setTestNow());
+
+/** "08:25", or "+1 06:30" for the next calendar day, as a UTC moment in Addis Ababa. */
+function dminAt(string $day, string $time): Carbon
+{
+    if (str_starts_with($time, '+1 ')) {
+        return Carbon::parse($day.' '.substr($time, 3), 'Africa/Addis_Ababa')->addDay()->utc();
+    }
+
+    return Carbon::parse("$day $time", 'Africa/Addis_Ababa')->utc();
+}
+
+/** @return array{tenant: Tenant, employee: Employee, s1: Shift} */
+function dminWorld(): array
+{
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01', 'salary_cents' => 1_000_000]);
+    // S1: 08:30 to 17:30, grace 15, early-departure allowance 15, break 60, Monday to Friday.
+    $s1 = Shift::factory()->default()->create(['tenant_id' => $tenant->id, 'name' => 'S1']);
+
+    return ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1];
+}
+
+function dminRecord(Tenant $tenant, Employee $employee, ?Shift $shift, string $day, ?string $in, ?string $out, AttendanceStatus $status = AttendanceStatus::PRESENT, AttendanceSource $source = AttendanceSource::WEB): AttendanceRecord
+{
+    return AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'shift_id' => $shift?->id,
+        'date' => $day,
+        'check_in' => $in === null ? null : dminAt($day, $in),
+        'check_out' => $out === null ? null : dminAt($day, $out),
+        'status' => $status,
+        'source' => $source,
+    ]);
+}
+
+/**
+ * The ledger's cell for one day, and the period's overtime by type for it.
+ *
+ * @return array<string, mixed>
+ */
+function dminCell(Tenant $tenant, Employee $employee, string $day): array
+{
+    $rules = app(StatutoryRules::class)->for($tenant, Carbon::parse($day));
+    $row = app(TimesheetLedger::class)->build(collect([$employee->fresh()]), Carbon::parse($day), Carbon::parse($day), $rules, false)['employees'][$employee->id];
+
+    return $row['cells'][$day] + ['check_ok' => $row['check_ok'], 'totals' => $row['totals']];
+}
+
+/** @return array<string, int> */
+function dminOvertime(array $cell): array
+{
+    $overtime = array_filter($cell['overtime']);
+    ksort($overtime);
+
+    return $overtime;
+}
+
+describe('the seeded reading (R0)', function () {
+    it('is two locked platform rows: the old reading until 2026-12-31 and the day reading from 2027-01-01', function () {
+        $rows = DB::table('statutory_parameters')->where('code', 'attendance.day_reading')->orderBy('effective_from')->get();
+
+        expect($rows)->toHaveCount(2)
+            ->and($rows[0]->effective_from)->toBe('2016-07-08')
+            ->and($rows[0]->effective_to)->toBe('2026-12-31')
+            ->and(json_decode((string) $rows[0]->value))->toBe('per_record')
+            ->and($rows[1]->effective_from)->toBe('2027-01-01')
+            ->and($rows[1]->effective_to)->toBeNull()
+            ->and(json_decode((string) $rows[1]->value))->toBe('day')
+            ->and($rows->pluck('tenant_id')->filter()->all())->toBe([])
+            ->and($rows->pluck('enforcement')->unique()->all())->toBe(['locked'])
+            ->and($rows->pluck('domain')->unique()->all())->toBe(['payroll'])
+            ->and((bool) $rows[1]->confirmed)->toBeFalse()
+            ->and((string) $rows[1]->legal_reference)->toContain('no accountant has signed');
+    });
+
+    it('is shown in the rules an organisation resolves, on both sides of the date', function () {
+        $tenant = createTenant();
+        $rules = app(StatutoryRules::class);
+
+        expect($rules->for($tenant, Carbon::parse('2026-12-31'))->find('attendance.day_reading'))->toBe('per_record')
+            ->and($rules->for($tenant, Carbon::parse('2027-01-01'))->find('attendance.day_reading'))->toBe('day');
+    });
+
+    it('is not a row an organisation can replace', function () {
+        $tenant = createTenant();
+        StatutoryParameter::query()->withoutGlobalScope('tenant')->create([
+            'tenant_id' => $tenant->id,
+            'code' => 'attendance.day_reading',
+            'domain' => 'payroll',
+            'value' => 'per_record',
+            'enforcement' => 'default',
+            'effective_from' => '2027-01-01',
+        ]);
+
+        expect(app(StatutoryRules::class)->for($tenant, Carbon::parse('2027-02-01'))->find('attendance.day_reading'))->toBe('day');
+    });
+
+    it('answers the old reading and throws nothing when the rows are missing (deploy before migrate)', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        DB::table('statutory_parameters')->where('code', 'attendance.day_reading')->delete();
+        app(StatutoryRules::class)->forget();
+
+        $day = DMIN_WEEKDAY['after'];
+        dminRecord($tenant, $employee, $s1, $day, '08:25', '10:00', AttendanceStatus::EARLY_LEAVE);
+        dminRecord($tenant, $employee, $s1, $day, '13:01', '17:30', AttendanceStatus::LATE);
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe(244)
+            ->and($cell['late_minutes'])->toBe(271)
+            ->and($cell['early_minutes'])->toBe(450);
+    });
+});
+
+describe('a day with two records on a workday', function () {
+    it('GC-DAYMIN-001: a return after a long lunch reads as one day, the gap beyond the break counting as missed', function (string $when, int $worked, int $late, int $early, ?int $missed) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '08:25', '10:00', AttendanceStatus::EARLY_LEAVE);
+        dminRecord($tenant, $employee, $s1, $day, '13:01', '17:30', AttendanceStatus::LATE);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe($worked)
+            ->and($cell['late_minutes'])->toBe($late)
+            ->and($cell['early_minutes'])->toBe($early)
+            ->and(dminMissedOf($cell, $missed))->toBe($missed)
+            ->and($cell['check_ok'])->toBeTrue();
+    })->with([
+        'before the date' => ['before', 244, 271, 450, null],
+        'after the date' => ['after', 364, 0, 0, 121],
+    ]);
+
+    it('GC-DAYMIN-002: a far entry overlapping the live record is counted once, less the break once', function (string $when, int $worked, int $late, int $early) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '08:20', '17:21');
+        dminRecord($tenant, $employee, $s1, $day, '07:21', '08:23', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe($worked)
+            ->and($cell['late_minutes'])->toBe($late)
+            ->and($cell['early_minutes'])->toBe($early)
+            ->and(dminOvertime($cell))->toBe([])
+            ->and($cell['check_ok'])->toBeTrue();
+    })->with([
+        'before the date' => ['before', 481, 0, 0],
+        'after the date' => ['after', 540, 0, 0],
+    ]);
+
+    it('GC-DAYMIN-003: a second session still open leaves the day not settled and its early minutes at 0', function (string $when, int $worked, int $late, int $early) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '08:30', '12:00', AttendanceStatus::EARLY_LEAVE);
+        dminRecord($tenant, $employee, $s1, $day, '15:31', null, AttendanceStatus::LATE);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe($worked)
+            ->and($cell['late_minutes'])->toBe($late)
+            ->and($cell['early_minutes'])->toBe($early);
+    })->with([
+        'before the date' => ['before', 150, 421, 330],
+        'after the date' => ['after', 210, 0, 0],
+    ]);
+
+    it('GC-DAYMIN-004: two sessions with four hours between them lose the gap beyond the break', function (string $when, int $worked, int $late, int $early, ?int $missed) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '08:30', '10:00', AttendanceStatus::EARLY_LEAVE);
+        dminRecord($tenant, $employee, $s1, $day, '14:00', '17:30', AttendanceStatus::LATE);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe($worked)
+            ->and($cell['late_minutes'])->toBe($late)
+            ->and($cell['early_minutes'])->toBe($early)
+            ->and(dminMissedOf($cell, $missed))->toBe($missed);
+    })->with([
+        'before the date' => ['before', 180, 330, 450, null],
+        'after the date' => ['after', 300, 0, 0, 180],
+    ]);
+
+    it('GC-DAYMIN-005: an hour between an early session and the shift is the break', function (string $when, int $worked, ?int $missed) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '07:00', '07:30');
+        dminRecord($tenant, $employee, $s1, $day, '08:30', '17:30');
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe($worked)
+            ->and($cell['late_minutes'])->toBe(0)
+            ->and($cell['early_minutes'])->toBe(0)
+            ->and(dminMissedOf($cell, $missed))->toBe($missed)
+            ->and(dminOvertime($cell))->toBe([]);
+    })->with([
+        'before the date' => ['before', 480, null],
+        'after the date' => ['after', 570, 0],
+    ]);
+});
+
+describe('a split shift', function () {
+    /** SP1: 08:00 to 12:00 and 14:00 to 18:00, grace 10, early departure 15, no break. */
+    function dminSplit(Tenant $tenant): Shift
+    {
+        return Shift::factory()->create([
+            'tenant_id' => $tenant->id, 'name' => 'SP1', 'start_time' => '08:00', 'end_time' => '18:00',
+            'split_out_time' => '12:00', 'split_in_time' => '14:00', 'grace_minutes' => 10,
+            'early_departure_minutes' => 15, 'break_minutes' => 0, 'working_days' => '1,2,3,4,5',
+        ]);
+    }
+
+    it('GC-DAYMIN-006: one record plus a later entry loses the scheduled gap once', function (string $when) {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp1 = dminSplit($tenant);
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $sp1, $day, '08:00', '18:00');
+        dminRecord($tenant, $employee, $sp1, $day, '18:30', '20:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        expect(dminCell($tenant, $employee, $day)['worked_minutes'])->toBe(570);
+    })->with(['before the date' => ['before'], 'after the date' => ['after']]);
+
+    it('GC-DAYMIN-007: the same day as two records reads a late return as late', function (string $when, int $late, int $worked) {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp1 = dminSplit($tenant);
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $sp1, $day, '08:00', '12:00');
+        dminRecord($tenant, $employee, $sp1, $day, '14:30', '18:00', AttendanceStatus::LATE);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['late_minutes'])->toBe($late)
+            ->and($cell['early_minutes'])->toBe(0)
+            ->and($cell['worked_minutes'])->toBe($worked)
+            ->and(dminMissedOf($cell, $late))->toBe($late);
+    })->with([
+        'before the date' => ['before', 30, 450],
+        'after the date' => ['after', 30, 450],
+    ]);
+});
+
+describe('overlapping records pay overtime once, on a carrier rated with the group span', function () {
+    it('GC-OT-017: a tail entry overlapping the live record', function (string $when, array $overtime, int $worked) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '08:30', '17:30');
+        dminRecord($tenant, $employee, $s1, $day, '17:00', '20:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect(dminOvertime($cell))->toBe($overtime)
+            ->and($cell['worked_minutes'])->toBe($worked)
+            ->and($cell['check_ok'])->toBeTrue();
+    })->with([
+        'before the date' => ['before', [], 480],
+        'after the date' => ['after', ['normal' => 150], 630],
+    ]);
+
+    it('GC-OT-018: a chain of three is one group, rated from its first check-in to its last check-out', function (string $when, array $overtime, int $worked) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '08:30', '12:00', AttendanceStatus::EARLY_LEAVE);
+        dminRecord($tenant, $employee, $s1, $day, '11:30', '18:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+        dminRecord($tenant, $employee, $s1, $day, '17:45', '20:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect(dminOvertime($cell))->toBe($overtime)
+            ->and($cell['worked_minutes'])->toBe($worked)
+            ->and($cell['check_ok'])->toBeTrue();
+    })->with([
+        'before the date' => ['before', ['normal' => 30], 330],
+        'after the date' => ['after', ['normal' => 150], 630],
+    ]);
+
+    it('GC-OT-019: two rest-day entries with the person\'s shift pay the group span as rest-day minutes', function (string $when, array $overtime, int $worked) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_SATURDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '09:00', '13:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+        dminRecord($tenant, $employee, $s1, $day, '12:00', '15:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect(dminOvertime($cell))->toBe($overtime)
+            ->and($cell['worked_minutes'])->toBe($worked);
+    })->with([
+        'before the date' => ['before', ['rest_day' => 240], 180],
+        'after the date' => ['after', ['rest_day' => 360], 300],
+    ]);
+
+    it('GC-OT-020: two rest-day entries with no shift at a Monday to Friday organisation', function (string $when, array $overtime, int $worked) {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $day = DMIN_SATURDAY[$when];
+        dminRecord($tenant, $employee, null, $day, '09:00', '13:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+        dminRecord($tenant, $employee, null, $day, '12:00', '15:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect(dminOvertime($cell))->toBe($overtime)
+            ->and($cell['worked_minutes'])->toBe($worked);
+    })->with([
+        'before the date' => ['before', ['rest_day' => 240], 240],
+        'after the date' => ['after', ['rest_day' => 360], 360],
+    ]);
+
+    it('GC-OT-021: records that only touch are not a group, and both pay', function (string $when, array $overtime, int $worked) {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY[$when];
+        dminRecord($tenant, $employee, $s1, $day, '08:30', '17:30');
+        dminRecord($tenant, $employee, $s1, $day, '17:30', '19:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect(dminOvertime($cell))->toBe($overtime)
+            ->and($cell['worked_minutes'])->toBe($worked);
+    })->with([
+        'before the date' => ['before', ['normal' => 90], 510],
+        'after the date' => ['after', ['normal' => 90], 570],
+    ]);
+
+    it('GC-OT-022: an entry on the next work date that overlaps a night record is read from that record\'s check-out (R6)', function (string $when, array $saturday) {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $night = Shift::factory()->create([
+            'tenant_id' => $tenant->id, 'name' => 'S2', 'start_time' => '22:00', 'end_time' => '06:00',
+            'crosses_midnight' => true, 'working_days' => '1,2,3,4,5,6,7',
+        ]);
+        $friday = DMIN_FRIDAY[$when];
+        $day = DMIN_SATURDAY[$when];
+        dminRecord($tenant, $employee, $night, $friday, '22:00', '+1 06:30');
+        dminRecord($tenant, $employee, null, $day, '06:00', '10:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect(dminOvertime($cell))->toBe($saturday);
+    })->with([
+        'before the date' => ['before', []],
+        'after the date' => ['after', ['rest_day' => 210]],
+    ]);
+});
+
+/** The cell's missed minutes, or the expected figure itself when the case does not pin it (null). */
+function dminMissedOf(array $cell, ?int $expected): int|string|null
+{
+    return $expected === null ? null : ($cell['missed_minutes'] ?? 'absent');
+}
