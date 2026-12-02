@@ -6219,4 +6219,28 @@ The register now has 128 rows, 16 of them Undecided. Guide 13's counts are updat
 
 **What changed.** `api/tests/Support/MutationTelemetry.php` swaps the plugin's `TelemetryRepository` in the container for a subclass that multiplies the initial duration by `MUTATION_TIMEOUT_FACTOR`, so no vendor file is patched. It also registers two subscribers that append one line per untested or timeout mutant to `MUTATION_RESULT_LOG`: kind, mutant id, file and line, mutator, duration and limit. `api/tests/Pest.php` calls `register()`, which does nothing unless the factor is a number of at least 1, and does nothing in a mutant's own process. `./scripts/gates.sh mutation` defaults the factor to 2, so the limit is 2.4 times the initial run (`MUTATION_TIMEOUT_FACTOR=1` keeps the plugin's own limit and still writes the file), writes `storage/logs/mutation-<group>-<suite>-results.txt`, and prints and adds to the job summary the factor, the counts, every timeout line, and the share caught by a failing test (tested over tested, untested and timeout). `.github/workflows/mutation.yml` uploads the results file with the log.
 
-**Not verified.** No CI mutation run on this branch yet. No local gate run was possible either, because this machine has no PCOV or Xdebug; the container swap and the result lines were checked by calling the plugin's event emitter directly (a 100 second initial run gave limits of 240 seconds at factor 2 and 120 seconds at factor 1), and the summary block in `gates.sh` was not run end to end. A factor of 2 may still be too small for the largest covering sets, and a mutant that is slow because of a real infinite loop still ends as a timeout; the results file is what shows which.
+**Proof.** CI run 46811159219 on this branch at `9f1f29b971`, days group, both suites, factor 2. The expected outcome was written down before the run. No local gate run was possible, because this machine has no PCOV or Xdebug.
+
+| Suite | Untested | Timeout | Tested | Caught by a failing test |
+|---|---|---|---|---|
+| accuracy | 163 | 0 | 264 | 264 of 427 = 61.8% |
+| default | 35 | 0 | 394 | 394 of 429 = 91.8% |
+
+- **Tested did not move.** Tested is 264 in the accuracy suite, the same as at `d02f4e24fe` and at `0836ec88eb`. The change alters how a survivor is recorded, never whether a test fails, and every former timeout is now a named survivor.
+- **Survivor ids, against the 154 at `d02f4e24fe`.** Ten ids are new and one is gone. #1008 moved lines in `TimesheetLedger.php`, which changes some ids, so this difference is not read as kills.
+- **Above the written range.** Untested came out at 163. The range written beforehand was 90 to 155, on the guess that newer cases would kill some survivors. Tested stayed at 264, so they killed at most one.
+- **The four `rank()` mutants.** `23389528cfd74e2b`, `83e6ff59f2d637f1`, `e240638ef9ec68d3` and `fcd0235d13cea267` all came out untested in the default suite, as equivalent mutants should.
+- **The gate's own summary.** It printed these counts from the job log, which proves the parsing in `gates.sh` end to end.
+
+**Headroom is real but not wide.** Factor 2 leaves about 20 percent margin on this group:
+
+| Suite | Slowest survivor | Limit | Times the initial run |
+|---|---|---|---|
+| accuracy | 242.1 s | 297 s (initial run about 124 s) | about 1.95 |
+| default | 173.3 s | 254 s | about 1.64 |
+
+Under the old 1.2 times limit, about 149 seconds in the accuracy suite, every accuracy survivor slower than that was a timeout. A survivor that crosses the new limit now shows as a named timeout line, not a silent catch.
+
+**Not verified.**
+- **Other groups at factor 2.** Shifts and overtime, which recorded many timeouts (overtime 66), have not been run.
+- **Real infinite loops.** A mutant that is slow because of a real infinite loop still ends as a timeout; the results file is what shows which.
