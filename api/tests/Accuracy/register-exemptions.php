@@ -54,6 +54,7 @@ return [
     // Leave: Decided rules that are not computations a golden case can pin.
     'LVR-YEAR-03' => 'A settings refusal (the leave year cannot change once leave is recorded), not a figure. 06 LB-009 and LB-011 and the Feature tests cover it.',
     'LVR-ENT-05' => 'A refusal on saving a leave type (the statutory floor on default_days), not a figure. 06 LT-006 and the Feature tests cover it.',
+    'LVR-ENT-06' => 'A refusal on saving a leave type (the law is a floor under the seniority formula for every year from 1 to 45), not a figure the engine pays. Its hand-valued table is in tests/Feature/Leave/LeaveSeniorityFloorTest.php.',
     'LVR-CARRY-02' => 'A setting the setup wizard writes (annual carries forward, capped at 16), not a computation. The carry arithmetic is covered by the GL-CARRY cases.',
     'LVR-DAYS-07' => 'The attendance side of a leave day (how attendance reads an approved leave day), covered by the attendance cases AR-ABS-01, not by a leave figure.',
     'LVR-BAL-07' => 'Concurrency: two requests filed at the same moment need separate processes, which a golden case in one process cannot make. Covered by 06 LR-022 and gates.sh concurrency.',

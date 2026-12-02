@@ -33,6 +33,7 @@ class StoreLeaveTypeRequest extends FormRequest
             'max_carry_days' => ['nullable', 'numeric', 'min:0'],
             'seniority_every_years' => ['nullable', 'integer', 'min:1', 'max:10', 'required_with:seniority_extra_days'],
             'seniority_extra_days' => ['nullable', 'numeric', 'min:0', 'max:30', 'required_with:seniority_every_years'],
+            'seniority_first_step_after_years' => ['sometimes', 'integer', 'min:0', 'max:1'],
             'requires_approval' => ['nullable', 'boolean'],
             'requires_attachment' => ['nullable', 'boolean'],
             'min_notice_days' => ['nullable', 'integer', 'min:0'],

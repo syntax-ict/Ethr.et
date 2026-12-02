@@ -138,28 +138,139 @@ return [
         'signed' => null, 'waits_on' => '8',
     ]),
 
-    $c('GL-ACC-014', ['LVR-ACC-07', 'LVR-ENT-03'], 'register, waiting items 1 and 7', [
+    $c('GL-ACC-014', ['LVR-ACC-07', 'LVR-ENT-03'], 'register, items 1 and 7 (ruled 2026-12-01), reading A', [
         'hired 2024-03-15, Gregorian 2026, annual 16 with the step (every 2, extra 1), monthly accrual',
-        'reading A (the code), the entitlement is taken at the last day of the month:',
-        '1 February: 16 x 2 / 12 = 2.67 -> 2.7 (2 months, 1 completed year at 28 February)',
-        '1 March: 17 x 3 / 12 = 4.25 -> 4.3 (2 completed years on 31 March, so 17)',
+        'item 7 is ruled (2026-12-01): a step reached in the year counts for the whole year, for a monthly type too, so every run takes the entitlement at the year\'s last day, 2026-12-31',
+        'item 1 reading A (offset 0, an existing type): 2 completed years at 2026-12-31 (the second anniversary is 2026-03-15), 16 + intdiv(2, 2) = 17',
+        '1 February: 17 x 2 / 12 = 2.833 -> 2.8 (not 16 x 2 / 12 = 2.7, the figure before the ruling)',
+        '1 March: 17 x 3 / 12 = 4.25 -> 4.3',
         '1 December: 17 x 12 / 12 = 17.0',
-        'reading B (item 7): (2 x 16 + 10 x 17) / 12 = 16.83 -> 16.8 at the year end',
-    ], [$acc('2026-02-01'), $acc('2026-03-01'), $acc('2026-12-01')], [$ent(2026, 27), $ent(2026, 43), $ent(2026, 170)], [
+        'weighting each month by the rate in force (16.8) is not the rule; accrual never lowers a balance, so no one loses anything',
+    ], [$acc('2026-02-01'), $acc('2026-03-01'), $acc('2026-12-01')], [$ent(2026, 28), $ent(2026, 43), $ent(2026, 170)], [
         'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1],
         'employee' => ['hire_date' => '2024-03-15'],
-        'signed' => null, 'waits_on' => '1, 7',
-        'readings' => ['B' => ['after' => [$ent(2026, 27), null, $ent(2026, 168)]]],
     ]),
 
-    $c('GL-ACC-015', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-03'], 'register, waiting items 1 and 7', [
-        'annual accrual 16 with the step, hired 2024-03-15',
-        '2026-01-01: 1 completed year, no step: 16.0',
-        '2027-01-01: 2 completed years, the step: 17.0 (reading A of item 1 and reading C of item 7)',
-    ], [$acc('2026-01-01'), $acc('2027-01-01')], [$ent(2026, 160), $ent(2027, 170)], [
+    $c('GL-ACC-015', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-03'], 'register, items 1 and 7 (ruled 2026-12-01), reading A', [
+        'annual accrual 16 with the step (every 2, extra 1), offset 0, hired 2024-03-15, Gregorian 2026 and 2027',
+        '2026-01-01: the entitlement is taken at the leave year\'s last day, 2026-12-31: 2 completed years (the second anniversary was 2026-03-15), 16 + 1 = 17.0',
+        '2027-01-01: taken at 2027-12-31: 3 completed years, 16 + intdiv(3, 2) = 17.0',
+    ], [$acc('2026-01-01'), $acc('2027-01-01')], [$ent(2026, 170), $ent(2027, 170)], [
         'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1],
         'employee' => ['hire_date' => '2024-03-15'],
-        'signed' => null, 'waits_on' => '1, 7',
+    ]),
+
+    // Items 1 and 7 ruled 2026-12-01: the B variants (offset 1, the law) of the two cases above, and the cases the rulings add.
+    $c('GL-ACC-030', ['LVR-ACC-07', 'LVR-ENT-03'], 'register, items 1 and 7 (ruled 2026-12-01), reading B', [
+        'as GL-ACC-014 on reading B (offset 1): hired 2024-03-15, monthly accrual, 16 with the step',
+        'every run takes the entitlement at the leave year\'s last day, 2026-12-31: 2 completed years (the second anniversary is 2026-03-15), 16 + intdiv(1, 2) = 16',
+        '1 February: 16 x 2 / 12 = 2.67 -> 2.7',
+        '1 March: 16 x 3 / 12 = 4.0',
+        '1 December: 16 x 12 / 12 = 16.0 (the third anniversary is 2027-03-15, in the next year)',
+    ], [$acc('2026-02-01'), $acc('2026-03-01'), $acc('2026-12-01')], [$ent(2026, 27), $ent(2026, 40), $ent(2026, 160)], [
+        'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2024-03-15'],
+    ]),
+
+    $c('GL-ACC-040', ['LVR-ACC-07', 'LVR-ACC-01', 'LVR-ENT-03'], 'register, item 7 (ruled 2026-12-01, monthly types too), reading B', [
+        'hired 2023-02-10, monthly 16 with the step (every 2, extra 1), offset 1 (the law), Gregorian 2026',
+        'the third anniversary is 2026-02-10, so 3 completed years at 2026-12-31: 16 + intdiv(2, 2) = 17 for the whole year',
+        '1 January: 17 x 1 / 12 = 1.417 -> 1.4 (at 2026-01-31 it would be 2 years: 16 x 1 / 12 = 1.3)',
+        '1 February: 17 x 2 / 12 = 2.833 -> 2.8 (16 x 2 / 12 = 2.7 before the ruling)',
+        '1 December: 17.0',
+    ], [$acc('2026-01-01'), $acc('2026-02-01'), $acc('2026-12-01')], [$ent(2026, 14), $ent(2026, 28), $ent(2026, 170)], [
+        'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2023-02-10'],
+    ]),
+
+    $c('GL-ACC-031', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-03'], 'register, items 1 and 7 (ruled 2026-12-01), reading B', [
+        'as GL-ACC-015 on reading B (offset 1): annual accrual, hired 2024-03-15',
+        '2026-01-01: taken at 2026-12-31: 2 completed years, 16 + intdiv(1, 2) = 16.0',
+        '2027-01-01: taken at 2027-12-31: 3 completed years, 16 + intdiv(2, 2) = 17.0',
+        'B for year y + 1 equals A for year y, so a type moved from A to B at the end of 2026 does not fall',
+    ], [$acc('2026-01-01'), $acc('2027-01-01')], [$ent(2026, 160), $ent(2027, 170)], [
+        'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2024-03-15'],
+    ]),
+
+    $c('GL-ACC-032', ['LVR-ACC-06', 'LVR-ACC-07', 'LVR-ENT-03'], 'register, item 7 (ruled 2026-12-01), reading B', [
+        'a leaver: hired 2023-09-15, left 2026-06-30, monthly accrual 16 with the step, offset 1 (the law)',
+        'every run takes the entitlement at the earlier of the leave year\'s last day, 2026-12-31, and the termination date, 2026-06-30',
+        '1 June run: months employed 6 (January to June); at 2026-06-30 2 completed years (the third anniversary is 2026-09-15): 16 + intdiv(1, 2) = 16; 16 x 6 / 12 = 8.0',
+        '1 September run: months employed still 6 and the date is still 2026-06-30, so 8.0',
+        'counted to 2026-12-31 it would be 3 years, 17 x 6 / 12 = 8.5, half a day earned after leaving',
+    ], [$acc('2026-06-01'), $acc('2026-09-01')], [$ent(2026, 80), $ent(2026, 80)], [
+        'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2023-09-15', 'termination_date' => '2026-06-30'],
+    ]),
+
+    $c('GL-ACC-033', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-03'], 'register, item 7 (ruled 2026-12-01), reading A', [
+        'a leaver on an annual-accrual type: hired 2022-09-15, left 2026-06-30, 16 with the step, offset 0',
+        '2026-01-01: taken at the earlier of 2026-12-31 and the termination date 2026-06-30: 3 completed years (the fourth anniversary is 2026-09-15), 16 + intdiv(3, 2) = 17.0',
+        'at 2026-12-31 it would be 4 years, 16 + intdiv(4, 2) = 18.0, a day earned after leaving',
+    ], [$acc('2026-01-01')], [$ent(2026, 170)], [
+        'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1],
+        'employee' => ['hire_date' => '2022-09-15', 'termination_date' => '2026-06-30'],
+    ]),
+
+    $c('GL-ACC-034', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-03'], 'register, item 7 (ruled 2026-12-01), reading B', [
+        'a leaver on an annual-accrual type: hired 2023-09-15, left 2026-06-30, offset 1',
+        'taken at the earlier of 2026-12-31 and 2026-06-30: 2 completed years, 16 + intdiv(1, 2) = 16.0',
+        'at 2026-12-31 it would be 3 years: 17.0, a day earned after leaving',
+    ], [$acc('2026-01-01')], [$ent(2026, 160)], [
+        'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2023-09-15', 'termination_date' => '2026-06-30'],
+    ]),
+
+    // Ethiopian leave years, annual accrual 16 with the step (every 2, extra 1). The entitlement is taken at the
+    // year's last day. Year 2017 runs 11 Sep 2024 to 10 Sep 2025 (Pagume 6 to 10 Sep, five days); year 2019 runs
+    // 11 Sep 2026 to 11 Sep 2027 (Pagume 6 to 11 Sep 2027, six days, so year 2020 begins on 12 Sep 2027).
+    $c('GL-ACC-035', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-04', 'LVR-YEAR-02'], 'register, item 7 (ruled 2026-12-01), reading A', [
+        'Ethiopian year 2017 (11 Sep 2024 to 10 Sep 2025), hired 2023-09-08 (Pagume 3 of year 2015), offset 0',
+        'the second anniversary, 2025-09-08, falls on Pagume 3 of year 2017, three days before the year ends',
+        'taken at 2025-09-10: 2 completed years, 16 + intdiv(2, 2) = 17.0 (taken at the year\'s first day, 2024-09-11, it would be 1 year: 16.0)',
+    ], [$acc('2025-01-15')], [$ent(2017, 170)], [
+        'org' => ['leave_year' => 'ethiopian'],
+        'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1],
+        'employee' => ['hire_date' => '2023-09-08'],
+    ]),
+
+    $c('GL-ACC-036', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-04', 'LVR-YEAR-02'], 'register, items 1 and 7 (ruled 2026-12-01), reading B', [
+        'as GL-ACC-035 on reading B (offset 1): hired 2023-09-08, Ethiopian year 2017',
+        'taken at 2025-09-10: 2 completed years, 16 + intdiv(1, 2) = 16.0',
+    ], [$acc('2025-01-15')], [$ent(2017, 160)], [
+        'org' => ['leave_year' => 'ethiopian'],
+        'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2023-09-08'],
+    ]),
+
+    $c('GL-ACC-037', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-04', 'LVR-YEAR-02'], 'register, items 1 and 7 (ruled 2026-12-01), reading B', [
+        'Ethiopian year 2019 (11 Sep 2026 to 11 Sep 2027), hired 2024-09-11 (1 Meskerem 2017), offset 1',
+        'anniversaries: 2025-09-11 (1 year), 2026-09-11 (2 years, the first day of year 2019), 2027-09-11 (3 years, the last day of year 2019: Pagume 6)',
+        'taken at 2027-09-11: 3 completed years, 16 + intdiv(2, 2) = 17.0 (it would be 16.0 if the year ended on 10 Sep, as 06 LB-010 says)',
+    ], [$acc('2026-10-01')], [$ent(2019, 170)], [
+        'org' => ['leave_year' => 'ethiopian'],
+        'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2024-09-11'],
+    ]),
+
+    $c('GL-ACC-038', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-04', 'LVR-YEAR-02'], 'register, items 1 and 7 (ruled 2026-12-01), reading B', [
+        'Ethiopian year 2019, hired 2024-09-12, offset 1: the third anniversary, 2027-09-12, is the first day of year 2020',
+        'taken at 2027-09-11: 2 completed years, 16 + intdiv(1, 2) = 16.0',
+    ], [$acc('2026-10-01')], [$ent(2019, 160)], [
+        'org' => ['leave_year' => 'ethiopian'],
+        'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1],
+        'employee' => ['hire_date' => '2024-09-12'],
+    ]),
+
+    $c('GL-ACC-039', ['LVR-ACC-08', 'LVR-ACC-07', 'LVR-ENT-04', 'LVR-YEAR-02'], 'register, item 7 (ruled 2026-12-01), reading A', [
+        'as GL-ACC-038 on reading A (offset 0): hired 2024-09-12, Ethiopian year 2019',
+        'taken at 2027-09-11: 2 completed years (the second anniversary, 2026-09-12, is the second day of the year), 16 + intdiv(2, 2) = 17.0',
+        'the year started on 2026-09-11 with 2 years not yet complete, so the old rule (taken at the first day) gave 16.0',
+    ], [$acc('2026-10-01')], [$ent(2019, 170)], [
+        'org' => ['leave_year' => 'ethiopian'],
+        'type' => ['default_days' => 16, 'accrual' => 'annual', 'seniority_every_years' => 2, 'seniority_extra_days' => 1],
+        'employee' => ['hire_date' => '2024-09-12'],
     ]),
 
     $c('GL-ACC-016', ['LVR-ACC-03', 'LVR-ACC-06'], 'register', [
@@ -187,10 +298,11 @@ return [
 
     $c('GL-ACC-021', ['LVR-YEAR-02', 'LVR-ACC-01'], '06 LB-010', [
         'Ethiopian year, wizard\'s annual type (16, step every 2 extra 1), hired 2025-03-01 (before 2026-09-11, under 2 years)',
-        '2026-10-11 is Tikimt 1 of year 2019 (month 2): 16 x 2 / 12 = 2.7, balance year 2019 (not 2026)',
-        '2026-11-10 is Hidar 1 (month 3): 16 x 3 / 12 = 4.0 (the Gregorian November would give 14.7)',
-        '1 completed year at either entitlement date, so no step under either reading',
-    ], [$acc('2026-10-11'), $acc('2026-11-10')], [$ent(2019, 27), $ent(2019, 40)], [
+        'the entitlement is taken at the leave year\'s last day, 2027-09-11 (Pagume 6): hired 2025-03-01, the second anniversary 2027-03-01 falls in the year, so 2 completed years, offset 0: 16 + intdiv(2, 2) = 17',
+        '2026-10-11 is Tikimt 1 of year 2019 (month 2): 17 x 2 / 12 = 2.833 -> 2.8, balance year 2019 (not 2026)',
+        '2026-11-10 is Hidar 1 (month 3): 17 x 3 / 12 = 4.25 -> 4.3 (the Gregorian November would give 14.7)',
+        'before the 2026-12-01 ruling the step was not yet reached at the month end: 2.7 and 4.0',
+    ], [$acc('2026-10-11'), $acc('2026-11-10')], [$ent(2019, 28), $ent(2019, 43)], [
         'org' => ['leave_year' => 'ethiopian'],
         'type' => ['default_days' => 16, 'seniority_every_years' => 2, 'seniority_extra_days' => 1],
         'employee' => ['hire_date' => '2025-03-01'],

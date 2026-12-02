@@ -55488,6 +55488,15 @@
                             "null"
                         ]
                     },
+                    "seniority_first_step_after_years": {
+                        "type": "integer"
+                    },
+                    "below_statutory_floor_from_year": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "requires_approval": {
                         "type": "boolean"
                     },
@@ -55545,6 +55554,8 @@
                     "max_carry_days",
                     "seniority_every_years",
                     "seniority_extra_days",
+                    "seniority_first_step_after_years",
+                    "below_statutory_floor_from_year",
                     "requires_approval",
                     "requires_attachment",
                     "min_notice_days",
@@ -61077,6 +61088,11 @@
                         "minimum": 0,
                         "maximum": 30
                     },
+                    "seniority_first_step_after_years": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
                     "requires_approval": {
                         "type": [
                             "boolean",
@@ -63422,6 +63438,11 @@
                         ],
                         "minimum": 0,
                         "maximum": 30
+                    },
+                    "seniority_first_step_after_years": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
                     },
                     "requires_approval": {
                         "type": "boolean"

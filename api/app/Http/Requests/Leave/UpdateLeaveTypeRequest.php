@@ -33,6 +33,7 @@ class UpdateLeaveTypeRequest extends FormRequest
             'max_carry_days' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'seniority_every_years' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10'],
             'seniority_extra_days' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:30'],
+            'seniority_first_step_after_years' => ['sometimes', 'integer', 'min:0', 'max:1'],
             'requires_approval' => ['sometimes', 'boolean'],
             'requires_attachment' => ['sometimes', 'boolean'],
             'min_notice_days' => ['sometimes', 'integer', 'min:0'],

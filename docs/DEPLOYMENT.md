@@ -11,3 +11,9 @@ nginx, Redis, MinIO, a worker and a Reverb daemon). Those assets were removed on
 ([`deployment/VPS-DECOMMISSION.md`](deployment/VPS-DECOMMISSION.md)) and the Docker
 development stack on 2026-09-30. The guide is kept as a record at
 [`archive/vps/DEPLOYMENT.md`](archive/vps/DEPLOYMENT.md); nothing in it is a procedure any more.
+
+## Releases that carry a migration
+
+A release that adds a column the code reads is **Deploy plus migrate, one step**: code that reads a column its migration has not created returns 500 ([`audit/BASELINE.md`](audit/BASELINE.md) §25f). The Plesk Git page deploys the code and does not migrate; the migration runs through the token-guarded maintenance route ([`deployment/PLESK-GO-LIVE.md`](deployment/PLESK-GO-LIVE.md)), and `scripts/release-status.sh https://<site>` says right before Deploy whether the release carries one.
+
+- **2026-12-02, the seniority reading per leave type** ([`audit/BASELINE.md`](audit/BASELINE.md) §25cp). Two migrations: `2026_12_02_000001` adds `leave_types.seniority_first_step_after_years` (default 0) and `seniority_first_step_changes_from_year`, and `2026_12_02_000002` raises current-year rows of annual-accrual types once, never lowering one, and writes one log line per organisation (`leave.seniority.mid_year_step_raise`) with the rows it left for HR. Between Deploy and migrate nothing that reads fails (the missing column reads as null, then 0), but every leave type insert does: creating a leave type, and provisioning a new organisation (the sign-up wizard, which creates the annual type), return 500 until `migrate` has run. Deploy and migrate are one step. No queued job's constructor changed, so no queue drain is needed.
