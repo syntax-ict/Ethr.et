@@ -208,6 +208,38 @@ class AttendanceRecord extends Model
     }
 
     /**
+     * The recorded absences (a `breaks` out and the in that follows it) in a
+     * record's metadata that overlap the span [$from, $to], as timestamp pairs,
+     * not cut to anything. The one reader of them, for a record's own split gap
+     * and for a day's (DayMinutes).
+     *
+     * @param  array<string, mixed>  $metadata
+     * @return list<array{0: int, 1: int}>
+     */
+    public static function absencesIn(array $metadata, int $from, int $to): array
+    {
+        $absences = [];
+        $open = null;
+        foreach ((array) ($metadata['breaks'] ?? []) as $entry) {
+            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
+                continue;
+            }
+
+            $at = Carbon::parse((string) $entry['at'])->getTimestamp();
+            if ($entry['type'] === 'out') {
+                $open = $at;
+            } elseif ($entry['type'] === 'in' && $open !== null) {
+                if ($open < $to && $at > $from) {
+                    $absences[] = [$open, $at];
+                }
+                $open = null;
+            }
+        }
+
+        return $absences;
+    }
+
+    /**
      * The minutes of this record's span that a split shift does not pay: the
      * union of the scheduled gap and every recorded absence (a `breaks` out
      * and its in) that overlaps it, cut to the record's own check-in and
@@ -222,23 +254,7 @@ class AttendanceRecord extends Model
         $gapStart = $out->getTimestamp();
         $gapEnd = $in->getTimestamp();
 
-        $spans = [[$gapStart, $gapEnd]];
-        $open = null;
-        foreach ((array) ($this->metadata['breaks'] ?? []) as $entry) {
-            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
-                continue;
-            }
-
-            $at = Carbon::parse((string) $entry['at'])->getTimestamp();
-            if ($entry['type'] === 'out') {
-                $open = $at;
-            } elseif ($entry['type'] === 'in' && $open !== null) {
-                if ($open < $gapEnd && $at > $gapStart) {
-                    $spans[] = [$open, $at];
-                }
-                $open = null;
-            }
-        }
+        $spans = [[$gapStart, $gapEnd], ...self::absencesIn((array) ($this->metadata ?? []), $gapStart, $gapEnd)];
 
         $from = $this->check_in->getTimestamp();
         $to = $this->check_out->getTimestamp();
@@ -267,9 +283,12 @@ class AttendanceRecord extends Model
         return intdiv($seconds, 60);
     }
 
-    public function overtimeMinutes(): int
+    /**
+     * @param  array{0: Carbon, 1: Carbon}|null  $span  the group's, as for overtimeWindow()
+     */
+    public function overtimeMinutes(?array $span = null): int
     {
-        $window = $this->overtimeWindow();
+        $window = $this->overtimeWindow($span);
 
         return $window === null ? 0 : (int) $window[0]->diffInMinutes($window[1]);
     }
@@ -278,17 +297,26 @@ class AttendanceRecord extends Model
      * The whole span worked, for a day with no scheduled hours (a weekly rest
      * day or a public holiday), where all of it is paid as overtime.
      *
+     * `$span` is the first check-in and last check-out of the group of
+     * overlapping records this one carries (AR-OT-14), or of a record read from
+     * the check-out of an earlier day's (R6): the window is that span, not the
+     * record's own.
+     *
+     * @param  array{0: Carbon, 1: Carbon}|null  $span
      * @return array{0: Carbon, 1: Carbon}|null
      */
-    public function workedWindow(): ?array
+    public function workedWindow(?array $span = null): ?array
     {
-        if (! $this->check_in || ! $this->check_out || $this->check_out->lte($this->check_in)) {
+        $in = $span[0] ?? $this->check_in;
+        $out = $span[1] ?? $this->check_out;
+
+        if (! $in || ! $out || $out->lte($in)) {
             return null;
         }
 
         $zone = $this->tenantZone();
 
-        return [$this->check_in->copy()->setTimezone($zone), $this->check_out->copy()->setTimezone($zone)];
+        return [$in->copy()->setTimezone($zone), $out->copy()->setTimezone($zone)];
     }
 
     /**
@@ -302,9 +330,12 @@ class AttendanceRecord extends Model
      * its own start. Before this, a 17:45 to 20:00 record on a shift ending
      * 17:30 was paid 150 minutes where 135 were worked.
      *
+     * `$span` is the group's, as for workedWindow().
+     *
+     * @param  array{0: Carbon, 1: Carbon}|null  $span
      * @return array{0: Carbon, 1: Carbon}|null [start, end]
      */
-    public function overtimeWindow(): ?array
+    public function overtimeWindow(?array $span = null): ?array
     {
         // The punches first: an open record has no overtime, and asking for
         // its shift first loaded one per row. The intelligence screen lists
@@ -323,11 +354,12 @@ class AttendanceRecord extends Model
         $zone = $this->tenantZone();
         [, $shiftEnd] = $this->shift->windowOn($this->workDate($zone), $zone);
 
-        $checkIn = $this->check_in->copy()->setTimezone($zone);
+        $checkIn = ($span[0] ?? $this->check_in)->copy()->setTimezone($zone);
+        $checkOut = ($span[1] ?? $this->check_out)->copy()->setTimezone($zone);
         $start = $checkIn->gt($shiftEnd) ? $checkIn : $shiftEnd;
 
-        if ($this->check_out->gt($start)) {
-            return [$start, $this->check_out->copy()->setTimezone($zone)];
+        if ($checkOut->gt($start)) {
+            return [$start, $checkOut];
         }
 
         return null;

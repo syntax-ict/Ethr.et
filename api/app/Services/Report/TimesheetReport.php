@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Attendance\DayReading;
 use App\Services\Attendance\ShiftMatcher;
 use App\Services\Attendance\TimesheetLedger;
 use App\Services\Payroll\AttendanceReconciliation;
@@ -612,6 +613,7 @@ final class TimesheetReport
                 'break_minutes' => (int) $shift->break_minutes,
             ], $shifts),
             'punch_pairing' => 'first_in_last_out',
+            'day_reading_from' => app(DayReading::class)->from(),
             'merge_window_minutes' => AttendanceRules::MERGE_WINDOW_MINUTES,
             'night_shift_dated_to' => 'start',
             'auto_checkout' => [

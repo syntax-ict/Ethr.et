@@ -17,6 +17,7 @@ return [
     'lateness_disabled' => 'Your organisation has not switched on lateness deductions.',
     'lateness_not_late' => 'This record is not a late arrival or an early departure.',
     'lateness_too_many_minutes' => 'At most :minutes minutes can be deducted for this record.',
+    'lateness_too_many_minutes_day' => 'At most :minutes minutes can be deducted for this day.',
     'lateness_pending' => 'A lateness decision for this record is already waiting.',
     'lateness_needs_payroll' => 'A lateness deduction changes pay, so it must be approved by someone who processes payroll.',
 ];

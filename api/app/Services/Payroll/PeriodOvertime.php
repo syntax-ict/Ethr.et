@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Payroll;
 
 use App\Models\AttendanceRecord;
+use App\Services\Attendance\DayReading;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -20,17 +21,26 @@ use Illuminate\Support\Collection;
  * The records handed in must be what payroll reads: both punches present, none
  * voided, and the whole Monday-to-Sunday weeks that touch the period, so a
  * limit week that starts in the previous period is counted whole.
+ *
+ * Records of a work date that `attendance.day_reading` reads as a `day`
+ * (2027-01-01) are planned by OverlappingAttendance::dayPlan(): one carrier
+ * pays a group of overlapping records, rated with the group's span, and the
+ * rest are skipped; the others read as they always did. The date alone decides,
+ * so a period that holds both reads each its own way.
  */
 final class PeriodOvertime
 {
-    public function __construct(private readonly OvertimeClassifier $classifier) {}
+    public function __construct(
+        private readonly OvertimeClassifier $classifier,
+        private readonly DayReading $reading,
+    ) {}
 
     /**
      * @param  Collection<int, AttendanceRecord>  $records  complete, not voided, shift loaded, whole weeks
      * @param  array<string, bool>  $holidayDates  Y-m-d => true, for the person's branch, whole weeks
      * @param  array<string, bool>  $rotationRestDays  Y-m-d => rest day, where a rotation governs the day
      * @param  list<int>  $workingWeek  ISO weekdays, the organisation's, for a record with no shift
-     * @return array{buckets: array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}, by_day: array<string, int>, by_day_type: array<string, array<string, int>>, skipped: list<array{record: string, kept: string, date: string}>}
+     * @return array{buckets: array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}, by_day: array<string, int>, by_day_type: array<string, array<string, int>>, skipped: list<array{record: string, kept: string, date: string}>, clipped: list<array{record: string, kept: string, date: string}>}
      */
     public function tally(
         Collection $records,
@@ -50,9 +60,14 @@ final class PeriodOvertime
         $firstPaid = $periodStart->format('Y-m-d');
         $lastPaid = $periodEnd->format('Y-m-d');
 
-        $overlapping = OverlappingAttendance::skipped($records);
+        // Before the reading changes, the old grouping; from it, the day plan.
+        $reads = fn (AttendanceRecord $record): bool => $this->reading->appliesTo($record);
+        $overlapping = OverlappingAttendance::skipped($records->reject($reads));
+        $plan = OverlappingAttendance::dayPlan($records, $reads);
+        $overlapping += $plan['skipped'];
         $byId = $records->keyBy('id');
         $skipped = [];
+        $clipped = [];
 
         foreach ($records as $record) {
             $date = Carbon::parse($record->date);
@@ -67,13 +82,17 @@ final class PeriodOvertime
                 continue;
             }
 
+            if ($paid && isset($plan['clipped'][$record->id])) {
+                $clipped[] = ['record' => $record->public_id, 'kept' => $byId[$plan['clipped'][$record->id]]->public_id, 'date' => $day];
+            }
+
             $isHoliday = isset($holidayDates[$day]);
             $isRestDay = $rotationRestDays[$day]
                 ?? ($record->shift !== null
                     ? ! $record->shift->isWorkingDay($date)
                     : ! in_array($date->dayOfWeekIso, $workingWeek, true));
 
-            foreach ($this->classifier->classify($record, $isHoliday, $isRestDay, $nightWindow) as $type => $minutes) {
+            foreach ($this->classifier->classify($record, $isHoliday, $isRestDay, $nightWindow, $plan['spans'][$record->id] ?? null) as $type => $minutes) {
                 if ($paid) {
                     $buckets[$type] += $minutes;
                     if ($minutes > 0) {
@@ -89,6 +108,6 @@ final class PeriodOvertime
         ksort($byDay);
         ksort($byDayType);
 
-        return ['buckets' => $buckets, 'by_day' => $byDay, 'by_day_type' => $byDayType, 'skipped' => $skipped];
+        return ['buckets' => $buckets, 'by_day' => $byDay, 'by_day_type' => $byDayType, 'skipped' => $skipped, 'clipped' => $clipped];
     }
 }

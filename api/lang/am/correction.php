@@ -17,6 +17,7 @@ return [
     'lateness_disabled' => 'ድርጅትዎ የማርፈድ ተቀናሽን አላበራም።',
     'lateness_not_late' => 'ይህ መዝገብ ማርፈድ ወይም ቀድሞ መውጣት አይደለም።',
     'lateness_too_many_minutes' => 'ለዚህ መዝገብ ቢበዛ :minutes ደቂቃ ብቻ ሊቀነስ ይችላል።',
+    'lateness_too_many_minutes_day' => 'ለዚህ ቀን ቢበዛ :minutes ደቂቃ ብቻ ሊቀነስ ይችላል።',
     'lateness_pending' => 'ለዚህ መዝገብ የቀረበ የማርፈድ ውሳኔ እየጠበቀ ነው።',
     'lateness_needs_payroll' => 'የማርፈድ ተቀናሽ ደመወዝን ስለሚቀይር ደመወዝ በሚያሰራ ሰው መፅደቅ አለበት።',
 ];

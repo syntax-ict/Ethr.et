@@ -1293,8 +1293,13 @@ final class PayrollEngine
         // (`sick_leave.groups`, one entry for each period and one for
         // probation days), not over the working days of the month, and each
         // step says which divisor it used (`month_days`).
+        // Since 1.15: from the work date `attendance.day_reading` says is read
+        // as a day (2027-01-01) overlapping records of one date pay overtime
+        // once, on a carrier rated with the group's span, and a record read from
+        // an earlier date's check-out is listed in `overlapping_records_clipped`;
+        // `statutory_rules` carries the reading itself.
         $log = [
-            'version' => '1.14',
+            'version' => '1.15',
             'calculated_at' => now()->toIso8601String(),
             // Since 1.4: every amount is an exact fraction rounded once, half
             // away from zero (App\Support\Cents), not a float passed to round().
@@ -1532,7 +1537,7 @@ final class PayrollEngine
             'unexplained_absence_days' => $this->unexplainedAbsences($employee, $periodStart, $periodEnd),
         ];
 
-        ['buckets' => $overtimeByType, 'by_day' => $overtimeByDay, 'skipped' => $overlappingSkipped] = $this->gatherOvertimeByType($employee, $periodStart, $periodEnd, $rules);
+        ['buckets' => $overtimeByType, 'by_day' => $overtimeByDay, 'skipped' => $overlappingSkipped, 'clipped' => $overlappingClipped] = $this->gatherOvertimeByType($employee, $periodStart, $periodEnd, $rules);
         $overtimeRates = $this->overtimeCalculator->ratesFor($employee->tenant_id, $periodStart);
 
         $overtimeAmount = 0;
@@ -1572,6 +1577,8 @@ final class PayrollEngine
             'limits' => $this->overtimeLimits($employee, $overtimeByDay, $periodStart, $periodEnd, $rules),
             // Since 1.10: records passed over because another covers the same hours.
             'overlapping_records_skipped' => $overlappingSkipped,
+            // Since 1.15: records read from an earlier work date's check-out.
+            'overlapping_records_clipped' => $overlappingClipped,
         ];
 
         $allowanceResult = $this->allowanceService->resolve($employee, $proratedBasic, $workedDays, $totalPeriodDays, $pagumeDaysInPeriod, $pagumenApplied && $fixedFollowsPagume);
@@ -1937,7 +1944,7 @@ final class PayrollEngine
      * the ones passed over on the period's own days. Overtime is never held back
      * for being unapproved or over a limit; this only stops one shift paying twice.
      *
-     * @return array{buckets: array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}, by_day: array<string, int>, by_day_type: array<string, array<string, int>>, skipped: list<array{record: string, kept: string, date: string}>}
+     * @return array{buckets: array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}, by_day: array<string, int>, by_day_type: array<string, array<string, int>>, skipped: list<array{record: string, kept: string, date: string}>, clipped: list<array{record: string, kept: string, date: string}>}
      */
     public function gatherOvertimeByType(Employee $employee, Carbon $periodStart, Carbon $periodEnd, StatutoryRuleSet $rules): array
     {

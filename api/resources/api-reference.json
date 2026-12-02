@@ -3194,6 +3194,32 @@
                                             "properties": {
                                                 "type": {
                                                     "type": "string",
+                                                    "const": "https://ethr.et/errors/lateness-above-day"
+                                                },
+                                                "title": {
+                                                    "type": "string",
+                                                    "const": "Lateness above the day"
+                                                },
+                                                "status": {
+                                                    "type": "integer",
+                                                    "const": 422
+                                                },
+                                                "detail": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "title",
+                                                "status",
+                                                "detail"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
                                                     "const": "https://ethr.et/errors/invalid-state"
                                                 },
                                                 "title": {
@@ -19249,9 +19275,16 @@
                                                                 ]
                                                             },
                                                             "worked_minutes": {
-                                                                "type": [
-                                                                    "number",
-                                                                    "null"
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    {
+                                                                        "type": "number"
+                                                                    },
+                                                                    {
+                                                                        "type": "null"
+                                                                    }
                                                                 ]
                                                             },
                                                             "source": {
@@ -50636,6 +50669,12 @@
                     "overtime_minutes": {
                         "type": "integer"
                     },
+                    "overtime_counted_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "conflict": {
                         "type": [
                             "object",
@@ -50774,6 +50813,7 @@
                     "status_label",
                     "worked_minutes",
                     "overtime_minutes",
+                    "overtime_counted_on",
                     "conflict",
                     "punches",
                     "created_at",
@@ -50884,6 +50924,12 @@
                     "overtime_minutes": {
                         "type": "integer"
                     },
+                    "overtime_counted_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "conflict": {
                         "type": [
                             "object",
@@ -50940,6 +50986,7 @@
                     "status_label",
                     "worked_minutes",
                     "overtime_minutes",
+                    "overtime_counted_on",
                     "conflict",
                     "punches",
                     "created_at",

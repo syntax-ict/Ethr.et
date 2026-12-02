@@ -24,6 +24,8 @@ use App\Models\Tenant;
 use App\Models\UnmatchedDevicePunch;
 use App\Models\User;
 use App\Services\Attendance\AttendanceEngine;
+use App\Services\Attendance\DayLatenessCap;
+use App\Services\Attendance\DayReading;
 use App\Services\Attendance\ExpectedDays;
 use App\Support\AttendanceRules;
 use App\Support\TenantTime;
@@ -87,6 +89,8 @@ final class AttendanceReconciliation
         private readonly AttendanceEngine $attendance,
         private readonly StatutoryRules $statutoryRules,
         private readonly ExpectedDays $expectedDays,
+        private readonly DayReading $reading,
+        private readonly DayLatenessCap $dayCap,
     ) {}
 
     /** The organisation's mode: `off`, `advisory` or `required`. */
@@ -269,8 +273,12 @@ final class AttendanceReconciliation
                 $exceptions[] = self::item(self::TYPE_ABSENCE, $day, $request === null ? self::STATE_OPEN : self::STATE_PENDING, null, null, $request);
             }
 
+            $dayDone = [];
             foreach ($records[$employee->id] ?? [] as $record) {
                 $exception = $this->recordException($record, $claims['by_record'][$record->id] ?? [], $lateness, $zone, isset($daysOff[$employee->id][$record->date->format('Y-m-d')]));
+                if ($exception !== null && in_array($exception['type'], [self::TYPE_LATE, self::TYPE_EARLY], true) && $this->reading->appliesTo($record)) {
+                    $exception = $this->dayException($record, $exception, $claims['by_record'], $dayDone);
+                }
                 if ($exception !== null) {
                     $exceptions[] = $exception;
                 }
@@ -388,6 +396,55 @@ final class AttendanceReconciliation
             $day,
             $state,
             $minutes,
+            (string) $record->public_id,
+            $latest === null || $state === self::STATE_OPEN ? null : ['correction', (string) $latest->public_id],
+            $record->source->value,
+        );
+    }
+
+    /**
+     * From the work date read as a day (AR-MIN-08, R10), a day is ONE late or
+     * early exception, whatever its records, and none when the day's missed
+     * minutes come to 0: the first late or early record of the day stands for
+     * it, with the day's minutes, and a lateness decision on any of the day's
+     * records settles it.
+     *
+     * @param  array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}  $exception  the record's own
+     * @param  array<int, list<AttendanceCorrection>>  $byRecord  newest first
+     * @param  array<string, true>  $done  the days of this person already answered, by date
+     * @return array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}|null
+     */
+    private function dayException(AttendanceRecord $record, array $exception, array $byRecord, array &$done): ?array
+    {
+        $day = $exception['date'];
+        if (isset($done[$day])) {
+            return null;
+        }
+        $done[$day] = true;
+
+        $figures = $this->dayCap->read($record);
+        if ($figures['missed'] <= 0) {
+            return null;
+        }
+
+        $ids = $this->dayCap->recordsOfDay($record)->pluck('id')->all();
+        $latest = collect($ids)
+            ->flatMap(fn (int $id): array => $byRecord[$id] ?? [])
+            ->filter(fn (AttendanceCorrection $c): bool => $c->kind === CorrectionKind::LATENESS)
+            ->sortByDesc(fn (AttendanceCorrection $c): int => (int) $c->id)
+            ->first();
+
+        $state = match ($latest?->status) {
+            CorrectionStatus::PENDING => self::STATE_PENDING,
+            CorrectionStatus::APPROVED, CorrectionStatus::APPLIED => self::STATE_RESOLVED,
+            default => self::STATE_OPEN,
+        };
+
+        return self::item(
+            $figures['late'] > 0 ? self::TYPE_LATE : self::TYPE_EARLY,
+            $day,
+            $state,
+            $figures['missed'],
             (string) $record->public_id,
             $latest === null || $state === self::STATE_OPEN ? null : ['correction', (string) $latest->public_id],
             $record->source->value,

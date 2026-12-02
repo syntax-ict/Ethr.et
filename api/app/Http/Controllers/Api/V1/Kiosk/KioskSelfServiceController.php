@@ -17,6 +17,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AuditLog;
 use App\Models\KioskSession;
 use App\Models\LeaveBalance;
+use App\Services\Attendance\RecordDayShares;
 use App\Services\CurrentTenant;
 use App\Services\Features\FeatureGate;
 use App\Services\Kiosk\KioskEmployeeCode;
@@ -148,7 +149,7 @@ class KioskSelfServiceController extends Controller
         return response()->json([
             'employee' => new KioskPersonResource($employee),
             'today' => $today->format('Y-m-d'),
-            'days' => KioskAttendanceDayResource::collection($days),
+            'days' => KioskAttendanceDayResource::collection(tap($days, fn ($list) => app(RecordDayShares::class)->prime($list))),
             'leave_balances' => KioskLeaveBalanceResource::collection($balances),
         ]);
     }

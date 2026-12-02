@@ -210,7 +210,7 @@ it('takes a payslip deduction over the six-day month, logs it, and stores the mo
             'first_day' => '2027-02-01', 'month_days' => 26, 'scheduled_days_28' => 24, 'floor' => 22, 'rule' => 'weekly_days',
             'half_pay_days' => 4.0, 'unpaid_days' => 0.0, 'probation_days' => 0, 'thousandths' => 2000,
         ]])
-        ->and($entry->calculation_log['version'])->toBe('1.14');
+        ->and($entry->calculation_log['version'])->toBe('1.15');
 
     $rows = sickMonthRows($tenant, $employee);
     expect($rows)->toHaveCount(1)
@@ -384,7 +384,7 @@ it('pays a Pagume period and a sick month of 26 in one entry, and replays it wit
     $entry = PayrollEntry::where('payroll_run_id', $run->id)->sole();
     $steps = collect($entry->calculation_log['steps']);
 
-    expect($entry->calculation_log['version'])->toBe('1.14')
+    expect($entry->calculation_log['version'])->toBe('1.15')
         ->and($steps->firstWhere('step', 'proration')['prorated_basic_cents'])->toBe(997_717)
         ->and($steps->firstWhere('step', 'sick_leave')['deduction_cents'])->toBe(250_000)
         ->and($steps->firstWhere('step', 'sick_leave')['month_days'])->toBe(26)

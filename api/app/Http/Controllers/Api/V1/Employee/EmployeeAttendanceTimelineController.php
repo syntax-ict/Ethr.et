@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Services\Attendance\AbsenceWindow;
+use App\Services\Attendance\DayMinutes;
+use App\Services\Attendance\DayReading;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\CurrentTenant;
 use App\Support\TenantTime;
@@ -51,6 +53,8 @@ class EmployeeAttendanceTimelineController extends Controller
 {
     public function __construct(
         private readonly ExpectedDays $expectedDays,
+        private readonly DayMinutes $dayMinutes,
+        private readonly DayReading $reading,
     ) {}
 
     public function __invoke(Request $request, Employee $employee): JsonResponse
@@ -76,6 +80,7 @@ class EmployeeAttendanceTimelineController extends Controller
             ->whereDate('date', '>=', $from->toDateString())
             ->whereDate('date', '<=', $to->toDateString())
             ->attended()
+            ->with('shift')
             ->orderBy('date')
             ->get();
 
@@ -87,6 +92,8 @@ class EmployeeAttendanceTimelineController extends Controller
         $window = app(AbsenceWindow::class)->for($employee->tenant_id, $from, $to);
 
         $byDate = $records->keyBy(fn ($r) => Carbon::parse($r->date)->toDateString());
+        $recordsByDate = $records->groupBy(fn ($r) => Carbon::parse($r->date)->toDateString());
+        $zone = TenantTime::zone(app(CurrentTenant::class)->get());
 
         $days = [];
         $cursor = $from->copy();
@@ -102,6 +109,10 @@ class EmployeeAttendanceTimelineController extends Controller
                 $checkIn = $record->check_in ? Carbon::parse($record->check_in) : null;
                 $checkOut = $record->check_out ? Carbon::parse($record->check_out) : null;
                 $worked = $checkIn && $checkOut ? $checkIn->diffInMinutes($checkOut) : null;
+                // From the work date read as a day, the day's own minutes from all its records, the break once.
+                $worked = $this->reading->appliesOn($key)
+                    ? (int) $this->dayMinutes->read($recordsByDate->get($key, collect()), $zone, true)['worked']
+                    : $worked;
                 $status = $record->status->value;
 
                 if ($status === 'late') {

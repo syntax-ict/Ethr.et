@@ -30,9 +30,13 @@ final class OvertimeClassifier
      * @param  array{start_hour: int, end_hour: int}|null  $nightWindow  hours of the day night overtime starts and
      *                                                                   ends; required, nullable only so it can follow
      *                                                                   `$isRestDay`'s default
+     *                                                                   `$span` is the group's first check-in and last check-out when the record
+     *                                                                   is the carrier of overlapping records (AR-OT-14), or its own check-in read
+     *                                                                   from an earlier day's check-out (R6); null reads the record's own punches.
+     * @param  array{0: Carbon, 1: Carbon}|null  $span
      * @return array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}
      */
-    public function classify(AttendanceRecord $record, bool $isHoliday, bool $isRestDay = false, ?array $nightWindow = null): array
+    public function classify(AttendanceRecord $record, bool $isHoliday, bool $isRestDay = false, ?array $nightWindow = null, ?array $span = null): array
     {
         if ($nightWindow === null) {
             throw new \InvalidArgumentException('OvertimeClassifier::classify needs the overtime.night_window statutory parameter');
@@ -40,7 +44,7 @@ final class OvertimeClassifier
 
         $buckets = ['normal' => 0, 'night' => 0, 'rest_day' => 0, 'holiday' => 0, 'holiday_night' => 0];
 
-        $window = ($isHoliday || $isRestDay) ? $record->workedWindow() : $record->overtimeWindow();
+        $window = ($isHoliday || $isRestDay) ? $record->workedWindow($span) : $record->overtimeWindow($span);
         if ($window === null) {
             return $buckets;
         }

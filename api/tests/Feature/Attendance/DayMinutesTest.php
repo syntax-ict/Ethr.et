@@ -384,3 +384,47 @@ function dminMissedOf(array $cell, ?int $expected): int|string|null
 {
     return $expected === null ? null : ($cell['missed_minutes'] ?? 'absent');
 }
+
+describe('the lead\'s rulings of 2026-12-02 (R4a, R2a, R6a)', function () {
+    it('R4a: an open record closes the gap before it, adds 0 and has share 0, and the figure does not jump when it closes', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dminWorld();
+        $day = DMIN_WEEKDAY['after'];
+        dminRecord($tenant, $employee, $s1, $day, '08:30', '12:00', AttendanceStatus::EARLY_LEAVE);
+        $open = dminRecord($tenant, $employee, $s1, $day, '15:31', null, AttendanceStatus::LATE);
+
+        $cell = dminCell($tenant, $employee, $day);
+        expect($cell['worked_minutes'])->toBe(210)
+            ->and($cell['late_minutes'])->toBe(0)
+            ->and($cell['early_minutes'])->toBe(0)
+            ->and($cell['missed_minutes'])->toBe(151);
+
+        $open->update(['check_out' => dminAt($day, '17:30'), 'status' => AttendanceStatus::PRESENT]);
+        $cell = dminCell($tenant, $employee, $day);
+        expect($cell['worked_minutes'])->toBe(329)
+            ->and($cell['missed_minutes'])->toBe(151);
+    });
+
+    it('R2a: a split shift\'s missed minutes leave out the scheduled gap and a late return', function () {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp1 = dminSplit($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminRecord($tenant, $employee, $sp1, $day, '08:00', '18:00');
+        dminRecord($tenant, $employee, $sp1, $day, '18:30', '20:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+        expect(dminCell($tenant, $employee, $day)['missed_minutes'])->toBe(0);
+    });
+
+    it('R6a: the clip reaches minutes, overtime and share, and the entry takes its own break from its own shift', function () {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $night = Shift::factory()->create([
+            'tenant_id' => $tenant->id, 'name' => 'S5', 'start_time' => '22:00', 'end_time' => '06:00',
+            'crosses_midnight' => true, 'working_days' => '1,2,3,4,5',
+        ]);
+        dminRecord($tenant, $employee, $night, DMIN_FRIDAY['after'], '22:00', '+1 06:30');
+        dminRecord($tenant, $employee, $night, DMIN_SATURDAY['after'], '06:00', '10:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, DMIN_SATURDAY['after']);
+
+        expect(dminOvertime($cell))->toBe(['rest_day' => 210])
+            ->and($cell['worked_minutes'])->toBe(150);
+    });
+});

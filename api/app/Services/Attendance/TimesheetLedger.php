@@ -33,7 +33,9 @@ use Illuminate\Support\Collection;
  * - what the day is (workday, rest day, holiday, leave): `ExpectedDays`, with
  *   the leave's type from `ExpectedDays::leaveBetween()`;
  * - the shift and its scheduled minutes: `ShiftMatcher`, `Shift`;
- * - late and early minutes: `AttendanceEngine`, the code that rated the punch;
+ * - late and early minutes: `AttendanceEngine`, the code that rated the punch,
+ *   and from the work date `DayReading` says is read as a day (2027-01-01) the
+ *   day's own, from all its records (`DayMinutes`);
  * - overtime by rate: `PeriodOvertime`, the arithmetic payroll pays from;
  * - an absence: a workday with no attended record inside `AbsenceWindow`
  *   (AR-ABS-10 and AR-ABS-11: a day already over, in an organisation that
@@ -63,6 +65,8 @@ final class TimesheetLedger
         private readonly PayrollPeriodLock $lock,
         private readonly AttendanceReconciliation $reconciliation,
         private readonly SickLeaveTiers $sickLeave,
+        private readonly DayMinutes $dayMinutes,
+        private readonly DayReading $reading,
     ) {}
 
     /**
@@ -80,6 +84,7 @@ final class TimesheetLedger
      *             scheduled_minutes: int,
      *             late_minutes: int,
      *             early_minutes: int,
+     *             missed_minutes: int,
      *             overtime: array<string, int>,
      *             records: list<string>,
      *             locked: bool,
@@ -186,6 +191,9 @@ final class TimesheetLedger
             // twice: overtime pays it once, so its hours are shown once too.
             $duplicates = array_fill_keys(array_column($tally['skipped'], 'record'), true);
 
+            // A record that overlaps an earlier work date's is read from that record's check-out (R6).
+            $clips = $this->clipsBefore($records, $days);
+
             $cells = [];
             foreach ($days as $day) {
                 $cells[$day] = $this->cell(
@@ -200,6 +208,7 @@ final class TimesheetLedger
                     $exceptions[$employee->public_id][$day] ?? null,
                     $zone,
                     AbsenceWindow::contains($window, $day),
+                    $clips[$day] ?? null,
                 );
             }
 
@@ -221,7 +230,7 @@ final class TimesheetLedger
                 'employee' => $employee,
                 'cells' => $cells,
                 'totals' => $totals,
-                'check_ok' => $this->consistent($cells, $totals, $tally, $kinds, $id, $recordsByDay, $duplicates),
+                'check_ok' => $this->consistent($cells, $totals, $tally, $kinds, $id, $recordsByDay, $duplicates, $zone, $clips),
             ];
         }
 
@@ -234,7 +243,8 @@ final class TimesheetLedger
      * @param  array<string, true>  $duplicates  public ids of records overtime passes over as one shift recorded twice
      * @param  array<string, int>  $overtime  minutes by overtime type on $day
      * @param  array{type: string, state: string}|null  $exception
-     * @return array{code: TimesheetCode|null, kind: ExpectedDay, worked: bool, late: bool, early: bool, worked_minutes: int, scheduled_minutes: int, late_minutes: int, early_minutes: int, overtime: array<string, int>, records: list<string>, locked: bool, exception: array{type: string, state: string}|null}
+     * @param  int|null  $clipAt  the latest check-out of an earlier work date's records, before which a day read as a day does not count its spans (R6)
+     * @return array{code: TimesheetCode|null, kind: ExpectedDay, worked: bool, late: bool, early: bool, worked_minutes: int, scheduled_minutes: int, late_minutes: int, early_minutes: int, missed_minutes: int, overtime: array<string, int>, records: list<string>, locked: bool, exception: array{type: string, state: string}|null}
      */
     private function cell(
         string $day,
@@ -248,29 +258,50 @@ final class TimesheetLedger
         ?array $exception,
         string $zone,
         bool $absenceCountable,
+        ?int $clipAt = null,
     ): array {
         $attended = $records->filter(fn (AttendanceRecord $r): bool => $r->check_in !== null || $r->check_out !== null);
         $worked = $attended->isNotEmpty();
 
-        // Hours and minutes are counted once per shift: the record kept from a
-        // group of overlapping duplicates, as overtime does. Every record is
-        // still listed, so the drill-down shows what was punched.
-        $counted = $attended->reject(fn (AttendanceRecord $r): bool => isset($duplicates[$r->public_id]));
-
-        $workedMinutes = (int) $counted->sum(fn (AttendanceRecord $r): int => $r->workedMinutes());
         // The cell's kind is the day-off answer: the engine makes no query of its own.
         $dayOff = $kind === ExpectedDay::REST_DAY || $kind === ExpectedDay::HOLIDAY;
-        $late = (int) $counted->sum(fn (AttendanceRecord $r): int => $this->attendance->lateMinutes($r, $zone, $dayOff));
-        $early = (int) $counted->sum(fn (AttendanceRecord $r): int => $this->attendance->earlyMinutes($r, $zone, $dayOff));
 
-        $isLate = $counted->contains(fn (AttendanceRecord $r): bool => $r->status === AttendanceStatus::LATE);
-        $isEarly = $early > 0 || $counted->contains(fn (AttendanceRecord $r): bool => $r->status === AttendanceStatus::EARLY_LEAVE);
+        if ($this->reading->appliesOn($day)) {
+            // From the date the reading is `day` (R1 to R4, R7): the day's own
+            // minutes, from all its records, whatever overlaps what.
+            $figures = $this->dayMinutes->read($attended, $zone, $dayOff, $clipAt);
+            $workedMinutes = $figures['worked'];
+            $late = $figures['late'];
+            $early = $figures['early'];
+            $missed = $figures['missed'];
+
+            $earliest = $attended->filter(fn (AttendanceRecord $r): bool => $r->check_in !== null)
+                ->sortBy(fn (AttendanceRecord $r): array => [$r->check_in->getTimestamp(), $r->id])->first();
+            $latest = $attended->filter(fn (AttendanceRecord $r): bool => $r->check_out !== null)
+                ->sortByDesc(fn (AttendanceRecord $r): array => [$r->check_out->getTimestamp(), $r->id])->first();
+            $isLate = $late > 0 || $earliest?->status === AttendanceStatus::LATE;
+            $isEarly = $early > 0 || $latest?->status === AttendanceStatus::EARLY_LEAVE;
+        } else {
+            // Hours and minutes are counted once per shift: the record kept from a
+            // group of overlapping duplicates, as overtime does. Every record is
+            // still listed, so the drill-down shows what was punched.
+            $counted = $attended->reject(fn (AttendanceRecord $r): bool => isset($duplicates[$r->public_id]));
+
+            $workedMinutes = (int) $counted->sum(fn (AttendanceRecord $r): int => $r->workedMinutes());
+            $late = (int) $counted->sum(fn (AttendanceRecord $r): int => $this->attendance->lateMinutes($r, $zone, $dayOff));
+            $early = (int) $counted->sum(fn (AttendanceRecord $r): int => $this->attendance->earlyMinutes($r, $zone, $dayOff));
+            $missed = $late + $early;
+
+            $isLate = $counted->contains(fn (AttendanceRecord $r): bool => $r->status === AttendanceStatus::LATE);
+            $isEarly = $early > 0 || $counted->contains(fn (AttendanceRecord $r): bool => $r->status === AttendanceStatus::EARLY_LEAVE);
+        }
 
         // Late and early belong to a workday only: a punch on a rest day or a
         // holiday is paid as overtime, never rated late.
         if ($kind !== ExpectedDay::WORKDAY) {
             $late = 0;
             $early = 0;
+            $missed = 0;
             $isLate = false;
             $isEarly = false;
         }
@@ -295,11 +326,50 @@ final class TimesheetLedger
             'scheduled_minutes' => $kind === ExpectedDay::WORKDAY && $shift !== null ? $shift->scheduledMinutesOn($day, $zone) : 0,
             'late_minutes' => $late,
             'early_minutes' => $early,
+            'missed_minutes' => $missed,
             'overtime' => $overtime,
             'records' => $attended->map(fn (AttendanceRecord $r): string => $r->public_id)->values()->all(),
             'locked' => $locked,
             'exception' => $exception,
         ];
+    }
+
+    /**
+     * For each day, the latest check-out of the records of EARLIER work dates:
+     * a record read as a day starts no earlier than it (R6). Null when none.
+     *
+     * @param  Collection<int, AttendanceRecord>  $records  one person's non-voided records of the window
+     * @param  list<string>  $days
+     * @return array<string, int|null>
+     */
+    private function clipsBefore(Collection $records, array $days): array
+    {
+        if ($this->reading->from() === null) {
+            return [];
+        }
+
+        $last = [];
+        foreach ($records as $record) {
+            if ($record->date !== null && $record->check_in !== null && $record->check_out !== null) {
+                $date = $record->date->format('Y-m-d');
+                $last[$date] = max($last[$date] ?? 0, $record->check_out->getTimestamp());
+            }
+        }
+        ksort($last);
+
+        $clips = [];
+        foreach ($days as $day) {
+            $reach = null;
+            foreach ($last as $date => $timestamp) {
+                if ($date >= $day) {
+                    break;
+                }
+                $reach = max($reach ?? $timestamp, $timestamp);
+            }
+            $clips[$day] = $reach;
+        }
+
+        return $clips;
     }
 
     /**
@@ -332,7 +402,7 @@ final class TimesheetLedger
 
     /**
      * @param  array<string, array<string, mixed>>  $cells
-     * @param  array{buckets: array<string, int>, by_day: array<string, int>, skipped: list<array<string, string>>}  $tally
+     * @param  array{buckets: array<string, int>, by_day: array<string, int>, skipped: list<array<string, string>>, clipped: list<array<string, string>>}  $tally
      * @return array<string, mixed>
      */
     private function totals(array $cells, array $tally): array
@@ -360,6 +430,7 @@ final class TimesheetLedger
             'overtime' => $tally['buckets'],
             'overtime_by_day' => $tally['by_day'],
             'overtime_skipped' => $tally['skipped'],
+            'overtime_clipped' => $tally['clipped'],
         ];
 
         foreach ($cells as $cell) {
@@ -436,8 +507,9 @@ final class TimesheetLedger
      * @param  array<string, array<int, ExpectedDay>>  $kinds  ExpectedDays::between(), day => employee id => kind
      * @param  Collection<string, Collection<int, AttendanceRecord>>  $recordsByDay
      * @param  array<string, true>  $duplicates
+     * @param  array<string, int|null>  $clips
      */
-    private function consistent(array $cells, array $totals, array $tally, array $kinds, int $employeeId, Collection $recordsByDay, array $duplicates): bool
+    private function consistent(array $cells, array $totals, array $tally, array $kinds, int $employeeId, Collection $recordsByDay, array $duplicates, string $zone = TenantTime::DEFAULT_ZONE, array $clips = []): bool
     {
         $workdays = 0;
         $attendedWorkdays = 0;
@@ -456,9 +528,13 @@ final class TimesheetLedger
                 $absentWithRecords += $cell['code'] === TimesheetCode::ABSENT && $attended->isNotEmpty() ? 1 : 0;
             }
 
-            $workedMinutes += (int) $attended
-                ->reject(fn (AttendanceRecord $r): bool => isset($duplicates[$r->public_id]))
-                ->sum(fn (AttendanceRecord $r): int => $r->workedMinutes());
+            // A day read as a day is the sum of its records' shares (R8), a
+            // second route to the figure the cell took from the union.
+            $workedMinutes += $this->reading->appliesOn($day)
+                ? array_sum($this->dayMinutes->read($attended, $zone, $kind === ExpectedDay::REST_DAY || $kind === ExpectedDay::HOLIDAY, $clips[$day] ?? null)['shares'])
+                : (int) $attended
+                    ->reject(fn (AttendanceRecord $r): bool => isset($duplicates[$r->public_id]))
+                    ->sum(fn (AttendanceRecord $r): int => $r->workedMinutes());
 
             foreach ($cell['overtime'] as $type => $minutes) {
                 $overtime[$type] += $minutes;

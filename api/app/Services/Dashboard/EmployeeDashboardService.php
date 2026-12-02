@@ -14,8 +14,12 @@ use App\Models\OnboardingProgress;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\User;
+use App\Services\Attendance\DayMinutes;
+use App\Services\Attendance\DayReading;
+use App\Services\CurrentTenant;
 use App\Services\Leave\LeaveYear;
 use App\Services\Leave\SickLeaveTiers;
+use App\Support\TenantTime;
 use Carbon\Carbon;
 
 final class EmployeeDashboardService
@@ -71,22 +75,34 @@ final class EmployeeDashboardService
             return null;
         }
 
-        $record = AttendanceRecord::query()
+        $today = AttendanceRecord::query()
             ->where('employee_id', $employee->id)
             ->whereDate('date', Carbon::today())
-            ->first();
+            ->orderBy('check_in')
+            ->orderBy('id')
+            ->with('shift')
+            ->get();
+        $record = $today->first();
 
         if (! $record) {
             return ['status' => 'not_checked_in'];
         }
 
+        // From the work date read as a day, the day's own minutes from all its records, the break once.
+        $reading = app(DayReading::class);
+        $day = $reading->appliesOn(Carbon::today()->format('Y-m-d'))
+            ? app(DayMinutes::class)->read($today->filter(fn ($r): bool => $r->check_in !== null || $r->check_out !== null)->values(), TenantTime::zone(app(CurrentTenant::class)->get()), true)
+            : null;
+
         return [
             'status' => $record->check_out ? 'checked_out' : 'checked_in',
             'check_in' => $record->check_in,
             'check_out' => $record->check_out,
-            'worked_minutes' => $record->check_out
-                ? (int) Carbon::parse($record->check_in)->diffInMinutes(Carbon::parse($record->check_out))
-                : null,
+            'worked_minutes' => $day !== null
+                ? ($day['settled'] ? (int) $day['worked'] : null)
+                : ($record->check_out
+                    ? (int) Carbon::parse($record->check_in)->diffInMinutes(Carbon::parse($record->check_out))
+                    : null),
         ];
     }
 

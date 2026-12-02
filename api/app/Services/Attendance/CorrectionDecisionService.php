@@ -74,6 +74,22 @@ class CorrectionDecisionService
             return ApprovalRefusal::notCurrentApprover(__('approval.not_current_approver'));
         }
 
+        // The day's missed minutes are all a day may be deducted (AR-LATE-02):
+        // what was approved on the day's other records is counted again here,
+        // so two decisions that each fitted when filed cannot together pass it.
+        if ($approving && $correction->kind === CorrectionKind::LATENESS && $correction->attendanceRecord !== null) {
+            $cap = app(DayLatenessCap::class);
+            $record = $correction->attendanceRecord;
+
+            if ($cap->appliesTo($record)) {
+                $remaining = $cap->remaining($record, false);
+
+                if ((int) $correction->deduct_minutes > $remaining) {
+                    return ApprovalRefusal::latenessAboveDay(__('correction.lateness_too_many_minutes_day', ['minutes' => $remaining]));
+                }
+            }
+        }
+
         // A day already paid in an approved run is not rewritten (PayrollPeriodLock).
         // A missed-punch claim has no record, so its own date is the day.
         $record = $correction->attendanceRecord;
