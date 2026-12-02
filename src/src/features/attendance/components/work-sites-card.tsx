@@ -343,10 +343,14 @@ function SiteDialog({
           />
 
           <div>
-            <Label>
+            <Label id="work-site-departments-label">
               {t("work_sites.departments", "Departments that work here")}
             </Label>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div
+              role="group"
+              aria-labelledby="work-site-departments-label"
+              className="mt-2 grid gap-2 sm:grid-cols-2"
+            >
               {(departments.data?.data ?? []).map((d) => (
                 <label
                   key={d.public_id}

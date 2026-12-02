@@ -419,7 +419,7 @@ What a removal then does: a **completed** run cannot be approved (PYR-RUN-03). A
 ## What this register does not cover
 
 - Attendance minutes: late, early, worked and overtime minutes are [ATTENDANCE-RULES.md](../ATTENDANCE-RULES.md).
-- Rules for civil servants under the Federal Civil Servants Proclamation 1353/2024, and government salary scales. LAW notes that Art. 85 sick pay is applied to every organisation kind, which it says is wrong for civil servants, and that the probation limit of Art. 85 is not applied; no document gives the civil-service rule, so there is no second figure to test against (SIGN rows 11 and 12, section 5).
+- Rules for civil servants under the Federal Civil Servants Proclamation No. 1353/2025, and government salary scales. LAW notes that Art. 85 sick pay is applied to every organisation kind, which it says is wrong for civil servants, and that the probation limit of Art. 85 is not applied. The civil-service leave rules were read in Amharic on 2026-12-02 and ruled by the owner (no counsel has signed); they are in LVR-FCS-01 to LVR-FCS-10 of the leave register and are not built, so there is still no second figure to test against (SIGN rows 11 and 12, section 5).
 - Legal exemption limits on non-taxable allowances. The engine has only a taxable flag (PYR-ALW-04); no source records a limit (SIGN row 6).
 - Arrears and recoveries for a salary change back-dated into a month already paid, and how arrears are taxed (SIGN row 14).
 - Severance, final pay and its deadline, and any deduction other than loans, cost sharing and lateness (court orders, union dues). LAW rows on Arts. 36 to 45 and 59.

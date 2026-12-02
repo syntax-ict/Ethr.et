@@ -9,9 +9,13 @@ namespace App\Services\Onboarding;
  *
  * Ethiopia has two, and they are not interchangeable: Labour Proclamation
  * 1156/2019 governs private employers and explicitly excludes civil servants,
- * who are governed by the Federal Civil Servants Proclamation 1353/2024
- * (which repealed 1064/2017; docs/EMPLOYMENT-LAW-REGISTER.md) and
- * the regions' own civil service laws. A government template that inherited
+ * who are governed by the Federal Civil Servants Proclamation No. 1353/2025
+ * (Federal Negarit Gazette 31st Year No. 13, 9 January 2025; it repealed
+ * 1064/2017; docs/EMPLOYMENT-LAW-REGISTER.md) and the regions' own civil
+ * service laws. The leave values this catalogue proposes are still the Labour
+ * Proclamation's: 1353 gives different ones, ruled by the owner on 2026-12-02
+ * and not built (docs/LEAVE-RULES.md, LVR-FCS-01 to LVR-FCS-10).
+ * A government template that inherited
  * private-sector leave rules would be quietly wrong, so the choice is explicit
  * and every legally sensitive default it produces is flagged for review rather
  * than presented as compliant.

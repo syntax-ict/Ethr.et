@@ -17,9 +17,14 @@ import { PageActions } from "@/components/shared/page-actions";
 import { RoleGate } from "@/components/shared/role-gate";
 import { BranchScopeSelector } from "@/features/dashboard/components/branch-scope-selector";
 import { DashboardDigestDialog } from "@/features/dashboard/components/dashboard-digest-dialog";
-import { useExecutiveOverview } from "@/features/dashboard/executive-api";
+import {
+  useBranchList,
+  useExecutiveOverview,
+} from "@/features/dashboard/executive-api";
 import { downloadCsv } from "@/lib/utils/csv-export";
 import { useT } from "@/lib/i18n/useT";
+import { usePermissions } from "@/lib/hooks/usePermissions";
+import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
 import { useQueryTab } from "@/lib/hooks/useQueryTab";
 import { useTenantTimezone } from "@/lib/hooks/useTenantTimezone";
 import { useCalendar } from "@/lib/calendar/calendar-context";
@@ -61,9 +66,25 @@ export default function AnalyticsPage() {
   const { calendar } = useCalendar();
   const timeZone = useTenantTimezone();
   const [tab, setTab] = useQueryTab(ANALYTICS_TABS, "overview");
-  const [branchPublicId, setBranchPublicId] = useState<string | undefined>();
   const [digestOpen, setDigestOpen] = useState(false);
-  const [preset, setPreset] = useState<PeriodPreset>("this_month");
+  // The period and the branch live in the address, so a reload or a shared
+  // link keeps them. `?period=junk` falls back to this month.
+  const view = useQueryFilters(
+    { period: "this_month", branch: "" },
+    { period: [...PERIOD_PRESETS] },
+  );
+  const preset = view.values.period as PeriodPreset;
+  const { can } = usePermissions();
+  const branches = useBranchList(can.viewExecutiveDashboard);
+  // An id that matches no branch (a stale link, a typo) means all branches,
+  // and so does one that cannot be checked yet: it is never sent unchecked.
+  const branchPublicId = branches.data?.branches.some(
+    (b) => b.public_id === view.values.branch,
+  )
+    ? view.values.branch
+    : undefined;
+  const setBranchPublicId = (next: string | undefined) =>
+    view.set({ branch: next ?? "" });
 
   // Until 2026-10-30 every figure was this month with no way to change it,
   // and nothing on the page said which month.
@@ -152,7 +173,7 @@ export default function AnalyticsPage() {
                 value={preset}
                 onValueChange={(v) => {
                   const match = PERIOD_PRESETS.find((p) => p === v);
-                  if (match) setPreset(match);
+                  if (match) view.set({ period: match });
                 }}
               >
                 <SelectTrigger

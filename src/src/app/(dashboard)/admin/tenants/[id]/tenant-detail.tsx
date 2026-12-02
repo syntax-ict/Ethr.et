@@ -1582,8 +1582,11 @@ function TenantDetail({ id }: { id: string }) {
             </DialogHeader>
             <form onSubmit={handleExtendTrial} className="space-y-4">
               <div>
-                <Label>{t("admin_tenant_detail_page.additional_days")}</Label>
+                <Label htmlFor="extend-trial-days">
+                  {t("admin_tenant_detail_page.additional_days")}
+                </Label>
                 <Input
+                  id="extend-trial-days"
                   type="number"
                   min={1}
                   max={180}
