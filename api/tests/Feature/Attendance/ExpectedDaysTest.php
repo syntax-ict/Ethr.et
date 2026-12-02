@@ -6,6 +6,7 @@ use App\Enums\EmployeeStatus;
 use App\Enums\ExpectedDay;
 use App\Enums\UserRole;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
@@ -291,6 +292,11 @@ test('the team view drops leavers and shows a holiday as a holiday', function ()
         'status' => EmployeeStatus::RESIGNED,
     ]);
     Holiday::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'date' => '2026-10-16', 'is_active' => true]);
+    // Attendance has been tracked since the start of the month (AR-ABS-11).
+    AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), [
+        'tenant_id' => $tenant->id,
+        'attendance_start_date' => '2026-10-01',
+    ]));
 
     $response = test()->actingAs($user)->getJson(edUrl($tenant, '/team/attendance/today'))->assertOk();
     $statuses = collect($response->json('employees'))->pluck('status', 'public_id')->all();
