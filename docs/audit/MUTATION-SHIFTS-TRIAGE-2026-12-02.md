@@ -292,3 +292,13 @@ All five ran to the end of the ordinary suite with no failing test (the default 
 - **Golden cases** go through new named fixtures, never `setup['shift']` (section 0).
 - **None of the 39 EQUIVALENT rows can be killed by a result.** Nine of them (rows 68 to 70, 73 to 75 and 88 to 90) rest on PHP's date parser reading the rebuilt strings identically, which was checked over the range in section 0, not proven for every date.
 - **GUARD groups with no business figure** (G-SH-REST-SHAPE, G-SH-MEMO, G-SH-ROT-ZERO, G-SH-NULL-TIMES, G-SH-SECONDS, G-SH-GAP, G-SH-SPLIT-AT-START) can be accepted instead of tested; each pins a path the API cannot reach or a cost, not an answer.
+
+## 7. Addendum, after the tests were written (2026-12-02)
+
+- **The survivor list was taken again.** Once the ordinary suite collected the files it named (BASELINE 25cw), a run of this group left 96 of the 99. The three now caught are `Shift.php` line 100 (`83e17edfdd287b0c`) and line 189 (`7bdb5eff41a193be`, `d1e14a7dc75c92fd`, rows 86 and 87). Rows 86 and 87 also have golden cases now, GC-SPLIT-023 and GC-SPLIT-024, so the accuracy suite catches them too.
+- **Rows that now have a register row.** Rows 25, 26 and 27 (AR-SHIFT-07), row 7 (AR-SHIFT-09), row 43 (AR-SHIFT-08) and rows 84 and 85 (AR-MIN-12) were KILLABLE-NO-RULE when this was written. The rows were added as Implemented, and these mutants are now rule-backed.
+- **Gaps in section 5 now in the register.** Gap 1 is AR-SHIFT-10 (Undecided). Gap 2 is AR-SHIFT-07. Gap 3 is AR-SHIFT-08 for an assignment and AR-SHIFT-11 (Undecided) for the default rotation. Gap 5 is AR-SHIFT-12 and AR-MIN-12. Gap 6 is AR-SHIFT-09. Gaps 4, 7 and 8 have no row.
+- **A gap found while writing the tests.** AR-SHIFT-02 did not say that a default rotation or default shift that is switched off is not the default. It is AR-SHIFT-12 (Implemented).
+- **Gap 1 is wider than stated above.** Creating a shift through the API refuses equal times, but an update that sends only one of the two times is not compared with the stored other (`UpdateShiftRequest` validates with `sometimes`, and `different:start_time` passes when `start_time` is absent), so the API can store such a shift too.
+- **Left untested, by decision.** The GUARD groups G-SH-REST-SHAPE, G-SH-MEMO, G-SH-ROT-ZERO, G-SH-NULL-TIMES, G-SH-SECONDS, G-SH-HALF-SPLIT, G-SH-GAP, G-SH-SPLIT-AT-START and G-SH-BOTH-COLUMNS (20 mutants) pin paths the API and the database cannot reach, or a cost. Rows 60, 63 and 65 wait on AR-SHIFT-10.
+
