@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\UserRole;
+use App\Exceptions\PayrollRunRefused;
 use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\PayrollEntry;
@@ -312,7 +313,7 @@ test('loans require authentication', function () {
 // Salary 3,650,000 cents (36,500 ETB) is chosen so the daily rate is exact:
 // annual = 3,650,000 x 12 = 43,800,000; / 365 = 120,000 cents/day.
 
-test('pagumen full_month strategy pays the whole monthly salary for a short Pagume run', function () {
+test('pagumen full_month strategy refuses a Pagume-only run and pays the whole month for a period that holds other days', function () {
     $tenant = createTenant();
     $tenant->update(['settings' => ['pagumen_proration_strategy' => 'full_month']]);
     $user = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
@@ -324,10 +325,16 @@ test('pagumen full_month strategy pays the whole monthly salary for a short Pagu
     ]);
 
     $engine = app(PayrollEngine::class);
+
+    // PYR-PAG-06: every day of the period is Pagume, so it is refused.
+    expect(fn () => $engine->process($tenant->id, Carbon::parse('2023-09-06'), Carbon::parse('2023-09-11'), $user->id))
+        ->toThrow(PayrollRunRefused::class);
+
+    // One day of Meskerem in the period: not refused, and one month is paid (PYR-PAG-02).
     $run = $engine->process(
         $tenant->id,
         Carbon::parse('2023-09-06'),
-        Carbon::parse('2023-09-11'),
+        Carbon::parse('2023-09-12'),
         $user->id,
     )->run;
 
