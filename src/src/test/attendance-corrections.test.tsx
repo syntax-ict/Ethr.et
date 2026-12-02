@@ -124,7 +124,10 @@ describe("<CorrectionsPage> request", () => {
       await screen.findByRole("button", { name: /Request Correction/ }),
     );
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(dialog.querySelector('input[type="date"]')!, {
+    const dateInput = dialog.querySelector('input[type="date"]')!;
+    // The date's label is tied to the input, so a click on its text focuses it.
+    expect(screen.getByLabelText(/^Date/)).toBe(dateInput);
+    fireEvent.change(dateInput, {
       target: { value: "2026-09-29" },
     });
     fireEvent.change(screen.getByLabelText("Correct Check In"), {

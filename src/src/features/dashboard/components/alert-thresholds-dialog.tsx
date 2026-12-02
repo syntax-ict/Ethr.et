@@ -134,14 +134,14 @@ export function AlertThresholdsDialog({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="col-span-2 sm:col-span-1">
-              <Label className="text-xs">
+              <Label htmlFor="alert-metric" className="text-xs">
                 {t("alert_dialog.metric", "Metric")}
               </Label>
               <Select
                 value={metric}
                 onValueChange={(v) => setMetric(v as AlertMetric)}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger id="alert-metric" className="mt-1">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -154,14 +154,14 @@ export function AlertThresholdsDialog({
               </Select>
             </div>
             <div>
-              <Label className="text-xs">
+              <Label htmlFor="alert-operator" className="text-xs">
                 {t("alert_dialog.operator", "When")}
               </Label>
               <Select
                 value={operator}
                 onValueChange={(v) => setOperator(v as AlertOperator)}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger id="alert-operator" className="mt-1">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -175,10 +175,11 @@ export function AlertThresholdsDialog({
               </Select>
             </div>
             <div>
-              <Label className="text-xs">
+              <Label htmlFor="alert-value" className="text-xs">
                 {t("alert_dialog.value", "Value")}
               </Label>
               <Input
+                id="alert-value"
                 className="mt-1"
                 type="number"
                 value={value}
@@ -189,14 +190,14 @@ export function AlertThresholdsDialog({
           </div>
 
           <div>
-            <Label className="text-xs">
+            <Label htmlFor="alert-severity" className="text-xs">
               {t("alert_dialog.severity", "Severity")}
             </Label>
             <Select
               value={severity}
               onValueChange={(v) => setSeverity(v as AlertSeverity)}
             >
-              <SelectTrigger className="mt-1 w-40">
+              <SelectTrigger id="alert-severity" className="mt-1 w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

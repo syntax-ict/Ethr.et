@@ -139,12 +139,14 @@ export function DashboardDigestDialog({
 
         <div className="space-y-4">
           <div>
-            <Label>{t("digest_dialog.frequency", "Frequency")}</Label>
+            <Label htmlFor="digest-frequency">
+              {t("digest_dialog.frequency", "Frequency")}
+            </Label>
             <Select
               value={frequency}
               onValueChange={(v) => setFrequency(v as DigestFrequency)}
             >
-              <SelectTrigger className="mt-1">
+              <SelectTrigger id="digest-frequency" className="mt-1">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -162,9 +164,12 @@ export function DashboardDigestDialog({
           </div>
 
           <div>
-            <Label>{t("digest_dialog.recipients", "Recipients")}</Label>
+            <Label htmlFor="digest-recipients">
+              {t("digest_dialog.recipients", "Recipients")}
+            </Label>
             <div className="mt-1 flex gap-2">
               <Input
+                id="digest-recipients"
                 type="email"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}

@@ -508,10 +508,11 @@ export default function AttendancePage() {
             <CardContent className="p-4">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <Label className="text-xs">
+                  <Label htmlFor="attendance-filter-from" className="text-xs">
                     {t("attendance.date_from", "Date From")}
                   </Label>
                   <DualCalendarDateInput
+                    id="attendance-filter-from"
                     value={dateFrom}
                     onChange={(v) => {
                       filters.set({ from: v });
@@ -521,10 +522,11 @@ export default function AttendancePage() {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">
+                  <Label htmlFor="attendance-filter-to" className="text-xs">
                     {t("attendance.date_to", "Date To")}
                   </Label>
                   <DualCalendarDateInput
+                    id="attendance-filter-to"
                     value={dateTo}
                     onChange={(v) => {
                       filters.set({ to: v });
@@ -535,7 +537,10 @@ export default function AttendancePage() {
                 </div>
                 {viewAll && (
                   <div>
-                    <Label className="text-xs">
+                    <Label
+                      htmlFor="attendance-filter-source"
+                      className="text-xs"
+                    >
                       {t("attendance.source", "Source")}
                     </Label>
                     <Select
@@ -545,7 +550,10 @@ export default function AttendancePage() {
                         setPage(1);
                       }}
                     >
-                      <SelectTrigger className="mt-1">
+                      <SelectTrigger
+                        id="attendance-filter-source"
+                        className="mt-1"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -582,7 +590,10 @@ export default function AttendancePage() {
                 )}
                 {viewAll && (
                   <div>
-                    <Label className="text-xs">
+                    <Label
+                      htmlFor="attendance-filter-status"
+                      className="text-xs"
+                    >
                       {t("common.status", "Status")}
                     </Label>
                     <Select
@@ -592,7 +603,10 @@ export default function AttendancePage() {
                         setPage(1);
                       }}
                     >
-                      <SelectTrigger className="mt-1">
+                      <SelectTrigger
+                        id="attendance-filter-status"
+                        className="mt-1"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -866,8 +880,11 @@ function ManualEntryDialog({
             }
           >
             <div>
-              <Label>{t("attendance.date_required", "Date *")}</Label>
+              <Label htmlFor="manual-record-date">
+                {t("attendance.date_required", "Date *")}
+              </Label>
               <DualCalendarDateInput
+                id="manual-record-date"
                 value={form.date}
                 onChange={(v) => setForm((p) => ({ ...p, date: v }))}
                 required
