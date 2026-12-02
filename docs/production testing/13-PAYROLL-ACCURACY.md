@@ -179,6 +179,8 @@ The worked example is `GP-NET-001` in `cases/format.php`. It is the format's own
 
 On an Undecided case, `expect` holds the register's plain reading (the code's), and the other reading is written in `working` as lines that start `undecided: <rule>:`. Nothing asserts the other reading. The oracle answers the fields that depend on the rule as undecided, and those are withheld.
 
+A later run, of 2026-12-02 on the tree that merges the Pagume and sick-month builds (GP-SICK-006 to GP-SICK-011 added, six cases, none flagged): the whole accuracy suite passed 1,015 tests with 24 skipped and none failed (1,516 assertions). The tally line then read 313 stated fields not comparable against the engine (`days_employed` x156, `days_in_period` x157) and 35 fields withheld in 3 undecided cases (GP-PEN-007, GP-PRO-009, GP-RUN-003).
+
 ### The cases, counted
 
 Counted in `api/tests/Accuracy/Payroll/cases/` on 2026-12-02, on the tree that merges the Pagume build (119 cases) and the sick-month build (GP-SICK-006 to GP-SICK-011, six cases, none flagged). Method: `PayrollCases::all()` for the cases, the employee entries and the stated values (the employee fields and the run-level fields together); the rules cited are the unique rule ids in `cases/*.php` matched against the rows of `PAYROLL-RULES.md` (88 of the 129; `Registers::citations` counts 89 because it also counts a rule cited only by a restated case); the states are the register's. Earlier, on 2026-12-01, five cases were added (GP-OT-008, GP-ALW-008, GP-ALW-009, GP-CS-007, GP-CS-008), each aimed at surviving mutants and described in [the payroll mutation triage](../audit/MUTATION-PAYROLL-TRIAGE-2026-12-01.md); the counts below include them.
