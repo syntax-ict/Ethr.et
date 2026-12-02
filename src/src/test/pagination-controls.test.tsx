@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { PaginationControls } from "@/components/shared/pagination-controls";
+import { render, renderHook, screen, fireEvent } from "@testing-library/react";
+import {
+  PaginationControls,
+  usePageWithinRange,
+} from "@/components/shared/pagination-controls";
 
 /**
  * Several lists held `const [page, setPage] = useState(1)`, sent `page` to the
@@ -162,6 +165,63 @@ describe("a page past the end", () => {
       <PaginationControls meta={undefined} onPageChange={onPageChange} />,
     );
     expect(onPageChange).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * A screen draws its empty state instead of the pager, so the pager's own
+ * safeguard cannot run there. The hook is the same rule without the pager.
+ */
+describe("usePageWithinRange", () => {
+  it("goes to the last page when the page is past the end", () => {
+    const onPageChange = vi.fn();
+    const { result } = renderHook(() =>
+      usePageWithinRange({ current_page: 5, last_page: 2 }, onPageChange),
+    );
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+    expect(onPageChange).toHaveBeenCalledWith(2);
+    expect(result.current).toBe(true);
+  });
+
+  it.each([0, 1])(
+    "goes to page 1 for an empty list with last_page %i",
+    (last) => {
+      const onPageChange = vi.fn();
+      renderHook(() =>
+        usePageWithinRange(
+          { current_page: 5, last_page: last, total: 0 },
+          onPageChange,
+        ),
+      );
+      expect(onPageChange).toHaveBeenCalledWith(1);
+    },
+  );
+
+  it("leaves an empty first page alone", () => {
+    const onPageChange = vi.fn();
+    const { result } = renderHook(() =>
+      usePageWithinRange({ current_page: 1, last_page: 0 }, onPageChange),
+    );
+    expect(onPageChange).not.toHaveBeenCalled();
+    expect(result.current).toBe(false);
+  });
+
+  it("leaves a page in range alone", () => {
+    const onPageChange = vi.fn();
+    const { result } = renderHook(() =>
+      usePageWithinRange({ current_page: 3, last_page: 3 }, onPageChange),
+    );
+    expect(onPageChange).not.toHaveBeenCalled();
+    expect(result.current).toBe(false);
+  });
+
+  it("does nothing without meta", () => {
+    const onPageChange = vi.fn();
+    const { result } = renderHook(() =>
+      usePageWithinRange(undefined, onPageChange),
+    );
+    expect(onPageChange).not.toHaveBeenCalled();
+    expect(result.current).toBe(false);
   });
 });
 

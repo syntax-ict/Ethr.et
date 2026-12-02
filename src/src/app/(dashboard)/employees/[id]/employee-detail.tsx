@@ -4,7 +4,7 @@ import {
   NationalityStatusSelect,
   useNationalityStatusLabel,
 } from "@/features/employees/components/nationality-status-select";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Fingerprint,
@@ -57,6 +57,8 @@ import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useQueryTab } from "@/lib/hooks/useQueryTab";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { fieldErrors, type FieldErrors } from "@/lib/errors";
+import { focusFirstInvalid } from "@/lib/forms/focus-first-invalid";
 import { AttendanceModeCard } from "@/features/employees/components/attendance-mode-card";
 import { IdentitiesCard } from "@/features/employees/components/identities-card";
 import { KioskPinCard } from "@/features/employees/components/kiosk-pin-card";
@@ -76,6 +78,20 @@ import { formatPhone } from "@/lib/phone";
 import { HowItWorks } from "@/components/patterns/SettingRow";
 
 /** A 404 means the record is gone; anything else means the request failed. */
+/** The error line `FormField` draws, for the inline edit's own labelled inputs. */
+function EditError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="mt-1.5 text-xs font-medium text-destructive"
+    >
+      {message}
+    </p>
+  );
+}
+
 function isNotFound(error: unknown): boolean {
   return (
     (error as { response?: { status?: number } } | null)?.response?.status ===
@@ -101,6 +117,13 @@ const EMPLOYEE_TABS = [
 
 /** Resigned, terminated or retired: the statuses with an exit clearance. */
 const LEAVING_STATUSES = ["resigned", "terminated", "retired"];
+
+/** The edit fields that show a server error, in the order they are drawn. */
+const EDIT_FIELDS = [
+  { key: "name", id: "edit-name" },
+  { key: "email", id: "edit-email" },
+  { key: "phone", id: "edit-phone" },
+] as const;
 
 export function EmployeeDetail({ routeId }: { routeId: string }) {
   // `?tab=attendance` is how search opens this record on its attendance.
@@ -140,9 +163,21 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
   const [editOutside, setEditOutside] = useState(false);
   const [editFrameworkNote, setEditFrameworkNote] = useState("");
   const formatAddress = useFormatAddress();
+  // What the server refused in the three fields that show an error line, by
+  // field name. Empty for a refusal that names none of them.
+  const [editErrors, setEditErrors] = useState<FieldErrors>({});
+
+  // After a refused save the first refused field takes focus. The effect runs
+  // once the error lines have rendered, so the control is marked invalid.
+  useEffect(() => {
+    focusFirstInvalid(
+      EDIT_FIELDS.filter((f) => editErrors[f.key]).map((f) => f.id),
+    );
+  }, [editErrors]);
 
   function startEdit() {
     if (!employee) return;
+    setEditErrors({});
     setEditAddress(addressFromRecord(employee));
     setEditOutside(employee.outside_employment_framework === true);
     setEditFrameworkNote(employee.employment_framework_note ?? "");
@@ -185,6 +220,7 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
   }
 
   function handleSave() {
+    setEditErrors({});
     updateEmployee.mutate(
       {
         ...editForm,
@@ -197,13 +233,15 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
           setEditing(false);
         },
         // The server's reason, so a badge already taken says so.
-        onError: (err) =>
+        onError: (err) => {
+          setEditErrors(fieldErrors(err));
           toast.error(
             apiErrorMessage(
               err,
               t("employee.detail.update_failed", "Failed to update employee"),
             ),
-          ),
+          );
+        },
       },
     );
   }
@@ -378,7 +416,15 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
                         onChange={(e) =>
                           setEditForm((p) => ({ ...p, name: e.target.value }))
                         }
+                        aria-invalid={editErrors.name ? true : undefined}
+                        aria-describedby={
+                          editErrors.name ? "edit-name-error" : undefined
+                        }
                         className="mt-1"
+                      />
+                      <EditError
+                        id="edit-name-error"
+                        message={editErrors.name}
                       />
                     </div>
                     <div>
@@ -392,7 +438,15 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
                         onChange={(e) =>
                           setEditForm((p) => ({ ...p, email: e.target.value }))
                         }
+                        aria-invalid={editErrors.email ? true : undefined}
+                        aria-describedby={
+                          editErrors.email ? "edit-email-error" : undefined
+                        }
                         className="mt-1"
+                      />
+                      <EditError
+                        id="edit-email-error"
+                        message={editErrors.email}
                       />
                     </div>
                     <div>
@@ -406,7 +460,15 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
                         onChange={(v) =>
                           setEditForm((p) => ({ ...p, phone: v }))
                         }
+                        aria-invalid={editErrors.phone ? true : undefined}
+                        aria-describedby={
+                          editErrors.phone ? "edit-phone-error" : undefined
+                        }
                         className="mt-1"
+                      />
+                      <EditError
+                        id="edit-phone-error"
+                        message={editErrors.phone}
                       />
                     </div>
                     <div>
