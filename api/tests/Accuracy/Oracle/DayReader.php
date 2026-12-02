@@ -1,0 +1,354 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Accuracy\Oracle;
+
+use DateTimeZone;
+
+/**
+ * The day reading of AR-MIN-08, AR-MIN-09, AR-MIN-13 to AR-MIN-16, AR-OT-14 and
+ * AR-SPLIT-14: the minutes of one work date read as one day and not record by
+ * record. It is used only for a work date on or after the date in
+ * `attendance.day_reading` (AR-MIN-12); earlier dates are read by CaseAdapter as
+ * AR-MIN-18 says. Written from the register alone. Whole minutes throughout:
+ * moments are seconds, and every punch was cut to the minute where it entered.
+ *
+ * A record here is `['in' => int, 'out' => ?int, 'absences' => list<array{0: int, 1: int}>]`, with `in`
+ * already read from an earlier-dated record's check-out where AR-MIN-17 says so.
+ */
+final class DayReader
+{
+    /**
+     * @param  array<int, array<string, mixed>>  $mine  the work date's records, keyed by index, earliest check-in first
+     * @param  array<string, mixed>|null  $shift  the day's shift (AR-MIN-15): every record of a case has the same one
+     * @return array{worked: int, late: int|NoOpinion, early: int|NoOpinion, missed: int|NoOpinion, settled: bool, share: array<int, int>, overtime: array<string, int>, perRecordOvertime: array<int, array<string, int>>, countedOn: array<int, int|null>}
+     */
+    public static function read(string $date, string $class, array $mine, ?array $shift, DateTimeZone $tz, Rater $rater, Readings $readings, Trace $trace): array
+    {
+        $trace->decided('AR-MIN-12');
+        $breakMinutes = $shift === null ? 0 : $shift['break'];
+
+        // Spans that cover time: a closed record with a span. An open record covers nothing (AR-MIN-05, AR-MIN-14).
+        $spans = [];
+        $open = false;
+        foreach ($mine as $i => $r) {
+            if ($r['out'] === null) {
+                $open = true;
+            } elseif ($r['out'] > $r['in']) {
+                $spans[$i] = [$r['in'], $r['out']];
+            }
+        }
+        if ($open) {
+            $trace->decided('AR-MIN-14');
+        }
+
+        $covered = self::union(array_values($spans));
+        $gaps = [];
+        for ($k = 1; $k < count($covered); $k++) {
+            $gaps[] = [$covered[$k - 1][1], $covered[$k][0]];
+        }
+        $gapMinutes = intdiv(self::length($gaps), 60);
+
+        // AR-SPLIT-14: the scheduled gap, and every absence that overlaps it, as AR-SPLIT-02 has it, clipped to what the spans cover.
+        $deduct = [];
+        $scheduledGap = $shift === null ? null : Shifts::gap($shift, $date, $tz);
+        if ($scheduledGap !== null) {
+            $trace->decided('AR-SPLIT-14');
+            $pieces = [$scheduledGap];
+            foreach ($mine as $r) {
+                foreach ($r['absences'] ?? [] as [$from, $to]) {
+                    if ($from < $scheduledGap[1] && $to > $scheduledGap[0]) {
+                        $pieces[] = [$from, $to];
+                    }
+                }
+            }
+            $deduct = self::intersect(self::union($pieces), $covered);
+        }
+
+        // AR-MIN-08 and AR-MIN-09: the union once, the break once, the gaps count toward it, never below zero.
+        $trace->decided('AR-MIN-08');
+        $trace->decided('AR-MIN-09');
+        $unspent = max(0, $breakMinutes - $gapMinutes);
+        $worked = max(0, intdiv(self::length($covered) - self::length($deduct), 60) - $unspent);
+        if ($shift === null) {
+            $trace->implemented('AR-MIN-05');
+        }
+
+        // AR-MIN-16: from the earliest check-in, the minutes not covered before, the unspent break taken first from the earliest.
+        $share = [];
+        $before = [];
+        $breakLeft = $unspent;
+        foreach ($mine as $i => $r) {
+            if (! isset($spans[$i])) {
+                $share[$i] = 0;
+
+                continue;
+            }
+            $fresh = self::subtract(self::subtract([$spans[$i]], $before), $deduct);
+            $minutes = intdiv(self::length($fresh), 60);
+            $take = min($breakLeft, $minutes);
+            $share[$i] = $minutes - $take;
+            $breakLeft -= $take;
+            $before = self::union([...$before, $spans[$i]]);
+        }
+        $trace->decided('AR-MIN-16');
+
+        [$late, $early, $missed] = self::lateEarlyMissed($date, $class, $mine, $open, $gaps, $covered, $shift, $tz, $readings, $trace, $breakMinutes);
+        [$overtime, $perRecord, $countedOn] = self::overtime($date, $class, $mine, $spans, $shift, $tz, $rater, $trace);
+
+        return [
+            'worked' => $worked,
+            'late' => $late,
+            'early' => $early,
+            'missed' => $missed,
+            'settled' => ! $open,
+            'share' => $share,
+            'overtime' => $overtime,
+            'perRecordOvertime' => $perRecord,
+            'countedOn' => $countedOn,
+        ];
+    }
+
+    /**
+     * AR-MIN-13, AR-MIN-14 and AR-SPLIT-14: the day's late from its earliest check-in, early from its latest check-out,
+     * and what was missed. Zero on a day off (AR-MIN-06) and with no shift (AR-SHIFT-06).
+     *
+     * @param  array<int, array<string, mixed>>  $mine
+     * @param  list<array{0: int, 1: int}>  $gaps  between sessions
+     * @param  list<array{0: int, 1: int}>  $covered
+     * @param  array<string, mixed>|null  $shift
+     * @return array{0: int|NoOpinion, 1: int|NoOpinion, 2: int|NoOpinion}
+     */
+    private static function lateEarlyMissed(string $date, string $class, array $mine, bool $open, array $gaps, array $covered, ?array $shift, DateTimeZone $tz, Readings $readings, Trace $trace, int $breakMinutes): array
+    {
+        if ($class === 'not_employed') {
+            $why = new NoOpinion('not employed on this date');
+
+            return [$why, $why, $why];
+        }
+        if ($mine === []) {
+            $why = new NoOpinion('no record on this date');
+
+            return [$why, $why, $why];
+        }
+        if ($shift === null) {
+            $trace->decided('AR-SHIFT-06');
+
+            return [0, 0, new NoOpinion('no shift, so no window to be missed from')];
+        }
+        $dayOff = in_array($class, ['holiday', 'rest_day'], true) || ($class === 'on_leave' && $readings->flag('leave_day_off'));
+        if ($dayOff) {
+            $trace->implemented('AR-MIN-06');
+
+            return [0, 0, 0];
+        }
+
+        [$start, $end] = Shifts::window($shift, $date, $tz);
+        $grace = $shift['grace'] * 60;
+        $first = min(array_map(static fn (array $r): int => $r['in'], $mine));
+        $outs = array_filter(array_map(static fn (array $r): ?int => $r['out'], $mine), static fn (?int $o): bool => $o !== null);
+        // AR-MIN-14: while a record is open the day's early minutes are 0.
+        $last = $open || $outs === [] ? null : max($outs);
+        $trace->decided('AR-MIN-13');
+
+        $splitGap = Shifts::gap($shift, $date, $tz);
+        if ($splitGap === null) {
+            $late = $first > $start + $grace ? intdiv($first - $start, 60) : 0;
+            $early = 0;
+            if ($last !== null) {
+                $short = intdiv($end - $last, 60);
+                $early = $short > $shift['early'] ? $short : 0;
+            }
+            $uncovered = intdiv(self::length(self::intersect($gaps, [[$start, $end]])), 60);
+
+            return [$late, $early, $late + $early + max(0, $uncovered - $breakMinutes)];
+        }
+
+        // AR-SPLIT-14: arrival (AR-SPLIT-03) plus a late return (AR-SPLIT-04), and early as AR-SPLIT-05.
+        [$splitOut, $splitIn] = $splitGap;
+        $segment = $first >= $splitOut ? $splitIn : $start;
+        $late = $first > $segment + $grace ? intdiv($first - $segment, 60) : 0;
+        if ($first < $splitOut) {
+            $returns = [];
+            foreach ($gaps as [$from, $to]) {
+                $returns[] = [$from, $to];
+            }
+            foreach ($mine as $r) {
+                foreach ($r['absences'] ?? [] as [$from, $to]) {
+                    $returns[] = [$from, $to];
+                }
+            }
+            $back = null;
+            foreach ($returns as [$from, $to]) {
+                if ($to >= $splitOut && $from < $splitIn && ($back === null || $to < $back)) {
+                    $back = $to;
+                }
+            }
+            if ($back !== null && $back > $splitIn + $grace) {
+                $late += intdiv($back - $splitIn, 60);
+            }
+        }
+        $early = 0;
+        if ($last !== null && $last < $end - $shift['early'] * 60) {
+            foreach ([[$start, $splitOut], [$splitIn, $end]] as [$from, $to]) {
+                $early += max(0, intdiv($to - max($from, $last), 60));
+            }
+        }
+
+        return [$late, $early, new NoOpinion('how a split shift counts what it missed is not stated')];
+    }
+
+    /**
+     * AR-OT-14: records of the date whose spans overlap, directly or through others, are one group; the group's span
+     * is rated once, on its carrier: the longest span, then the earliest check-in, then the lowest id.
+     *
+     * @param  array<int, array<string, mixed>>  $mine
+     * @param  array<int, array{0: int, 1: int}>  $spans
+     * @param  array<string, mixed>|null  $shift
+     * @return array{0: array<string, int>, 1: array<int, array<string, int>>, 2: array<int, int|null>}
+     */
+    private static function overtime(string $date, string $class, array $mine, array $spans, ?array $shift, DateTimeZone $tz, Rater $rater, Trace $trace): array
+    {
+        $trace->decided('AR-OT-14');
+        $trace->decided('AR-OT-07');
+
+        $group = [];
+        foreach (array_keys($spans) as $i) {
+            $group[$i] = $i;
+        }
+        $root = static function (int $i) use (&$group): int {
+            while ($group[$i] !== $i) {
+                $i = $group[$i];
+            }
+
+            return $i;
+        };
+        foreach (array_keys($spans) as $a) {
+            foreach (array_keys($spans) as $b) {
+                if ($a < $b && $spans[$a][0] < $spans[$b][1] && $spans[$b][0] < $spans[$a][1]) {
+                    $group[$root($b)] = $root($a);
+                }
+            }
+        }
+        $members = [];
+        foreach (array_keys($spans) as $i) {
+            $members[$root($i)][] = $i;
+        }
+
+        $places = array_flip(array_keys($mine));
+        $total = [];
+        $perRecord = array_fill_keys(array_keys($mine), []);
+        $countedOn = array_fill_keys(array_keys($mine), null);
+
+        foreach ($members as $ids) {
+            $carrier = $ids[0];
+            foreach ($ids as $i) {
+                $length = $spans[$i][1] - $spans[$i][0];
+                $best = $spans[$carrier][1] - $spans[$carrier][0];
+                if ($length > $best || ($length === $best && ($spans[$i][0] < $spans[$carrier][0] || ($spans[$i][0] === $spans[$carrier][0] && $i < $carrier)))) {
+                    $carrier = $i;
+                }
+            }
+            $from = min(array_map(static fn (int $i): int => $spans[$i][0], $ids));
+            $to = max(array_map(static fn (int $i): int => $spans[$i][1], $ids));
+            $buckets = $rater->rate($from, $to, $shift, $date, $class, $tz)['overtime'];
+
+            $perRecord[$carrier] = $buckets;
+            foreach ($buckets as $kind => $minutes) {
+                $total[$kind] = ($total[$kind] ?? 0) + $minutes;
+            }
+            foreach ($ids as $i) {
+                if ($i !== $carrier) {
+                    $countedOn[$i] = $places[$carrier] + 1;
+                }
+            }
+        }
+
+        return [$total, $perRecord, $countedOn];
+    }
+
+    // -- sets of moments: sorted lists of [from, to) -------------------------
+
+    /**
+     * @param  list<array{0: int, 1: int}>  $intervals
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function union(array $intervals): array
+    {
+        $intervals = array_values(array_filter($intervals, static fn (array $v): bool => $v[1] > $v[0]));
+        usort($intervals, static fn (array $a, array $b): int => $a <=> $b);
+        $merged = [];
+        foreach ($intervals as [$from, $to]) {
+            $last = count($merged) - 1;
+            if ($last >= 0 && $from <= $merged[$last][1]) {
+                $merged[$last][1] = max($merged[$last][1], $to);
+            } else {
+                $merged[] = [$from, $to];
+            }
+        }
+
+        return $merged;
+    }
+
+    /**
+     * @param  list<array{0: int, 1: int}>  $a
+     * @param  list<array{0: int, 1: int}>  $b
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function intersect(array $a, array $b): array
+    {
+        $out = [];
+        foreach ($a as [$f1, $t1]) {
+            foreach ($b as [$f2, $t2]) {
+                $from = max($f1, $f2);
+                $to = min($t1, $t2);
+                if ($to > $from) {
+                    $out[] = [$from, $to];
+                }
+            }
+        }
+
+        return self::union($out);
+    }
+
+    /**
+     * @param  list<array{0: int, 1: int}>  $a
+     * @param  list<array{0: int, 1: int}>  $b
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function subtract(array $a, array $b): array
+    {
+        $out = self::union($a);
+        foreach (self::union($b) as [$from, $to]) {
+            $next = [];
+            foreach ($out as [$f, $t]) {
+                if ($to <= $f || $from >= $t) {
+                    $next[] = [$f, $t];
+
+                    continue;
+                }
+                if ($from > $f) {
+                    $next[] = [$f, $from];
+                }
+                if ($to < $t) {
+                    $next[] = [$to, $t];
+                }
+            }
+            $out = $next;
+        }
+
+        return $out;
+    }
+
+    /** @param list<array{0: int, 1: int}> $intervals */
+    private static function length(array $intervals): int
+    {
+        $seconds = 0;
+        foreach (self::union($intervals) as [$from, $to]) {
+            $seconds += $to - $from;
+        }
+
+        return $seconds;
+    }
+}

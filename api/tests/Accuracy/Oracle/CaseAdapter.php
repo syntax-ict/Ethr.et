@@ -27,16 +27,17 @@ final class CaseAdapter
      * @param  array<string, mixed>  $case
      * @param  array<string, array<string, mixed>>  $shifts  fixtures/shifts.php
      * @param  list<string>|null  $dates  work dates to report; null: every work date a punch touches, and the case's day
+     * @param  array<string, string>  $effective  fixtures/effective-dates.php: the date each rule takes effect. With none given every work date is read as AR-MIN-18 says.
      * @return array{outcomes: list<mixed>, live: mixed, conflicts: mixed, days: array<string, array<string, mixed>>, meta: array{decided: list<string>, implemented: list<string>, undecided: list<string>}}
      */
-    public static function run(array $case, array $shifts, ?array $dates = null): array
+    public static function run(array $case, array $shifts, ?array $dates = null, array $effective = []): array
     {
-        $baseline = self::answer($case, $shifts, $dates, new Readings);
+        $baseline = self::answer($case, $shifts, $dates, new Readings, $effective);
         $answer = $baseline;
         $reported = array_keys($baseline['days']);
 
         foreach (Readings::alternatives() as [$rule, $readings]) {
-            $alternative = self::answer($case, $shifts, $reported, $readings);
+            $alternative = self::answer($case, $shifts, $reported, $readings, $effective);
 
             $paths = [];
             self::differences($baseline, $alternative, [], $paths);
@@ -69,8 +70,10 @@ final class CaseAdapter
      *
      * @return array<string, mixed>
      */
-    private static function answer(array $case, array $shifts, ?array $dates, Readings $readings): array
+    private static function answer(array $case, array $shifts, ?array $dates, Readings $readings, array $effective = []): array
     {
+        // AR-MIN-12: the work date from which a day is read as one day; null reads every date as AR-MIN-18.
+        $dayReading = isset($effective['attendance.day_reading']) ? Calendar::date((string) $effective['attendance.day_reading']) : null;
         $tz = Calendar::zone((string) ($case['zone'] ?? 'Africa/Addis_Ababa'));
         $day = Calendar::date((string) ($case['day'] ?? '2026-10-13'));
         $setup = self::setup($case['setup'] ?? []);
@@ -184,22 +187,33 @@ final class CaseAdapter
             $raters[$date] = new Rater($traces[$date], $readings, static fn (string $d): string => $classifier->classify($d, new Trace));
         }
 
-        // Rate every record, then decide which overlapping records pay (AR-OT-07, AR-OT-14).
+        // Rate every record by itself (AR-MIN-04: its own break), then read each work date: from the date of
+        // AR-MIN-12 as one day (DayReader), before it as AR-MIN-18 says.
         $rated = [];
         foreach ($dates as $date) {
-            $first = true;
             foreach (self::recordsOn($records, $date) as $i => $r) {
-                $takeBreak = $first || ! $readings->flag('break_once_per_day'); // AR-MIN-08
-                $rated[$i] = $raters[$date]->rate($r['in'], $r['out'], $shift, $date, $classes[$date], $tz, $takeBreak, $r['absences'] ?? []);
-                $first = false;
+                $rated[$i] = $raters[$date]->rate($r['in'], $r['out'], $shift, $date, $classes[$date], $tz, true, $r['absences'] ?? []);
             }
         }
-        $paying = self::payingRecords($records, $rated, $readings);
+        $paying = self::payingRecords($records, $dayReading);
+        $clipped = self::clipped($records, $dayReading);
 
         $days = [];
         foreach ($dates as $date) {
             $mine = self::recordsOn($records, $date);
-            $days[$date] = self::day($date, $classes[$date], $mine, $rated, $paying, $tz, $readings)
+            $reading = null;
+            if ($dayReading !== null && $date >= $dayReading) {
+                $effectiveRecords = [];
+                foreach ($mine as $i => $r) {
+                    $effectiveRecords[$i] = ['in' => $clipped[$i], 'out' => $r['out'], 'absences' => $r['absences'] ?? []];
+                }
+                $reading = DayReader::read($date, $classes[$date], $effectiveRecords, $shift, $tz, $raters[$date], $readings, $traces[$date]);
+                $reading['crossDate'] = false;
+                foreach ($mine as $i => $r) {
+                    $reading['crossDate'] = $reading['crossDate'] || $clipped[$i] !== $r['in'];
+                }
+            }
+            $days[$date] = self::day($date, $classes[$date], $mine, $rated, $paying, $tz, $reading, $traces[$date])
                 + ['absent' => $classifier->absent($date, $classes[$date], $mine !== [], $recordedInSpan, $start, $now, $tz, $traces[$date])]
                 + ['trace' => ['decided' => $traces[$date]->decidedRules(), 'implemented' => $traces[$date]->implementedRules(), 'undecided' => []]];
         }
@@ -224,9 +238,10 @@ final class CaseAdapter
      * @param  array<int, array<string, mixed>>  $mine  records of the date, keyed by their index
      * @param  array<int, array<string, mixed>>  $rated
      * @param  list<int>  $paying
+     * @param  array<string, mixed>|null  $reading  DayReader's answer for a date on or after AR-MIN-12's; null before it
      * @return array<string, mixed>
      */
-    private static function day(string $date, string $class, array $mine, array $rated, array $paying, DateTimeZone $tz, Readings $readings): array
+    private static function day(string $date, string $class, array $mine, array $rated, array $paying, DateTimeZone $tz, ?array $reading, Trace $trace): array
     {
         $notEmployed = $class === 'not_employed';
         $records = [];
@@ -234,14 +249,18 @@ final class CaseAdapter
         $workedDay = 0;
 
         foreach ($mine as $i => $r) {
-            $pays = in_array($i, $paying, true);
-            $buckets = $pays ? $rated[$i]['overtime'] : [];
+            if ($reading === null) {
+                // AR-MIN-18: only a record that pays overtime (AR-OT-07) counts in the day's worked minutes.
+                $pays = in_array($i, $paying, true);
+                $buckets = $pays ? $rated[$i]['overtime'] : [];
+                if ($pays) {
+                    $workedDay += $rated[$i]['worked'];
+                }
+            } else {
+                $buckets = $reading['perRecordOvertime'][$i];
+            }
             foreach ($buckets as $bucket => $minutes) {
                 $overtime[$bucket] = ($overtime[$bucket] ?? 0) + $minutes;
-            }
-            // AR-MIN-09: every record's own minutes, or only those of a record that pays.
-            if ($pays || ! $readings->flag('worked_paying_only')) {
-                $workedDay += $rated[$i]['worked'];
             }
 
             $records[] = [
@@ -254,16 +273,29 @@ final class CaseAdapter
                 'breaks' => $r['breaks'],
                 'metadata' => ['auto_checkout' => $r['auto']],
                 'overtime' => $notEmployed ? new NoOpinion('not employed on this date') : $buckets,
-            ];
+            ] + ($reading === null ? [] : ['share' => $reading['share'][$i], 'overtime_counted_on' => $reading['countedOn'][$i]]);
+        }
+
+        if ($reading === null && $mine !== []) {
+            $trace->implemented('AR-MIN-18');
         }
 
         $day = [
             'live' => count($mine),
             'class' => $class,
-            'overtime' => $notEmployed ? new NoOpinion('not employed on this date') : $overtime,
-            'worked_day' => $workedDay,
+            'overtime' => $notEmployed ? new NoOpinion('not employed on this date') : ($reading === null ? $overtime : $reading['overtime']),
+            'worked_day' => $reading === null ? $workedDay : $reading['worked'],
             'records' => $records,
         ];
+        if ($reading !== null) {
+            $day += [
+                'late_day' => $reading['late'],
+                'early_day' => $reading['early'],
+                'missed_day' => $reading['missed'],
+                'settled' => $reading['settled'],
+                'cross_date_overlap' => $reading['crossDate'],
+            ];
+        }
 
         // The flat per-record keys describe one record; with none or several they say nothing.
         $flat = ['status', 'late', 'early', 'worked', 'check_in', 'check_out', 'breaks', 'metadata'];
@@ -294,38 +326,20 @@ final class CaseAdapter
     }
 
     /**
-     * AR-OT-07: of records that overlap, only the longest pays overtime; how a
-     * chain is grouped and what "longest" measures are AR-OT-14.
+     * AR-MIN-18, AR-OT-07: of records that overlap, directly or through others, only the longest span pays overtime
+     * and counts in the day's worked minutes, the lowest id on a tie. Only records of a work date before the
+     * date of AR-MIN-12 are read so; later ones are DayReader's (AR-OT-14).
      *
      * @param  list<array<string, mixed>>  $records
-     * @param  array<int, array<string, mixed>>  $rated
      * @return list<int>
      */
-    private static function payingRecords(array $records, array $rated, Readings $readings): array
+    private static function payingRecords(array $records, ?string $dayReading): array
     {
-        $closed = array_keys(array_filter($records, static fn (array $r): bool => $r['out'] !== null));
+        $closed = array_keys(array_filter($records, static fn (array $r): bool => $r['out'] !== null && ($dayReading === null || $r['wd'] < $dayReading)));
 
-        $measure = static fn (int $i): int => match ($readings->longest()) {
-            'worked' => $rated[$i]['worked'],
-            'overtime' => array_sum($rated[$i]['overtime']),
-            default => $records[$i]['out'] - $records[$i]['in'],
-        };
+        $measure = static fn (int $i): int => $records[$i]['out'] - $records[$i]['in'];
         $overlap = static fn (int $a, int $b): bool => $records[$a]['in'] < $records[$b]['out'] && $records[$b]['in'] < $records[$a]['out'];
         $better = static fn (int $a, int $b): bool => $measure($a) > $measure($b) || ($measure($a) === $measure($b) && $a < $b);
-
-        $payers = [];
-        if ($readings->flag('pairwise_overlap')) {
-            $order = $closed;
-            usort($order, static fn (int $a, int $b): int => $better($a, $b) ? -1 : 1);
-            foreach ($order as $i) {
-                $clash = array_filter($payers, static fn (int $p): bool => $overlap($i, $p));
-                if ($clash === []) {
-                    $payers[] = $i;
-                }
-            }
-
-            return $payers;
-        }
 
         $group = array_combine($closed, $closed);
         $root = static function (int $i) use (&$group): int {
@@ -351,6 +365,31 @@ final class CaseAdapter
         }
 
         return array_values($best);
+    }
+
+    /**
+     * AR-MIN-17: a record of a work date on or after AR-MIN-12's date that overlaps a record of an earlier work
+     * date is read from the earlier one's check-out.
+     *
+     * @param  list<array<string, mixed>>  $records
+     * @return array<int, int> the check-in each record is read from, by index
+     */
+    private static function clipped(array $records, ?string $dayReading): array
+    {
+        $from = [];
+        foreach ($records as $i => $r) {
+            $from[$i] = $r['in'];
+            if ($dayReading === null || $r['wd'] < $dayReading || $r['out'] === null) {
+                continue;
+            }
+            foreach ($records as $other) {
+                if ($other['wd'] < $r['wd'] && $other['out'] !== null && $r['in'] < $other['out'] && $other['in'] < $r['out']) {
+                    $from[$i] = max($from[$i], $other['out']);
+                }
+            }
+        }
+
+        return $from;
     }
 
     /**

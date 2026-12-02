@@ -416,7 +416,7 @@ it('agrees with the independent oracle on a generated month', function (int $see
     }
 
     $engine = accuracyEngineAnswer($case, $ctx, $outcomes, $dates);
-    $oracle = CaseAdapter::run($case, require __DIR__.'/fixtures/shifts.php', $dates);
+    $oracle = CaseAdapter::run($case, require __DIR__.'/fixtures/shifts.php', $dates, require __DIR__.'/fixtures/effective-dates.php');
 
     $listed = generatedFindings();
     $compared = generatedCompare($engine, $oracle, $dates, generatedPunchDates($case), isset($case['setup']['auto_checkout']));
