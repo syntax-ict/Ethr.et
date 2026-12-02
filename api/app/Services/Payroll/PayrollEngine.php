@@ -682,20 +682,6 @@ final class PayrollEngine
     }
 
     /**
-     * PYR-PAG-06, ruled by the owner through the development session on
-     * 2026-12-01; no accountant has signed. Under `full_month` Pagume is paid
-     * within the Nehase or the Meskerem period, so a period whose every day is
-     * Pagume has no pay of its own and is refused. Under `daily_rate` it is
-     * paid by the day (PYR-PAG-03). Every value other than `daily_rate` is
-     * `full_month` here, as computeEntry() treats it.
-     *
-     * Only in begin(), preview() and computeEntries(): prepare() and
-     * computeEntry() also serve counterfactual(), and a stored full_month
-     * entry for such a period must still be replayed.
-     *
-     * @throws PayrollRunRefused
-     */
-    /**
      * The same refusal for a run that already exists, so the approval can ask
      * before it writes anything (PYR-PAG-06).
      *
@@ -706,6 +692,12 @@ final class PayrollEngine
         $this->refusePagumeOnlyFor($run->tenant_id, Carbon::parse($run->period_start), Carbon::parse($run->period_end));
     }
 
+    /**
+     * The refusal for a tenant and a period, with the strategy read from the
+     * rules in force on the period's first day.
+     *
+     * @throws PayrollRunRefused
+     */
     private function refusePagumeOnlyFor(int $tenantId, Carbon $periodStart, Carbon $periodEnd): void
     {
         $this->refusePagumeOnly(
@@ -717,6 +709,17 @@ final class PayrollEngine
     }
 
     /**
+     * PYR-PAG-06, ruled by the owner through the development session on
+     * 2026-12-01; no accountant has signed. Under `full_month` Pagume is paid
+     * within the Nehase or the Meskerem period, so a period whose every day is
+     * Pagume has no pay of its own and is refused. Under `daily_rate` it is
+     * paid by the day (PYR-PAG-03). Every value other than `daily_rate` is
+     * `full_month` here, as computeEntry() treats it.
+     *
+     * Asked in begin(), preview(), computeEntries() and approve(): prepare() and
+     * computeEntry() also serve counterfactual(), and a stored full_month
+     * entry for such a period must still be replayed.
+     *
      * @throws PayrollRunRefused
      */
     private function refusePagumeOnly(string $pagumenStrategy, int $pagumeDays, Carbon $periodStart, Carbon $periodEnd): void
