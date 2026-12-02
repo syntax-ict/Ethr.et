@@ -38,6 +38,7 @@ return [
 
     // Payroll: not figures. Each names the Feature test that covers it (read, 2026-11-28).
     'PYR-PER-02' => 'A refusal, not a figure. Covered by tests/Feature/Payroll/ContractSalaryAndRunOverlapTest.php (a partial overlap is an overlap).',
+    'PYR-PAG-06' => 'A refusal, not a figure. Covered by tests/Feature/Payroll/PagumePeriodTest.php (a period whose every day is Pagume is refused under full_month) and tests/Feature/Payroll/PagumeGapWarningTest.php (the pre-approval warning for a Pagume no run covers).',
     'PYR-LEAVE-04' => 'A refusal, not a figure. Covered by tests/Feature/Leave/LeaveInPaidPeriodTest.php (unpaid leave for days an approved run already paid).',
     'PYR-SICK-04' => 'A refusal, not a figure. Covered by tests/Feature/Leave/LeaveInPaidPeriodTest.php (Art. 85 sick leave for days an approved run already paid).',
     'PYR-CS-02' => 'A refusal, not a figure. Covered by tests/Feature/Payroll/CostSharingApiTest.php (a second active obligation for the same employee is refused).',
@@ -63,5 +64,5 @@ return [
     'LVR-RECALL-03' => 'Refusals (own leave; a day given back in an approved payroll period), not figures. Covered by LeaveRecallTest and 06 LD-012, LD-014.',
     'LVR-OTHER-06' => 'A statement that study, sabbatical, injury and rest-and-recuperation days are employer defaults to edit, not law and not a computation.',
     'LVR-OTHER-07' => 'Which balance cards list a duty or excused type: a read of the screen, not a computation. 06 LT-005 covers it.',
-    'LVR-PAY-03' => 'Art. 85 payroll deduction figures wait on the signed tiers, item 4 (LVR-SICK-07); the figure belongs in the payroll cases (07 SICK-002), which read the same tiers.',
+    'LVR-PAY-03' => 'Art. 85 payroll deduction figures belong in the payroll cases (07 SICK-002, GP-SICK-001 to GP-SICK-009), which read the same tiers and months; item 4 (LVR-SICK-07) was ruled on 2026-12-01.',
 ];

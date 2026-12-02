@@ -70,6 +70,7 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { ReasonDialog } from "@/components/shared/reason-dialog";
 import { ChangeLeaveDialog } from "@/features/leave/components/change-leave-dialog";
 import { useCurrentUser } from "@/features/auth/api";
+import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { useQueryTab } from "@/lib/hooks/useQueryTab";
 import { LeaveCharts } from "@/features/leave/components/leave-charts";
 import { toast } from "sonner";
@@ -281,6 +282,13 @@ function SickLeaveCard({
                 })
               : t("leave_page.sick_no_period", undefined, { allowed })}
           </span>
+          {standing.month_days ? (
+            <span className="block">
+              {t("leave_page.sick_month", undefined, {
+                n: standing.month_days,
+              })}
+            </span>
+          ) : null}
           <span className="block">{next}</span>
           <span
             className="block h-1.5 overflow-hidden rounded-full bg-muted"
@@ -301,7 +309,7 @@ function MyLeaveTab() {
   const { t } = useT();
   const { formatDate } = useDateFormatters();
   const { requestConfirm, confirmDialog } = useConfirm();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage();
   const {
     data: balances,
     isLoading: balancesLoading,
@@ -507,7 +515,7 @@ function MyLeaveTab() {
 function TeamLeaveTab() {
   const { t } = useT();
   const { formatDate } = useDateFormatters();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage("team_page");
   const [view, setView] = useState<"list" | "calendar">("list");
   const { data, isLoading, isError, refetch } = useTeamLeaveRequests({
     page,
@@ -666,7 +674,31 @@ function TeamLeaveTab() {
                           to: formatDate(req.end_date),
                         })}
                       </span>,
-                      <StatusBadge key="s" status={req.status} />,
+                      <div key="s" className="flex flex-col items-start gap-1">
+                        <StatusBadge status={req.status} />
+                        {req.statutory_tag === "probation_sick" && (
+                          <Badge
+                            variant="warning"
+                            className="whitespace-normal text-left font-normal"
+                          >
+                            {t(
+                              "leave_page.probation_unpaid",
+                              "Unpaid: these sick days are in probation.",
+                            )}
+                          </Badge>
+                        )}
+                        {req.probation_unknown === true && (
+                          <Badge
+                            variant="info"
+                            className="whitespace-normal text-left font-normal"
+                          >
+                            {t(
+                              "leave_page.probation_unknown",
+                              "No probation end date is recorded, so these sick days are paid. Set the date on the employee to change that.",
+                            )}
+                          </Badge>
+                        )}
+                      </div>,
                     ],
                     actions:
                       req.status === "approved"

@@ -39,6 +39,8 @@ class AttendanceSettingResource extends JsonResource
                 'required' => 'required',
                 default => 'off',
             },
+            'attendance_start_date' => $this->attendance_start_date?->format('Y-m-d'),
+            'attendance_start_date_effective' => $this->effectiveStartDate(),
             'confidence_threshold' => $this->confidence_threshold,
             'reminders_enabled' => $this->reminders_enabled,
             'reminder_lead_minutes' => $this->reminder_lead_minutes,

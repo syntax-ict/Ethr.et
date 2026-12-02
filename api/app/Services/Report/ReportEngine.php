@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Report;
 
-use App\Enums\AttendanceStatus;
 use App\Enums\ExpectedDay;
 use App\Enums\OrgScope;
 use App\Models\AttendanceRecord;
@@ -14,6 +13,7 @@ use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\Leave\LeaveYear;
 use App\Services\Payroll\RunRegisterService;
@@ -497,9 +497,10 @@ final class ReportEngine
      * 11 October to 9 November): the Reports page sends the bounds of the
      * month in the viewer's calendar. `month` (`YYYY-MM`) still works for API
      * callers and saved reports. With neither, the month of yesterday. The
-     * span stops at yesterday, since today is not over. An organisation that
-     * recorded no attendance in the span is not using attendance, so its
-     * absent days are 0 rather than every workday, as on the payroll run.
+     * span stops at yesterday, since today is not over. Absent days come only
+     * from AbsenceWindow, as on the payroll run (AR-ABS-10, AR-ABS-11): 0 for an
+     * organisation that recorded no attendance in the span, and none before its
+     * attendance start date, rather than every workday.
      *
      * The pay-moving figures (payable days, unpaid leave) are read one person
      * at a time and are on the grid, not here.
@@ -575,10 +576,10 @@ final class ReportEngine
      * (blueprint RP6).
      *
      * `from` and `to` default to the 30 days before today and are clipped to
-     * yesterday, since today is not over, and to ABSENCE_MAX_DAYS. An
-     * organisation that recorded no attendance in the span is not using
-     * attendance and gets no rows, as on the payroll run, rather than every
-     * workday of every person.
+     * yesterday, since today is not over, and to ABSENCE_MAX_DAYS. Rows come
+     * only from AbsenceWindow, as on the payroll run (AR-ABS-10, AR-ABS-11):
+     * none for an organisation that recorded no attendance in the span, and
+     * none before its attendance start date.
      *
      * @param  array<string, mixed>  $filters
      * @return list<array<string, mixed>>
@@ -601,18 +602,23 @@ final class ReportEngine
         $viewer->scopeAccessibleEmployees($employeeQuery);
         $employees = $employeeQuery->with(['department:id,name', 'branch:id,name'])->get();
 
+        $window = app(AbsenceWindow::class)->for($tenantId, $from, $to);
+        if ($window === null) {
+            return [];
+        }
+        [$windowFrom, $windowTo] = $window;
+
         // Scoped, not bypassed: ExpectedDays reads shifts and leave through
         // the tenant scope too, so this source needs the tenant resolved
         // (the request does it, and RunScheduledReportsJob sets it first).
         $records = AttendanceRecord::query()
             ->where('tenant_id', $tenantId)
-            ->whereDate('date', '>=', $from->format('Y-m-d'))
-            ->whereDate('date', '<=', $to->format('Y-m-d'))
-            ->where('status', '!=', AttendanceStatus::VOIDED)
-            ->where(fn ($q) => $q->whereNotNull('check_in')->orWhereNotNull('check_out'))
+            ->whereDate('date', '>=', $windowFrom)
+            ->whereDate('date', '<=', $windowTo)
+            ->attended()
             ->get(['employee_id', 'date']);
 
-        if ($employees->isEmpty() || $records->isEmpty()) {
+        if ($employees->isEmpty()) {
             return [];
         }
 
@@ -631,7 +637,7 @@ final class ReportEngine
         // the loop stops at the cut and no count is claimed.
         $matched = 0;
         $this->tallied = $this->tally !== null;
-        for ($day = $to->copy(); $day->greaterThanOrEqualTo($from); $day = $day->copy()->subDay()) {
+        for ($day = Carbon::parse($windowTo); $day->greaterThanOrEqualTo(Carbon::parse($windowFrom)); $day = $day->copy()->subDay()) {
             if ($matched >= self::ROW_LIMIT && $this->pastDeadline()) {
                 $this->complete = false;
                 $this->truncated = true;

@@ -25,7 +25,7 @@ final class PayslipCalculator
         'PYR-LATE-01' => 'D', 'PYR-LATE-02' => 'I', 'PYR-LATE-03' => 'I', 'PYR-LATE-04' => 'D', 'PYR-LATE-05' => 'D',
         'PYR-OT-01' => 'I', 'PYR-OT-02' => 'D', 'PYR-OT-03' => 'I', 'PYR-OT-04' => 'D',
         'PYR-ALW-01' => 'D', 'PYR-ALW-02' => 'D', 'PYR-ALW-03' => 'D', 'PYR-ALW-04' => 'D', 'PYR-ALW-05' => 'I',
-        'PYR-ALW-06' => 'I',
+        'PYR-ALW-06' => 'I', 'PYR-ALW-07' => 'D',
         'PYR-GROSS-01' => 'D', 'PYR-GROSS-02' => 'D',
         'PYR-TAX-01' => 'I', 'PYR-TAX-02' => 'I', 'PYR-TAX-03' => 'D', 'PYR-TAX-04' => 'I', 'PYR-TAX-06' => 'I',
         'PYR-PEN-01' => 'D', 'PYR-PEN-02' => 'D', 'PYR-PEN-03' => 'D', 'PYR-PEN-04' => 'I', 'PYR-PEN-05' => 'D',
@@ -223,7 +223,7 @@ final class PayslipCalculator
     {
         $names = [
             'in_run', 'salary_changed_in_period', 'monthly_basic', 'days_in_period', 'days_employed', 'period_basic',
-            'prorated_basic', 'daily_rate', 'unpaid_leave_deduction', 'basic_after_unpaid_leave', 'sick_deduction',
+            'prorated_basic', 'daily_rate', 'unpaid_leave_deduction', 'basic_after_unpaid_leave', 'sick_daily_rate', 'sick_deduction',
             'basic_after_sick_leave', 'lateness_step_logged', 'lateness_uncapped', 'lateness_ceiling',
             'lateness_loans_and_cost_sharing', 'lateness_cap', 'lateness_deduction', 'basic_after_lateness', 'basic',
             'overtime_normal', 'overtime_night', 'overtime_rest_day', 'overtime_holiday', 'overtime_holiday_night',
@@ -291,17 +291,19 @@ final class PayslipCalculator
         }
         self::mark($t, 'PYR-PRO-01', 'PYR-PRO-03', 'PYR-PRO-04', 'PYR-PRO-02', 'PYR-LOAN-06', 'PYR-SAL-08', 'PYR-PAG-01', 'PYR-PAG-02');
 
-        // The Pagume step (PYR-PAG-02, -03, -04, -06).
+        // The Pagume step (PYR-PAG-02, -03, -04, -06). A period whose every day is
+        // Pagume has no pay period of its own under full_month: the run is refused
+        // (PYR-PAG-06), so no payslip exists to compute.
         $O = $days - $P;
+        if (! $dailyMode && $P > 0 && $P === $days) {
+            throw new InvalidArgumentException('PYR-PAG-06: refused');
+        }
         if ($dailyMode && $P > 0) {
             $periodBasic = Exact::mulDivHalfUp($B, 12 * $P, 365)
                 + ($O > 0 ? Exact::mulDivHalfUp($B, $O, $days) : 0);
             self::mark($t, 'PYR-PAG-03', 'PYR-PAG-04');
         } else {
             $periodBasic = $B;
-            if ($r->flag('pagume_only_period_pays_zero') === true && ! $dailyMode && $P > 0 && $P === $days) {
-                $periodBasic = 0;
-            }
         }
 
         // Proration, after the Pagume step (PYR-PRO-02, PYR-PAG-05).
@@ -321,17 +323,42 @@ final class PayslipCalculator
         $afterUnpaid = $prorated - $unpaid;
         self::mark($t, 'PYR-LEAVE-01', 'PYR-LEAVE-02', 'PYR-LEAVE-03', 'PYR-LEAVE-05', 'PYR-LEAVE-06');
 
-        // Sick leave (PYR-SICK-02).
-        $sd = $inputs['sick_days'] ?? [];
+        // Sick leave (PYR-SICK-02). A month is the sick period's own M (LVR-SICK-07),
+        // not the working days, and a payslip can hold days of more than one period:
+        // each group's thousandths are scaled to a common multiple of the months (their product, here), so the
+        // deduction is still rounded once.
         [$hn, $hd] = $stat['sick_half_pay_ratio'];
-        $thSick = Exact::mulDivHalfUp(
-            Exact::mul((int) ($sd['unpaid'] ?? 0), 1000 * $hd) + Exact::mul((int) ($sd['half'] ?? 0), 1000 * ($hd - $hn)),
-            1,
-            $hd
-        );
+        $groups = $inputs['sick_groups'] ?? [[
+            'month_days' => $inputs['sick_month_days'] ?? $wd,
+            'half' => $inputs['sick_days']['half'] ?? 0,
+            'unpaid' => $inputs['sick_days']['unpaid'] ?? 0,
+        ]];
+        // Probation days (LVR-SICK-11) are withheld in full: over the working days of the month for a type counted
+        // in working days, over 31 for a type counted in calendar days (the days are calendar days).
+        if ((int) ($inputs['sick_probation_days'] ?? 0) > 0) {
+            $groups[] = ['month_days' => $wd, 'half' => 0, 'unpaid' => (int) $inputs['sick_probation_days']];
+        }
+        if ((int) ($inputs['sick_probation_calendar_days'] ?? 0) > 0) {
+            $groups[] = ['month_days' => 31, 'half' => 0, 'unpaid' => (int) $inputs['sick_probation_calendar_days']];
+        }
+        $groups = array_values(array_filter($groups, static fn (array $g): bool => (int) $g['half'] + (int) $g['unpaid'] > 0));
+        $common = 1;
+        foreach ($groups as $g) {
+            $common = Exact::mul($common, (int) $g['month_days']);
+        }
+        $sickNumerator = 0;
+        foreach ($groups as $g) {
+            $thG = Exact::mulDivHalfUp(
+                Exact::mul((int) $g['unpaid'], 1000 * $hd) + Exact::mul((int) $g['half'], 1000 * ($hd - $hn)),
+                1,
+                $hd
+            );
+            $sickNumerator += Exact::mul($thG, Exact::mulDivDown($common, 1, (int) $g['month_days']));
+        }
+        $sickDaily = Exact::mulDivHalfUp($B, 1, (int) ($groups[0]['month_days'] ?? $wd));
         $sick = 0;
-        if ($thSick > 0) {
-            $sick = min(Exact::mulDivHalfUp($B, $thSick, Exact::mul($wd, 1000)), $afterUnpaid);
+        if ($sickNumerator > 0) {
+            $sick = min(Exact::mulDivHalfUp($B, $sickNumerator, Exact::mul($common, 1000)), $afterUnpaid);
         }
         $afterSick = $afterUnpaid - $sick;
         self::mark($t, 'PYR-SICK-01', 'PYR-SICK-02', 'PYR-SICK-03');
@@ -399,8 +426,10 @@ final class PayslipCalculator
         foreach ($ctx['allowances'] as $key => $rule) {
             if ($rule['type'] === 'fixed') {
                 $f = (int) $rule['amount_cents'];
-                if ($r->flag('fixed_allowance_follows_pagume') === true && $dailyMode && $P > 0) {
+                // PYR-ALW-07: the Pagume step first, then the proration below.
+                if ($dailyMode && $P > 0) {
                     $f = Exact::mulDivHalfUp($f, 12 * $P, 365) + ($O > 0 ? Exact::mulDivHalfUp($f, $O, $days) : 0);
+                    self::mark($t, 'PYR-ALW-07');
                 }
                 $amount = Exact::mulDivHalfUp($f, $de, $days);
             } else {
@@ -504,6 +533,7 @@ final class PayslipCalculator
         $out['daily_rate'] = $daily;
         $out['unpaid_leave_deduction'] = $unpaid;
         $out['basic_after_unpaid_leave'] = $afterUnpaid;
+        $out['sick_daily_rate'] = $sickDaily;
         $out['sick_deduction'] = $sick;
         $out['basic_after_sick_leave'] = $afterSick;
         $out['lateness_step_logged'] = $lateStep;

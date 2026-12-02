@@ -248,7 +248,7 @@ final class AttendanceInputsCheck
      * entry logged no lateness step: deductions were switched off for it.
      *
      * @param  array<string, mixed>  $log
-     * @return array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float}
+     * @return array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int, sick_groups: list<array{first_day: string, month_days: int}>|null}
      */
     private function loggedFigures(array $log): array
     {
@@ -274,12 +274,19 @@ final class AttendanceInputsCheck
             'unpaid_leave_days' => (float) ($steps['unpaid_leave']['unpaid_leave_days'] ?? 0),
             'sick_half_days' => (float) ($steps['sick_leave']['half_pay_days'] ?? 0),
             'sick_unpaid_days' => (float) ($steps['sick_leave']['unpaid_days'] ?? 0),
+            'sick_probation_days' => (int) ($steps['sick_leave']['probation_days'] ?? 0),
+            'sick_groups' => isset($steps['sick_leave']['groups']) && is_array($steps['sick_leave']['groups'])
+                ? array_values(array_map(
+                    static fn (array $g): array => ['first_day' => (string) $g['first_day'], 'month_days' => (int) $g['month_days']],
+                    array_filter($steps['sick_leave']['groups'], static fn (mixed $g): bool => is_array($g) && ! empty($g['first_day'])),
+                ))
+                : null,
         ];
     }
 
     /**
-     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float}  $then
-     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float}  $now
+     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int, sick_groups: list<array{first_day: string, month_days: int}>|null}  $then
+     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int, sick_groups: list<array{first_day: string, month_days: int}>}  $now
      */
     private function differs(array $then, array $now): bool
     {
@@ -287,6 +294,17 @@ final class AttendanceInputsCheck
             if (($now['overtime'][$type] ?? 0) !== $then['overtime'][$type]) {
                 return true;
             }
+        }
+
+        if ($now['sick_probation_days'] !== $then['sick_probation_days']) {
+            return true;
+        }
+
+        // The period a sick day belongs to and its month, not only how many days are half or unpaid: a period
+        // whose first day moved after processing (an earlier sick request approved) moves its month. An entry
+        // calculated before log 1.14 has no groups and is compared on its days alone.
+        if ($then['sick_groups'] !== null && $now['sick_groups'] !== $then['sick_groups']) {
+            return true;
         }
 
         // Leave days are counted in halves and finer: thousandths carry them.

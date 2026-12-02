@@ -4,7 +4,7 @@ Every statutory value the payroll engine applies is a dated row, never a
 constant in code. This page lists them, what each one does, the value seeded
 for each organisation type, and whether that value is confirmed.
 
-How payroll uses each value, rule by rule, is in [`PAYROLL-RULES.md`](PAYROLL-RULES.md). Its rules that read a value not yet confirmed here are Implemented and wait for the accountant: PYR-RATE-01, PYR-RATE-03, PYR-LEAVE-02, PYR-SICK-01, PYR-SICK-02, PYR-LATE-02, PYR-LATE-03, PYR-OT-01, PYR-PAG-01 to PYR-PAG-04, PYR-PEN-09. Undecided rules waiting for a ruling: PYR-PAG-06, PYR-PEN-11, PYR-PEN-14, PYR-BANK-04 to PYR-BANK-06, PYR-NET-02, PYR-ALW-07, PYR-LATE-06, PYR-ROUND-04, PYR-PAG-05, PYR-ROUND-05.
+How payroll uses each value, rule by rule, is in [`PAYROLL-RULES.md`](PAYROLL-RULES.md). Its rules that read a value not yet confirmed here are Implemented and wait for the accountant: PYR-RATE-01, PYR-RATE-03, PYR-LEAVE-02, PYR-SICK-01, PYR-SICK-02, PYR-LATE-02, PYR-LATE-03, PYR-OT-01, PYR-PAG-01 to PYR-PAG-04, PYR-PEN-09. Undecided rules waiting for a ruling: PYR-PEN-11, PYR-PEN-14, PYR-BANK-04 to PYR-BANK-06, PYR-PAG-07, PYR-NET-02, PYR-LATE-06, PYR-ROUND-04, PYR-PAG-05, PYR-ROUND-05. PYR-PAG-06 and PYR-ALW-07 were ruled by the owner through the development session on 2026-12-01; no accountant has signed.
 
 Since 2026-10-27 (migration `2026_10_27_000002_create_organization_types_and_statutory_parameters`).
 Before that the engine fell back to constants for the working-day divisor,
@@ -274,6 +274,7 @@ overtime limits stay `locked`: they only flag a run, but they are the law's.
 | `leave.sick.tiers` | 1 month full, 2 half, 3 unpaid | all | no | 1156/2019, Art. 85 | no |
 | `leave.sick.window_months` | 12 | all | no | 1156/2019, Art. 85 | no |
 | `leave.sick.half_pay_ratio` | 1/2 | all | no | 1156/2019, Art. 85 | no |
+| `leave.sick.month_rule` | `payroll_days` to 2026-12-31, `weekly_days` from 2027-01-01 (dated platform rows) | all | no | 1156/2019, Art. 85; ruled by the owner through the development session on 2026-12-01; no counsel or accountant has signed | no |
 | `payroll.deduction_cap_ratio` | 1/3 of the month's wage | all | no (locked, `max`) | 1156/2019, Art. 59 | no |
 | `pension.applies_to` | every contract type | all | no | 1268/2022, Art. 2; research P11 | no |
 

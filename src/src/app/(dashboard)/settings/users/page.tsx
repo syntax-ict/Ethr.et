@@ -67,6 +67,7 @@ import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useCurrentUser } from "@/features/auth/api";
 import { OwnershipCard } from "@/features/settings/components/ownership-card";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
+import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { FilterBar } from "@/components/shared/filter-bar";
 import { InvitationProgress } from "@/features/users/components/invitation-progress";
@@ -147,7 +148,7 @@ export default function UsersSettingsPage() {
   // Every page, and the API's search: it pages at 25 ordered by email, and the
   // screen read only the first page, so accounts past the 25th could not be
   // edited, re-invited or removed (audit N68).
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage();
   const filters = useQueryFilters({
     q: "",
     status: "",
