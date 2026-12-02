@@ -710,3 +710,30 @@ it('reads a missed punch before a conflict on the same day', function () {
         ->and($cell['code'])->toBe(TimesheetCode::MISSING_PUNCH)
         ->and($row['totals']['missing_days'])->toBe(1);
 });
+
+it('pays work on the default rotation\'s rest day as rest day overtime, for a person with no assignment (AR-SHIFT-02, AR-SHIFT-03, AR-OT-02, AR-OT-12)', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    // The organisation's default is a rotation of one day with no step: every day is a rest day.
+    ShiftRotation::factory()->create([
+        'tenant_id' => $tenant->id, 'cycle_days' => 1, 'is_active' => true, 'is_default' => true, 'anchor_date' => '2026-10-12',
+    ]);
+    // Wednesday the 14th, no shift on the record: the rotation gives none on a rest day.
+    AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'shift_id' => null,
+        'date' => '2026-10-14',
+        'check_in' => tlAt('2026-10-14', '08:30'),
+        'check_out' => tlAt('2026-10-14', '17:30'),
+        'status' => AttendanceStatus::PRESENT,
+    ]);
+
+    $row = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee);
+
+    // AR-OT-02: the whole span, 08:30 to 17:30, no break taken off. AR-OT-12: all of it rest day overtime.
+    expect($row['cells']['2026-10-14']['kind'])->toBe(ExpectedDay::REST_DAY)
+        ->and($row['cells']['2026-10-14']['overtime'])->toBe(['rest_day' => 540])
+        ->and($row['totals']['overtime']['rest_day'])->toBe(540)
+        ->and($row['totals']['overtime']['normal'])->toBe(0);
+});
