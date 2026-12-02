@@ -63,6 +63,11 @@ it('refuses a case that is not as the format says', function (): void {
 
             return $c;
         },
+        'a period that is all Pagume under full_month (PYR-PAG-06)' => static function (array $c): array {
+            $c['period'] = ['start' => '2026-09-06', 'end' => '2026-09-10', 'pagume_days' => 5, 'label' => 'Pagume 2018'];
+
+            return $c;
+        },
         'a lateness field with deductions off' => static function (array $c): array {
             $c['expect']['G7']['lateness_cap'] = 0;
             $c['working']['G7'][] = 'lateness_cap = 0';
@@ -97,4 +102,15 @@ it('refuses a case that is not as the format says', function (): void {
     foreach ($bad as $what => $make) {
         expect(PayrollCases::validate($make($example)))->not->toBe([], "the validator did not refuse: {$what}");
     }
+});
+
+it('accepts a period that is all Pagume under daily_rate', function (): void {
+    $example = null;
+    foreach (PayrollCases::raw() as $case) {
+        if ($case['id'] === 'GP-PAG-008') {
+            $example = $case;
+        }
+    }
+    expect($example)->not->toBeNull('the case GP-PAG-008 is missing');
+    expect(PayrollCases::validate($example))->toBe([]);
 });

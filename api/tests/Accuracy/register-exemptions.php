@@ -27,6 +27,7 @@ return [
     'AR-OT-05' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-OT-06' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-OT-07' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet.',
+    'AR-OT-10' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. The limits (240 and 720) are held by tests/Feature/Payroll/OvertimeLimitWarningTest.php; they are payroll warnings, not attendance figures.',
     'AR-LATE-01' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-LATE-02' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
     'AR-LATE-03' => 'Known gap: docs/production testing/12-ATTENDANCE-ACCURACY.md section 8 lists this rule as having no golden case yet. It is a payroll figure: the payroll cases are where a case for it belongs.',
@@ -37,6 +38,7 @@ return [
 
     // Payroll: not figures. Each names the Feature test that covers it (read, 2026-11-28).
     'PYR-PER-02' => 'A refusal, not a figure. Covered by tests/Feature/Payroll/ContractSalaryAndRunOverlapTest.php (a partial overlap is an overlap).',
+    'PYR-PAG-06' => 'A refusal, not a figure. Covered by tests/Feature/Payroll/PagumePeriodTest.php (a period whose every day is Pagume is refused under full_month) and tests/Feature/Payroll/PagumeGapWarningTest.php (the pre-approval warning for a Pagume no run covers).',
     'PYR-LEAVE-04' => 'A refusal, not a figure. Covered by tests/Feature/Leave/LeaveInPaidPeriodTest.php (unpaid leave for days an approved run already paid).',
     'PYR-SICK-04' => 'A refusal, not a figure. Covered by tests/Feature/Leave/LeaveInPaidPeriodTest.php (Art. 85 sick leave for days an approved run already paid).',
     'PYR-CS-02' => 'A refusal, not a figure. Covered by tests/Feature/Payroll/CostSharingApiTest.php (a second active obligation for the same employee is refused).',

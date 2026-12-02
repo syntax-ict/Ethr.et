@@ -37,7 +37,7 @@ final class PayrollFields
             'monthly_basic' => ['PYR-SAL-01', 'PYR-SAL-02', 'PYR-SAL-03'],
             'days_in_period' => ['PYR-PER-01'],
             'days_employed' => ['PYR-PRO-01', 'PYR-PRO-03', 'PYR-PRO-04'],
-            'period_basic' => ['PYR-PAG-02', 'PYR-PAG-03', 'PYR-PAG-04', 'PYR-PAG-06'],
+            'period_basic' => ['PYR-PAG-02', 'PYR-PAG-03', 'PYR-PAG-04'],
             'prorated_basic' => ['PYR-PRO-02', 'PYR-PAG-05'],
             'daily_rate' => ['PYR-RATE-01', 'PYR-ROUND-04'],
             'unpaid_leave_deduction' => ['PYR-LEAVE-02', 'PYR-LEAVE-03', 'PYR-LEAVE-05'],

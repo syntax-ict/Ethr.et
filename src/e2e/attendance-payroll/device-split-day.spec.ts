@@ -4,6 +4,7 @@ import {
   addis,
   addisDate,
   as,
+  cutToMinute,
   employeeId,
   hikvisionPunch,
   live,
@@ -104,16 +105,8 @@ test("in, out, in, out from the terminal reads back as one record and no conflic
     const [record] = rows;
     expect(record.source).toBe("biometric");
     expect(record.conflict).toBeNull();
-    expect(
-      Math.abs(
-        new Date(record.check_in!).getTime() - addis(date, "08:50").getTime(),
-      ),
-    ).toBeLessThan(2000);
-    expect(
-      Math.abs(
-        new Date(record.check_out!).getTime() - addis(date, "17:00").getTime(),
-      ),
-    ).toBeLessThan(2000);
+    expect(new Date(record.check_in!).getTime()).toBe(cutToMinute(addis(date, "08:50")));
+    expect(new Date(record.check_out!).getTime()).toBe(cutToMinute(addis(date, "17:00")));
     expect(
       record.punches.map((punch) => `${punch.kind}:${punch.outcome}`),
     ).toEqual([

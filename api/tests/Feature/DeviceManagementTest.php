@@ -925,7 +925,8 @@ test('every vendor webhook dates the record by the event time, not arrival', fun
         'employee_code' => 'EMP-OCCURRED',
     ]);
 
-    $eventAt = now()->subHours(3)->startOfSecond();
+    // Stored cut to the minute (AR-CLOCK-06, ruled 2026-12-01), so the event time is a whole minute.
+    $eventAt = now()->subHours(3)->startOfMinute();
 
     test()->withHeader('X-Webhook-Token', "{$adapter}-occurred-token")
         ->postJson("http://{$tenant->subdomain}.ethr.test/api/v1/devices/webhook/{$path}", $payload($eventAt->toIso8601String()))

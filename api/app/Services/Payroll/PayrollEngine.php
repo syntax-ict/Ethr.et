@@ -137,6 +137,12 @@ final class PayrollEngine
             }
         }
 
+        // Refused here, after the replay answer and before a run exists, and not
+        // in reserve(): process() calls begin() directly. Resolved from the
+        // rules in force, as prepare() does, so a missing rule fails this
+        // request by name rather than the job later.
+        $this->refusePagumeOnlyFor($tenantId, $periodStart, $periodEnd);
+
         $run = PayrollRun::create([
             'tenant_id' => $tenantId,
             'period_label' => $periodStart->format('F Y'),
@@ -210,6 +216,11 @@ final class PayrollEngine
             'tax_basis' => $taxBasis,
             'pagume' => $pagume,
         ] = $this->prepare($tenantId, $periodStart, $periodEnd);
+
+        // The strategy is read again here, and may have changed since the run
+        // was reserved: a run for a Pagume-only period fails with the message
+        // the request would have got (PYR-PAG-06).
+        $this->refusePagumeOnly($pagumenStrategy, $pagume['days'], $periodStart, $periodEnd);
 
         // Whoever already has an entry, from an earlier call that stopped at
         // its deadline. Empty on a first call.
@@ -393,6 +404,8 @@ final class PayrollEngine
             'pagume' => $pagume,
         ] = $this->prepare($tenantId, $periodStart, $periodEnd);
 
+        $this->refusePagumeOnly($pagumenStrategy, $pagume['days'], $periodStart, $periodEnd);
+
         $employees = $this->payableEmployees($tenantId, $periodStart, $periodEnd)
             ->when($afterEmployeeId !== null, fn ($query) => $query->where('employees.id', '>', $afterEmployeeId))
             ->with(['contracts' => fn ($q) => $q->where('salary_cents', '>', 0), 'salaryHistory'])
@@ -483,6 +496,12 @@ final class PayrollEngine
             if ($locked->status !== 'completed') {
                 throw PayrollRunRefused::notCompleted();
             }
+
+            // A run for a Pagume-only period under full_month (PYR-PAG-06) that
+            // was computed before the refusal existed, or before the strategy
+            // was switched, is not approved. Nothing is written yet. It can
+            // still be voided.
+            $this->refusePagumeOnlyFor($locked->tenant_id, Carbon::parse($locked->period_start), Carbon::parse($locked->period_end));
 
             // Under the lock, so a salary moved after the run was calculated is
             // refused here and not only in a request that raced past the check.
@@ -660,6 +679,58 @@ final class PayrollEngine
         // host's time limit, or a missing rule threw, and the run stayed
         // `processing` with nothing able to void, approve or replace it.
         return $begun;
+    }
+
+    /**
+     * The same refusal for a run that already exists, so the approval can ask
+     * before it writes anything (PYR-PAG-06).
+     *
+     * @throws PayrollRunRefused
+     */
+    public function assertPagumePeriodAllowed(PayrollRun $run): void
+    {
+        $this->refusePagumeOnlyFor($run->tenant_id, Carbon::parse($run->period_start), Carbon::parse($run->period_end));
+    }
+
+    /**
+     * The refusal for a tenant and a period, with the strategy read from the
+     * rules in force on the period's first day.
+     *
+     * @throws PayrollRunRefused
+     */
+    private function refusePagumeOnlyFor(int $tenantId, Carbon $periodStart, Carbon $periodEnd): void
+    {
+        $this->refusePagumeOnly(
+            $this->statutoryRules->for(Tenant::findOrFail($tenantId), $periodStart)->string('pagume.proration'),
+            $this->calendar->pagumeDaysInRange($periodStart, $periodEnd)['days'],
+            $periodStart,
+            $periodEnd,
+        );
+    }
+
+    /**
+     * PYR-PAG-06, ruled by the owner through the development session on
+     * 2026-12-01; no accountant has signed. Under `full_month` Pagume is paid
+     * within the Nehase or the Meskerem period, so a period whose every day is
+     * Pagume has no pay of its own and is refused. Under `daily_rate` it is
+     * paid by the day (PYR-PAG-03). Every value other than `daily_rate` is
+     * `full_month` here, as computeEntry() treats it.
+     *
+     * Asked in begin(), preview(), computeEntries() and approve(): prepare() and
+     * computeEntry() also serve counterfactual(), and a stored full_month
+     * entry for such a period must still be replayed.
+     *
+     * @throws PayrollRunRefused
+     */
+    private function refusePagumeOnly(string $pagumenStrategy, int $pagumeDays, Carbon $periodStart, Carbon $periodEnd): void
+    {
+        if ($pagumenStrategy === 'daily_rate' || $pagumeDays <= 0) {
+            return;
+        }
+
+        if ($pagumeDays === (int) $periodStart->diffInDays($periodEnd) + 1) {
+            throw PayrollRunRefused::pagumeOnlyPeriod($periodStart, $periodEnd);
+        }
     }
 
     /**
@@ -1039,8 +1110,13 @@ final class PayrollEngine
             ]
             : null;
 
+        // An entry is replayed with the fixed-allowance rule of its own log
+        // version, on both sides: below 1.13, or with no readable version, a
+        // fixed allowance has no Pagume step (PYR-ALW-07).
+        $storedVersion = $log['version'] ?? null;
+        $fixedFollowsPagume = is_string($storedVersion) && version_compare($storedVersion, '1.13', '>=');
         $compute = fn (Employee $who, ?int $salary): ?array => $this->computeEntry(
-            $who, $start, $end, $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules, $salary, $deductions,
+            $who, $start, $end, $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules, $salary, $deductions, $fixedFollowsPagume,
         );
         $summary = fn (?array $a, ?string $leaving, ?int $salary): array => [
             'gross_cents' => (int) ($a['gross_cents'] ?? 0),
@@ -1169,7 +1245,9 @@ final class PayrollEngine
      * counterfactual() alone: a figure to pay instead of the one in force.
      * `$deductionOverride` (loan_cents, cost_sharing_rate, cost_sharing_outstanding_cents)
      * likewise replaces today's loans and cost-sharing obligation with what
-     * an entry's log says the month deducted.
+     * an entry's log says the month deducted. `$fixedFollowsPagume` is false
+     * only when counterfactual() replays an entry calculated before log 1.13,
+     * which paid a fixed allowance without the Pagume step (PYR-ALW-07).
      *
      * @param  array<string, mixed>  $taxBasis
      * @param  array{days: int, ethiopian_year: int|null, pagume_length: int|null}  $pagume
@@ -1187,6 +1265,7 @@ final class PayrollEngine
         StatutoryRuleSet $rules,
         ?int $salaryOverride = null,
         ?array $deductionOverride = null,
+        bool $fixedFollowsPagume = true,
     ): ?array {
         $workingDaysPerMonth = $rules->int('payroll.working_days_per_month');
         $hoursPerDay = $rules->int('payroll.hours_per_day');
@@ -1211,6 +1290,8 @@ final class PayrollEngine
         // once from the monthly basic (PYR-ROUND-04), the lateness ceiling is
         // a third of the monthly basic and lateness never exceeds the basic
         // left (PYR-LATE-06), and net pay is never below 0 (PYR-NET-02).
+        // Since 1.13: under daily_rate a fixed allowance follows the Pagume
+        // rule in a period that holds Pagume days (PYR-ALW-07).
         // Since 1.14: sick leave is withheld over the month of its own period
         // (`sick_leave.groups`, one entry for each period and one for
         // probation days), not over the working days of the month, and each
@@ -1496,13 +1577,18 @@ final class PayrollEngine
             'overlapping_records_skipped' => $overlappingSkipped,
         ];
 
-        $allowanceResult = $this->allowanceService->resolve($employee, $proratedBasic, $workedDays, $totalPeriodDays);
+        $allowanceResult = $this->allowanceService->resolve($employee, $proratedBasic, $workedDays, $totalPeriodDays, $pagumeDaysInPeriod, $pagumenApplied && $fixedFollowsPagume);
         $allowances = $allowanceResult['items'];
         $totalAllowances = $allowanceResult['total_cents'];
         $nonTaxableAllowances = $allowanceResult['non_taxable_cents'];
 
         $log['steps'][] = [
             'step' => 'allowances',
+            // Since 1.13: the Pagume days a fixed allowance followed, and
+            // whether it did (PYR-ALW-07). An entry before 1.13 has neither
+            // and paid a fixed allowance without the Pagume step.
+            'pagume_days' => $pagumeDaysInPeriod,
+            'fixed_follow_pagume' => $pagumenApplied && $fixedFollowsPagume,
             'items' => $allowances,
             'total_allowances_cents' => $totalAllowances,
             'taxable_allowances_cents' => $allowanceResult['taxable_cents'],

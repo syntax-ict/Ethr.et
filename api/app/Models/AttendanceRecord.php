@@ -66,6 +66,28 @@ class AttendanceRecord extends Model
         'photo_held_by',
     ];
 
+    /**
+     * A punch time is stored cut to the whole minute (AR-CLOCK-06), whichever
+     * writer sets it. Only a value being set is cut: a row read from the
+     * database is hydrated without this, so a record stored with seconds
+     * before the rule keeps them. The caller's own instance is never changed.
+     */
+    public function setAttribute($key, $value)
+    {
+        if (($key === 'check_in' || $key === 'check_out') && $value !== null && $value !== '') {
+            // A value written back unchanged is not a new punch: a row stored with seconds before the rule keeps them
+            // and is not made dirty (a merge writes the survivor's own check_in back).
+            $stored = $this->exists && ! $this->isDirty($key) ? $this->getOriginal($key) : null;
+            if ($stored !== null && $this->asDateTime($value)->equalTo($this->asDateTime($stored))) {
+                return $this;
+            }
+
+            $value = $this->asDateTime($value)->copy()->startOfMinute();
+        }
+
+        return parent::setAttribute($key, $value);
+    }
+
     protected function casts(): array
     {
         return [

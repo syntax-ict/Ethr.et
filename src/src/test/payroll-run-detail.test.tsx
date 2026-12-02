@@ -639,3 +639,65 @@ describe("<PayrollRunDetail> confirming payment", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("<PayrollRunDetail> Pagume gap", () => {
+  const GAP = {
+    count: 5,
+    ethiopian_year: 2018,
+    start: "2026-09-06",
+    end: "2026-09-10",
+    dates: [
+      "2026-09-06",
+      "2026-09-07",
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+    ],
+  };
+
+  function serve(status: string) {
+    server.use(
+      me("finance_admin", ["payroll.viewAll"]),
+      http.get("*/api/v1/payroll/runs/RUN1", () =>
+        HttpResponse.json({ ...RUN, status }),
+      ),
+      http.get("*/api/v1/payroll/runs/RUN1/register", () =>
+        HttpResponse.json({
+          period: "Nehase 2018",
+          status,
+          rows: [],
+          totals: {},
+          pagume_gap: GAP,
+        }),
+      ),
+    );
+  }
+
+  it("warns while the run awaits approval", async () => {
+    serve("completed");
+    renderDetail();
+
+    expect(
+      await screen.findByRole("region", {
+        name: "Pagume not covered by any run",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it.each(["approved", "paid", "voided"])(
+    "does not warn on a %s run",
+    async (status) => {
+      serve(status);
+      renderDetail();
+
+      await screen.findAllByText(/Meskerem 2019/);
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("region", {
+            name: "Pagume not covered by any run",
+          }),
+        ).not.toBeInTheDocument(),
+      );
+    },
+  );
+});

@@ -188,6 +188,7 @@ final class PayrollCases
             $err("'org' must be an array");
         }
         self::validateOrg($org, $err);
+        self::validatePagumeOnly($period, $org, $err);
 
         $employees = is_array($case['employees'] ?? null) ? $case['employees'] : [];
         if ($employees === []) {
@@ -252,6 +253,30 @@ final class PayrollCases
         }
         if (isset($period['label']) && ! is_string($period['label'])) {
             $err('period.label must be text');
+        }
+    }
+
+    /**
+     * PYR-PAG-06: under full_month a period whose every day is Pagume is refused,
+     * so no case may state a figure for it (a refusal is not a figure; the Feature
+     * test tests/Feature/Payroll/PagumePeriodTest.php covers it).
+     *
+     * @param  array<string, mixed>  $period
+     * @param  array<string, mixed>  $org
+     * @param  callable(string): void  $err
+     */
+    private static function validatePagumeOnly(array $period, array $org, callable $err): void
+    {
+        $start = $period['start'] ?? null;
+        $end = $period['end'] ?? null;
+        $pagume = $period['pagume_days'] ?? null;
+        if (! self::isDate($start) || ! self::isDate($end) || ! is_int($pagume) || $pagume <= 0) {
+            return;
+        }
+
+        $days = (int) date_diff(date_create((string) $start), date_create((string) $end))->days + 1;
+        if ($pagume === $days && ($org['pagume'] ?? 'full_month') !== 'daily_rate') {
+            $err('PYR-PAG-06: every day of the period is Pagume and org.pagume is full_month, so the run is refused and no figure exists; set org.pagume to daily_rate or include other days');
         }
     }
 

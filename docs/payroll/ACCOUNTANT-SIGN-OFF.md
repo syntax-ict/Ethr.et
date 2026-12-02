@@ -10,7 +10,7 @@ was taken from secondary sources, and a confirmation letter to the Ministry of R
 drafted but not sent (`docs/external/ERCA_INCOME_TAX_QUERY.md`). The reviewer's signature is
 what turns "implemented as understood" into "checked".
 
-Every rule below has an id in the payroll rule register, [`PAYROLL-RULES.md`](PAYROLL-RULES.md), which states it in cents and says whether it is Decided, Implemented or Undecided. Waiting for a ruling: PYR-PAG-06, PYR-PEN-11, PYR-PEN-14, PYR-BANK-04 to PYR-BANK-06, PYR-NET-02, PYR-ALW-07, PYR-LATE-06, PYR-ROUND-04, PYR-PAG-05, PYR-ROUND-05. Implemented and waiting for this sign-off: PYR-RATE-01, PYR-RATE-03, PYR-LEAVE-02, PYR-SICK-01, PYR-SICK-02, PYR-LATE-02, PYR-LATE-03, PYR-OT-01, PYR-PAG-01 to PYR-PAG-04, PYR-SAL-03, PYR-TAX-01, PYR-TAX-02, PYR-TAX-04, PYR-PEN-04, PYR-PEN-06, PYR-PEN-08 to PYR-PEN-10, PYR-PEN-13.
+Every rule below has an id in the payroll rule register, [`PAYROLL-RULES.md`](PAYROLL-RULES.md), which states it in cents and says whether it is Decided, Implemented or Undecided. Waiting for a ruling: PYR-PEN-11, PYR-PEN-14, PYR-BANK-04 to PYR-BANK-06, PYR-PAG-07, PYR-NET-02, PYR-LATE-06, PYR-ROUND-04, PYR-PAG-05, PYR-ROUND-05. Ruled by the owner through the development session on 2026-12-01 (no accountant has signed): PYR-PAG-06 and PYR-ALW-07, below. Implemented and waiting for this sign-off: PYR-RATE-01, PYR-RATE-03, PYR-LEAVE-02, PYR-SICK-01, PYR-SICK-02, PYR-LATE-02, PYR-LATE-03, PYR-OT-01, PYR-PAG-01 to PYR-PAG-04, PYR-SAL-03, PYR-TAX-01, PYR-TAX-02, PYR-TAX-04, PYR-PEN-04, PYR-PEN-06, PYR-PEN-08 to PYR-PEN-10, PYR-PEN-13.
 
 ## 1. The rules as implemented
 
@@ -39,6 +39,10 @@ entry's `calculation_log` and shown on the run page, calculator icon on each row
 
 1. Pagume: `full_month` (the 5–6 days paid as part of the month) or `daily_rate`. (Corrected
    2026-12-01: the code and 07 section 1.4 apply Pagume first; this list had proration first. PYR-PAG-05.)
+   Under `full_month` a period whose every day is Pagume is refused, and HR includes Pagume in the
+   Nehase or Meskerem period (PYR-PAG-06). Under `daily_rate` a fixed allowance follows the same
+   Pagume rule as the basic (step 5, PYR-ALW-07). Both ruled by the owner through the development
+   session on 2026-12-01; no accountant has signed.
 2. Basic salary, prorated for a mid-period hire or termination, from the figure step 1 gave.
 3. Unpaid leave: monthly basic × unpaid days ÷ 22 working days, one rounding, deducted from basic.
    The 22 is `payroll.working_days_per_month`: the platform default, an ETHR convention not yet
@@ -54,7 +58,7 @@ entry's `calculation_log` and shown on the run page, calculator icon on each row
      PYR-LATE-06, PYR-ROUND-05).
 4. Overtime: hourly rate = the contract's monthly basic ÷ 22 ÷ 8, before proration, unpaid leave and lateness, times the rate for the kind of hour (minimums
    1.5 normal, 1.75 night, 2.0 rest day, 2.5 public holiday — a tenant may set higher).
-5. Allowances: fixed amounts, prorated for a mid-period hire or termination as basic is, or a percentage of basic; each marked taxable or not.
+5. Allowances: fixed amounts, prorated for a mid-period hire or termination as basic is (under `daily_rate`, in a period that holds Pagume days, a fixed amount first follows the Pagume rule: its Pagume days at monthly amount × 12 ÷ 365 each, PYR-ALW-07), or a percentage of basic; each marked taxable or not.
 6. Gross = basic + overtime + allowances.
 7. Taxable income = gross − non-taxable allowances. Income tax on that.
 8. Pension on basic (the basic left after steps 3, 3a and 3b).
@@ -107,7 +111,7 @@ For a processed run, the run page offers:
 | 5 | The register's totals agree with the journal and with the bank file's total | | | |
 | 6 | Allowance tax treatment matches the organisation's policy and the exemption limits | | | |
 | 7 | Overtime rates, the 22-day month and the 8-hour day suit this organisation | | | |
-| 8 | Pagume treatment (`full_month` or `daily_rate`) is the one the organisation uses | | | |
+| 8 | Pagume treatment (`full_month` or `daily_rate`) is the one the organisation uses. Under `full_month` a period that is Pagume alone is refused (PYR-PAG-06); under `daily_rate` a fixed allowance follows the Pagume rule, transport 600.00 over a 5-day Pagume paying 98.63 (PYR-ALW-07). Both are the owner's rulings of 2026-12-01 and want the accountant's confirmation | | | |
 | 9 | Sick-leave pay (Labour Proclamation 1156/2019 Art. 85, PR #637): the pay tiers and their daily rate, monthly basic ÷ `payroll.working_days_per_month`. The divisor is the platform default (22) unless the organisation set its own; if it changes, this row's figures change with it | | | |
 | 10 | Every parameter marked `confirmed = no` in [`STATUTORY-PARAMETERS.md`](STATUTORY-PARAMETERS.md) §Parameters (the month length, one row per organisation type, overtime daily/weekly caps and which types they limit, fiscal-year start months, Pagume default, public-enterprise pension scheme) is accepted or corrected | | | |
 

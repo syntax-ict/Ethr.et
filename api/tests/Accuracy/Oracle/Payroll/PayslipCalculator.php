@@ -25,7 +25,7 @@ final class PayslipCalculator
         'PYR-LATE-01' => 'D', 'PYR-LATE-02' => 'I', 'PYR-LATE-03' => 'I', 'PYR-LATE-04' => 'D', 'PYR-LATE-05' => 'D',
         'PYR-OT-01' => 'I', 'PYR-OT-02' => 'D', 'PYR-OT-03' => 'I', 'PYR-OT-04' => 'D',
         'PYR-ALW-01' => 'D', 'PYR-ALW-02' => 'D', 'PYR-ALW-03' => 'D', 'PYR-ALW-04' => 'D', 'PYR-ALW-05' => 'I',
-        'PYR-ALW-06' => 'I',
+        'PYR-ALW-06' => 'I', 'PYR-ALW-07' => 'D',
         'PYR-GROSS-01' => 'D', 'PYR-GROSS-02' => 'D',
         'PYR-TAX-01' => 'I', 'PYR-TAX-02' => 'I', 'PYR-TAX-03' => 'D', 'PYR-TAX-04' => 'I', 'PYR-TAX-06' => 'I',
         'PYR-PEN-01' => 'D', 'PYR-PEN-02' => 'D', 'PYR-PEN-03' => 'D', 'PYR-PEN-04' => 'I', 'PYR-PEN-05' => 'D',
@@ -291,17 +291,19 @@ final class PayslipCalculator
         }
         self::mark($t, 'PYR-PRO-01', 'PYR-PRO-03', 'PYR-PRO-04', 'PYR-PRO-02', 'PYR-LOAN-06', 'PYR-SAL-08', 'PYR-PAG-01', 'PYR-PAG-02');
 
-        // The Pagume step (PYR-PAG-02, -03, -04, -06).
+        // The Pagume step (PYR-PAG-02, -03, -04, -06). A period whose every day is
+        // Pagume has no pay period of its own under full_month: the run is refused
+        // (PYR-PAG-06), so no payslip exists to compute.
         $O = $days - $P;
+        if (! $dailyMode && $P > 0 && $P === $days) {
+            throw new InvalidArgumentException('PYR-PAG-06: refused');
+        }
         if ($dailyMode && $P > 0) {
             $periodBasic = Exact::mulDivHalfUp($B, 12 * $P, 365)
                 + ($O > 0 ? Exact::mulDivHalfUp($B, $O, $days) : 0);
             self::mark($t, 'PYR-PAG-03', 'PYR-PAG-04');
         } else {
             $periodBasic = $B;
-            if ($r->flag('pagume_only_period_pays_zero') === true && ! $dailyMode && $P > 0 && $P === $days) {
-                $periodBasic = 0;
-            }
         }
 
         // Proration, after the Pagume step (PYR-PRO-02, PYR-PAG-05).
@@ -424,8 +426,10 @@ final class PayslipCalculator
         foreach ($ctx['allowances'] as $key => $rule) {
             if ($rule['type'] === 'fixed') {
                 $f = (int) $rule['amount_cents'];
-                if ($r->flag('fixed_allowance_follows_pagume') === true && $dailyMode && $P > 0) {
+                // PYR-ALW-07: the Pagume step first, then the proration below.
+                if ($dailyMode && $P > 0) {
                     $f = Exact::mulDivHalfUp($f, 12 * $P, 365) + ($O > 0 ? Exact::mulDivHalfUp($f, $O, $days) : 0);
+                    self::mark($t, 'PYR-ALW-07');
                 }
                 $amount = Exact::mulDivHalfUp($f, $de, $days);
             } else {
