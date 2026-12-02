@@ -46,6 +46,6 @@ class KioskLeaveBalanceResource extends JsonResource
      */
     private function sickLeave(): array
     {
-        return app(SickLeaveTiers::class)->standingToday($this->employee);
+        return app(SickLeaveTiers::class)->standingToday($this->employee, $this->leaveType);
     }
 }

@@ -673,7 +673,31 @@ function TeamLeaveTab() {
                           to: formatDate(req.end_date),
                         })}
                       </span>,
-                      <StatusBadge key="s" status={req.status} />,
+                      <div key="s" className="flex flex-col items-start gap-1">
+                        <StatusBadge status={req.status} />
+                        {req.statutory_tag === "probation_sick" && (
+                          <Badge
+                            variant="warning"
+                            className="whitespace-normal text-left font-normal"
+                          >
+                            {t(
+                              "leave_page.probation_unpaid",
+                              "Unpaid: these sick days are in probation.",
+                            )}
+                          </Badge>
+                        )}
+                        {req.probation_unknown === true && (
+                          <Badge
+                            variant="info"
+                            className="whitespace-normal text-left font-normal"
+                          >
+                            {t(
+                              "leave_page.probation_unknown",
+                              "No probation end date is recorded, so these sick days are paid. Set the date on the employee to change that.",
+                            )}
+                          </Badge>
+                        )}
+                      </div>,
                     ],
                     actions:
                       req.status === "approved"

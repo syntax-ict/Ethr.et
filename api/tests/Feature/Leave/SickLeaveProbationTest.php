@@ -8,6 +8,8 @@ use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\PayrollEntry;
+use App\Models\Tenant;
+use App\Models\User;
 use App\Services\Payroll\PayrollEngine;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -167,4 +169,117 @@ it('tells the approver when a person on probation has no probation date', functi
         ->assertCreated()
         ->assertJsonPath('probation_unknown', true)
         ->assertJsonPath('statutory_tag', null);
+});
+
+/*
+ * Review fixes (2026-12-02): probation is judged again at approval, a confirmed person is never
+ * in probation, calendar-day probation days are over 31, the start date is the server's.
+ */
+
+function probationApi(object $tenant, string $path): string
+{
+    return "http://{$tenant->subdomain}.ethr.test/api/v1/{$path}";
+}
+
+function probationFile(object $tenant, Employee $employee, LeaveType $type, string $from, string $to, ?User $by = null): string
+{
+    return test()->actingAs($by ?? createUser(['role' => UserRole::HR_ADMIN], $tenant))
+        ->postJson(probationApi($tenant, 'leave/request'), [
+            'leave_type_public_id' => $type->public_id, 'employee_public_id' => $employee->public_id,
+            'start_date' => $from, 'end_date' => $to, 'reason' => 'Flu',
+        ])->assertCreated()->json('public_id');
+}
+
+function probationSwitch(object $tenant, User $admin, bool $on): void
+{
+    test()->actingAs($admin)->putJson(probationApi($tenant, 'settings'), ['settings' => ['sick_leave_probation_unpaid' => $on]])->assertOk();
+}
+
+it('approves a request untagged when the probation date was moved before its days', function () {
+    [$tenant, $employee, $sick] = probationSetup();
+    $hr2 = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    test()->travelTo(Carbon::parse('2027-02-01 09:00', 'UTC'));
+    $id = probationFile($tenant, $employee, $sick, '2027-03-10', '2027-03-12');
+    expect(LeaveRequest::where('public_id', $id)->value('statutory_tag'))->toBe('probation_sick');
+
+    $employee->update(['probation_end_date' => '2027-03-05']);
+    test()->actingAs($hr2)->putJson(probationApi($tenant, "leave/{$id}/approve"))->assertOk();
+
+    expect(LeaveRequest::where('public_id', $id)->value('statutory_tag'))->toBeNull();
+});
+
+it('approves a request untagged when the setting was switched off and on again after it started', function () {
+    [$tenant, $employee, $sick] = probationSetup(false);
+    $admin = createUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+    $hr2 = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    test()->travelTo(Carbon::parse('2027-02-01 09:00', 'UTC'));
+    probationSwitch($tenant, $admin, true);
+    test()->travelTo(Carbon::parse('2027-02-10 09:00', 'UTC'));
+    $id = probationFile($tenant, $employee, $sick, '2027-02-15', '2027-02-15');
+    expect(LeaveRequest::where('public_id', $id)->value('statutory_tag'))->toBe('probation_sick');
+
+    test()->travelTo(Carbon::parse('2027-02-12 09:00', 'UTC'));
+    probationSwitch($tenant, $admin, false);
+    test()->travelTo(Carbon::parse('2027-02-20 09:00', 'UTC'));
+    probationSwitch($tenant, $admin, true);
+    test()->actingAs($hr2)->putJson(probationApi($tenant, "leave/{$id}/approve"))->assertOk();
+
+    expect(LeaveRequest::where('public_id', $id)->value('statutory_tag'))->toBeNull();
+});
+
+it('approves a request tagged when the setting was switched on after it was filed', function () {
+    [$tenant, $employee, $sick] = probationSetup(false);
+    $admin = createUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+    $hr2 = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    test()->travelTo(Carbon::parse('2027-02-01 09:00', 'UTC'));
+    $id = probationFile($tenant, $employee, $sick, '2027-03-01', '2027-03-03');
+    expect(LeaveRequest::where('public_id', $id)->value('statutory_tag'))->toBeNull();
+
+    test()->travelTo(Carbon::parse('2027-02-10 09:00', 'UTC'));
+    probationSwitch($tenant, $admin, true);
+    test()->actingAs($hr2)->putJson(probationApi($tenant, "leave/{$id}/approve"))->assertOk();
+
+    expect(LeaveRequest::where('public_id', $id)->value('statutory_tag'))->toBe('probation_sick');
+});
+
+it('never tags a person whose status is confirmed, whatever the dates say', function () {
+    [$tenant, $employee, $sick] = probationSetup();
+    $employee->update(['status' => 'confirmed']);
+    test()->travelTo(Carbon::parse('2027-02-01 09:00', 'UTC'));
+
+    $id = probationFile($tenant, $employee, $sick, '2027-02-01', '2027-02-05');
+
+    expect(LeaveRequest::where('public_id', $id)->value('statutory_tag'))->toBeNull();
+});
+
+it('withholds probation days of a type counted in calendar days over 31', function () {
+    [$tenant, $employee] = probationSetup();
+    $finance = createUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    $calendar = LeaveType::factory()->create([
+        'tenant_id' => $tenant->id, 'code' => 'sick_cal', 'is_paid' => true, 'follows_art85' => true, 'counts_calendar_days' => true,
+    ]);
+    // Monday 2027-03-01 to Sunday 7 March: seven calendar days, 1,000,000 x 7 / 31 = 225,806.45.
+    probationLeave($tenant, $employee, $calendar, '2027-03-01', '2027-03-07', 7, 'probation_sick');
+
+    $run = app(PayrollEngine::class)->process($tenant->id, Carbon::parse('2027-03-01'), Carbon::parse('2027-03-31'), $finance->id)->run;
+    $step = collect(PayrollEntry::where('payroll_run_id', $run->id)->firstOrFail()->calculation_log['steps'])->firstWhere('step', 'sick_leave');
+
+    expect($step['deduction_cents'])->toBe(225806)
+        ->and($step['probation_days'])->toBe(7)
+        ->and($step['groups'][0]['month_days'])->toBe(31);
+});
+
+it('ignores a start date a client writes, and stamps the server\'s today', function () {
+    $tenant = createTenant();
+    $admin = createUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+    test()->travelTo(Carbon::parse('2027-02-01 09:00', 'UTC'));
+    $url = probationApi($tenant, 'settings');
+
+    test()->actingAs($admin)
+        ->putJson($url, ['settings' => ['sick_leave_probation_unpaid' => true, 'sick_leave_probation_unpaid_from' => '2020-01-01']])
+        ->assertUnprocessable();
+    expect(Tenant::query()->whereKey($tenant->id)->value('settings')['sick_leave_probation_unpaid_from'] ?? null)->toBeNull();
+
+    test()->actingAs($admin)->putJson($url, ['settings' => ['sick_leave_probation_unpaid' => true]])->assertOk();
+    test()->actingAs($admin)->getJson($url)->assertJsonPath('leave.sick_probation_unpaid_from', '2027-02-01');
 });

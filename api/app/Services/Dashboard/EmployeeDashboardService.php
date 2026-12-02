@@ -127,7 +127,7 @@ final class EmployeeDashboardService
             return null;
         }
 
-        return app(SickLeaveTiers::class)->standingToday($employee);
+        return app(SickLeaveTiers::class)->standingToday($employee, $balance->leaveType);
     }
 
     private function latestPayslip($employee): ?array

@@ -32,24 +32,41 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Guarded, so a run that failed partway can be run again.
+        if (! Schema::hasTable('sick_leave_periods')) {
+            $this->createPeriods();
+        }
+
+        if (! Schema::hasColumn('leave_requests', 'statutory_tag')) {
+            Schema::table('leave_requests', function (Blueprint $table): void {
+                $table->string('statutory_tag', 20)->nullable();
+            });
+        }
+
+        $this->seedRules();
+    }
+
+    private function createPeriods(): void
+    {
         Schema::create('sick_leave_periods', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('employee_id')->constrained()->cascadeOnDelete();
             $table->date('first_day');
+            // The kind the month was counted in: a period of calendar days and one of working days can start the same day.
+            $table->boolean('calendar_days')->default(false);
             $table->unsignedSmallInteger('month_days');
             $table->unsignedSmallInteger('scheduled_days_28')->nullable();
             $table->unsignedSmallInteger('floor');
             $table->string('rule', 20);
             $table->timestamps();
 
-            $table->unique(['tenant_id', 'employee_id', 'first_day'], 'sick_leave_periods_person_first_day_unique');
+            $table->unique(['tenant_id', 'employee_id', 'first_day', 'calendar_days'], 'sick_leave_periods_person_first_day_unique');
         });
+    }
 
-        Schema::table('leave_requests', function (Blueprint $table): void {
-            $table->string('statutory_tag', 20)->nullable();
-        });
-
+    private function seedRules(): void
+    {
         $now = now();
         $versionId = DB::table('profile_versions')->where('version', '2026.12.1')->value('id');
 
@@ -103,9 +120,11 @@ return new class extends Migration
         DB::table('statutory_parameters')->whereNull('tenant_id')->where('code', 'leave.sick.month_rule')->delete();
         DB::table('profile_versions')->where('version', '2026.12.1')->delete();
 
-        Schema::table('leave_requests', function (Blueprint $table): void {
-            $table->dropColumn('statutory_tag');
-        });
+        if (Schema::hasColumn('leave_requests', 'statutory_tag')) {
+            Schema::table('leave_requests', function (Blueprint $table): void {
+                $table->dropColumn('statutory_tag');
+            });
+        }
 
         Schema::dropIfExists('sick_leave_periods');
     }

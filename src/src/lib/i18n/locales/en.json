@@ -3785,6 +3785,8 @@
   "leave_page.select_leave_type": "Select leave type",
   "leave_page.sick_days_taken": "days taken",
   "leave_page.sick_month": "A month is :n working days",
+  "leave_page.probation_unpaid": "Unpaid: these sick days are in probation.",
+  "leave_page.probation_unknown": "No probation end date is recorded, so these sick days are paid. Set the date on the employee to change that.",
   "leave_page.sick_next_beyond": "Six months taken in this period",
   "leave_page.sick_next_full": "Next sick day at full pay",
   "leave_page.sick_next_half": "Next sick day at half pay",

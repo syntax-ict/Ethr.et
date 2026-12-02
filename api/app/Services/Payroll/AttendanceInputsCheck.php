@@ -157,9 +157,7 @@ final class AttendanceInputsCheck
 
     /**
      * A holiday in the window, or a shift some record in it uses, written
-     * since: it can move any person's overtime type or rest day. So can the
-     * organisation's settings, saved since: the probation setting and the
-     * working days decide which sick days are unpaid, for everyone.
+     * since: it can move any person's overtime type or rest day.
      */
     private function sharedInputChanged(int $tenantId, string $windowStart, string $windowEnd, string $since): bool
     {
@@ -172,11 +170,6 @@ final class AttendanceInputsCheck
             ->exists();
 
         if ($holiday) {
-            return true;
-        }
-
-        // The organisation's settings (sick leave in probation, the working days) were saved since.
-        if (DB::table('audit_log')->where('tenant_id', $tenantId)->where('action', 'settings.updated')->where('created_at', '>=', $since)->exists()) {
             return true;
         }
 
@@ -255,7 +248,7 @@ final class AttendanceInputsCheck
      * entry logged no lateness step: deductions were switched off for it.
      *
      * @param  array<string, mixed>  $log
-     * @return array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int}
+     * @return array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int, sick_groups: list<array{first_day: string, month_days: int}>|null}
      */
     private function loggedFigures(array $log): array
     {
@@ -282,12 +275,18 @@ final class AttendanceInputsCheck
             'sick_half_days' => (float) ($steps['sick_leave']['half_pay_days'] ?? 0),
             'sick_unpaid_days' => (float) ($steps['sick_leave']['unpaid_days'] ?? 0),
             'sick_probation_days' => (int) ($steps['sick_leave']['probation_days'] ?? 0),
+            'sick_groups' => isset($steps['sick_leave']['groups']) && is_array($steps['sick_leave']['groups'])
+                ? array_values(array_map(
+                    static fn (array $g): array => ['first_day' => (string) $g['first_day'], 'month_days' => (int) $g['month_days']],
+                    array_filter($steps['sick_leave']['groups'], static fn (mixed $g): bool => is_array($g) && ! empty($g['first_day'])),
+                ))
+                : null,
         ];
     }
 
     /**
-     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int}  $then
-     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int}  $now
+     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int, sick_groups: list<array{first_day: string, month_days: int}>|null}  $then
+     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int, sick_groups: list<array{first_day: string, month_days: int}>}  $now
      */
     private function differs(array $then, array $now): bool
     {
@@ -298,6 +297,13 @@ final class AttendanceInputsCheck
         }
 
         if ($now['sick_probation_days'] !== $then['sick_probation_days']) {
+            return true;
+        }
+
+        // The period a sick day belongs to and its month, not only how many days are half or unpaid: a period
+        // whose first day moved after processing (an earlier sick request approved) moves its month. An entry
+        // calculated before log 1.14 has no groups and is compared on its days alone.
+        if ($then['sick_groups'] !== null && $now['sick_groups'] !== $then['sick_groups']) {
             return true;
         }
 

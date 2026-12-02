@@ -24,7 +24,7 @@ final class PayrollCases
 
     private const EMPLOYEE = ['status', 'hire_date', 'termination_date', 'deleted', 'nationality', 'domestic_worker', 'salary_cents', 'salary_history', 'contracts', 'inputs', 'loans', 'cost_sharing'];
 
-    private const INPUTS = ['unpaid_leave_thousandths', 'sick_days', 'sick_month_days', 'sick_groups', 'overtime_minutes', 'lateness_minutes'];
+    private const INPUTS = ['unpaid_leave_thousandths', 'sick_days', 'sick_month_days', 'sick_groups', 'sick_probation_days', 'sick_probation_calendar_days', 'overtime_minutes', 'lateness_minutes'];
 
     private const STATUSES = ['hired', 'probation', 'confirmed', 'resigned', 'terminated', 'retired', 'suspended'];
 

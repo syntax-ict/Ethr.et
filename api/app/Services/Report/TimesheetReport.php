@@ -274,7 +274,7 @@ final class TimesheetReport
     }
 
     /**
-     * Calendar days employed, less unpaid leave and Art. 85 unpaid sick days:
+     * Calendar days employed, less unpaid leave, Art. 85 unpaid sick days and probation sick days:
      * the days payroll pays a full day for, by payroll's own figures. Absences
      * are not taken off (they are flagged on the run, never deducted), and
      * half-pay sick days are shown beside it.
@@ -283,7 +283,7 @@ final class TimesheetReport
      */
     public function payableDays(array $totals): float
     {
-        return max(0.0, $totals['employed_days'] - $totals['unpaid_leave_days'] - $totals['sick_unpaid_days']);
+        return max(0.0, $totals['employed_days'] - $totals['unpaid_leave_days'] - $totals['sick_unpaid_days'] - ($totals['sick_probation_days'] ?? 0));
     }
 
     /**
@@ -486,6 +486,7 @@ final class TimesheetReport
                 'unpaid_leave_days' => $totals['unpaid_leave_days'],
                 'sick_half_days' => $totals['sick_half_days'],
                 'sick_unpaid_days' => $totals['sick_unpaid_days'],
+                'sick_probation_days' => $totals['sick_probation_days'] ?? 0,
                 'payable_days' => $this->payableDays($totals),
             ] : []),
             'overtime_limit_weeks' => count($row['limits']['weeks_over_legal_weekly_limit']),

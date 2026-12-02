@@ -214,7 +214,8 @@ class LeaveRequestController extends Controller
                 'attachment_path' => $request->validated('attachment_path'),
                 'status' => LeaveStatus::PENDING,
                 'approved_by' => [],
-                'statutory_tag' => $probation['tag'],
+                // Written only when there is one: a request with no tag never names the column.
+                ...($probation['tag'] !== null ? ['statutory_tag' => $probation['tag']] : []),
             ]);
 
             $balance->increment('pending_days', $days);

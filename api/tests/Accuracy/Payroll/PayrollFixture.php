@@ -265,6 +265,27 @@ final class PayrollFixture
         foreach ($groups as $group) {
             self::sickGroup($tenant, $employee, $period, $workingDays, $group, $state);
         }
+
+        // Days of requests tagged probation_sick, from the first day of the period: one run of working days
+        // (a type counted in working days, Monday to Friday) and one run of calendar days.
+        foreach (['sick_probation_days' => ['sick_wd', false], 'sick_probation_calendar_days' => ['sick', true]] as $input => [$code, $calendar]) {
+            $n = (int) ($inputs[$input] ?? 0);
+            if ($n === 0) {
+                continue;
+            }
+            if (! $calendar && $n > 5) {
+                throw FixtureError::notCoverable("employee {$employee->employee_code}: {$n} probation working days do not fit one week");
+            }
+            $type = $state['types'][$code] ??= LeaveType::factory()->create([
+                'tenant_id' => $tenant->id, 'code' => $code, 'name' => $code, 'is_paid' => true,
+                'follows_art85' => true, 'counts_calendar_days' => $calendar,
+            ]);
+            LeaveRequest::factory()->approved()->create([
+                'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'leave_type_id' => $type->id,
+                'start_date' => $period['start'], 'end_date' => self::addDays($period['start'], $n - 1), 'days' => $n,
+                'status' => LeaveStatus::APPROVED, 'statutory_tag' => 'probation_sick',
+            ]);
+        }
     }
 
     /**
@@ -313,6 +334,7 @@ final class PayrollFixture
             'tenant_id' => $tenant->id,
             'employee_id' => $employee->id,
             'first_day' => $firstDay,
+            'calendar_days' => true,
             'month_days' => $m,
             'scheduled_days_28' => null,
             'floor' => $workingDays,

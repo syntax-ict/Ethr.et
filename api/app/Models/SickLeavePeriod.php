@@ -27,6 +27,7 @@ class SickLeavePeriod extends Model
         'tenant_id',
         'employee_id',
         'first_day',
+        'calendar_days',
         'month_days',
         'scheduled_days_28',
         'floor',
@@ -42,6 +43,7 @@ class SickLeavePeriod extends Model
     {
         return [
             'first_day' => 'string',
+            'calendar_days' => 'boolean',
             'month_days' => 'integer',
             'scheduled_days_28' => 'integer',
             'floor' => 'integer',

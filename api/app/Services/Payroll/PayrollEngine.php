@@ -904,7 +904,7 @@ final class PayrollEngine
      * them), unpaid leave days and the Art. 85 half-pay and unpaid sick days.
      * What AttendanceInputsCheck compares with the entry's log at approval.
      *
-     * @return array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int}
+     * @return array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int, sick_groups: list<array{first_day: string, month_days: int}>}
      */
     public function attendanceFigures(Employee $employee, Carbon $periodStart, Carbon $periodEnd, StatutoryRuleSet $rules, bool $withLateness): array
     {
@@ -917,6 +917,7 @@ final class PayrollEngine
             'sick_half_days' => $sick['half'],
             'sick_unpaid_days' => $sick['unpaid'],
             'sick_probation_days' => $sick['probation'],
+            'sick_groups' => array_map(static fn (array $g): array => ['first_day' => $g['first_day'], 'month_days' => $g['month_days']], $sick['groups']),
         ];
     }
 
@@ -1355,12 +1356,15 @@ final class PayrollEngine
                 'thousandths' => (int) round($group['unpaid_days'] * 1000 + $group['half_pay_days'] * $halfPayWithheld),
             ];
         }
-        if ($sick['probation'] > 0) {
-            $sickGroups[] = [
-                'first_day' => null, 'month_days' => $workingDaysPerMonth, 'scheduled_days_28' => null, 'floor' => $workingDaysPerMonth,
-                'rule' => 'probation', 'half_pay_days' => 0.0, 'unpaid_days' => 0.0, 'probation_days' => $sick['probation'],
-                'thousandths' => $sick['probation'] * 1000,
-            ];
+        // Probation days of a type counted in calendar days are calendar days: over 31, not over the working days.
+        foreach ([['probation', $sick['probation'] - $sick['probation_calendar'], $workingDaysPerMonth], ['probation_calendar', $sick['probation_calendar'], SickLeaveTiers::CALENDAR_MONTH_DAYS]] as [$rule, $days, $month]) {
+            if ($days > 0) {
+                $sickGroups[] = [
+                    'first_day' => null, 'month_days' => $month, 'scheduled_days_28' => null, 'floor' => $workingDaysPerMonth,
+                    'rule' => $rule, 'half_pay_days' => 0.0, 'unpaid_days' => 0.0, 'probation_days' => $days,
+                    'thousandths' => $days * 1000,
+                ];
+            }
         }
         $sickCommon = 1;
         foreach ($sickGroups as $group) {

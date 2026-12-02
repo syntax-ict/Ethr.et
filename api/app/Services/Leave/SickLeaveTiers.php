@@ -65,6 +65,9 @@ final class SickLeaveTiers
 
     public const TAG_PROBATION = 'probation_sick';
 
+    /** The month of a day counted in calendar days: probation days of such a type are withheld over it. */
+    public const CALENDAR_MONTH_DAYS = 31;
+
     public function __construct(
         private readonly LeaveDayCalculator $calculator,
         private readonly StatutoryRules $statutoryRules,
@@ -93,11 +96,17 @@ final class SickLeaveTiers
      */
     public function freeze(Employee $employee): void
     {
-        $stored = $this->storedPeriods($employee);
+        $walk = $this->walk($employee);
+
+        // Nobody with no sick leave has a period to write, and touches no table.
+        if ($walk['periods'] === []) {
+            return;
+        }
+
         $now = now();
 
-        foreach ($this->walk($employee)['periods'] as $firstDay => $period) {
-            if (isset($stored[$firstDay])) {
+        foreach ($walk['periods'] as $firstDay => $period) {
+            if (isset($walk['stored'][$firstDay.'#'.(int) $period['calendar_days']])) {
                 continue;
             }
 
@@ -105,6 +114,7 @@ final class SickLeaveTiers
                 'tenant_id' => $employee->tenant_id,
                 'employee_id' => $employee->id,
                 'first_day' => $firstDay,
+                'calendar_days' => $period['calendar_days'],
                 'month_days' => $period['month_days'],
                 'scheduled_days_28' => $period['scheduled_days_28'],
                 'floor' => $period['floor'],
@@ -123,7 +133,7 @@ final class SickLeaveTiers
      */
     public function monthFor(Employee $employee, string $firstDay, bool $calendarType = false): array
     {
-        return $this->storedPeriods($employee)[$firstDay] ?? $this->computeMonth($employee, $firstDay, $calendarType);
+        return $this->storedPeriods($employee)[$firstDay.'#'.(int) $calendarType] ?? $this->computeMonth($employee, $firstDay, $calendarType);
     }
 
     /**
@@ -137,7 +147,7 @@ final class SickLeaveTiers
      *
      * @return array{days_taken: int, days_allowed: int, period_start: string|null, period_end: string|null, next_tier: string, month_days: int}
      */
-    public function standing(Employee $employee, CarbonInterface $today): array
+    public function standing(Employee $employee, CarbonInterface $today, ?LeaveType $type = null): array
     {
         $day = $today->format('Y-m-d');
         $periods = [];
@@ -165,7 +175,8 @@ final class SickLeaveTiers
         }
 
         $shape = $this->shape($employee, $start !== null ? Carbon::parse($start) : $today);
-        $month ??= $this->monthFor($employee, $day)['month_days'];
+        // With no period the month is worked out for a period that would start today, without reading the table.
+        $month ??= $this->computeMonth($employee, $day, (bool) $type?->counts_calendar_days)['month_days'];
 
         return [
             'days_taken' => $taken,
@@ -182,11 +193,11 @@ final class SickLeaveTiers
      *
      * @return array{days_taken: int, days_allowed: int, period_start: string|null, period_end: string|null, next_tier: string, month_days: int}
      */
-    public function standingToday(Employee $employee): array
+    public function standingToday(Employee $employee, ?LeaveType $type = null): array
     {
         $tenant = app(CurrentTenant::class)->tenantFor($employee->tenant_id) ?? Tenant::query()->findOrFail($employee->tenant_id);
 
-        return $this->standing($employee, TenantTime::today($tenant));
+        return $this->standing($employee, TenantTime::today($tenant), $type);
     }
 
     /**
@@ -196,7 +207,7 @@ final class SickLeaveTiers
      * is unpaid. `probation` counts the days of requests tagged
      * `probation_sick`, which are withheld in full and belong to no period.
      *
-     * @return array{half: float, unpaid: float, probation: int, groups: list<array{first_day: string, month_days: int, scheduled_days_28: int|null, floor: int, rule: string, half_pay_days: float, unpaid_days: float}>}
+     * @return array{half: float, unpaid: float, probation: int, probation_calendar: int, groups: list<array{first_day: string, month_days: int, scheduled_days_28: int|null, floor: int, rule: string, half_pay_days: float, unpaid_days: float}>}
      */
     public function inPeriod(Employee $employee, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -206,6 +217,7 @@ final class SickLeaveTiers
         $half = 0.0;
         $unpaid = 0.0;
         $probation = 0;
+        $probationCalendar = 0;
         $groups = [];
 
         foreach ($walk['tiers'] as $date => $tier) {
@@ -214,6 +226,7 @@ final class SickLeaveTiers
             }
             if ($tier['tier'] === self::PROBATION) {
                 $probation++;
+                $probationCalendar += ($tier['calendar'] ?? false) ? 1 : 0;
 
                 continue;
             }
@@ -238,6 +251,7 @@ final class SickLeaveTiers
             'half' => $half,
             'unpaid' => $unpaid,
             'probation' => $probation,
+            'probation_calendar' => $probationCalendar,
             'groups' => array_map(fn (array $g): array => [
                 'first_day' => $g['first_day'],
                 'month_days' => $g['month_days'],
@@ -255,7 +269,7 @@ final class SickLeaveTiers
      * each period it opens is counted in.
      *
      * @param  list<string>  $extraDates
-     * @return array{tiers: array<string, array{tier: string, month_days: int|null, first_day: string|null}>, periods: array<string, array{month_days: int, scheduled_days_28: int|null, floor: int, rule: string}>}
+     * @return array{tiers: array<string, array{tier: string, month_days: int|null, first_day: string|null, calendar?: bool}>, periods: array<string, array{month_days: int, scheduled_days_28: int|null, floor: int, rule: string, calendar_days: bool}>, stored: array<string, array{month_days: int, scheduled_days_28: int|null, floor: int, rule: string}>}
      */
     private function walk(Employee $employee, array $extraDates = [], bool $withPending = false, ?LeaveType $extraType = null): array
     {
@@ -279,7 +293,7 @@ final class SickLeaveTiers
 
         // Nobody with no sick leave reads (or needs) a stored month.
         if ($days === []) {
-            return ['tiers' => [], 'periods' => []];
+            return ['tiers' => [], 'periods' => [], 'stored' => []];
         }
 
         $stored = $this->storedPeriods($employee);
@@ -293,7 +307,7 @@ final class SickLeaveTiers
 
         foreach ($days as $date => $info) {
             if ($info['probation']) {
-                $tiers[$date] = ['tier' => self::PROBATION, 'month_days' => null, 'first_day' => null];
+                $tiers[$date] = ['tier' => self::PROBATION, 'month_days' => null, 'first_day' => null, 'calendar' => $info['calendar']];
 
                 continue;
             }
@@ -304,7 +318,8 @@ final class SickLeaveTiers
                 $periodEnd = Carbon::parse($date)->addMonths($shape['window_months'])->subDay()->format('Y-m-d');
                 $n = 0;
                 $first = (string) $date;
-                $periods[$first] = $stored[$first] ?? $this->computeMonth($employee, $first, $info['calendar']);
+                // A stored month is kept by first day and by kind: a recalled calendar-day request must not give its month to a working-day period.
+                $periods[$first] = ($stored[$first.'#'.(int) $info['calendar']] ?? $this->computeMonth($employee, $first, $info['calendar'])) + ['calendar_days' => (bool) $info['calendar']];
                 $month = $periods[$first]['month_days'];
             }
             $n++;
@@ -312,7 +327,7 @@ final class SickLeaveTiers
             $tiers[$date] = ['tier' => self::tierFor($n, $month, $shape), 'month_days' => $month, 'first_day' => $first];
         }
 
-        return ['tiers' => $tiers, 'periods' => $periods];
+        return ['tiers' => $tiers, 'periods' => $periods, 'stored' => $stored];
     }
 
     /**
@@ -346,7 +361,7 @@ final class SickLeaveTiers
     }
 
     /**
-     * The months already written for this person, by the period's first day.
+     * The months already written for this person, by the period's first day and its kind (`first_day#0` for working days, `first_day#1` for calendar days).
      * States `tenant_id` itself: no tenant is guaranteed to be resolved here.
      *
      * @return array<string, array{month_days: int, scheduled_days_28: int|null, floor: int, rule: string}>
@@ -356,11 +371,11 @@ final class SickLeaveTiers
         $rows = DB::table('sick_leave_periods')
             ->where('tenant_id', $employee->tenant_id)
             ->where('employee_id', $employee->id)
-            ->get(['first_day', 'month_days', 'scheduled_days_28', 'floor', 'rule']);
+            ->get(['first_day', 'calendar_days', 'month_days', 'scheduled_days_28', 'floor', 'rule']);
 
         $stored = [];
         foreach ($rows as $row) {
-            $stored[substr((string) $row->first_day, 0, 10)] = [
+            $stored[substr((string) $row->first_day, 0, 10).'#'.(int) $row->calendar_days] = [
                 'month_days' => (int) $row->month_days,
                 'scheduled_days_28' => $row->scheduled_days_28 === null ? null : (int) $row->scheduled_days_28,
                 'floor' => (int) $row->floor,

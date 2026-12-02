@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\AccrualType;
 use App\Enums\LeaveStatus;
 use App\Enums\UserRole;
+use App\Exceptions\PayrollRunRefused;
 use App\Models\Employee;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
@@ -13,9 +15,12 @@ use App\Models\Shift;
 use App\Models\ShiftAssignment;
 use App\Models\Tenant;
 use App\Services\Leave\LeaveYear;
+use App\Services\Leave\SickLeaveTiers;
 use App\Services\Payroll\PayrollEngine;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /*
  * What a month of Art. 85 sick leave is (LVR-SICK-07, ruled by the owner through the
@@ -222,4 +227,124 @@ it('approves the run of a six-day worker: the check recomputes the same days it 
     $approved = $engine->approve($run->refresh(), $finance->id);
 
     expect($approved->status)->toBe('approved');
+});
+
+/*
+ * Review fixes (2026-12-02): who may touch the new table and column, the period whose first day
+ * moves after processing, the counting kind of a stored month, and the real path end to end.
+ */
+
+function sickMonthApi(Tenant $tenant, string $path = ''): string
+{
+    return "http://{$tenant->subdomain}.ethr.test/api/v1/leave{$path}";
+}
+
+it('lets a person with no sick leave file, be approved and be paid with the new table and column gone', function () {
+    [$tenant, $employee] = sickMonthSetup(false);
+    $annual = LeaveType::factory()->create([
+        'tenant_id' => $tenant->id, 'code' => 'annual', 'is_paid' => true, 'default_days' => 16, 'follows_art85' => false,
+        'min_notice_days' => 0, 'accrual_type' => AccrualType::ANNUAL,
+    ]);
+    Schema::drop('sick_leave_periods');
+    Schema::table('leave_requests', fn (Blueprint $t) => $t->dropColumn('statutory_tag'));
+    $person = createUser(['role' => UserRole::EMPLOYEE, 'employee_id' => $employee->id], $tenant);
+    $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $finance = createUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    test()->travelTo(Carbon::parse('2027-02-01 09:00', 'UTC'));
+
+    $id = test()->actingAs($person)->postJson(sickMonthApi($tenant, '/request'), [
+        'leave_type_public_id' => $annual->public_id, 'start_date' => '2027-03-08', 'end_date' => '2027-03-09', 'reason' => 'Family',
+    ])->assertCreated()->json('public_id');
+    test()->actingAs($hr)->putJson(sickMonthApi($tenant, "/{$id}/approve"))->assertOk();
+    $run = app(PayrollEngine::class)->process($tenant->id, Carbon::parse('2027-03-01'), Carbon::parse('2027-03-31'), $finance->id)->run;
+
+    expect(PayrollEntry::where('payroll_run_id', $run->id)->count())->toBe(1);
+});
+
+it('refuses to approve a run when a period that moved its first day after processing changes the month', function () {
+    [$tenant, $employee, $sick] = sickMonthSetup(false);
+    $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $finance = createUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    // Monday to Friday to Sun 2027-01-31, Monday to Saturday from Mon 2027-02-01.
+    $five = Shift::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Five', 'working_days' => '1,2,3,4,5']);
+    $six = Shift::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Six', 'working_days' => '1,2,3,4,5,6']);
+    ShiftAssignment::factory()->create(['tenant_id' => $tenant->id, 'assignable_type' => Employee::class, 'assignable_id' => $employee->id, 'shift_id' => $five->id, 'effective_from' => '2024-01-01', 'effective_to' => '2027-01-31']);
+    ShiftAssignment::factory()->create(['tenant_id' => $tenant->id, 'assignable_type' => Employee::class, 'assignable_id' => $employee->id, 'shift_id' => $six->id, 'effective_from' => '2027-02-01', 'effective_to' => null]);
+    // From Mon 2027-02-01: S = 24 (four weeks of six), M = 26. Days 27 on are 3 to 6 March, at half pay.
+    $first = sickMonthLeave($tenant, $employee, $sick, '2027-02-01', '2027-03-06', 30, LeaveStatus::PENDING);
+    test()->actingAs($hr)->putJson(sickMonthApi($tenant, "/{$first->public_id}/approve"))->assertOk();
+    $engine = app(PayrollEngine::class);
+    $run = $engine->process($tenant->id, Carbon::parse('2027-03-01'), Carbon::parse('2027-03-31'), $finance->id)->run;
+    $step = collect(PayrollEntry::where('payroll_run_id', $run->id)->firstOrFail()->calculation_log['steps'])->firstWhere('step', 'sick_leave');
+    expect($step['groups'][0]['first_day'])->toBe('2027-02-01')->and($step['groups'][0]['month_days'])->toBe(26);
+
+    // Mon 2027-01-25 to Fri 29 January: the period now starts there. S from 25 January = 5 (25 to 29 Jan)
+    // + 18 (Mondays to Saturdays 1 to 20 Feb, three weeks) = 23, M = ceil(13 x 23 / 12) = 25.
+    $earlier = sickMonthLeave($tenant, $employee, $sick, '2027-01-25', '2027-01-29', 5, LeaveStatus::PENDING);
+    test()->actingAs($hr)->putJson(sickMonthApi($tenant, "/{$earlier->public_id}/approve"))->assertOk();
+
+    expect(fn () => $engine->approve($run->refresh(), $finance->id))->toThrow(PayrollRunRefused::class);
+});
+
+it('keeps the month of a calendar-day period apart from a working-day period that starts the same day', function () {
+    [$tenant, $employee, $sick] = sickMonthSetup(false);
+    $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $hr2 = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $calendar = LeaveType::factory()->create([
+        'tenant_id' => $tenant->id, 'code' => 'sick_cal', 'is_paid' => true, 'default_days' => 30, 'follows_art85' => true,
+        'counts_calendar_days' => true, 'min_notice_days' => 0,
+    ]);
+    $first = sickMonthLeave($tenant, $employee, $calendar, '2027-03-01', '2027-03-07', 7, LeaveStatus::PENDING);
+    test()->actingAs($hr)->putJson(sickMonthApi($tenant, "/{$first->public_id}/approve"))->assertOk();
+    expect(collect(sickMonthRows($tenant, $employee))->pluck('month_days')->all())->toBe([31]);
+    test()->actingAs($hr2)->putJson(sickMonthApi($tenant, "/{$first->public_id}/recall"), ['reason' => 'Back at work'])->assertOk();
+
+    // Monday to Friday from Mon 2027-03-01: S = 20, M = 22, whatever the recalled request left behind.
+    $second = sickMonthLeave($tenant, $employee, $sick, '2027-03-01', '2027-03-05', 5, LeaveStatus::PENDING);
+    test()->actingAs($hr)->putJson(sickMonthApi($tenant, "/{$second->public_id}/approve"))->assertOk();
+    test()->travelTo(Carbon::parse('2027-03-15 10:00', 'Africa/Addis_Ababa'));
+
+    $rows = collect(sickMonthRows($tenant, $employee))->sortBy('calendar_days')->values();
+    expect($rows)->toHaveCount(2)
+        ->and((int) $rows[0]['calendar_days'])->toBe(0)->and($rows[0]['month_days'])->toBe(22)
+        ->and((int) $rows[1]['calendar_days'])->toBe(1)->and($rows[1]['month_days'])->toBe(31)
+        ->and(sickMonthCard($tenant, $employee, $sick)['month_days'])->toBe(22);
+});
+
+it('shows 31 days and 186 for a calendar-day type with no sick leave yet', function () {
+    [$tenant, $employee] = sickMonthSetup(false);
+    $calendar = LeaveType::factory()->create([
+        'tenant_id' => $tenant->id, 'code' => 'sick_cal', 'follows_art85' => true, 'counts_calendar_days' => true,
+    ]);
+    $service = app(SickLeaveTiers::class);
+    $day = Carbon::parse('2027-03-15');
+
+    expect($service->standing($employee, $day, $calendar))->toMatchArray(['month_days' => 31, 'days_allowed' => 186, 'days_taken' => 0])
+        ->and($service->standing($employee, $day))->toMatchArray(['month_days' => 22, 'days_allowed' => 132]);
+});
+
+it('goes the whole real way: filed, approved and processed through the API, with the month stored and 250,000 deducted', function () {
+    [$tenant, $employee, $sick] = sickMonthSetup();
+    $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $hr2 = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $finance = createUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    test()->travelTo(Carbon::parse('2027-01-15 09:00', 'UTC'));
+
+    // 26 full-pay days Mon 2027-02-01 to Tue 2 March, then 13 at half pay, Wed 3 to Wed 17 March (six-day week).
+    foreach ([['2027-02-01', '2027-03-02'], ['2027-03-03', '2027-03-17']] as [$from, $to]) {
+        $id = test()->actingAs($hr)->postJson(sickMonthApi($tenant, '/request'), [
+            'leave_type_public_id' => $sick->public_id, 'employee_public_id' => $employee->public_id,
+            'start_date' => $from, 'end_date' => $to, 'reason' => 'Surgery',
+        ])->assertCreated()->json('public_id');
+        test()->actingAs($hr2)->putJson(sickMonthApi($tenant, "/{$id}/approve"))->assertOk();
+    }
+    $run = app(PayrollEngine::class)->process($tenant->id, Carbon::parse('2027-03-01'), Carbon::parse('2027-03-31'), $finance->id)->run;
+    $step = collect(PayrollEntry::where('payroll_run_id', $run->id)->firstOrFail()->calculation_log['steps'])->firstWhere('step', 'sick_leave');
+    $rows = sickMonthRows($tenant, $employee);
+
+    expect($step['deduction_cents'])->toBe(250000)
+        ->and($rows)->toHaveCount(1)
+        ->and($rows[0]['month_days'])->toBe(26)
+        ->and($rows[0]['first_day'])->toStartWith('2027-02-01')
+        ->and(LeaveRequest::where('employee_id', $employee->id)->whereNotNull('statutory_tag')->count())->toBe(0);
 });

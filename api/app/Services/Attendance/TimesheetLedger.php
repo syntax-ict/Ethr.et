@@ -217,6 +217,7 @@ final class TimesheetLedger
                 $totals['unpaid_leave_days'] = $this->payroll->gatherUnpaidLeaveDays($employee, $from, $to);
                 $totals['sick_half_days'] = $sick['half'];
                 $totals['sick_unpaid_days'] = $sick['unpaid'];
+                $totals['sick_probation_days'] = $sick['probation'];
             }
 
             $result[$id] = [

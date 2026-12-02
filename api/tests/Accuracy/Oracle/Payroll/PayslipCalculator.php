@@ -323,7 +323,7 @@ final class PayslipCalculator
 
         // Sick leave (PYR-SICK-02). A month is the sick period's own M (LVR-SICK-07),
         // not the working days, and a payslip can hold days of more than one period:
-        // each group's thousandths are scaled to the product of the months, so the
+        // each group's thousandths are scaled to a common multiple of the months (their product, here), so the
         // deduction is still rounded once.
         [$hn, $hd] = $stat['sick_half_pay_ratio'];
         $groups = $inputs['sick_groups'] ?? [[
@@ -331,6 +331,15 @@ final class PayslipCalculator
             'half' => $inputs['sick_days']['half'] ?? 0,
             'unpaid' => $inputs['sick_days']['unpaid'] ?? 0,
         ]];
+        // Probation days (LVR-SICK-11) are withheld in full: over the working days of the month for a type counted
+        // in working days, over 31 for a type counted in calendar days (the days are calendar days).
+        if ((int) ($inputs['sick_probation_days'] ?? 0) > 0) {
+            $groups[] = ['month_days' => $wd, 'half' => 0, 'unpaid' => (int) $inputs['sick_probation_days']];
+        }
+        if ((int) ($inputs['sick_probation_calendar_days'] ?? 0) > 0) {
+            $groups[] = ['month_days' => 31, 'half' => 0, 'unpaid' => (int) $inputs['sick_probation_calendar_days']];
+        }
+        $groups = array_values(array_filter($groups, static fn (array $g): bool => (int) $g['half'] + (int) $g['unpaid'] > 0));
         $common = 1;
         foreach ($groups as $g) {
             $common = Exact::mul($common, (int) $g['month_days']);
@@ -344,7 +353,7 @@ final class PayslipCalculator
             );
             $sickNumerator += Exact::mul($thG, Exact::mulDivDown($common, 1, (int) $g['month_days']));
         }
-        $sickDaily = Exact::mulDivHalfUp($B, 1, (int) $groups[0]['month_days']);
+        $sickDaily = Exact::mulDivHalfUp($B, 1, (int) ($groups[0]['month_days'] ?? $wd));
         $sick = 0;
         if ($sickNumerator > 0) {
             $sick = min(Exact::mulDivHalfUp($B, $sickNumerator, Exact::mul($common, 1000)), $afterUnpaid);

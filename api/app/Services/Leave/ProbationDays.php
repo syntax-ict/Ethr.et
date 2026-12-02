@@ -6,7 +6,6 @@ namespace App\Services\Leave;
 
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
-use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Tenant;
 use Carbon\Carbon;
@@ -98,7 +97,8 @@ final class ProbationDays
         $none = ['tag' => null, 'spans' => false];
         $from = $this->startedOn($tenant);
 
-        if ($type?->follows_art85 !== true || $from === null) {
+        // The status wins: a confirmed person is not in probation, whatever the dates say.
+        if ($type?->follows_art85 !== true || $from === null || $employee->status === EmployeeStatus::CONFIRMED) {
             return $none;
         }
 
@@ -110,14 +110,5 @@ final class ProbationDays
         }
 
         return $end->format('Y-m-d') > $last ? ['tag' => null, 'spans' => true] : ['tag' => self::TAG, 'spans' => false];
-    }
-
-    /**
-     * The tag a request keeps once it is approved: the one it was filed with,
-     * unless the setting has been switched off since, which pays it again.
-     */
-    public function tagAtApproval(LeaveRequest $request, Tenant $tenant): ?string
-    {
-        return $request->statutory_tag === self::TAG && $this->settingOn($tenant) ? self::TAG : null;
     }
 }
