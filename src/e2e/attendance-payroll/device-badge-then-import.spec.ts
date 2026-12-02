@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api } from "../helpers";
-import { addisDate, as, confirmAssign, heldPunchTimes, hikvisionPunch, live, minutesAgo, recordsOf, unmatchedBadges } from "./support";
+import { addisDate, as, confirmAssign, cutToMinute, heldPunchTimes, hikvisionPunch, live, minutesAgo, recordsOf, unmatchedBadges } from "./support";
 
 /**
  * A badge is held first, the person arrives later, and one click records the
@@ -115,8 +115,8 @@ test("a badge held before the import is recorded for the person it names when as
       "no attendance record 60s after the assign: the held punches were not replayed; the queue may not be draining",
     ).toHaveLength(1);
     expect(rows[0].source).toBe("biometric");
-    expect(Math.abs(new Date(rows[0].check_in!).getTime() - arrived.getTime())).toBeLessThan(2000);
-    expect(Math.abs(new Date(rows[0].check_out!).getTime() - left.getTime())).toBeLessThan(2000);
+    expect(new Date(rows[0].check_in!).getTime()).toBe(cutToMinute(arrived));
+    expect(new Date(rows[0].check_out!).getTime()).toBe(cutToMinute(left));
 
     expect((await unmatchedBadges(page)).filter((candidate) => candidate.badge === badge)).toHaveLength(0);
   } finally {

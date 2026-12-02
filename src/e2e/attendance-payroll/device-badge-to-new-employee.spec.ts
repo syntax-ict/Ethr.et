@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { api } from "../helpers";
 import { ethiopianMonthName, toEthiopian } from "../../src/lib/calendar/ethiopian";
-import { addisDate, as, heldPunchTimes, hikvisionPunch, live, minutesAgo, recordsOf, unmatchedBadges } from "./support";
+import { addisDate, as, cutToMinute, heldPunchTimes, hikvisionPunch, live, minutesAgo, recordsOf, unmatchedBadges } from "./support";
 
 /**
  * A badge nobody owns becomes a person, and the punches held for it are
@@ -106,8 +106,8 @@ test("a badge nobody owns becomes a new employee and its held punches are record
       "no attendance record 60s after saving: the held punches were not replayed; the queue may not be draining",
     ).toHaveLength(1);
     expect(rows[0].source).toBe("biometric");
-    expect(Math.abs(new Date(rows[0].check_in!).getTime() - arrived.getTime())).toBeLessThan(2000);
-    expect(Math.abs(new Date(rows[0].check_out!).getTime() - left.getTime())).toBeLessThan(2000);
+    expect(new Date(rows[0].check_in!).getTime()).toBe(cutToMinute(arrived));
+    expect(new Date(rows[0].check_out!).getTime()).toBe(cutToMinute(left));
 
     // And the badge is no longer anyone's to claim.
     expect((await unmatchedBadges(page)).filter((candidate) => candidate.badge === badge)).toHaveLength(0);
