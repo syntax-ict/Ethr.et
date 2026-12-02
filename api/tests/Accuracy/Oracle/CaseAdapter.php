@@ -27,10 +27,10 @@ final class CaseAdapter
      * @param  array<string, mixed>  $case
      * @param  array<string, array<string, mixed>>  $shifts  fixtures/shifts.php
      * @param  list<string>|null  $dates  work dates to report; null: every work date a punch touches, and the case's day
-     * @param  array<string, string>  $effective  fixtures/effective-dates.php: the date each rule takes effect. With none given every work date is read as AR-MIN-18 says.
+     * @param  array<string, string>  $effective  fixtures/effective-dates.php: the date each rule takes effect. Required, so a caller cannot read every date the old way by forgetting it; an empty array does that on purpose.
      * @return array{outcomes: list<mixed>, live: mixed, conflicts: mixed, days: array<string, array<string, mixed>>, meta: array{decided: list<string>, implemented: list<string>, undecided: list<string>}}
      */
-    public static function run(array $case, array $shifts, ?array $dates = null, array $effective = []): array
+    public static function run(array $case, array $shifts, ?array $dates, array $effective): array
     {
         $baseline = self::answer($case, $shifts, $dates, new Readings, $effective);
         $answer = $baseline;
@@ -70,7 +70,7 @@ final class CaseAdapter
      *
      * @return array<string, mixed>
      */
-    private static function answer(array $case, array $shifts, ?array $dates, Readings $readings, array $effective = []): array
+    private static function answer(array $case, array $shifts, ?array $dates, Readings $readings, array $effective): array
     {
         // AR-MIN-12: the work date from which a day is read as one day; null reads every date as AR-MIN-18.
         $dayReading = isset($effective['attendance.day_reading']) ? Calendar::date((string) $effective['attendance.day_reading']) : null;

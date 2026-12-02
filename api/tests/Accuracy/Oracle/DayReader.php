@@ -44,9 +44,22 @@ final class DayReader
         }
 
         $covered = self::union(array_values($spans));
+        // AR-MIN-14: the check-in of an open record closes the gap before it. The open record covers nothing, so it
+        // enters here as a point that ends a gap and no more.
+        $anchors = array_values($spans);
+        foreach ($mine as $r) {
+            if ($r['out'] === null) {
+                $anchors[] = [$r['in'], $r['in']];
+            }
+        }
+        usort($anchors, static fn (array $a, array $b): int => $a <=> $b);
         $gaps = [];
-        for ($k = 1; $k < count($covered); $k++) {
-            $gaps[] = [$covered[$k - 1][1], $covered[$k][0]];
+        $reached = null;
+        foreach ($anchors as [$from, $to]) {
+            if ($reached !== null && $from > $reached) {
+                $gaps[] = [$reached, $from];
+            }
+            $reached = max($reached ?? $to, $to);
         }
         $gapMinutes = intdiv(self::length($gaps), 60);
 
@@ -94,7 +107,7 @@ final class DayReader
         }
         $trace->decided('AR-MIN-16');
 
-        [$late, $early, $missed] = self::lateEarlyMissed($date, $class, $mine, $open, $gaps, $covered, $shift, $tz, $readings, $trace, $breakMinutes);
+        [$late, $early, $missed] = self::lateEarlyMissed($date, $class, $mine, $open, $gaps, $shift, $tz, $readings, $trace, $breakMinutes);
         [$overtime, $perRecord, $countedOn] = self::overtime($date, $class, $mine, $spans, $shift, $tz, $rater, $trace);
 
         return [
@@ -116,11 +129,10 @@ final class DayReader
      *
      * @param  array<int, array<string, mixed>>  $mine
      * @param  list<array{0: int, 1: int}>  $gaps  between sessions
-     * @param  list<array{0: int, 1: int}>  $covered
      * @param  array<string, mixed>|null  $shift
      * @return array{0: int|NoOpinion, 1: int|NoOpinion, 2: int|NoOpinion}
      */
-    private static function lateEarlyMissed(string $date, string $class, array $mine, bool $open, array $gaps, array $covered, ?array $shift, DateTimeZone $tz, Readings $readings, Trace $trace, int $breakMinutes): array
+    private static function lateEarlyMissed(string $date, string $class, array $mine, bool $open, array $gaps, ?array $shift, DateTimeZone $tz, Readings $readings, Trace $trace, int $breakMinutes): array
     {
         if ($class === 'not_employed') {
             $why = new NoOpinion('not employed on this date');
@@ -196,7 +208,17 @@ final class DayReader
             }
         }
 
-        return [$late, $early, new NoOpinion('how a split shift counts what it missed is not stated')];
+        // AR-SPLIT-14: U is the uncovered time between sessions inside the two halves of the shift. Never the
+        // scheduled gap (it lies between the halves), and never the stretch from split_in to the first coverage
+        // after it: that is the late return, judged by the grace.
+        $uncovered = self::intersect($gaps, [[$start, $splitOut], [$splitIn, $end]]);
+        foreach ($gaps as [$from, $to]) {
+            if ($from < $splitIn && $to > $splitIn) {
+                $uncovered = self::subtract($uncovered, [[$splitIn, $to]]);
+            }
+        }
+
+        return [$late, $early, $late + $early + max(0, intdiv(self::length($uncovered), 60) - $breakMinutes)];
     }
 
     /**
