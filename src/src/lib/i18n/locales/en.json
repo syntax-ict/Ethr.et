@@ -1078,7 +1078,7 @@
   "attendance.conflicts.join_carry_on": "Carry on",
   "attendance.conflicts.join_stopped": "Stopped.",
   "attendance.conflicts.join_failed": "It stopped before it finished.",
-  "attendance.conflicts.join_result": "Joined :joined days. :left left as they were.",
+  "attendance.conflicts.join_result": "Days joined: :joined. Left as they were: :left.",
   "attendance.conflicts.no_record": "No record on this side",
   "attendance.conflicts.notes": "Notes (optional)",
   "attendance.conflicts.notes_placeholder": "Why this decision was made",

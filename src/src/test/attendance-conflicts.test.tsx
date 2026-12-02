@@ -347,7 +347,7 @@ describe("<AttendanceConflictsPage> split days", () => {
     });
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        "Joined 2 days. 1 left as they were.",
+        "Days joined: 2. Left as they were: 1.",
       ),
     );
   });
@@ -378,7 +378,7 @@ describe("<AttendanceConflictsPage> split days", () => {
     await waitFor(() => expect(body).toEqual({ employee_public_id: PERSON }));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        "Joined 3 days. 0 left as they were.",
+        "Days joined: 3. Left as they were: 0.",
       ),
     );
   });
@@ -436,7 +436,7 @@ describe("<AttendanceConflictsPage> split days", () => {
     });
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        "Joined 5 days. 0 left as they were.",
+        "Days joined: 5. Left as they were: 0.",
       ),
     );
   });
