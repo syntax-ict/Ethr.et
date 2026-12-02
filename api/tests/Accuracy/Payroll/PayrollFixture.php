@@ -21,6 +21,7 @@ use App\Models\LeaveType;
 use App\Models\PayrollRule;
 use App\Models\Shift;
 use App\Models\ShiftAssignment;
+use App\Models\SickLeavePeriod;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\CurrentTenant;
@@ -251,16 +252,65 @@ final class PayrollFixture
             ]);
         }
 
-        $full = (int) ($inputs['sick_days']['full'] ?? 0);
-        $half = (int) ($inputs['sick_days']['half'] ?? 0);
-        $unpaid = (int) ($inputs['sick_days']['unpaid'] ?? 0);
+        // One group of sick days is the common case; a case that names `sick_groups` has days of
+        // more than one Art. 85 period on the same payslip, each with the month it was opened under.
+        $groups = $inputs['sick_groups'] ?? [[
+            'month_days' => $inputs['sick_month_days'] ?? $workingDays,
+            'full' => $inputs['sick_days']['full'] ?? 0,
+            'half' => $inputs['sick_days']['half'] ?? 0,
+            'unpaid' => $inputs['sick_days']['unpaid'] ?? 0,
+            'from' => $period['start'],
+        ]];
+
+        foreach ($groups as $group) {
+            self::sickGroup($tenant, $employee, $period, $workingDays, $group, $state);
+        }
+
+        // Days of requests tagged probation_sick, from the first day of the period: one run of working days
+        // (a type counted in working days, Monday to Friday) and one run of calendar days.
+        foreach (['sick_probation_days' => ['sick_wd', false], 'sick_probation_calendar_days' => ['sick', true]] as $input => [$code, $calendar]) {
+            $n = (int) ($inputs[$input] ?? 0);
+            if ($n === 0) {
+                continue;
+            }
+            if (! $calendar && $n > 5) {
+                throw FixtureError::notCoverable("employee {$employee->employee_code}: {$n} probation working days do not fit one week");
+            }
+            $type = $state['types'][$code] ??= LeaveType::factory()->create([
+                'tenant_id' => $tenant->id, 'code' => $code, 'name' => $code, 'is_paid' => true,
+                'follows_art85' => true, 'counts_calendar_days' => $calendar,
+            ]);
+            LeaveRequest::factory()->approved()->create([
+                'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'leave_type_id' => $type->id,
+                'start_date' => $period['start'], 'end_date' => self::addDays($period['start'], $n - 1), 'days' => $n,
+                'status' => LeaveStatus::APPROVED, 'statutory_tag' => 'probation_sick',
+            ]);
+        }
+    }
+
+    /**
+     * One Art. 85 period's days: the days already taken before the payslip's own (so its first day
+     * lands in the right tier), the days on the payslip, and the stored period row that holds the
+     * month those days were counted under (`sick_leave_periods`).
+     *
+     * @param  array<string, mixed>  $period
+     * @param  array<string, mixed>  $group
+     * @param  array<string, mixed>  $state
+     */
+    private static function sickGroup(Tenant $tenant, Employee $employee, array $period, int $workingDays, array $group, array &$state): void
+    {
+        $periodDays = self::daysBetween($period['start'], $period['end']);
+        $full = (int) ($group['full'] ?? 0);
+        $half = (int) ($group['half'] ?? 0);
+        $unpaid = (int) ($group['unpaid'] ?? 0);
         $total = $full + $half + $unpaid;
         if ($total === 0) {
             return;
         }
 
-        $m = $workingDays;
-        $shape = "full {$full}, half {$half}, unpaid {$unpaid} with {$m} working days";
+        $m = (int) $group['month_days'];
+        $from = (string) $group['from'];
+        $shape = "full {$full}, half {$half}, unpaid {$unpaid} with {$m} days a month";
         if ($full > $m || $half > 2 * $m || $total > $periodDays
             || ($full > 0 && $unpaid > 0 && $half !== 2 * $m)) {
             throw FixtureError::notCoverable("employee {$employee->employee_code}: sick days ({$shape}) cannot be reached by one run of approved requests");
@@ -272,10 +322,23 @@ final class PayrollFixture
             $half > 0 => $unpaid > 0 ? 3 * $m - $half : $m,
             default => 3 * $m,
         };
+        $firstDay = (string) ($group['first_day'] ?? self::addDays($from, -$prior));
 
         $type = $state['types']['sick'] ??= LeaveType::factory()->create([
             'tenant_id' => $tenant->id, 'code' => 'sick', 'name' => 'Sick Leave', 'is_paid' => true,
             'follows_art85' => true, 'counts_calendar_days' => true,
+        ]);
+
+        // The month is stated, not worked out: the case says what the period was opened under.
+        SickLeavePeriod::query()->create([
+            'tenant_id' => $tenant->id,
+            'employee_id' => $employee->id,
+            'first_day' => $firstDay,
+            'calendar_days' => true,
+            'month_days' => $m,
+            'scheduled_days_28' => null,
+            'floor' => $workingDays,
+            'rule' => $m === $workingDays ? 'payroll_days' : 'weekly_days',
         ]);
 
         if ($prior > 0) {
@@ -283,8 +346,8 @@ final class PayrollFixture
                 'tenant_id' => $tenant->id,
                 'employee_id' => $employee->id,
                 'leave_type_id' => $type->id,
-                'start_date' => self::addDays($period['start'], -$prior),
-                'end_date' => self::addDays($period['start'], -1),
+                'start_date' => $firstDay,
+                'end_date' => self::addDays($firstDay, $prior - 1),
                 'days' => $prior,
                 'status' => LeaveStatus::APPROVED,
             ]);
@@ -293,8 +356,8 @@ final class PayrollFixture
             'tenant_id' => $tenant->id,
             'employee_id' => $employee->id,
             'leave_type_id' => $type->id,
-            'start_date' => $period['start'],
-            'end_date' => self::addDays($period['start'], $total - 1),
+            'start_date' => $from,
+            'end_date' => self::addDays($from, $total - 1),
             'days' => $total,
             'status' => LeaveStatus::APPROVED,
         ]);

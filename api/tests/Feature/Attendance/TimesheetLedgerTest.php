@@ -308,6 +308,7 @@ it('totals the same overtime, unpaid leave and sick days that payroll reads, and
         ->and($totals['unpaid_leave_days'])->toBe($figures['unpaid_leave_days'])
         ->and($totals['sick_half_days'])->toBe($figures['sick_half_days'])
         ->and($totals['sick_unpaid_days'])->toBe($figures['sick_unpaid_days'])
+        ->and($totals['sick_probation_days'])->toBe($figures['sick_probation_days'])
         ->and($totals['overtime']['rest_day'])->toBe(180)
         ->and($totals['overtime']['normal'])->toBe(155) // Wed 21 to 20:00 (150) and Mon 12 five minutes past 17:30
         ->and($totals['unpaid_leave_days'])->toBe(1.0);

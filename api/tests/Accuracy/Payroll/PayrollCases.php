@@ -24,7 +24,7 @@ final class PayrollCases
 
     private const EMPLOYEE = ['status', 'hire_date', 'termination_date', 'deleted', 'nationality', 'domestic_worker', 'salary_cents', 'salary_history', 'contracts', 'inputs', 'loans', 'cost_sharing'];
 
-    private const INPUTS = ['unpaid_leave_thousandths', 'sick_days', 'overtime_minutes', 'lateness_minutes'];
+    private const INPUTS = ['unpaid_leave_thousandths', 'sick_days', 'sick_month_days', 'sick_groups', 'sick_probation_days', 'sick_probation_calendar_days', 'overtime_minutes', 'lateness_minutes'];
 
     private const STATUSES = ['hired', 'probation', 'confirmed', 'resigned', 'terminated', 'retired', 'suspended'];
 
@@ -391,6 +391,16 @@ final class PayrollCases
         foreach ((array) ($inputs['sick_days'] ?? []) as $tier => $days) {
             if (! in_array($tier, ['full', 'half', 'unpaid'], true) || ! is_int($days) || $days < 0) {
                 $err("employee {$key}: sick_days.".json_encode($tier).' must be full, half or unpaid, a whole number of days');
+            }
+        }
+        if (isset($inputs['sick_month_days']) && (! is_int($inputs['sick_month_days']) || $inputs['sick_month_days'] < 20 || $inputs['sick_month_days'] > 31)) {
+            $err("employee {$key}: sick_month_days must be a whole number from 20 to 31");
+        }
+        foreach ((array) ($inputs['sick_groups'] ?? []) as $group) {
+            if (! is_array($group) || array_diff(array_keys($group), ['month_days', 'first_day', 'from', 'full', 'half', 'unpaid']) !== []
+                || ! is_int($group['month_days'] ?? null) || $group['month_days'] < 20 || $group['month_days'] > 31
+                || ! self::isDate($group['first_day'] ?? null) || ! self::isDate($group['from'] ?? null)) {
+                $err("employee {$key}: each sick_groups row is ['month_days' 20 to 31, 'first_day' Y-m-d, 'from' Y-m-d, optional 'full', 'half', 'unpaid' whole days]");
             }
         }
         foreach ((array) ($inputs['overtime_minutes'] ?? []) as $kind => $minutes) {
