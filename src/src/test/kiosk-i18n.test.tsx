@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
@@ -59,6 +59,31 @@ describe("kiosk page translations", () => {
     expect(
       await screen.findByText("ልክ ያልሆነ ወይም የቦዘነ የኪዮስክ ቶከን"),
     ).toBeInTheDocument();
+  });
+
+  it("puts the setup error in an alert that was on the page before the error", async () => {
+    server.use(
+      http.post("*/kiosk/authenticate", () =>
+        HttpResponse.json({ detail: "nope" }, { status: 401 }),
+      ),
+    );
+    localStorage.setItem("locale", "en");
+    render(<KioskPage />);
+
+    await userEvent.type(
+      await screen.findByPlaceholderText(/paste/i),
+      "bad-token",
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert).toBeEmptyDOMElement();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Activate Kiosk/ }),
+    );
+
+    expect(
+      await within(alert).findByText("Invalid or inactive kiosk token"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toBe(alert);
   });
 });
 
@@ -145,9 +170,10 @@ describe("the kiosk keypad", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: /^record$/i }));
 
-    expect(
-      await screen.findByText("Goodbye, Abebe Kebede"),
-    ).toBeInTheDocument();
+    // Shown on the card, and spoken by the hidden status line.
+    expect((await screen.findAllByText("Goodbye, Abebe Kebede")).length).toBe(
+      2,
+    );
     expect(sentType).toBe("auto");
   });
 });
