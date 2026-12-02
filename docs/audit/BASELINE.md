@@ -6079,16 +6079,6 @@ Beside the 25, the other operands the list does not separate were tried and each
 
 **Not done.** The four CATCH scenarios not built (a negative percentage allowance and a negative cost-sharing balance need a register ruling, the two overflow corners need absurd figures) and the three that need the harness to read a new field are untouched, as are the 53 OUTSIDE and 7 NO-EFFECT survivors. Guide 13 (`docs/production testing/13-PAYROLL-ACCURACY.md`) has its counts and 19 traceability rows updated by hand; the table was not regenerated.
 
-### 25cm. Eleven payroll rows from the payroll-parts mutation triage: eight Implemented, three Undecided (2026-12-01)
-
-**Why.** The triage of the payroll-parts mutation survivors ([`MUTATION-PAYROLL-TRIAGE-2026-12-01.md`](MUTATION-PAYROLL-TRIAGE-2026-12-01.md), section 4) found nine places where [`PAYROLL-RULES.md`](../payroll/PAYROLL-RULES.md) says nothing, and the unit tests that made 25 uncaught survivors fail (#996) had to pin eight behaviours the register does not state. In the register they get ids and, where nobody has picked an answer, a place in "Waiting for a decision".
-
-**Implemented (the code does it, no document stated it):** PYR-ALW-08 (a rule with no figure pays 0), PYR-OT-06 (0 minutes, days or hours pay 0, and 0 minutes look up no rate), PYR-PEN-16 (a floor never raises 0; the floor is applied after the ceiling), PYR-PEN-17 (what the contributory amount is), PYR-PEN-18 (minimum service needs a hire date), PYR-CS-08 (a balance of 0 or below withholds nothing; a zero deduction completes nothing), PYR-CS-09 (completion sets the status and the time together), PYR-ROUND-06 (a rate as text is exact to four decimals, otherwise rounded to ten-thousandths).
-
-**Undecided, items 11 to 13 of the waiting list:** PYR-CS-10 (the range of a cost-sharing rate), PYR-ALW-09 (whether an allowance rule may be negative), PYR-ROUND-07 (the largest figure payroll handles, and whether refusing the run past it is right).
-
-The register now has 128 rows, 16 of them Undecided. Guide 13's counts are updated. No case was added and no code changed.
-
 ### 25co. Three payroll rulings built: each deduction rounded once, the lateness ceiling a third of the monthly basic, net pay never below zero (2026-12-01)
 
 **What was ruled.** On 2026-12-01 the owner ruled, through the development session and after an independent stress test, on five of the ten items that waited in the payroll register: PYR-ROUND-04 (unpaid leave, sick leave and lateness each rounded once from the monthly basic), PYR-ROUND-05 (lateness rounded half up), PYR-LATE-06 (the one-third ceiling is a third of the monthly basic in force, and lateness is never more than the basic left), PYR-PAG-05 (Pagume before proration, which the code already did) and PYR-NET-02 (net pay is never below zero). No accountant has signed. The rows moved to Decided in [`PAYROLL-RULES.md`](../payroll/PAYROLL-RULES.md), the three that move a figure are entered in [`PAY-CHANGES.md`](../payroll/PAY-CHANGES.md), and the calculation log is 1.12.
@@ -6104,3 +6094,70 @@ The register now has 128 rows, 16 of them Undecided. Guide 13's counts are updat
 **Result.** Failing first, then the gates. `./scripts/gates.sh accuracy` command (run as `vendor/bin/pest -c phpunit.accuracy.xml`, temp on F:): 837 passed, 36 skipped, 0 failed (1,360 assertions, 1,203 s); the payroll tally reads 303 stated fields not comparable (`days_employed` x151, `days_in_period` x152) and 51 fields withheld in 5 undecided cases. The generated differential (`GeneratedMonthsTest`) is the attendance one; no generated payroll run exists. Full backend Pest: 7,531 passed, 1 risky, 3 incomplete, 1 skipped, 1 failed (`ReadEndpointSmokeTest`, `reports/timesheet/pdf` returned 500). The error behind that 500 was not read. The test passed when run again on its own with temp on F: (12 passed with `NetPayFloorTest`), and the full suite was not re-run after that. Collection 595 of 595 test classes. Pint and PHPStan (level 6) pass, the docs gate passes, `i18n-check` passes, tsc, Prettier, ESLint and the two payroll vitest files pass.
 
 **Not done.** The production read-only SQL for how many payslips the floor touches is the lead's, before deploy. The frontend's calculation-log dialog is unchanged: it prints each deduction and its number of days, never the rate, so no screen multiplies them. `counterfactual()` reuses the logged `loan_deduction_cents`, which since 1.12 is the amount taken; with lateness on and the floor cutting a loan, its lateness estimate uses a smaller loan figure than the run did (taken plus not taken would match). The engine still logs one display-only float, `minute_rate_cents`.
+
+### 25cm. Eleven payroll rows from the payroll-parts mutation triage: eight Implemented, three Undecided (2026-12-01)
+
+**Why.** The triage of the payroll-parts mutation survivors ([`MUTATION-PAYROLL-TRIAGE-2026-12-01.md`](MUTATION-PAYROLL-TRIAGE-2026-12-01.md), section 4) found nine places where [`PAYROLL-RULES.md`](../payroll/PAYROLL-RULES.md) says nothing, and the unit tests that made 25 uncaught survivors fail (#996) had to pin eight behaviours the register does not state. In the register they get ids and, where nobody has picked an answer, a place in "Waiting for a decision".
+
+**Implemented (the code does it, no document stated it):** PYR-ALW-08 (a rule with no figure pays 0), PYR-OT-06 (0 minutes, days or hours pay 0, and 0 minutes look up no rate), PYR-PEN-16 (a floor never raises 0; the floor is applied after the ceiling), PYR-PEN-17 (what the contributory amount is), PYR-PEN-18 (minimum service needs a hire date), PYR-CS-08 (a balance of 0 or below withholds nothing; a zero deduction completes nothing), PYR-CS-09 (completion sets the status and the time together), PYR-ROUND-06 (a rate as text is exact to four decimals, otherwise rounded to ten-thousandths).
+
+**Undecided, items 11 to 13 of the waiting list:** PYR-CS-10 (the range of a cost-sharing rate), PYR-ALW-09 (whether an allowance rule may be negative), PYR-ROUND-07 (the largest figure payroll handles, and whether refusing the run past it is right).
+
+The register now has 128 rows, 16 of them Undecided. Guide 13's counts are updated. No case was added and no code changed.
+
+### 25cr. The days group: 28 surviving mutants now fail a test (2026-12-01)
+
+**Why.** The first mutation run ([25bz](#25bz-the-first-mutation-run-of-the-accuracy-suite-scores-and-1131-survivors-listed-2026-11-30)) left 51 mutants of `ExpectedDays.php` (14) and `TimesheetLedger.php` (37) that neither the accuracy suite nor the ordinary suite caught. [`MUTATION-DAYS-TRIAGE-2026-12-01.md`](MUTATION-DAYS-TRIAGE-2026-12-01.md) sorts them by reading the source, with the diff of each mutant, and gives the scenario for each group.
+
+**The triage.** 23 EQUIVALENT (no input to any public method changes a result, with the argument for each: memo keys that no branch id can collide with, a `?? false` that is never reached, `(int)` casts on a typed sum, a tripwire that a single mutant cannot trip), 13 KILLABLE-RULE, 7 KILLABLE-NO-RULE and 8 KILLABLE-GUARD. The 28 killable mutants fall into 16 groups.
+
+| File | EQUIVALENT | KILLABLE-RULE | KILLABLE-NO-RULE | KILLABLE-GUARD | Total |
+|---|---:|---:|---:|---:|---:|
+| `ExpectedDays.php` | 9 | 0 | 0 | 5 | 14 |
+| `TimesheetLedger.php` | 14 | 13 | 7 | 3 | 37 |
+| **Total** | **23** | **13** | **7** | **8** | **51** |
+
+**What was built (tests only, no application code changed).**
+- One golden case, `GC-ABS-009` (AR-ABS-05): a person with no punches on Tuesday 2026-10-13, read on Friday 2026-10-16, in an organisation whose only other record is dated 2026-10-15, after the day read. The day is not absent. To make the oracle agree, `tests/Accuracy/Oracle/CaseAdapter.php` now counts a peer as attendance in the period only when the peer is `true` or dated on one of the days read; before, any peer of any date counted. Every existing case uses `peer => true` or a peer on the day read, so none moved.
+- 14 new ordinary tests and assertions added to three existing ones, in `tests/Feature/Attendance/TimesheetLedgerTest.php` and `ExpectedDaysTest.php` (the mutation suite collects that directory). Expected values come from the register rule each names, worked by hand before the code ran; none was changed after a run.
+
+**Proof, by hand.** For each of the 28 ids the mutant's own diff from the run's detail output was applied to the application file, only the targeted test run, and the file restored (`git diff -- api/app` is empty). All 28 fail a test.
+
+| Id | File:line | Mutator | Test that failed |
+|---|---|---|---|
+| `6b4dd2fad04187a9` | `ExpectedDays.php:211` | RemoveNullSafeOperator | leaveBetween reads a request whose leave type is not visible as plain paid leave |
+| `00f9e21f701f0e30` | `ExpectedDays.php:213` | IdenticalToNotIdentical | leaveBetween names each covered day once, with whether the type is paid |
+| `e0bf59dd15439a73` | `ExpectedDays.php:213` | BooleanOrToBooleanAnd | the same, and the not-visible type test |
+| `eb4bc4066ac00bb7` | `ExpectedDays.php:213` | RemoveArrayItem | the same |
+| `d88b7b265922d86c` | `ExpectedDays.php:216` | MaxToMin | leaveBetween names each covered day once |
+| `be859acda24eca93` | `TimesheetLedger.php:102` | BooleanOrToBooleanAnd | returns the days and no rows when given no employees |
+| `b34e9c5f7eca5fba` | `TimesheetLedger.php:160` | MinToMax | golden case GC-ABS-009 |
+| `7863caa8089a0f1e` | `TimesheetLedger.php:167` | CoalesceRemoveLeft | a person with no branch beside a person in branch 1 |
+| `eb8eddc5dfae1d38` | `TimesheetLedger.php:167` | IncrementInteger | the same |
+| `c6f1dd9efd161ca5` | `TimesheetLedger.php:173` | BooleanAndToBooleanOr | no overtime day for a record never checked out |
+| `192f4783af3c45e9` | `TimesheetLedger.php:177` | CoalesceRemoveLeft | work on a rotation's rest day is rest day overtime |
+| `bcba67a04662d85a` | `TimesheetLedger.php:254` | NotIdenticalToIdentical | a record that holds no punch is not attended |
+| `ef0c102a1d33f361` | `TimesheetLedger.php:453` | NotIdenticalToIdentical | the same (`check_ok`) |
+| `cc39d06faaf95cfa` | `TimesheetLedger.php:269` | BooleanOrToBooleanAnd | a day that is late and leaves early counts as an early day |
+| `07d7034975df563c` | `TimesheetLedger.php:269` | IncrementInteger | the same |
+| `86270e599af3da42` | `TimesheetLedger.php:276` | FalseToTrue | no punch on a day off is rated late or early |
+| `1a5cebd2fb0a2778` | `TimesheetLedger.php:277` | FalseToTrue | the same |
+| `90d4285c8dba8c60` | `TimesheetLedger.php:356` | DecrementInteger | the minutes short of the schedule, day by day |
+| `a1a7644670d8518a` | `TimesheetLedger.php:356` | IncrementInteger | the same |
+| `b4aebbcf195b37ec` | `TimesheetLedger.php:390` | IncrementInteger | the same |
+| `5fd37721a5fa023e` | `TimesheetLedger.php:359` | DecrementInteger | a shift's scheduled minutes, in the cell and in the total |
+| `0b65329fc94014bb` | `TimesheetLedger.php:359` | IncrementInteger | the same |
+| `ae9ea23ba03bb20e` | `TimesheetLedger.php:364` | RemoveArrayItem | a shift recorded twice is counted once and listed as passed over |
+| `87191b29186a28bb` | `TimesheetLedger.php:378` | DecrementInteger | days employed run from the hire date to the end of the period |
+| `c141e37d29102529` | `TimesheetLedger.php:378` | IncrementInteger | the same |
+| `6533f28ea39c36c6` | `TimesheetLedger.php:406` | CoalesceRemoveLeft | each workday of an approved request is a leave day under its code |
+| `395c7e763f4302f6` | `TimesheetLedger.php:493` | CoalesceRemoveLeft | a missed punch is read before a conflict on the same day |
+| `8b0f1a24b13b8cdb` | `TimesheetLedger.php:494` | SmallerToGreaterOrEqual | the same |
+
+**Three behaviours with no register rule, pinned as they are** (each test carries the comment "Characterisation, no register rule" and what it pins): short minutes, the early count of a late day, and the M code with its ranking against a conflict. They are now Implemented rows in [`ATTENDANCE-RULES.md`](../ATTENDANCE-RULES.md): AR-MIN-11 (short minutes: scheduled less worked, never negative, an absent day in full, per day), AR-STATUS-09 (a late day that also leaves early is counted in both `late_days` and `early_days`, its letter is L) and AR-ABS-09 (the M code and the ranking missed punch, automatic check-out, absence, the rest). Implemented means the code does it and no document states it; none of the three was ruled.
+
+**One Undecided row.** AR-ABS-10: for the month in progress the code counts attendance only up to yesterday, so an organisation whose only record in the period is today's has no absences on the earlier workdays, while AR-ABS-05 says "in the period". It is item 19 of "Waiting for a decision". Guide 12 has its case count (102), the AR-ABS-05 row (GC-ABS-008, GC-ABS-009) and its list of rules with no case updated by hand; the table was not regenerated.
+
+**Not done, by design.** The 23 EQUIVALENT mutants get no test. The three memo mutants could be killed only by a call-count spy on `HolidayService`, which would pin an internal detail. `is_paid` in `leaveBetween()`'s answer is read by no caller; the test pins it, and deleting the key would be the other way to retire three of the mutants. The `ExpectedDays` branch for a request whose leave type is hidden by the tenant scope is reached in a test only through a type of another organisation: a hard delete cascades to the request, and SQLite ignores the foreign key switch inside the test's transaction.
+
+**Runs.** `./scripts/gates.sh accuracy`: 875 passed, 36 skipped (1408 assertions), including GoldenCasesTest and OracleCasesTest for GC-ABS-009 and RegisterConsistencyTest. `tests/Feature/Attendance` and `tests/Unit` together: 811 passed, 3 incomplete (the three known findings of [25ci](#25ci-seven-attendance-gaps-put-into-the-register-as-undecided-and-what-lateness-reads-after-a-shift-or-a-holiday-changes-2026-12-01)), 0 failed. Pint passes on the changed test files; the docs gate passes. The full backend suite and the frontend gates were not run in this worktree.
