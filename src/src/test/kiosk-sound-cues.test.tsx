@@ -77,7 +77,7 @@ describe("kiosk sound cues", () => {
   it("follows the organisation's setting", async () => {
     server.use(http.post("*/kiosk/check-in", () => punched()));
     await punch();
-    await screen.findByText("Welcome, Abebe Kebede");
+    expect(await screen.findAllByText("Welcome, Abebe Kebede")).toHaveLength(2);
     expect(modes.at(-1)).toBe("voice");
   });
 
@@ -89,7 +89,7 @@ describe("kiosk sound cues", () => {
       ),
     );
     await punch();
-    await screen.findByText("Welcome, Abebe Kebede");
+    expect(await screen.findAllByText("Welcome, Abebe Kebede")).toHaveLength(2);
     expect(play).toHaveBeenLastCalledWith("check_in");
 
     await userEvent.click(screen.getByRole("button", { name: /not you/i }));

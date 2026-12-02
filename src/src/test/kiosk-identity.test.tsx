@@ -70,16 +70,22 @@ describe("who a punch went to", () => {
 
     await punch();
 
-    expect(
-      await screen.findByText("Welcome, Abebe Kebede"),
-    ).toBeInTheDocument();
+    // On the card, and in the hidden status line.
+    expect(await screen.findAllByText("Welcome, Abebe Kebede")).toHaveLength(2);
     expect(screen.getByText("Machine operator")).toBeInTheDocument();
+
+    // The card's own hidden lines were mounted with it, before any report.
+    const card = screen.getByText("Machine operator").closest("div.space-y-5");
+    const cardStatus = card?.querySelector('p.sr-only[role="status"]');
+    expect(cardStatus).toBeEmptyDOMElement();
 
     await userEvent.click(screen.getByRole("button", { name: /not you/i }));
 
-    expect(
-      await screen.findByText(/HR will check this punch/),
-    ).toBeInTheDocument();
+    // Shown, and spoken by the hidden status line.
+    await waitFor(() =>
+      expect(cardStatus).toHaveTextContent(/HR will check this punch/),
+    );
+    expect(screen.getAllByText(/HR will check this punch/)).toHaveLength(2);
     expect(reported).toEqual({
       url: expect.stringContaining("/kiosk/punches/REC1/not-me"),
       punch: "check_in",
@@ -124,8 +130,12 @@ describe("what a punch announces", () => {
     await userEvent.click(screen.getByRole("button", { name: /^record$/i }));
 
     await waitFor(() =>
-      expect(region).toHaveTextContent(/^Welcome, Abebe Kebede\. Recorded at /),
+      expect(region).toHaveTextContent(/^Welcome, Abebe Kebede Recorded at /),
     );
+    const parts = region?.querySelectorAll("span");
+    expect(parts).toHaveLength(2);
+    expect(parts?.[0]).toHaveTextContent("Welcome, Abebe Kebede");
+    expect(parts?.[1]).toHaveTextContent(/^Recorded at /);
     // The same node, so the change was text arriving in a mounted region.
     expect(hidden("status")).toBe(region);
 

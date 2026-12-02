@@ -673,18 +673,26 @@ export default function KioskPage() {
           would change every second and be read again. The auto-reset empties
           both, which announces nothing. */}
       <p role="status" className="sr-only">
-        {mode === "success"
-          ? recordedAt
-            ? `${message}. ${t("kiosk_page.recorded_at", undefined, {
-                time: formatClockTime(
-                  recordedAt,
-                  DEFAULT_TIMEZONE,
-                  clock,
-                  locale,
-                ),
-              })}`
-            : message
-          : ""}
+        {mode === "success" && (
+          <>
+            <span>{message}</span>
+            {recordedAt && (
+              <>
+                {" "}
+                <span>
+                  {t("kiosk_page.recorded_at", undefined, {
+                    time: formatClockTime(
+                      recordedAt,
+                      DEFAULT_TIMEZONE,
+                      clock,
+                      locale,
+                    ),
+                  })}
+                </span>
+              </>
+            )}
+          </>
+        )}
       </p>
       <p role="alert" className="sr-only">
         {mode === "error" ? message : ""}
