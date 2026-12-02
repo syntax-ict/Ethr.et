@@ -60,6 +60,21 @@ describe("<ScimSettingsPage>", () => {
 
     expect(await screen.findByText("scimplaintokenvalue")).toBeInTheDocument();
     await waitFor(() => expect(sent).toEqual({ name: "Okta SCIM" }));
+
+    // A live region says that a token was made, and never holds the token.
+    const announcer = screen
+      .getAllByRole("status")
+      .find((el) => el.textContent?.includes("Copy this token now"));
+    expect(announcer).toBeDefined();
+    expect(announcer).toHaveTextContent(
+      "Copy this token now. It will not be shown again.",
+    );
+    for (const region of [
+      ...screen.queryAllByRole("status"),
+      ...screen.queryAllByRole("alert"),
+    ]) {
+      expect(region).not.toHaveTextContent("scimplaintokenvalue");
+    }
   });
 
   it("removes the token from the page when it is dismissed", async () => {
