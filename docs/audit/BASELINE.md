@@ -6308,7 +6308,7 @@ Readers: `PayrollEngine::unexplainedAbsences` and `unexplainedAbsencesFor` (so t
 
 **Not done or not verified.** The migration was not run on MariaDB here (done by the owner's side). The new settings field was not seen in a browser. The page's own vitest (`settings-help-standard`) and `tsc` first failed on this checkout because `@radix-ui/react-radio-group` was missing from its copied `node_modules`; after `npm ci` both passed, and `./scripts/gates.sh quick` ended "All gates passed". The am and om wording of the four new strings was not read by a native speaker. Saving `attendance_start_date` bumps `DashboardCacheVersion`, so the dashboard's cached rate does not keep the old start date; a settings test pins it. Regenerating the API contract locally also rewrote `PayrollRunTrail.created_at` and `Position.access_role` (the local database differs from CI's); those hunks were left out of `generated.ts` and `api-reference.json`, which carry only this change.
 
-### 25cu. Mutation timeouts hid survivors: the limit gets headroom and every timeout is named (2026-12-02)
+### 25cv. Mutation timeouts hid survivors: the limit gets headroom and every timeout is named (2026-12-02)
 
 **Why.** The plugin (`pestphp/pest-plugin-mutate` 3.0.5) counts a mutant whose tests it stopped on a time limit as caught. On the days group, accuracy suite, main at `0836ec88eb` recorded 61 untested, 100 timeout and 264 tested, against 154 untested, 7 timeout and 264 tested at `d02f4e24fe`. The tested count did not move; about 90 survivors moved into the timeout column. The score read higher than the tests earned, because a timeout counts as caught. The CI log lists only the untested ids, so the timeouts could not be identified afterwards.
 

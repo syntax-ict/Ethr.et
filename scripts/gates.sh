@@ -489,7 +489,7 @@ accuracy_gate() {
 # and MUTATION_RESULT_LOG (storage/logs/mutation-<group>-<suite>-results.txt), where
 # every untested and timeout mutant gets one line with its id, file, line, mutator,
 # duration and limit. The summary lists the timeouts and prints the share caught by a
-# failing test, which leaves timeouts out. BASELINE section 25cu.
+# failing test, which leaves timeouts out. BASELINE section 25cv.
 MUTATION_GROUP_NAMES=(engine shifts overtime days payroll-engine payroll-parts leave calendar)
 
 MUTATION_GROUP_engine=(
