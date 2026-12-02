@@ -87,7 +87,7 @@ function generatedTotals(?array $add = null): array
 {
     static $totals = [
         'months' => 0, 'days' => 0, 'punches' => 0, 'fields' => [], 'disagreements' => [], 'ledger' => [], 'seeds' => [],
-        'bad_months' => 0, 'unexplained_months' => 0, 'known' => [], 'dropped' => ['undecided' => 0, 'different' => 0],
+        'bad_months' => 0, 'unexplained_months' => 0, 'multi_before' => 0, 'multi_after' => 0, 'known' => [], 'dropped' => ['undecided' => 0, 'different' => 0],
         'profile' => ['behaviours' => [], 'behaviour_months' => [], 'setup' => [], 'shift' => [], 'zone' => []],
     ];
 
@@ -95,6 +95,8 @@ function generatedTotals(?array $add = null): array
         $totals['months']++;
         $totals['days'] += $add['days'];
         $totals['punches'] += $add['punches'];
+        $totals['multi_before'] += $add['multi_before'];
+        $totals['multi_after'] += $add['multi_after'];
         $totals['seeds'][] = $add['seed'];
         $bad = $add['ledger'] !== [];
         $unexplained = $bad;
@@ -424,7 +426,12 @@ it('agrees with the independent oracle on a generated month', function (int $see
     $ledger = generatedLedgerProblems($ctx, $dates);
     Carbon::setTestNow();
 
+    // Days that carry a shape with several records (MonthGenerator::severalRecords), either side of AR-MIN-12's date.
+    $dayReading = (require __DIR__.'/fixtures/effective-dates.php')['attendance.day_reading'];
+    $multiAfter = count(array_filter($case['profile']['multi_days'], static fn (string $d): bool => $d >= $dayReading));
+
     generatedTotals([
+        'multi_before' => count($case['profile']['multi_days']) - $multiAfter, 'multi_after' => $multiAfter,
         'seed' => $seed, 'days' => count($dates), 'punches' => count($case['punches']), 'rows' => $rows, 'dropped' => $compared['dropped'],
         'profile' => $case['profile'], 'ledger' => array_map(static fn (string $p): string => $seed.'/'.$p, $ledger),
     ]);
@@ -479,6 +486,18 @@ it('agrees with the independent oracle on a generated month', function (int $see
 
     expect([...$unlisted, ...$stale])->toBe([], "seed {$seed}: replay with ACCURACY_SEED={$seed} ACCURACY_MONTHS=1; cases are in storage/framework/testing/accuracy");
 })->with(generatedDataset());
+
+it('draws days with several records on both sides of the date of AR-MIN-12', function (): void {
+    $totals = generatedTotals();
+    if ($totals['months'] < 20) {
+        $this->markTestSkipped('too few months to say how many days with several records were drawn');
+    }
+    // One such day in four months at least on each side; a month draws about three.
+    $least = intdiv($totals['months'], 4);
+
+    expect($totals['multi_after'])->toBeGreaterThanOrEqual($least, "only {$totals['multi_after']} days with several records on or after the date in {$totals['months']} months");
+    expect($totals['multi_before'])->toBeGreaterThanOrEqual($least, "only {$totals['multi_before']} days with several records before the date in {$totals['months']} months");
+});
 
 it('lists no pattern that matched nothing', function (): void {
     $totals = generatedTotals();
