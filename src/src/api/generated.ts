@@ -10333,6 +10333,8 @@ export interface components {
             lateness_deduction_basis: string | null;
             /** @enum {string} */
             reconciliation_mode: "advisory" | "required" | "off";
+            attendance_start_date: string | null;
+            attendance_start_date_effective: string | null;
             confidence_threshold: number;
             reminders_enabled: boolean;
             reminder_lead_minutes: number;
@@ -11514,6 +11516,7 @@ export interface components {
                 period_start: string | null;
                 period_end: string | null;
                 next_tier: string;
+                month_days: number;
             };
         };
         /** KioskPersonResource */
@@ -11598,6 +11601,7 @@ export interface components {
                 period_start: string | null;
                 period_end: string | null;
                 next_tier: string;
+                month_days: number;
             };
         };
         /** LeaveRequestResource */
@@ -11613,6 +11617,8 @@ export interface components {
             reason: string | null;
             attachment_path: string | null;
             status: string;
+            statutory_tag: string | null;
+            probation_unknown: boolean;
             approved_by: unknown[] | null;
             rejected_reason: string | null;
             approval?: components["schemas"]["ApprovalSummaryResource"] & {
@@ -13919,6 +13925,8 @@ export interface components {
             lateness_deduction_basis?: string | null;
             /** @enum {string} */
             reconciliation_mode?: "off" | "advisory" | "required";
+            /** Format: date */
+            attendance_start_date?: string | null;
             confidence_threshold?: number;
             reminders_enabled?: boolean;
             reminder_lead_minutes?: number;
@@ -14556,6 +14564,7 @@ export interface components {
                 clock?: "auto" | "ethiopian" | "24h";
                 employee_number_format?: string;
                 invitation_reminders?: boolean;
+                sick_leave_probation_unpaid?: boolean;
                 /** @enum {string} */
                 pay_period?: "monthly";
                 pension_registration_number?: string | null;
@@ -18990,7 +18999,7 @@ export interface operations {
                         } | {
                             date: string;
                             /** @enum {string} */
-                            status: "upcoming" | "absent" | "weekend" | "holiday" | "on_leave" | "not_employed";
+                            status: "absent" | "upcoming" | "not_tracked" | "weekend" | "holiday" | "on_leave" | "not_employed";
                             check_in: null;
                             check_out: null;
                             worked_minutes: null;
@@ -21812,6 +21821,7 @@ export interface operations {
                                 period_start: string | null;
                                 period_end: string | null;
                                 next_tier: string;
+                                month_days: number;
                             } | null;
                         }[];
                         latest_payslip: {
@@ -28281,6 +28291,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @constant */
+                        type: "https://ethr.et/errors/sick-spans-probation";
+                        /** @constant */
+                        title: "Sick leave spans probation";
+                        /** @constant */
+                        status: 422;
+                        /** @constant */
+                        detail: "This sick leave runs across the last day of probation. File it as two requests, one up to that day and one after it.";
+                    } | {
                         /** @constant */
                         type: "https://ethr.et/errors/payroll-period-closed";
                         /** @constant */
@@ -37802,6 +37821,8 @@ export interface operations {
                             /** @enum {string} */
                             leave_year: "ethiopian" | "gregorian";
                             leave_year_changeable: boolean;
+                            sick_probation_unpaid: boolean;
+                            sick_probation_unpaid_from: string | null;
                         };
                         payroll: {
                             pay_period: string;

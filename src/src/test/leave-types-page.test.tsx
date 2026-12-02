@@ -376,3 +376,72 @@ describe("<LeaveTypesPage> help standard", () => {
     expect(law).not.toBeVisible();
   });
 });
+
+describe("<LeaveTypesPage> sick leave in probation", () => {
+  it("reads the setting, says what it does in one line, and saves a change", async () => {
+    // LVR-SICK-11, ruled by the owner through the development session on 2026-12-01.
+    let sent: Record<string, unknown> | null = null;
+    serveLeaveTypes([ANNUAL]);
+    server.use(
+      me(["leave.manageTypes", "leave.viewTypes", "settings.manage"]),
+      http.get("*/api/v1/settings", () =>
+        HttpResponse.json({
+          leave: {
+            working_days: [1, 2, 3, 4, 5],
+            leave_year: "gregorian",
+            leave_year_changeable: true,
+            sick_probation_unpaid: false,
+            sick_probation_unpaid_from: null,
+          },
+        }),
+      ),
+      http.put("*/api/v1/settings", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ message: "Settings updated", settings: {} });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const toggle = await screen.findByRole("switch", {
+      name: "Sick leave in probation is unpaid",
+    });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(
+      "Off: sick days in probation are paid. On: they are unpaid and not counted as Art. 85 sick leave.",
+    );
+
+    await user.click(toggle);
+
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toEqual({ settings: { sick_leave_probation_unpaid: true } });
+  });
+
+  it("is read-only for someone who cannot manage settings", async () => {
+    serveLeaveTypes([ANNUAL]);
+    server.use(
+      me(["leave.manageTypes", "leave.viewTypes"]),
+      http.get("*/api/v1/settings", () =>
+        HttpResponse.json({
+          leave: {
+            working_days: [1, 2, 3, 4, 5],
+            leave_year: "gregorian",
+            leave_year_changeable: true,
+            sick_probation_unpaid: true,
+            sick_probation_unpaid_from: "2027-02-01",
+          },
+        }),
+      ),
+    );
+    renderPage();
+
+    const toggle = await screen.findByRole("switch", {
+      name: "Sick leave in probation is unpaid",
+    });
+    expect(toggle).toBeChecked();
+    expect(toggle).toBeDisabled();
+    expect(
+      screen.getByText("Only an organisation admin can change this."),
+    ).toBeInTheDocument();
+  });
+});

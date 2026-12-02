@@ -201,17 +201,43 @@ function toLines(
   // review E-08). Logs before version 1.7 have no such step.
   const sick = step("sick_leave");
   if (sick && num(sick.deduction_cents) > 0) {
+    // From log 1.14 each sick period carries its own month; an older log has no groups.
+    const groups = Array.isArray(sick.groups)
+      ? (sick.groups as Array<Record<string, unknown>>)
+      : [];
+    const detail =
+      groups.length > 0
+        ? groups
+            .map((g) =>
+              g.rule === "probation"
+                ? t(
+                    "payroll_detail_page.calc_sick_probation",
+                    ":days days in probation, unpaid",
+                    { days: num(g.probation_days) },
+                  )
+                : t(
+                    "payroll_detail_page.calc_sick_group",
+                    ":half days at half pay, :unpaid days unpaid, a month of :month days",
+                    {
+                      half: num(g.half_pay_days),
+                      unpaid: num(g.unpaid_days),
+                      month: num(g.month_days),
+                    },
+                  ),
+            )
+            .join("; ")
+        : t(
+            "payroll_detail_page.calc_sick_detail",
+            ":half days at half pay, :unpaid days unpaid",
+            {
+              half: num(sick.half_pay_days),
+              unpaid: num(sick.unpaid_days),
+            },
+          );
     lines.push({
       key: "sick",
       label: t("payroll_detail_page.calc_sick_leave", "Sick leave (Art. 85)"),
-      detail: t(
-        "payroll_detail_page.calc_sick_detail",
-        ":half days at half pay, :unpaid days unpaid",
-        {
-          half: num(sick.half_pay_days),
-          unpaid: num(sick.unpaid_days),
-        },
-      ),
+      detail,
       cents: num(sick.deduction_cents),
       kind: "minus",
     });

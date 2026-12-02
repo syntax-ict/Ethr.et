@@ -19,7 +19,7 @@ use InvalidArgumentException;
  */
 final class CaseAdapter
 {
-    private const SETUP_KEYS = ['holiday', 'holiday_elsewhere', 'leave', 'hire_date', 'termination_date', 'peer', 'auto_checkout'];
+    private const SETUP_KEYS = ['holiday', 'holiday_elsewhere', 'leave', 'hire_date', 'termination_date', 'peer', 'peer_voided', 'attendance_start', 'auto_checkout'];
 
     private const DEFAULT_AUTO_CHECKOUT_MINUTES = 120;
 
@@ -155,11 +155,22 @@ final class CaseAdapter
         $dates = array_values(array_unique(array_map(Calendar::date(...), $dates)));
         sort($dates);
 
-        // AR-ABS-05: attendance is recorded in the period when a second person or this one has a record there.
-        // A peer dated outside the days read is recorded outside the period and does not count.
-        $peer = $setup['peer'] ?? null;
-        $peerInPeriod = $peer === true || (is_string($peer) && in_array(Calendar::date($peer), $dates, true));
-        $organisationRecords = $peerInPeriod || $records !== [];
+        // AR-ABS-10 and AR-ABS-11, from the register alone. A day that qualifies
+        // holds a record that is not voided and has a punch: a peer's dated by
+        // `peer` (never `peer_voided`) or this person's own live record. The
+        // span read is the first date to the last date answered.
+        $qualifying = array_map(static fn (array $r): string => $r['wd'], array_values($records));
+        foreach (self::peerDates($setup['peer'] ?? null, $day) as $peerDay) {
+            $qualifying[] = $peerDay;
+        }
+        $today = $now === null ? null : Calendar::localDate($now, $tz);
+        $recordedInSpan = false;
+        foreach ($qualifying as $q) {
+            if ($today !== null && $q >= $dates[0] && $q <= $dates[count($dates) - 1] && $q < $today) {
+                $recordedInSpan = true;
+            }
+        }
+        $start = $setup['attendance_start'] ?? ($qualifying === [] ? null : min($qualifying));
 
         $traces = [];
         $classes = [];
@@ -189,7 +200,7 @@ final class CaseAdapter
         foreach ($dates as $date) {
             $mine = self::recordsOn($records, $date);
             $days[$date] = self::day($date, $classes[$date], $mine, $rated, $paying, $tz, $readings)
-                + ['absent' => $classifier->absent($date, $classes[$date], $mine !== [], $organisationRecords, $now, $tz, $traces[$date])]
+                + ['absent' => $classifier->absent($date, $classes[$date], $mine !== [], $recordedInSpan, $start, $now, $tz, $traces[$date])]
                 + ['trace' => ['decided' => $traces[$date]->decidedRules(), 'implemented' => $traces[$date]->implementedRules(), 'undecided' => []]];
         }
 
@@ -361,10 +372,17 @@ final class CaseAdapter
                 default => throw new InvalidArgumentException('auto_checkout must be true or a whole number of minutes'),
             };
         }
-        foreach (['holiday', 'holiday_elsewhere', 'peer'] as $key) {
-            if (isset($raw[$key]) && $raw[$key] !== true && $raw[$key] !== false) {
-                Calendar::date((string) $raw[$key]);
+        foreach (['holiday', 'holiday_elsewhere', 'peer', 'peer_voided'] as $key) {
+            if (! isset($raw[$key]) || $raw[$key] === true || $raw[$key] === false) {
+                continue;
             }
+            // `peer` alone may also be a list of dates.
+            foreach ($key === 'peer' ? (array) $raw[$key] : [$raw[$key]] as $value) {
+                Calendar::date((string) $value);
+            }
+        }
+        if (isset($raw['attendance_start'])) {
+            Calendar::date((string) $raw['attendance_start']);
         }
         foreach (['hire_date', 'termination_date'] as $key) {
             if (isset($raw[$key])) {
@@ -380,6 +398,23 @@ final class CaseAdapter
         }
 
         return $raw;
+    }
+
+    /**
+     * The dates of a peer's record: the case's day for `true`, one date, or a list.
+     *
+     * @return list<string>
+     */
+    private static function peerDates(mixed $peer, string $day): array
+    {
+        if ($peer === null || $peer === false) {
+            return [];
+        }
+        if ($peer === true) {
+            return [$day];
+        }
+
+        return array_values(array_map(static fn (mixed $d): string => Calendar::date((string) $d), (array) $peer));
     }
 
     /**

@@ -36,6 +36,7 @@ class UpdateAttendanceSettingRequest extends FormRequest
             'lateness_deduction_enabled' => ['sometimes', 'boolean'],
             'lateness_deduction_basis' => ['sometimes', 'nullable', 'string', 'max:500'],
             'reconciliation_mode' => ['sometimes', 'string', 'in:off,advisory,required'],
+            'attendance_start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'confidence_threshold' => ['sometimes', 'integer', 'min:0', 'max:100'],
             'reminders_enabled' => ['sometimes', 'boolean'],
             'reminder_lead_minutes' => ['sometimes', 'integer', 'min:0', 'max:120'],

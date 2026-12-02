@@ -14,6 +14,7 @@ use App\Models\LeaveBalance;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\Calendar\OrganisationMonth;
 use App\Services\Leave\LeaveYear;
@@ -211,6 +212,10 @@ final class ExecutiveDashboardService
      * about half the real one. "Today" is the organisation's date, not UTC's.
      *
      * Null when nobody was expected: no one to attend is not 0% attendance.
+     * A day before the organisation's attendance start date expects no one
+     * (AR-ABS-11), and with no start date yet nothing was expected at all.
+     * AR-ABS-10's yesterday clip is not applied: this is a presence share, so
+     * it deliberately includes today.
      *
      * `today_present` of `today_expected` is the dashboard's "112 of 140 in":
      * before the first check-in a bare 0% read like an empty office.
@@ -298,7 +303,13 @@ final class ExecutiveDashboardService
             $attended[substr((string) $record->date, 0, 10)][(int) $record->employee_id] = true;
         }
 
+        $start = app(AbsenceWindow::class)->startDate($tenantId);
+
         foreach ($this->expectedDays->between($employees, $first, $last) as $day => $kinds) {
+            if ($start === null || $day < $start) {
+                continue;
+            }
+
             foreach ($kinds as $id => $kind) {
                 if ($kind !== ExpectedDay::WORKDAY || ! isset($days[$day])) {
                     continue;

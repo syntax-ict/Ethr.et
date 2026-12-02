@@ -33,7 +33,12 @@ vi.mock("@/lib/hooks/usePermissions", () => ({
   }),
 }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  // The builder keeps its source in the address; one test's choice must not
+  // open the next test on that source.
+  window.history.replaceState(null, "", "/");
+});
 
 afterEach(() => {
   act(() => setLocale("en"));

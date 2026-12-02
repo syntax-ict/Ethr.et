@@ -32,6 +32,7 @@ return [
         'device_silence_adms_minutes' => 'device silence minutes',
         'device_silence_push_grace_minutes' => 'device silence grace minutes',
         'invitation_reminders' => 'invitation reminders',
+        'sick_leave_probation_unpaid' => 'sick leave in probation is unpaid',
         'password_policy' => 'password policy',
         'activation_code_hours' => 'activation code lifetime',
         'password_policy_min_length' => 'minimum length',

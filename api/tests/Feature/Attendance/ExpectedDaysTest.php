@@ -265,13 +265,13 @@ test('the timeline says why a day without attendance is not an absence', functio
         '2026-10-13' => 'holiday',
         '2026-10-14' => 'on_leave',
         '2026-10-15' => 'absent',
-        '2026-10-16' => 'absent',
+        '2026-10-16' => 'upcoming',
         '2026-10-17' => 'weekend',
         '2026-10-18' => 'weekend',
         '2026-10-19' => 'upcoming',
         '2026-10-20' => 'upcoming',
     ])
-        ->and($response->json('totals.absent'))->toBe(2)
+        ->and($response->json('totals.absent'))->toBe(1)
         ->and($response->json('totals.on_leave'))->toBe(1);
 });
 
@@ -358,6 +358,48 @@ test('a range gives each day the answer that day alone gives', function () {
     foreach ($range as $day => $kinds) {
         expect($kinds)->toBe($expected->onDate($people, Carbon::parse($day)), $day);
     }
+});
+
+test('the timeline never calls today absent', function () {
+    $tenant = createTenant();
+    $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $peer = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    AttendanceRecord::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $peer->id, 'date' => '2026-10-12']);
+
+    $response = test()->actingAs($hr)
+        ->getJson(edUrl($tenant, "/employees/{$employee->public_id}/attendance/timeline?from=2026-10-12&to=2026-10-16"))
+        ->assertOk();
+
+    expect(collect($response->json('days'))->pluck('status', 'date')->all())->toMatchArray([
+        '2026-10-12' => 'absent',
+        '2026-10-15' => 'absent',
+        '2026-10-16' => 'upcoming',
+    ])
+        ->and($response->json('totals.absent'))->toBe(4);
+});
+
+test('the timeline reads a workday before the attendance start date as not tracked', function () {
+    $tenant = createTenant();
+    $hr = createUser(['role' => UserRole::HR_ADMIN], $tenant);
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $peer = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    AttendanceRecord::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $peer->id, 'date' => '2026-10-14']);
+    // A record with no punch is no attendance: 15 October still reads absent.
+    AttendanceRecord::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'date' => '2026-10-15', 'check_in' => null, 'check_out' => null]);
+
+    $response = test()->actingAs($hr)
+        ->getJson(edUrl($tenant, "/employees/{$employee->public_id}/attendance/timeline?from=2026-10-12&to=2026-10-16"))
+        ->assertOk();
+
+    expect(collect($response->json('days'))->pluck('status', 'date')->all())->toMatchArray([
+        '2026-10-12' => 'not_tracked',
+        '2026-10-13' => 'not_tracked',
+        '2026-10-14' => 'absent',
+        '2026-10-15' => 'absent',
+        '2026-10-16' => 'upcoming',
+    ])
+        ->and($response->json('totals.absent'))->toBe(2);
 });
 
 // ── leaveBetween(): what a request's type adds to each day it covers ──

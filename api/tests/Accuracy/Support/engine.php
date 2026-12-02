@@ -120,12 +120,14 @@ function accuracyFixture(array $case): array
         ]);
     }
 
-    if (isset($setup['auto_checkout'])) {
+    // One settings row per organisation: the automatic check-out and HR's
+    // attendance start date (AR-ABS-11) both live on it.
+    if (isset($setup['auto_checkout']) || isset($setup['attendance_start'])) {
         AttendanceSetting::create([
             ...AttendanceSetting::defaults(),
             'tenant_id' => $tenant->id,
-            'auto_checkout_enabled' => true,
-            'auto_checkout_after_minutes' => (int) $setup['auto_checkout'],
+            ...(isset($setup['auto_checkout']) ? ['auto_checkout_enabled' => true, 'auto_checkout_after_minutes' => (int) $setup['auto_checkout']] : []),
+            ...(isset($setup['attendance_start']) ? ['attendance_start_date' => $setup['attendance_start']] : []),
         ]);
     }
 
@@ -169,20 +171,30 @@ function accuracyFixture(array $case): array
     }
 
     // Absence is read only for an organisation that recorded attendance in the
-    // period (AR-ABS-05): a second person's record supplies it.
+    // span (AR-ABS-10): a second person's record supplies it. `peer` is a date,
+    // a list of dates, or true for the case's day; `peer_voided` makes a voided
+    // record with punches on a date (true for the day), which is no attendance.
     $peer = null;
-    if (isset($setup['peer'])) {
-        $peerShift = Shift::factory()->create(['tenant_id' => $tenant->id, ...accuracyShift('S1'), 'name' => 'Peer']);
-        $peer = Employee::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'hire_date' => '2024-01-01']);
+    $makePeerRecord = function (Employee $who, Shift $peerShift, string $date, AttendanceStatus $status) use ($tenant, $zone): void {
         AttendanceRecord::factory()->create([
             'tenant_id' => $tenant->id,
-            'employee_id' => $peer->id,
+            'employee_id' => $who->id,
             'shift_id' => $peerShift->id,
-            'date' => $setup['peer'] === true ? $day : $setup['peer'],
-            'check_in' => accuracyMoment($setup['peer'] === true ? $day : $setup['peer'], $zone, '08:30'),
-            'check_out' => accuracyMoment($setup['peer'] === true ? $day : $setup['peer'], $zone, '17:30'),
-            'status' => AttendanceStatus::PRESENT,
+            'date' => $date,
+            'check_in' => accuracyMoment($date, $zone, '08:30'),
+            'check_out' => accuracyMoment($date, $zone, '17:30'),
+            'status' => $status,
         ]);
+    };
+    if (isset($setup['peer']) || isset($setup['peer_voided'])) {
+        $peerShift = Shift::factory()->create(['tenant_id' => $tenant->id, ...accuracyShift('S1'), 'name' => 'Peer']);
+        $peer = Employee::factory()->create(['tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'hire_date' => '2024-01-01']);
+        foreach (array_filter((array) ($setup['peer'] ?? []), static fn (mixed $when): bool => $when !== false) as $when) {
+            $makePeerRecord($peer, $peerShift, $when === true ? $day : $when, AttendanceStatus::PRESENT);
+        }
+        if (isset($setup['peer_voided'])) {
+            $makePeerRecord($peer, $peerShift, $setup['peer_voided'] === true ? $day : $setup['peer_voided'], AttendanceStatus::VOIDED);
+        }
     }
 
     return compact('tenant', 'employee', 'peer', 'zone', 'day');
