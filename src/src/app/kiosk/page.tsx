@@ -488,8 +488,11 @@ export default function KioskPage() {
               </p>
             </div>
             <div>
-              <Label>{t("attendance.kiosks_page.kiosk_token")}</Label>
+              <Label htmlFor="kiosk-setup-token">
+                {t("attendance.kiosks_page.kiosk_token")}
+              </Label>
               <Input
+                id="kiosk-setup-token"
                 value={setupToken}
                 onChange={(e) => setSetupToken(e.target.value)}
                 placeholder={t("kiosk_page.token_placeholder")}
@@ -750,7 +753,10 @@ export default function KioskPage() {
             {/* Input display */}
             <Card>
               <CardContent className="p-6 text-center">
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1">
+                <Label
+                  htmlFor={showPin ? undefined : "kiosk-employee-code"}
+                  className="text-xs uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-1"
+                >
                   <KeyRound className="h-3 w-3" />{" "}
                   {showPin
                     ? t("kiosk_page.employee_pin")
@@ -767,6 +773,7 @@ export default function KioskPage() {
                     // letters come from the tablet's keyboard behind ABC.
                     <Input
                       ref={codeInputRef}
+                      id="kiosk-employee-code"
                       aria-label={t("kiosk_page.employee_code")}
                       inputMode={letters ? "text" : "none"}
                       value={code}
