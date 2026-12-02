@@ -320,32 +320,37 @@ export function MapPicker({
               )}
             </Button>
           </div>
-          <div role="status">
-            {hits !== null && (
-              <ul className="mt-1 max-h-40 overflow-y-auto rounded-md border border-border text-xs">
-                {hits.length === 0 ? (
-                  <li className="px-2 py-1.5 text-muted-foreground">
-                    {t("map_picker.no_results", "Nothing found.")}
+          {/* Only the empty case is announced: reading every place name aloud
+              on each search would be noise. The visible list is unchanged. */}
+          <p role="status" className="sr-only">
+            {hits !== null && hits.length === 0
+              ? t("map_picker.no_results", "Nothing found.")
+              : ""}
+          </p>
+          {hits !== null && (
+            <ul className="mt-1 max-h-40 overflow-y-auto rounded-md border border-border text-xs">
+              {hits.length === 0 ? (
+                <li className="px-2 py-1.5 text-muted-foreground">
+                  {t("map_picker.no_results", "Nothing found.")}
+                </li>
+              ) : (
+                hits.map((hit) => (
+                  <li key={`${hit.lat},${hit.lon}`}>
+                    <button
+                      type="button"
+                      className="w-full px-2 py-1.5 text-left hover:bg-muted"
+                      onClick={() => {
+                        place({ lat: Number(hit.lat), lng: Number(hit.lon) });
+                        setHits(null);
+                      }}
+                    >
+                      {hit.display_name}
+                    </button>
                   </li>
-                ) : (
-                  hits.map((hit) => (
-                    <li key={`${hit.lat},${hit.lon}`}>
-                      <button
-                        type="button"
-                        className="w-full px-2 py-1.5 text-left hover:bg-muted"
-                        onClick={() => {
-                          place({ lat: Number(hit.lat), lng: Number(hit.lon) });
-                          setHits(null);
-                        }}
-                      >
-                        {hit.display_name}
-                      </button>
-                    </li>
-                  ))
-                )}
-              </ul>
-            )}
-          </div>
+                ))
+              )}
+            </ul>
+          )}
         </div>
       </div>
 

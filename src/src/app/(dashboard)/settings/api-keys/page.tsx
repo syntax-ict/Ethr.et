@@ -247,42 +247,44 @@ export default function ApiKeysPage() {
 
         {!hasApiAccess && <PlanFeatureNotice feature="api_access" />}
 
-        {/* Stays mounted, so the new key arrives as text inside a live region
-            and is announced; `empty:mb-0` keeps it from adding a gap. */}
-        <div role="status" className="empty:mb-0">
-          {newKey && (
-            <Card className="border-warning-edge bg-warning-soft">
-              <CardContent className="p-4">
-                <p className="mb-2 text-sm font-semibold text-warning-on-soft">
-                  {t("api_keys_page.save_now_hint")}
-                </p>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <code className="block min-w-0 flex-1 rounded bg-background px-3 py-2 text-xs font-mono break-all">
-                    {newKey}
-                  </code>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={copyKey}
-                    aria-label={t("common.copy")}
-                  >
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setNewKey(null);
-                      createKey.reset();
-                    }}
-                  >
-                    {t("api_keys_page.dismiss")}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+        {/* Announces THAT a key was made, never the key: the live region holds
+            only the hint, and it is visually hidden and out of flow. */}
+        <p role="status" className="sr-only">
+          {newKey ? t("api_keys_page.save_now_hint") : ""}
+        </p>
+
+        {newKey && (
+          <Card className="border-warning-edge bg-warning-soft">
+            <CardContent className="p-4">
+              <p className="mb-2 text-sm font-semibold text-warning-on-soft">
+                {t("api_keys_page.save_now_hint")}
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <code className="block min-w-0 flex-1 rounded bg-background px-3 py-2 text-xs font-mono break-all">
+                  {newKey}
+                </code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={copyKey}
+                  aria-label={t("common.copy")}
+                >
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setNewKey(null);
+                    createKey.reset();
+                  }}
+                >
+                  {t("api_keys_page.dismiss")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <QueryBoundary
           query={keysQuery}

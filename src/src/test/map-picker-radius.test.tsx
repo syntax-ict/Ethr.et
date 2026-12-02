@@ -44,8 +44,13 @@ describe("MapPicker announcements", () => {
         screen.getByRole("button", { name: /search an address/i }),
       );
 
-      const none = await screen.findByText("Nothing found.");
-      expect(none.closest('[role="status"]')).not.toBeNull();
+      // The empty case is announced by a hidden status line; the visible
+      // list item is not itself a live region.
+      const both = await screen.findAllByText("Nothing found.");
+      expect(both).toHaveLength(2);
+      expect(
+        both.filter((el) => el.closest('[role="status"]') !== null),
+      ).toHaveLength(1);
     } finally {
       vi.unstubAllGlobals();
     }

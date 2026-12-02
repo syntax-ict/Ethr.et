@@ -147,10 +147,18 @@ describe("<WebhooksPage>", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     expect(await screen.findByText("whsec_plainvalue")).toBeInTheDocument();
-    // The secret arrives inside a live region, so it is announced.
+    // A live region says that a secret was made, and never holds the secret.
+    const announcer = screen
+      .getAllByRole("status")
+      .find((el) => el.textContent?.includes("Save this HMAC secret now"));
+    expect(announcer).toBeDefined();
+    expect(announcer).toHaveTextContent(
+      "Save this HMAC secret now. It will not be shown again.",
+    );
+    expect(announcer).not.toHaveTextContent("whsec_plainvalue");
     expect(
       screen.getByText("whsec_plainvalue").closest('[role="status"]'),
-    ).not.toBeNull();
+    ).toBeNull();
     expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
   });
 });

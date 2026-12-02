@@ -25,6 +25,10 @@ describe("<ErrorBoundary>", () => {
     });
     expect(screen.getByRole("alert")).toContainElement(heading);
     expect(heading).toHaveFocus();
+    // The retry button is a control, not part of the announcement.
+    expect(screen.getByRole("alert")).not.toContainElement(
+      screen.getByRole("button", { name: /try again/i }),
+    );
     expect(screen.getByText("Widget failed")).toBeInTheDocument();
   });
 
