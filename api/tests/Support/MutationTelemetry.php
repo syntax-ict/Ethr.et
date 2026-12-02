@@ -23,7 +23,7 @@ use ReflectionProperty;
  * tests ran past that limit and was recorded as caught. Inert unless
  * MUTATION_TIMEOUT_FACTOR is a number of at least 1 (scripts/gates.sh sets it); 1
  * keeps the plugin's limit and only writes the results file.
- * docs/audit/BASELINE.md section 25cv.
+ * docs/audit/BASELINE.md section 25cx.
  *
  * The plugin's classes are extended only inside register(), as anonymous classes, so
  * this file loads on a checkout without the plugin.

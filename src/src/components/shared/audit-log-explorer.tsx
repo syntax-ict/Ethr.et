@@ -334,6 +334,11 @@ export function AuditLogExplorer({
                             >
                               {log.organisation?.name ??
                                 t("audit_logs_page.platform", "Platform")}
+                              {log.organisation?.public_id && (
+                                <span className="sr-only">
+                                  {` (${log.organisation.public_id})`}
+                                </span>
+                              )}
                             </span>,
                           ]
                         : []),
@@ -356,6 +361,11 @@ export function AuditLogExplorer({
                         title={log.auditable_public_id ?? undefined}
                       >
                         {auditEntityLabel(log.auditable_type, t) ?? "—"}
+                        {log.auditable_public_id && (
+                          <span className="sr-only">
+                            {` (${log.auditable_public_id})`}
+                          </span>
+                        )}
                       </span>,
                       <span
                         key="u"
@@ -363,6 +373,11 @@ export function AuditLogExplorer({
                         title={log.user?.public_id ?? undefined}
                       >
                         {log.user?.name ?? "—"}
+                        {log.user?.public_id && (
+                          <span className="sr-only">
+                            {` (${log.user.public_id})`}
+                          </span>
+                        )}
                       </span>,
                       <span
                         key="ip"

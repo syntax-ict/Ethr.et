@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
@@ -28,6 +28,13 @@ export default function DashboardError({
   reset: () => void;
 }) {
   const { t } = useT();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // The page content was replaced by this one, so focus lands on the message
+  // instead of on a page that changed silently.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     // Guarded on the DSN so a build without one carries no Sentry code (see
@@ -49,15 +56,21 @@ export default function DashboardError({
         />
       </div>
 
-      <h2 className="mt-5 text-xl font-semibold tracking-tight text-foreground">
-        {t("error.title", "Something went wrong")}
-      </h2>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        {t(
-          "error.description",
-          "This page failed to load. Your work elsewhere in the app is unaffected.",
-        )}
-      </p>
+      <div role="alert" className="flex flex-col items-center">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-5 text-xl font-semibold tracking-tight text-foreground outline-none"
+        >
+          {t("error.title", "Something went wrong")}
+        </h2>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+          {t(
+            "error.description",
+            "This page failed to load. Your work elsewhere in the app is unaffected.",
+          )}
+        </p>
+      </div>
 
       {error.digest && (
         <p className="mt-3 font-mono text-xs text-muted-foreground">

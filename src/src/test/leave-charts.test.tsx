@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { render, renderHook, screen, within } from "@testing-library/react";
+import { useSeriesMotion } from "@/components/dashboard/chart-theme";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -119,6 +120,40 @@ describe("leaveDaysPerMonth", () => {
     expect(months[11].month).toEqual({ year: 2019, month: 2 });
     expect(months[9].month).toEqual({ year: 2018, month: 13 });
     expect(months[0].month).toEqual({ year: 2018, month: 4 });
+  });
+});
+
+// recharts is mocked above and draws nothing in jsdom, so the prop every
+// series spreads is read from the helper the charts share.
+describe("useSeriesMotion", () => {
+  const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
+  afterEach(() => {
+    if (original) Object.defineProperty(window, "matchMedia", original);
+    else delete (window as { matchMedia?: unknown }).matchMedia;
+  });
+
+  function reduced(matches: boolean) {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: () => ({
+        matches,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    });
+  }
+
+  it("lets a series animate unless the reader asked for reduced motion", () => {
+    reduced(false);
+    const { result } = renderHook(() => useSeriesMotion());
+    expect(result.current).toEqual({ isAnimationActive: true });
+  });
+
+  it("switches series animation off under reduced motion", () => {
+    reduced(true);
+    const { result } = renderHook(() => useSeriesMotion());
+    expect(result.current).toEqual({ isAnimationActive: false });
   });
 });
 

@@ -106,7 +106,13 @@ describe("<ShiftCoverageCharts>", () => {
       await screen.findByRole("heading", { name: "People by day" }),
     ).toBeInTheDocument();
     // 2 shifts x 7 days of cells.
-    expect(screen.getAllByRole("img")).toHaveLength(14);
+    // The hours chart beside it is a named picture too, so count cells.
+    expect(screen.getAllByRole("img", { name: /: \d+ people$/ })).toHaveLength(
+      14,
+    );
+    expect(
+      screen.getByRole("img", { name: "Planned and covered hours" }),
+    ).toBeInTheDocument();
     const full = screen.getAllByRole("img", {
       name: /^Day shift, .*: 4 people$/,
     });

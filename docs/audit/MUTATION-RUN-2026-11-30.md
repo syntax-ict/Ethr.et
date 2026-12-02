@@ -700,7 +700,7 @@ and the same for the other five names. The same first pass succeeded in the othe
 
 1. Re-read the bucket A survivors, class by class, and for each add a golden case typed from the rule register or record why no case can tell the change apart. Never weaken a mutation or loosen a case to clear a row.
 2. Decide what to do about timeouts: count them as caught, report them apart, or raise the allowance and re-run the groups with the most (`shifts`, `overtime`, `calendar`).
-   Done 2026-12-02: the allowance is 2.4 times the first pass, every timeout is named, and all eight groups were re-run (185 timeouts became 11; tested over mutants 60.3%). [BASELINE 25cv](BASELINE.md).
+   Done 2026-12-02: the allowance is 2.4 times the first pass, every timeout is named, and all eight groups were re-run (185 timeouts became 11; tested over mutants 60.3%). [BASELINE 25cx](BASELINE.md).
 3. Run the ordinary-test suite (`phpunit.mutation.xml`) over the same groups for comparison; only `overtime` has both figures.
 4. Diagnose `PayslipRestatedTest` (the empty payslip rows under `--parallel`), which cost the `payroll-parts` job its first attempt.
 5. Find out why `AttendanceRules` produced no mutants and why `shifts` reported six files.

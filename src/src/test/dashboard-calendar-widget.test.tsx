@@ -12,14 +12,14 @@ import { todayEthiopian, toGregorian } from "@/lib/calendar/ethiopian";
  * nothing out, so the phone size is pinned by the classes that make it: 44 px
  * (the `touch` token, WCAG 2.5.8) below `sm`, the tighter header size above.
  */
-function renderWidget() {
+function renderWidget(upcomingHolidays: unknown[] = []) {
   server.use(
     http.get("*/api/v1/dashboard/employee", () =>
       HttpResponse.json({
         attendance_today: { status: "not_checked_in" },
         leave_balances: [],
         latest_payslip: null,
-        upcoming_holidays: [],
+        upcoming_holidays: upcomingHolidays,
         pending_approvals: 0,
       }),
     ),
@@ -53,6 +53,45 @@ describe("<CalendarWidget>", () => {
       expect(await screen.findByText(expected)).toBeInTheDocument();
     } finally {
       localStorage.setItem("locale", "en");
+      localStorage.removeItem("ethr.calendar");
+    }
+  });
+
+  // A day with no handler was a focus stop that did nothing, 28 to 31 of them
+  // per month (W-15). Only the header controls are buttons now.
+  for (const calendar of ["gregorian", "ethiopian"]) {
+    it(`draws no day as a button and marks today, in the ${calendar} month`, async () => {
+      localStorage.setItem("ethr.calendar", calendar);
+      try {
+        renderWidget();
+        await screen.findByRole("button", { name: "Next month" });
+
+        const names = screen
+          .getAllByRole("button")
+          .map((b) => b.getAttribute("aria-label"));
+        expect(names).toEqual(["Previous month", "Next month"]);
+        const todayCells = document.querySelectorAll('[aria-current="date"]');
+        expect(todayCells).toHaveLength(1);
+        expect(todayCells[0].tagName).not.toBe("BUTTON");
+      } finally {
+        localStorage.removeItem("ethr.calendar");
+      }
+    });
+  }
+
+  it("keeps a holiday's name reachable without a mouse, as hidden text in its day", async () => {
+    localStorage.setItem("ethr.calendar", "gregorian");
+    try {
+      const now = new Date();
+      const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-15`;
+      renderWidget([{ date, name: "Test Holiday", name_am: null }]);
+
+      await screen.findAllByText("Test Holiday");
+      // A separator keeps it from being read against the day number.
+      const inDay = screen.getByText(", Test Holiday");
+      expect(inDay).toHaveClass("sr-only");
+      expect(inDay?.parentElement).toHaveAttribute("title", "Test Holiday");
+    } finally {
       localStorage.removeItem("ethr.calendar");
     }
   });

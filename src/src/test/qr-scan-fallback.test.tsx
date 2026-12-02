@@ -101,6 +101,29 @@ describe("QR scan page — camera fallback (GAP-FIX-7)", () => {
     });
 
     expect(await screen.findByText(/Abebe Kebede/)).toBeInTheDocument();
+    // The result arrives inside a live region, so it is announced.
+    expect(
+      screen.getByText(/Abebe Kebede/).closest('[role="status"]'),
+    ).not.toBeNull();
+  });
+
+  it("announces a refused scan as an alert", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, "post").mockRejectedValue(new Error("refused"));
+
+    renderPage();
+    await user.click(
+      screen.getByRole("button", { name: /enter qr code manually/i }),
+    );
+    await user.type(
+      screen.getByPlaceholderText(/type or paste the qr code text/i),
+      "QR-TOKEN-123",
+    );
+    await user.click(screen.getByRole("button", { name: /^submit$/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/try again/i),
+    );
   });
 
   it("does not submit an empty manual token", async () => {

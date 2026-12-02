@@ -66,6 +66,20 @@ final class AbsenceWindow
     }
 
     /**
+     * AR-ABS-11 alone, for a live figure about today: may a workday on this
+     * day be read as absent? Today is not over, so AR-ABS-04's yesterday clip
+     * and AR-ABS-10's span test do not apply to a presence share, but a day
+     * before the attendance start date, or an organisation with none, expects
+     * no one.
+     */
+    public function countsOn(int $tenantId, string $day): bool
+    {
+        $start = $this->startDate($tenantId);
+
+        return $start !== null && $day >= $start;
+    }
+
+    /**
      * The inclusive [first, last] days of the span that can hold an absence,
      * or null when none can.
      *

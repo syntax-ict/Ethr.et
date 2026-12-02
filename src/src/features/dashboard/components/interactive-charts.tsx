@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   ChartCard,
+  ChartPicture,
   ChartTable,
   type ChartView,
 } from "@/components/dashboard/chart-card";
@@ -37,6 +38,7 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { dayKeyLabel } from "@/app/(dashboard)/analytics/axis-format";
 import { cn } from "@/lib/utils";
@@ -139,6 +141,7 @@ function OrganisationAttendance({ view }: { view: ChartView }) {
     useExecutiveAttendance(useThisMonth());
   const { t, locale } = useT();
   const { calendar } = useCalendar();
+  const motion = useSeriesMotion();
 
   if (isLoading) return <Skeleton className={cn(CHART_HEIGHT, "rounded-lg")} />;
   // A failed request is not "no attendance this month".
@@ -181,8 +184,13 @@ function OrganisationAttendance({ view }: { view: ChartView }) {
     );
   }
 
+  const pictureName = [
+    t("dashboard.analytics_overview", "Analytics Overview"),
+    t("dashboard.chart_attendance", "Attendance"),
+  ].join(", ");
+
   return (
-    <div className={CHART_HEIGHT}>
+    <ChartPicture className={CHART_HEIGHT} label={pictureName}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={days}
@@ -222,10 +230,11 @@ function OrganisationAttendance({ view }: { view: ChartView }) {
             strokeWidth={2}
             fill="url(#dash-org-present)"
             activeDot={{ r: 4, strokeWidth: 0 }}
+            {...motion}
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartPicture>
   );
 }
 
@@ -234,6 +243,7 @@ function HeadcountByDepartment({ view }: { view: ChartView }) {
   const { data, isLoading, isError, refetch } =
     useExecutiveOverview(useThisMonth());
   const { t } = useT();
+  const motion = useSeriesMotion();
 
   if (isLoading) return <Skeleton className={cn(CHART_HEIGHT, "rounded-lg")} />;
   if (isError)
@@ -274,8 +284,13 @@ function HeadcountByDepartment({ view }: { view: ChartView }) {
     );
   }
 
+  const pictureName = [
+    t("dashboard.analytics_overview", "Analytics Overview"),
+    t("dashboard.chart_workforce", "Workforce"),
+  ].join(", ");
+
   return (
-    <div className={CHART_HEIGHT}>
+    <ChartPicture className={CHART_HEIGHT} label={pictureName}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={departments}
@@ -301,10 +316,11 @@ function HeadcountByDepartment({ view }: { view: ChartView }) {
             fill={seriesColor(0)}
             radius={[0, 6, 6, 0]}
             maxBarSize={22}
+            {...motion}
           />
         </BarChart>
       </ResponsiveContainer>
-    </div>
+    </ChartPicture>
   );
 }
 
@@ -313,6 +329,7 @@ function TeamAttendanceTrend({ view }: { view: ChartView }) {
     useTeamAttendanceSummary("weekly");
   const { t } = useT();
   const { formatWeekday } = useDateFormatters();
+  const motion = useSeriesMotion();
 
   if (isLoading) return <Skeleton className={cn(CHART_HEIGHT, "rounded-lg")} />;
   if (isError)
@@ -392,7 +409,13 @@ function TeamAttendanceTrend({ view }: { view: ChartView }) {
       <ChartLegend
         items={series.map((s) => ({ label: s.label, color: s.color }))}
       />
-      <div className="h-56">
+      <ChartPicture
+        className="h-56"
+        label={[
+          t("dashboard.analytics_overview", "Analytics Overview"),
+          t("dashboard.team_this_week", "Your team this week"),
+        ].join(", ")}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
@@ -414,11 +437,12 @@ function TeamAttendanceTrend({ view }: { view: ChartView }) {
                 fill={s.color}
                 radius={index === series.length - 1 ? [4, 4, 0, 0] : 0}
                 maxBarSize={28}
+                {...motion}
               />
             ))}
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </ChartPicture>
     </div>
   );
 }
