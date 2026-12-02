@@ -44,7 +44,11 @@ import {
   reportMonthRange,
   type ReportMonth,
 } from "@/features/reports/components/report-month-picker";
-import { useCalendar } from "@/lib/calendar/calendar-context";
+import {
+  useCalendar,
+  type CalendarSystem,
+} from "@/lib/calendar/calendar-context";
+import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
 
 type T = ReturnType<typeof useT>["t"];
 
@@ -250,18 +254,53 @@ function forMonth(config: ReportConfig, month: ReportMonth): ReportConfig {
   }
 }
 
+/** `2026-10` for a Gregorian month, `et-2019-02` for an Ethiopian one. */
+function formatReportMonth(month: ReportMonth): string {
+  const prefix = month.calendar === "ethiopian" ? "et-" : "";
+  return `${prefix}${month.year}-${String(month.month).padStart(2, "0")}`;
+}
+
+/** The month in the address, or this month when it is not one of `calendar`. */
+function parseReportMonth(raw: string, calendar: CalendarSystem): ReportMonth {
+  const match = /^(et-)?(\d{4})-(\d{2})$/.exec(raw);
+  if (match) {
+    const parsed = {
+      calendar: match[1] ? ("ethiopian" as const) : ("gregorian" as const),
+      year: Number(match[2]),
+      month: Number(match[3]),
+    };
+    const lastMonth = parsed.calendar === "ethiopian" ? 13 : 12;
+    if (
+      parsed.calendar === calendar &&
+      parsed.year >= 1900 &&
+      parsed.year <= 2200 &&
+      parsed.month >= 1 &&
+      parsed.month <= lastMonth
+    ) {
+      return parsed;
+    }
+  }
+  return currentReportMonth(calendar);
+}
+
 export function QuickTab() {
   const { t } = useT();
   const presets = useReportPresets();
   const generate = useGenerateReport();
   const { calendar } = useCalendar();
-  const [picked, setPicked] = useState<ReportMonth>(() =>
-    currentReportMonth(calendar),
-  );
-  // Switching calendar starts again from this month in the new calendar: a
-  // Gregorian month number means nothing as an Ethiopian one.
-  const month =
-    picked.calendar === calendar ? picked : currentReportMonth(calendar);
+  // The month lives in the address as `?month=2026-10`, or `et-2019-02` for an
+  // Ethiopian one, so a reload or a shared link keeps it. Anything that is not
+  // a month of the viewer's calendar falls back to this month, which is also
+  // what switching calendar does: a Gregorian month number means nothing as an
+  // Ethiopian one.
+  const address = useQueryFilters({ month: "" });
+  const month = parseReportMonth(address.values.month, calendar);
+  const setPicked = (next: ReportMonth) => {
+    const current = currentReportMonth(next.calendar);
+    const isCurrent =
+      next.year === current.year && next.month === current.month;
+    address.set({ month: isCurrent ? "" : formatReportMonth(next) });
+  };
   const [running, setRunning] = useState<string | null>(null);
   // The settings the result on screen was run with, for its printed period.
   const [ranWith, setRanWith] = useState<ReportConfig | undefined>(undefined);
