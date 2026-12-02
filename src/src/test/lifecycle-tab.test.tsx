@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -129,5 +135,51 @@ describe("<LifecycleTab>", () => {
     });
     expect(bodies[0].effective_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     await waitFor(() => expect(listCalls).toBe(2));
+  });
+
+  it("makes the new-status choice one tab stop, and the arrow keys move and check it", async () => {
+    server.use(
+      hrAdmin(),
+      http.get(TRANSITIONS_URL, () => HttpResponse.json([])),
+    );
+
+    const user = userEvent.setup();
+    renderTab("probation");
+
+    await user.click(
+      await screen.findByRole("button", { name: /Transition Status/ }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const group = within(dialog).getByRole("radiogroup", {
+      name: /New Status/,
+    });
+    const radios = within(group).getAllByRole("radio");
+    expect(radios).toHaveLength(2);
+    expect(radios.filter((r) => r.tabIndex === 0)).toHaveLength(1);
+
+    await user.click(within(group).getByRole("radio", { name: "Confirmed" }));
+    expect(
+      within(group).getByRole("radio", { name: "Confirmed" }),
+    ).toBeChecked();
+
+    // Radix moves focus a tick after keydown and checks the option that
+    // receives it only while the arrow key is still down; user.keyboard()
+    // releases the key first, so hold it for the length of the check.
+    const confirmed = within(group).getByRole("radio", { name: "Confirmed" });
+    fireEvent.keyDown(confirmed, { key: "ArrowRight" });
+    await waitFor(() =>
+      expect(
+        within(group).getByRole("radio", { name: "Terminated" }),
+      ).toBeChecked(),
+    );
+    fireEvent.keyUp(document.activeElement ?? confirmed, { key: "ArrowRight" });
+    expect(
+      within(group).getByRole("radio", { name: "Confirmed" }),
+    ).not.toBeChecked();
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .filter((r) => r.tabIndex === 0),
+    ).toHaveLength(1);
   });
 });

@@ -88,6 +88,7 @@ function ConsoleSupportInner() {
             {t("support.console_title", "Requests passed to ETHR")}
           </CardTitle>
           <StatusFilter
+            label={t("support.console_title", "Requests passed to ETHR")}
             filters={filters}
             value={status}
             onChange={(v) => {
