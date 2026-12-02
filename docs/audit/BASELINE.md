@@ -6089,6 +6089,63 @@ Beside the 25, the other operands the list does not separate were tried and each
 
 The register now has 128 rows, 16 of them Undecided. Guide 13's counts are updated. No case was added and no code changed.
 
+### 25cr. The days group: 28 surviving mutants now fail a test (2026-12-01)
+
+**Why.** The first mutation run ([25bz](#25bz-the-first-mutation-run-of-the-accuracy-suite-scores-and-1131-survivors-listed-2026-11-30)) left 51 mutants of `ExpectedDays.php` (14) and `TimesheetLedger.php` (37) that neither the accuracy suite nor the ordinary suite caught. [`MUTATION-DAYS-TRIAGE-2026-12-01.md`](MUTATION-DAYS-TRIAGE-2026-12-01.md) sorts them by reading the source, with the diff of each mutant, and gives the scenario for each group.
+
+**The triage.** 23 EQUIVALENT (no input to any public method changes a result, with the argument for each: memo keys that no branch id can collide with, a `?? false` that is never reached, `(int)` casts on a typed sum, a tripwire that a single mutant cannot trip), 13 KILLABLE-RULE, 7 KILLABLE-NO-RULE and 8 KILLABLE-GUARD. The 28 killable mutants fall into 16 groups.
+
+| File | EQUIVALENT | KILLABLE-RULE | KILLABLE-NO-RULE | KILLABLE-GUARD | Total |
+|---|---:|---:|---:|---:|---:|
+| `ExpectedDays.php` | 9 | 0 | 0 | 5 | 14 |
+| `TimesheetLedger.php` | 14 | 13 | 7 | 3 | 37 |
+| **Total** | **23** | **13** | **7** | **8** | **51** |
+
+**What was built (tests only, no application code changed).**
+- One golden case, `GC-ABS-009` (AR-ABS-05): a person with no punches on Tuesday 2026-10-13, read on Friday 2026-10-16, in an organisation whose only other record is dated 2026-10-15, after the day read. The day is not absent. To make the oracle agree, `tests/Accuracy/Oracle/CaseAdapter.php` now counts a peer as attendance in the period only when the peer is `true` or dated on one of the days read; before, any peer of any date counted. Every existing case uses `peer => true` or a peer on the day read, so none moved.
+- 14 new ordinary tests and assertions added to three existing ones, in `tests/Feature/Attendance/TimesheetLedgerTest.php` and `ExpectedDaysTest.php` (the mutation suite collects that directory). Expected values come from the register rule each names, worked by hand before the code ran; none was changed after a run.
+
+**Proof, by hand.** For each of the 28 ids the mutant's own diff from the run's detail output was applied to the application file, only the targeted test run, and the file restored (`git diff -- api/app` is empty). All 28 fail a test.
+
+| Id | File:line | Mutator | Test that failed |
+|---|---|---|---|
+| `6b4dd2fad04187a9` | `ExpectedDays.php:211` | RemoveNullSafeOperator | leaveBetween reads a request whose leave type is not visible as plain paid leave |
+| `00f9e21f701f0e30` | `ExpectedDays.php:213` | IdenticalToNotIdentical | leaveBetween names each covered day once, with whether the type is paid |
+| `e0bf59dd15439a73` | `ExpectedDays.php:213` | BooleanOrToBooleanAnd | the same, and the not-visible type test |
+| `eb4bc4066ac00bb7` | `ExpectedDays.php:213` | RemoveArrayItem | the same |
+| `d88b7b265922d86c` | `ExpectedDays.php:216` | MaxToMin | leaveBetween names each covered day once |
+| `be859acda24eca93` | `TimesheetLedger.php:102` | BooleanOrToBooleanAnd | returns the days and no rows when given no employees |
+| `b34e9c5f7eca5fba` | `TimesheetLedger.php:160` | MinToMax | golden case GC-ABS-009 |
+| `7863caa8089a0f1e` | `TimesheetLedger.php:167` | CoalesceRemoveLeft | a person with no branch beside a person in branch 1 |
+| `eb8eddc5dfae1d38` | `TimesheetLedger.php:167` | IncrementInteger | the same |
+| `c6f1dd9efd161ca5` | `TimesheetLedger.php:173` | BooleanAndToBooleanOr | no overtime day for a record never checked out |
+| `192f4783af3c45e9` | `TimesheetLedger.php:177` | CoalesceRemoveLeft | work on a rotation's rest day is rest day overtime |
+| `bcba67a04662d85a` | `TimesheetLedger.php:254` | NotIdenticalToIdentical | a record that holds no punch is not attended |
+| `ef0c102a1d33f361` | `TimesheetLedger.php:453` | NotIdenticalToIdentical | the same (`check_ok`) |
+| `cc39d06faaf95cfa` | `TimesheetLedger.php:269` | BooleanOrToBooleanAnd | a day that is late and leaves early counts as an early day |
+| `07d7034975df563c` | `TimesheetLedger.php:269` | IncrementInteger | the same |
+| `86270e599af3da42` | `TimesheetLedger.php:276` | FalseToTrue | no punch on a day off is rated late or early |
+| `1a5cebd2fb0a2778` | `TimesheetLedger.php:277` | FalseToTrue | the same |
+| `90d4285c8dba8c60` | `TimesheetLedger.php:356` | DecrementInteger | the minutes short of the schedule, day by day |
+| `a1a7644670d8518a` | `TimesheetLedger.php:356` | IncrementInteger | the same |
+| `b4aebbcf195b37ec` | `TimesheetLedger.php:390` | IncrementInteger | the same |
+| `5fd37721a5fa023e` | `TimesheetLedger.php:359` | DecrementInteger | a shift's scheduled minutes, in the cell and in the total |
+| `0b65329fc94014bb` | `TimesheetLedger.php:359` | IncrementInteger | the same |
+| `ae9ea23ba03bb20e` | `TimesheetLedger.php:364` | RemoveArrayItem | a shift recorded twice is counted once and listed as passed over |
+| `87191b29186a28bb` | `TimesheetLedger.php:378` | DecrementInteger | days employed run from the hire date to the end of the period |
+| `c141e37d29102529` | `TimesheetLedger.php:378` | IncrementInteger | the same |
+| `6533f28ea39c36c6` | `TimesheetLedger.php:406` | CoalesceRemoveLeft | each workday of an approved request is a leave day under its code |
+| `395c7e763f4302f6` | `TimesheetLedger.php:493` | CoalesceRemoveLeft | a missed punch is read before a conflict on the same day |
+| `8b0f1a24b13b8cdb` | `TimesheetLedger.php:494` | SmallerToGreaterOrEqual | the same |
+
+**Three behaviours with no register rule, pinned as they are** (each test carries the comment "Characterisation, no register rule" and what it pins): short minutes, the early count of a late day, and the M code with its ranking against a conflict. They are now Implemented rows in [`ATTENDANCE-RULES.md`](../ATTENDANCE-RULES.md): AR-MIN-11 (short minutes: scheduled less worked, never negative, an absent day in full, per day), AR-STATUS-09 (a late day that also leaves early is counted in both `late_days` and `early_days`, its letter is L) and AR-ABS-09 (the M code and the ranking missed punch, automatic check-out, absence, the rest). Implemented means the code does it and no document states it; none of the three was ruled.
+
+**One Undecided row.** AR-ABS-10: for the month in progress the code counts attendance only up to yesterday, so an organisation whose only record in the period is today's has no absences on the earlier workdays, while AR-ABS-05 says "in the period". It is item 19 of "Waiting for a decision". Guide 12 has its case count (102), the AR-ABS-05 row (GC-ABS-008, GC-ABS-009) and its list of rules with no case updated by hand; the table was not regenerated.
+
+**Not done, by design.** The 23 EQUIVALENT mutants get no test. The three memo mutants could be killed only by a call-count spy on `HolidayService`, which would pin an internal detail. `is_paid` in `leaveBetween()`'s answer is read by no caller; the test pins it, and deleting the key would be the other way to retire three of the mutants. The `ExpectedDays` branch for a request whose leave type is hidden by the tenant scope is reached in a test only through a type of another organisation: a hard delete cascades to the request, and SQLite ignores the foreign key switch inside the test's transaction.
+
+**Runs.** `./scripts/gates.sh accuracy`: 875 passed, 36 skipped (1408 assertions), including GoldenCasesTest and OracleCasesTest for GC-ABS-009 and RegisterConsistencyTest. `tests/Feature/Attendance` and `tests/Unit` together: 811 passed, 3 incomplete (the three known findings of [25ci](#25ci-seven-attendance-gaps-put-into-the-register-as-undecided-and-what-lateness-reads-after-a-shift-or-a-holiday-changes-2026-12-01)), 0 failed. Pint passes on the changed test files; the docs gate passes. The full backend suite and the frontend gates were not run in this worktree.
+
 ### 25cs. Absences read through one window: AR-ABS-10 and AR-ABS-11 (2026-12-01)
 
 **Why.** Five readers decided on their own when a missing record is an absence, and none asked what the owner's ruling of 2026-12-01 asks. Payroll, the timesheet and reconciliation counted any row of the span, voided or without a punch, as proof that the organisation records attendance (`PayrollEngine::attendanceInUse`), so one voided test punch made every employee absent there and not in the absence report, which already filtered both. No reader had a start date: an organisation that began on the 15th showed every employee absent on days 1 to 14, about ten workdays each, and in `required` mode payroll approval was refused until HR filed leave or corrections for every one of them. The employee timeline read neither rule and called today absent. The ruling is `AR-ABS-10` and `AR-ABS-11` in [ATTENDANCE-RULES.md](../ATTENDANCE-RULES.md).
@@ -6106,5 +6163,7 @@ Readers: `PayrollEngine::unexplainedAbsences` and `unexplainedAbsencesFor` (so t
 **Existing tests changed, none by weakening an assertion.** Five of them read absences before an organisation's first record, and now give the fixture an explicit start date, which keeps what the test was about: `AbsenceReportTest` "the span is cut to the last 92 days" (HR date 2026-01-01); `ReportHonestyTest`, the `rhAbsences()` fixture of three tests (2026-07-01); `ReportPackTest`, four timesheet tests through `rpTrackedFrom()` (2026-10-01); `ExecutiveMetricCorrectnessTest` "the attendance rate counts today in people" (2026-10-01); `AlertThresholdTest` "includes a breached threshold in the digest email" (2026-10-01, or three people are not expected and the rate is null). One test changed its expectation because the rule did: `ExpectedDaysTest` "the timeline says why a day without attendance is not an absence" read today (16 October) as `absent` and counted it in `totals.absent` (2); it now reads `upcoming` and counts 1, which is AR-ABS-04.
 
 **Accuracy.** `AR-ABS-10` and `AR-ABS-11` are register rows, Decided, with the ruling's wording. Four golden cases (`GC-ABS-010` to `013`) carry hand values typed from the rule text: a voided peer record only; a first record on the 15th; HR's date over an earlier test punch; today's record not yet counting. The harness takes `peer` as a list of dates, `peer_voided` and `attendance_start`; the oracle models the rule from the register alone (span, qualifying days, start) and `DayClassifier::absent` gained the start. No hand value and no oracle line was changed to make the engine agree, and the engine and the oracle agree on all four. The generated months were not changed: their peer record is on the month's first working day, so the derived start did not move any day.
+
+**Merged with [25cr](#25cr-the-days-group-28-surviving-mutants-now-fail-a-test-2026-12-01).** 25cr landed first with AR-ABS-10 as an Undecided row and its own reading of `peer` in the oracle. This ruling replaces both: the register row is the Decided one above, and the oracle reads `peer` through the span and the start. 25cr's `GC-ABS-009` (a peer record dated after the days read) keeps its hand value and now cites AR-ABS-10 beside AR-ABS-05, since "a record dated outside the span never counts" is the rule it exercises.
 
 **Not done or not verified.** The migration was not run on MariaDB here (done by the owner's side). The new settings field was not seen in a browser. The page's own vitest (`settings-help-standard`) and `tsc` first failed on this checkout because `@radix-ui/react-radio-group` was missing from its copied `node_modules`; after `npm ci` both passed, and `./scripts/gates.sh quick` ended "All gates passed". The am and om wording of the four new strings was not read by a native speaker. Saving `attendance_start_date` bumps `DashboardCacheVersion`, so the dashboard's cached rate does not keep the old start date; a settings test pins it. Regenerating the API contract locally also rewrote `PayrollRunTrail.created_at` and `Position.access_role` (the local database differs from CI's); those hunks were left out of `generated.ts` and `api-reference.json`, which carry only this change.

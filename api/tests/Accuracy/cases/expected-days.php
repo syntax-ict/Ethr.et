@@ -33,6 +33,8 @@ return [
     $case('GC-ABS-006', ['AR-ABS-04'], 'register', ['class' => 'workday', 'code' => null], ['now' => '10:00']),
     $case('GC-ABS-007', ['AR-ABS-03', 'AR-ABS-04'], '05 HOL-003', ['class' => 'workday', 'code' => 'A'], ['setup' => ['peer' => true, 'holiday_elsewhere' => true]]),
     $case('GC-ABS-008', ['AR-ABS-05'], 'register', ['class' => 'workday', 'code' => null], ['setup' => []]),
+    // AR-ABS-10: the only other record is dated after the days read, so it never counts and nothing was recorded.
+    $case('GC-ABS-009', ['AR-ABS-05', 'AR-ABS-10'], 'register', ['class' => 'workday', 'code' => null], ['now' => '+3 10:00', 'setup' => ['peer' => '2026-10-15']]),
     // AR-ABS-10: the only record of the organisation is a peer's voided one, with punches. Nothing was recorded.
     $case('GC-ABS-010', ['AR-ABS-10', 'AR-ABS-04'], 'register', ['class' => 'workday', 'code' => null], ['setup' => ['peer_voided' => true]]),
     // AR-ABS-11: attendance starts with the organisation's first record, 15 October. No workday before it is absent; the day itself is.
