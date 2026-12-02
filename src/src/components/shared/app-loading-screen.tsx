@@ -56,6 +56,7 @@ export function AppLoadingScreen({
           <>
             <p
               id={LABEL_ID}
+              role="status"
               data-labels={JSON.stringify(labels)}
               suppressHydrationWarning
               className="text-sm text-muted-foreground"
@@ -65,7 +66,9 @@ export function AppLoadingScreen({
             <script dangerouslySetInnerHTML={{ __html: SWAP_SCRIPT }} />
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">{label}</p>
+          <p role="status" className="text-sm text-muted-foreground">
+            {label}
+          </p>
         )}
       </div>
     </div>

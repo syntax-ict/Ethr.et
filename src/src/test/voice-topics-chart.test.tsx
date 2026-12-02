@@ -115,6 +115,14 @@ describe("voice topics chart", () => {
       "data-layout",
       "vertical",
     );
+    // The drawing carries the card's name; the card's controls stay outside it.
+    const picture = within(card).getByRole("img", { name: "What it is about" });
+    expect(picture).toContainElement(within(card).getByTestId("bar-chart"));
+    expect(
+      within(card)
+        .getByRole("button", { name: "Show as table" })
+        .closest('[role="img"]'),
+    ).toBeNull();
     // Sideways, the count axis is the X axis: whole mentions only.
     expect(within(card).getByTestId("x-axis")).toHaveAttribute(
       "data-allow-decimals",
@@ -131,6 +139,26 @@ describe("voice topics chart", () => {
         .map((th) => th.textContent),
     ).toEqual(["Topic", "Mentions"]);
     expect(within(table).getAllByRole("row")[1]).toHaveAccessibleName(/7$/);
+  });
+
+  it("keeps the Retry button of a failed pulse card out of any image", async () => {
+    server.use(
+      http.get(
+        "*/api/v1/voice/pulse/insights",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+      http.get("*/api/v1/voice/concerns", () =>
+        HttpResponse.json({
+          data: [],
+          meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 },
+          counts: { new: 0, in_review: 0, resolved: 0, closed: 0 },
+        }),
+      ),
+    );
+    renderPage();
+
+    const retry = await screen.findByRole("button", { name: /try again/i });
+    expect(retry.closest('[role="img"]')).toBeNull();
   });
 
   it("keeps the empty sentence when no topic has enough answers", async () => {

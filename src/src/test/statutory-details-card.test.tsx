@@ -57,6 +57,14 @@ describe("<StatutoryDetailsCard>", () => {
       await screen.findByLabelText("Employer TIN"),
       "00-1234 5678",
     );
+    expect(screen.getByLabelText("Employer TIN")).toHaveAttribute(
+      "autocomplete",
+      "off",
+    );
+    expect(screen.getByLabelText("Employer TIN")).toHaveAttribute(
+      "spellcheck",
+      "false",
+    );
     await user.type(screen.getByLabelText("Tax centre"), "Bole Medium");
     await user.click(screen.getByRole("combobox", { name: /pension scheme/i }));
     await user.click(

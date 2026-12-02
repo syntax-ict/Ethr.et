@@ -31,6 +31,7 @@ import { ErrorState } from "@/components/shared/error-state";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { useRequestableLeaveTypes, type LeaveType } from "@/features/leave/api";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
+import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
 import { useT } from "@/lib/i18n/useT";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import {
@@ -72,6 +73,19 @@ function settlingTypes(types: LeaveType[]): LeaveType[] {
   );
 }
 
+/** A `YYYY-MM-DD` that is a day on the calendar: not `2026-02-31`, not text. */
+function isRealDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [+match[1], +match[2], +match[3]];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 function monthToDate(): ReconciliationPeriod {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -91,9 +105,26 @@ function monthToDate(): ReconciliationPeriod {
 export function ReconcilePanel() {
   const { t } = useT();
   const { formatDate } = useDateFormatters();
-  const [draft, setDraft] = useState<ReconciliationPeriod>(monthToDate);
-  const [period, setPeriod] = useState<ReconciliationPeriod>(draft);
-  const [stateFilter, setStateFilter] = useState<StateFilter>("blocking");
+  // The applied period and the state filter live in the address, so a reload
+  // or a shared link keeps them. What is typed before Apply stays in `draft`.
+  // `tab` and `page` belong to the payroll page around this panel.
+  const view = useQueryFilters(
+    { from: "", to: "", state: "blocking" },
+    { state: ["blocking", "all"] },
+  );
+  const stateFilter = view.values.state as StateFilter;
+  const addressStart = view.values.from;
+  const addressEnd = view.values.to;
+  const period = useMemo<ReconciliationPeriod>(
+    () =>
+      isRealDate(addressStart) &&
+      isRealDate(addressEnd) &&
+      addressStart <= addressEnd
+        ? { start: addressStart, end: addressEnd }
+        : monthToDate(),
+    [addressStart, addressEnd],
+  );
+  const [draft, setDraft] = useState<ReconciliationPeriod>(period);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [settling, setSettling] = useState<Row[] | null>(null);
 
@@ -132,16 +163,22 @@ export function ReconcilePanel() {
       <Card>
         <CardContent className="flex flex-wrap items-end gap-4 p-4">
           <div>
-            <Label>{t("payroll_reconciliation.period_start")}</Label>
+            <Label htmlFor="reconcile-period-start">
+              {t("payroll_reconciliation.period_start")}
+            </Label>
             <DualCalendarDateInput
+              id="reconcile-period-start"
               value={draft.start}
               onChange={(v) => setDraft((p) => ({ ...p, start: v }))}
               className="mt-1"
             />
           </div>
           <div>
-            <Label>{t("payroll_reconciliation.period_end")}</Label>
+            <Label htmlFor="reconcile-period-end">
+              {t("payroll_reconciliation.period_end")}
+            </Label>
             <DualCalendarDateInput
+              id="reconcile-period-end"
               value={draft.end}
               onChange={(v) => setDraft((p) => ({ ...p, end: v }))}
               className="mt-1"
@@ -151,16 +188,22 @@ export function ReconcilePanel() {
             variant="outline"
             onClick={() => {
               setSelected(new Set());
-              setPeriod(draft);
+              const current = monthToDate();
+              const isDefault =
+                draft.start === current.start && draft.end === current.end;
+              view.set({
+                from: isDefault ? "" : draft.start,
+                to: isDefault ? "" : draft.end,
+              });
             }}
-            disabled={!draft.start || !draft.end}
+            disabled={!draft.start || !draft.end || draft.start > draft.end}
           >
             {t("payroll_reconciliation.show")}
           </Button>
           <div className="ml-auto">
             <Select
               value={stateFilter}
-              onValueChange={(v) => setStateFilter(v as StateFilter)}
+              onValueChange={(v) => view.set({ state: v })}
             >
               <SelectTrigger
                 className="w-48"

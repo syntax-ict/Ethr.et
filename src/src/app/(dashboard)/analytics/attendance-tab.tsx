@@ -29,8 +29,13 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 import { Heatmap, HeatmapTable } from "@/components/dashboard/heatmap";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
@@ -58,6 +63,7 @@ export function AttendanceTab({
   const { formatWeekday } = useDateFormatters();
   // Under 480 px only every fourth hour is labelled over the heatmap.
   const narrow = useMediaQuery("(max-width: 479px)");
+  const motion = useSeriesMotion();
   const query = useExecutiveAttendance({ branchPublicId, ...range });
 
   // Every section below hides itself when it has no rows, so with no
@@ -152,62 +158,65 @@ export function AttendanceTab({
                       }))}
                     />
                   ) : (
-                    <ResponsiveContainer width="100%" height={300}>
-                      <AreaChart
-                        data={data.daily_trend}
-                        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                      >
-                        <defs>
-                          <linearGradient
-                            id="analytics-present"
-                            x1="0"
-                            y1="0"
-                            x2="0"
-                            y2="1"
-                          >
-                            <stop
-                              offset="0%"
-                              stopColor={STATUS_SERIES.present}
-                              stopOpacity={0.28}
-                            />
-                            <stop
-                              offset="100%"
-                              stopColor={STATUS_SERIES.present}
-                              stopOpacity={0}
-                            />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid {...gridProps} />
-                        <XAxis
-                          dataKey="date"
-                          {...axisProps}
-                          minTickGap={16}
-                          tickFormatter={(value) =>
-                            dayKeyLabel(value, calendar, locale)
-                          }
-                        />
-                        <YAxis
-                          {...axisProps}
-                          allowDecimals={false}
-                          width={44}
-                        />
-                        <Tooltip
-                          {...lineTooltipProps}
-                          labelFormatter={(label) =>
-                            dayKeyLabel(label, calendar, locale)
-                          }
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="present"
-                          name={t("dashboard.present", "Present")}
-                          stroke={STATUS_SERIES.present}
-                          strokeWidth={2}
-                          fill="url(#analytics-present)"
-                          activeDot={{ r: 4, strokeWidth: 0 }}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                    <ChartPicture>
+                      <ResponsiveContainer width="100%" height={300}>
+                        <AreaChart
+                          data={data.daily_trend}
+                          margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                        >
+                          <defs>
+                            <linearGradient
+                              id="analytics-present"
+                              x1="0"
+                              y1="0"
+                              x2="0"
+                              y2="1"
+                            >
+                              <stop
+                                offset="0%"
+                                stopColor={STATUS_SERIES.present}
+                                stopOpacity={0.28}
+                              />
+                              <stop
+                                offset="100%"
+                                stopColor={STATUS_SERIES.present}
+                                stopOpacity={0}
+                              />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid {...gridProps} />
+                          <XAxis
+                            dataKey="date"
+                            {...axisProps}
+                            minTickGap={16}
+                            tickFormatter={(value) =>
+                              dayKeyLabel(value, calendar, locale)
+                            }
+                          />
+                          <YAxis
+                            {...axisProps}
+                            allowDecimals={false}
+                            width={44}
+                          />
+                          <Tooltip
+                            {...lineTooltipProps}
+                            labelFormatter={(label) =>
+                              dayKeyLabel(label, calendar, locale)
+                            }
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="present"
+                            name={t("dashboard.present", "Present")}
+                            stroke={STATUS_SERIES.present}
+                            strokeWidth={2}
+                            fill="url(#analytics-present)"
+                            activeDot={{ r: 4, strokeWidth: 0 }}
+                            {...motion}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                   )
                 }
               </ChartCard>
@@ -281,24 +290,27 @@ export function AttendanceTab({
                     ) : (
                       <div className="flex flex-col items-center gap-6 sm:flex-row">
                         <div className="relative h-52 w-52 shrink-0">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                              <Pie
-                                data={sources}
-                                dataKey="count"
-                                nameKey="source"
-                                innerRadius={62}
-                                outerRadius={90}
-                                paddingAngle={2}
-                                strokeWidth={0}
-                              >
-                                {sources.map((_, i) => (
-                                  <Cell key={i} fill={seriesColor(i)} />
-                                ))}
-                              </Pie>
-                              <Tooltip {...tooltipProps} />
-                            </PieChart>
-                          </ResponsiveContainer>
+                          <ChartPicture className="h-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <PieChart>
+                                <Pie
+                                  data={sources}
+                                  dataKey="count"
+                                  nameKey="source"
+                                  innerRadius={62}
+                                  outerRadius={90}
+                                  paddingAngle={2}
+                                  strokeWidth={0}
+                                  {...motion}
+                                >
+                                  {sources.map((_, i) => (
+                                    <Cell key={i} fill={seriesColor(i)} />
+                                  ))}
+                                </Pie>
+                                <Tooltip {...tooltipProps} />
+                              </PieChart>
+                            </ResponsiveContainer>
+                          </ChartPicture>
                           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                             <span className="text-2xl font-semibold tabular-nums text-foreground">
                               {sourceTotal}

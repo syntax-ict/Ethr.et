@@ -26,16 +26,18 @@ import { toast } from "sonner";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { usePermissions } from "@/lib/hooks/usePermissions";
-import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { ChartCard, ChartTable, StatCard } from "@/components/dashboard";
+import { ChartPicture } from "@/components/dashboard/chart-card";
 import {
   axisProps,
   gridProps,
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -117,6 +119,7 @@ export default function VoiceInsightsPage() {
 function PulseOverview() {
   const { t } = useT();
   const { formatDayMonth } = useDateFormatters();
+  const motion = useSeriesMotion();
   // "Tikimt 22" or "2 Nov": the day the week starts, in the reader's calendar.
   const weekLabel = (week: string) => {
     const start = isoWeekStart(week);
@@ -215,58 +218,61 @@ function PulseOverview() {
                 />
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <AreaChart
-                  data={data?.trend ?? []}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient
-                      id="voice-pulse"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor={seriesColor(0)}
-                        stopOpacity={0.3}
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor={seriesColor(0)}
-                        stopOpacity={0}
-                      />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid {...gridProps} />
-                  <XAxis
-                    dataKey="week"
-                    {...axisProps}
-                    tickFormatter={weekLabel}
-                  />
-                  <YAxis
-                    {...axisProps}
-                    domain={[1, 5]}
-                    ticks={[1, 2, 3, 4, 5]}
-                    width={32}
-                  />
-                  <Tooltip
-                    {...lineTooltipProps}
-                    labelFormatter={(w) => weekLabel(String(w))}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="average"
-                    name={t("voice.average", "Average")}
-                    stroke={seriesColor(0)}
-                    fill="url(#voice-pulse)"
-                    strokeWidth={2}
-                    connectNulls={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <ChartPicture>
+                <ResponsiveContainer width="100%" height={260}>
+                  <AreaChart
+                    data={data?.trend ?? []}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="voice-pulse"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={seriesColor(0)}
+                          stopOpacity={0.3}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={seriesColor(0)}
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid {...gridProps} />
+                    <XAxis
+                      dataKey="week"
+                      {...axisProps}
+                      tickFormatter={weekLabel}
+                    />
+                    <YAxis
+                      {...axisProps}
+                      domain={[1, 5]}
+                      ticks={[1, 2, 3, 4, 5]}
+                      width={32}
+                    />
+                    <Tooltip
+                      {...lineTooltipProps}
+                      labelFormatter={(w) => weekLabel(String(w))}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="average"
+                      name={t("voice.average", "Average")}
+                      stroke={seriesColor(0)}
+                      fill="url(#voice-pulse)"
+                      strokeWidth={2}
+                      connectNulls={false}
+                      {...motion}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </ChartPicture>
             )
           }
         </ChartCard>
@@ -297,34 +303,45 @@ function PulseOverview() {
                   rows={topics}
                 />
               ) : (
-                <ResponsiveContainer
-                  width="100%"
-                  height={Math.max(200, topics.length * 36)}
-                >
-                  <BarChart
-                    data={topics}
-                    layout="vertical"
-                    margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
-                    barCategoryGap={8}
+                <ChartPicture>
+                  <ResponsiveContainer
+                    width="100%"
+                    height={Math.max(200, topics.length * 36)}
                   >
-                    <CartesianGrid {...gridProps} horizontal={false} vertical />
-                    <XAxis type="number" {...axisProps} allowDecimals={false} />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      {...axisProps}
-                      width={110}
-                    />
-                    <Tooltip {...tooltipProps} />
-                    <Bar
-                      dataKey="count"
-                      name={t("voice.mentions", "Mentions")}
-                      fill={seriesColor(0)}
-                      radius={[0, 6, 6, 0]}
-                      maxBarSize={22}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                    <BarChart
+                      data={topics}
+                      layout="vertical"
+                      margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
+                      barCategoryGap={8}
+                    >
+                      <CartesianGrid
+                        {...gridProps}
+                        horizontal={false}
+                        vertical
+                      />
+                      <XAxis
+                        type="number"
+                        {...axisProps}
+                        allowDecimals={false}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="name"
+                        {...axisProps}
+                        width={110}
+                      />
+                      <Tooltip {...tooltipProps} />
+                      <Bar
+                        dataKey="count"
+                        name={t("voice.mentions", "Mentions")}
+                        fill={seriesColor(0)}
+                        radius={[0, 6, 6, 0]}
+                        maxBarSize={22}
+                        {...motion}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartPicture>
               )
             }
           </ChartCard>
@@ -417,31 +434,27 @@ function ConcernQueue() {
           <Inbox className="h-4 w-4 text-primary" aria-hidden="true" />
           {t("voice.concerns", "Concerns")}
         </CardTitle>
-        <div
-          role="radiogroup"
-          className="inline-flex rounded-lg border bg-muted/40 p-0.5"
+        <RadioGroup
+          variant="segmented"
+          aria-label={t("voice.concerns", "Concerns")}
+          value={status}
+          onValueChange={(next) => {
+            const option = filters.find((f) => f.value === next);
+            if (!option) return;
+            queryFilters.set({ concern: option.value });
+            setPage(1);
+          }}
         >
           {filters.map((f) => (
-            <button
+            <RadioGroupItem
               key={f.value}
-              type="button"
-              role="radio"
-              aria-checked={status === f.value}
-              onClick={() => {
-                queryFilters.set({ concern: f.value });
-                setPage(1);
-              }}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                status === f.value
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+              value={f.value}
+              className="px-2.5 py-1 text-xs"
             >
               {f.label}
-            </button>
+            </RadioGroupItem>
           ))}
-        </div>
+        </RadioGroup>
       </CardHeader>
       <CardContent>
         {isLoading ? (

@@ -254,47 +254,53 @@ export default function QrScanPage() {
           </button>
         </div>
 
-        {/* Result states */}
-        {status === "success" && (
-          <Card className="border-success-edge">
-            <CardContent className="p-8 text-center space-y-3">
-              <CheckCircle2 className="mx-auto h-16 w-16 text-success animate-in zoom-in" />
-              <p className="text-xl font-bold">{message}</p>
-              {outcome && (
-                <div className="space-y-1">
-                  <p className="font-medium">{outcome.title}</p>
-                  {outcome.hint && (
-                    <p className="text-sm text-muted-foreground">
-                      {outcome.hint}
-                    </p>
-                  )}
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {t("attendance.mobile_page.redirecting")}
-              </p>
-            </CardContent>
-          </Card>
-        )}
+        {/* Result states. The two wrappers stay mounted so the result is text
+            arriving inside a live region, which a screen reader announces;
+            `empty:mb-0` keeps an empty one from adding a gap. */}
+        <div role="status" className="empty:mb-0">
+          {status === "success" && (
+            <Card className="border-success-edge">
+              <CardContent className="p-8 text-center space-y-3">
+                <CheckCircle2 className="mx-auto h-16 w-16 text-success animate-in zoom-in" />
+                <p className="text-xl font-bold">{message}</p>
+                {outcome && (
+                  <div className="space-y-1">
+                    <p className="font-medium">{outcome.title}</p>
+                    {outcome.hint && (
+                      <p className="text-sm text-muted-foreground">
+                        {outcome.hint}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {t("attendance.mobile_page.redirecting")}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
-        {status === "error" && (
-          <Card className="border-destructive-edge">
-            <CardContent className="p-8 text-center space-y-3">
-              <XCircle className="mx-auto h-16 w-16 text-destructive animate-in zoom-in" />
-              <p className="font-semibold">{message}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setStatus("idle");
-                  setMessage("");
-                }}
-              >
-                {t("attendance.scan_page.try_again")}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+        <div role="alert" className="empty:mb-0">
+          {status === "error" && (
+            <Card className="border-destructive-edge">
+              <CardContent className="p-8 text-center space-y-3">
+                <XCircle className="mx-auto h-16 w-16 text-destructive animate-in zoom-in" />
+                <p className="font-semibold">{message}</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setStatus("idle");
+                    setMessage("");
+                  }}
+                >
+                  {t("attendance.scan_page.try_again")}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
         {status === "camera_denied" && (
           <Card className="border-warning-edge">
@@ -371,11 +377,13 @@ export default function QrScanPage() {
                   {manualEntryForm}
                 </div>
               )}
-              {status === "verifying" && (
-                <p className="text-center text-sm text-muted-foreground py-4">
-                  {t("attendance.scan_page.verifying")}
-                </p>
-              )}
+              <div role="status">
+                {status === "verifying" && (
+                  <p className="text-center text-sm text-muted-foreground py-4">
+                    {t("attendance.scan_page.verifying")}
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
         )}

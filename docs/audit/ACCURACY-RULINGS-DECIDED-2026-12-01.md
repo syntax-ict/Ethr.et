@@ -36,7 +36,7 @@ Read on 2026-12-01. Sources and what was not found are in the research notes kep
 
 **Not read on 2026-12-01.**
 
-- The federal civil service proclamation. This repository cites it as 1353/2024; one search result lists it as 1353/2025. No text was readable, so leave item 10 has no ruling.
+- The federal civil service proclamation. This repository cites it as 1353/2024; one search result lists it as 1353/2025. No text was readable, so leave item 10 has no ruling. **Wrong, corrected 2026-12-02: see the last section.**
 - The Higher Education Cost Sharing Regulation's own text. The number 154/2008 was not confirmed either. Cost sharing stays as the register has it.
 - The gazette copy of the Income Tax (Amendment) Proclamation of 2025. The income tax bands in the product match it as four firms publish it (0, 15, 20, 25, 30 and 35 per cent above 14,000). The deduction column is arithmetic from those bands, not a quotation.
 - The Amharic text of any article above.
@@ -114,7 +114,7 @@ The trap that repeats: under oldest-first use, a day given back to a balance ret
 | [Leave 7](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-ACC-07, LVR-ACC-08, L7) | Reading A for both kinds. | Changed | A step reached during a leave year counts for the whole of that year, counted to the earlier of the leave year's last day and the termination date. Annual-accrual types: `getOrCreateBalance` takes the entitlement at the leave year's last day (capped at termination) instead of at `starts()` (77); a one-time raise of untouched current-year rows only; HR gets a list of the rest. | Engine change | PR A |
 | [Leave 8](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-ACC-04, LVR-ACC-05, L8) | A part month counts whole. | Survived | A part month counts whole (the code). | Nothing | None |
 | [Leave 9](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-SICK-11, L9) | Sick leave starts after probation. | Changed | Art. 85(1) after probation; Art. 11(3) probation at most 60 working days. Default stays: sick leave in probation is paid (an employer may give more). An organisation setting follows the law's minimum: then "in probation on a day" means on or before the earlier of `probation_end_date` and the person's 60th working day from hire; no date means not in probation and HR is told; a request spanning the end is refused with a message to file the probation days separately; the probation days are unpaid, tagged `probation_sick`. | Setting, engine change when on | PR E (setting), PR F (tag) |
-| [Leave 10](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-SICK-12, LVR-ORG-01, L10) | No proposal. | Inventory | No ruling for federal civil servants (text not readable). Reword every claim. The inventory in the review: the `PolicyProfileCatalog` docblock and the `ethiopia_public` profile; `api/lang/*/onboarding.php` (`leave_public`, `payroll_public`); the migration `2026_11_23_000001` reference strings; `docs/INDUSTRY_TEMPLATES.md` 92-93; EMPLOYMENT-LAW-REGISTER; LEAVE-RULES LVR-SICK-12 and item 10; ORGANISATION-TYPES; STATUTORY-PARAMETERS; `docs/README.md` 40; `en.json` 3961, 5016, 6468-6469; `employment-framework.ts`. The number is 1353/2024 in the repository and 1353/2025 in one search: unverified. | Wording only | PR H |
+| [Leave 10](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-SICK-12, LVR-ORG-01, L10) | No proposal. | Inventory | **Ruled 2026-12-02** (owner, through the development session; no counsel has signed): federal civil servants get the values of Proclamation 1353/2025, read in Amharic; build pending (see the section "2026-12-02: the civil servants proclamation was readable" below). The first entry of this row, "no ruling (text not readable)", was wrong. Reword every claim: done by PR H. The inventory in the review: the `PolicyProfileCatalog` docblock and the `ethiopia_public` profile; `api/lang/*/onboarding.php` (`leave_public`, `payroll_public`); the migration `2026_11_23_000001` reference strings; `docs/INDUSTRY_TEMPLATES.md` 92-93; EMPLOYMENT-LAW-REGISTER; LEAVE-RULES LVR-SICK-12 and item 10; ORGANISATION-TYPES; STATUTORY-PARAMETERS; `docs/README.md` 40; `en.json` 3961, 5016, 6468-6469; `employment-framework.ts`. The number is 1353/2025 (the repository said 1353/2024). | Wording now; values later | PR H, then I-1 to I-3 |
 | [Leave 11](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-OTHER-04, L11) and [Leave 16](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-ACC-09, L16) | Per event, one entitlement per occurrence. | Failed (L16 as written); changed | Per event and per occurrence. Table `leave_occurrences` (tenant, employee, type, `event_date`, `event_ref`, evidence, days allowed, created by) and `leave_requests.leave_occurrence_id`; unique on (employee, type, `event_date`, `event_ref`) under the per-person lock. Maternity and paternity: no second occurrence within 180 days without HR overriding. An occurrence's requests may not exceed its allowance. `entitled_days` is 0 for these types, the card shows "3 days per event" and open occurrences, and they are excluded from entitled and carried sums on dashboards, kiosk and reports. `carry_forward` is forced off. Bereavement (accrual annual in the catalogue) is converted. On deploy each existing pending or approved request becomes its own occurrence. | Engine change, migration, backfill, visible change on cards | PR D |
 | [Leave 12](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-OTHER-05, L12) and [Leave 13](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-OTHER-05, L13) | At most five days, twice a budget year; suspension left open. | Changed | Art. 81(3): up to five consecutive days, granted only twice in a budget year; Art. 18(1): unpaid leave at the worker's request is a suspension. Nothing is refused. The approver is told which: within Art. 81(3) (calendar span end minus start plus 1 of five or fewer, and the first or second approved in the organisation's fiscal year by start date) or beyond it, an agreed suspension the employer may grant or refuse. The tag is stored at approval on the request (`art81_3`, `suspension`, `probation_sick` or `absence`). Counting is unchanged. | New approver line, tag, migration | PR F |
 | [Leave 14](../LEAVE-RULES.md#waiting-for-a-decision) (LVR-ENT-07, L14) | Earned from the first day; counsel to say about one year. | Changed | Earned from the first day (Art. 77(5)). The approver sees a line when the person has under one year of service (Art. 78(1)); shown on HR filings on someone's behalf too. Nothing is refused. | New approver line | PR F |
@@ -174,8 +174,8 @@ None of these has been run. Each is a read-only query on production, to be run b
 
 ## Still open
 
-- **Federal civil servants.** No ruling. The text was not readable, and every claim in the product that the leave rules fit them is to be reworded (leave PR H).
-- **The Amharic text of the law** has not been compared with the English anywhere.
+- **Federal civil servants.** Written 2026-12-01: "no ruling, the text was not readable". **Corrected 2026-12-02:** read in Amharic and ruled; see the last section. Regional civil servants: still no ruling.
+- **The Amharic text of the law** has not been compared with the English anywhere. (Done for 1353 on 2026-12-02; not done for 1156/2019.)
 - **Three real payslips recomputed by hand** (sign-off row 4) are not done. Nothing here replaces them.
 - **A native read** of the Amharic and Afaan Oromoo strings is not done.
 - **Habru's punches and HR's sheet** (the real-world agreement of the session 1 report, criterion 7) are still owed.
@@ -197,3 +197,47 @@ After the plan review, the owner, through the development session, amended the t
 - **R9.** The answer to a punch that opens a second session does not state late minutes.
 
 This replaces "per-record lists show span minus break on the earliest record only" in the AR-MIN-08 row above. Built in the pull request of 2026-12-02 (BASELINE 25cv); the register's rows move to Decided in the change that adds their golden cases.
+
+## 2026-12-02: the civil servants proclamation was readable
+
+**This section corrects the sections above. They are kept as written, because this file is a record.**
+
+**What was wrong.** Three statements above say the federal civil service proclamation could not be read: the "Not read on 2026-12-01" list, the leave item 10 row ("No ruling for federal civil servants (text not readable)") and the "Still open" bullet. All three were wrong. The law register already held Art. 66 and other articles of 1353, read on 2026-11-23, and on 2026-12-02 the text was read again, in English and then in Amharic.
+
+**The law and its number.** Federal Civil Servants Proclamation No. 1353/2025 (Federal Negarit Gazette 31st Year No. 13, 9 January 2025; an earlier print is dated 10 July 2024 and the Ministry of Justice lists the law as 1353/2024). The repository said 1353/2024 everywhere. Which print is authoritative is still open; the two prints agree on every article read.
+
+**What was read.** Read in Amharic from the text layer of two Gazette prints by the development session on 2026-12-02 (Federal Negarit Gazette 31st Year No. 13, 9 January 2025, and No. 34, 10 July 2024); not read by counsel. The English of 1353's leave articles is word for word the English of the repealed Proclamation 1064/2017 (compared on 2026-12-02 against a copy of Negarit Gazette No. 12 of 15 December 2017), except working hours. So the English proves nothing about what the new law says, and the Amharic differs from it in Art. 66(2) and (3), 66(5)(b), 68 and 65(9). The articles are in [`EMPLOYMENT-LAW-REGISTER.md`](../EMPLOYMENT-LAW-REGISTER.md) and the rules in [`LEAVE-RULES.md`](../LEAVE-RULES.md), LVR-FCS-01 to LVR-FCS-10.
+
+**Which language prevails.** Where the Amharic and the English of 1353 disagree, the Amharic is followed (Federal Negarit Gazeta Establishment Proclamation No. 3/1995, Art. 2(4), as found on one unofficial copy; the official text was not opened).
+
+**The ruling.** Ruled by the owner through the development session on 2026-12-02; no counsel has signed. An organisation whose framework is `federal_civil_service` gets its leave values from 1353, not from 1156: annual leave 20 working days plus one a year of service to a total of 30, the first leave after eleven months; sick leave four months on full pay and two on half in twelve months from the first day (or twelve months in four years), no unpaid tier, one paid month in probation; maternity 30 plus 90 consecutive days; paternity 10 working days; personal leave seven working days in a budget year; any certified sickness interrupts annual leave. New organisations of that kind get the values; an existing one is shown the difference and HR applies it. Regional civil servants: no ruling.
+
+**Nothing is built.** This pull request (PR H) corrects citations and claims and records the ruling. It changes no leave value, no calculation and no behaviour: an organisation of kind `government` is still computed on the Labour Proclamation's values after it merges. Ruled, build pending.
+
+**The four pull requests planned.**
+
+| Pull request | What it does |
+|---|---|
+| H (this one) | Copy and documents only, plus a data-only migration that corrects the citation on the three `employment.framework` rows |
+| I-1 | The catalogue for new organisations of the civil kind: 1353's values, the cap of 30 days in total and a civil floor under the seniority step, and the refusal of use before eleven months |
+| I-2 | Sick tiers by the type's basis: four months full, two half, no unpaid tier, one paid probation month |
+| I-3 | The screen where an existing organisation is shown the difference and HR applies it, with the figures that would fall listed |
+
+**The lead's rulings on the open points, 2026-12-02** (from the civil service plan; each is the owner's, through the development session, with no counsel signed).
+
+1. Public enterprises stay on the Labour Proclamation, marked "a reading".
+2. An organisation of kind `government` whose kind was never confirmed is offered nothing until HR confirms the kind or the framework.
+3. Before I-1 merges, Arts. 61 and 68 of 1353 are compared with the repealed 1064/2017; if they match, the Amharic of those articles is read before building. (Done on 2026-12-02 for the whole leave chapter: the Amharic was read; see above.)
+4. "Maximum 30" is the total days.
+5. Twelve months in four years: a line for the approver, no refusal, no change to pay.
+6. Sick leave in probation for a civil-service type follows Art. 66(4) by default (one paid month on a certificate, the rest unpaid); the Labour setting is not shown for such a type.
+7. A leave year starting in Hamle is a separate build after I-3; until then the Meskerem approximation is documented.
+8. Public universities keep the `government` description with a note for HR to check; their academic staff may have their own law, not read.
+9. Employees marked outside the framework keep the organisation's types; HR is told.
+10. Regional civil servants: no values, Labour defaults with the review note.
+11. Art. 60(2): leave accrues as today and use is refused until hire date plus eleven months for a civil type; nothing falls, and payout follows Art. 64.
+12. The apply screen and the cap: the screen lists everyone whose figure would fall and HR chooses, per annual type, between the law's cap of 30 and no cap (more than the law). Nothing is applied without that choice and an acknowledgement.
+
+**Changes to other builds that follow from the Amharic.** A day of annual leave paid in money is, for a civil-service type, the gross monthly salary divided by 30 (Art. 63(3)): this goes to the payout build (leave PR G). A birth later than the prenatal leave is covered from annual leave for a civil-service maternity type (Art. 65(5)): this goes to the maternity build (leave PR D), which must branch on the type's basis. Personal leave is seven working days. The loss of a pregnancy (30, 60 or 90 days by its stage) is recorded and not built until asked.
+
+**Still open.** Which print is authoritative; regional civil servants; the Civil Service Commission directives (Art. 58(2) and others), not read; and a read of the Amharic by a person, and counsel's signature on the ruling.

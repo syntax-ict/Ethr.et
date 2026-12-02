@@ -146,5 +146,11 @@ describe("team attendance this week", () => {
       { key: "late", stack: "day" },
       { key: "absent", stack: "day" },
     ]);
+    // The drawing is named by its own view, not only by the card's title.
+    expect(
+      screen.getByRole("img", {
+        name: "Analytics Overview, Your team this week",
+      }),
+    ).toBeInTheDocument();
   });
 });

@@ -1,5 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -154,6 +160,111 @@ describe("<ReconcilePanel>", () => {
       end_date: "2026-06-03",
       reason: "No call, no show.",
     });
+  });
+});
+
+// The applied period and the state filter were lost on reload (W-12).
+describe("<ReconcilePanel> in the address", () => {
+  const periods: { start: string | null; end: string | null }[] = [];
+
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+    periods.length = 0;
+    server.use(
+      http.get("*/api/v1/payroll/reconciliation", ({ request }) => {
+        const url = new URL(request.url);
+        periods.push({
+          start: url.searchParams.get("period_start"),
+          end: url.searchParams.get("period_end"),
+        });
+        return HttpResponse.json(RECONCILIATION);
+      }),
+    );
+  });
+
+  function monthStart(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  }
+
+  it("asks for the period in ?from= and ?to=, and shows all states for ?state=all", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/payroll?tab=reconcile&from=2026-06-01&to=2026-06-30&state=all",
+    );
+    render(<ReconcilePanel />, { wrapper: wrapper() });
+
+    await screen.findByText("2 open");
+    expect(screen.getByLabelText("From")).toBeInTheDocument();
+    expect(screen.getByLabelText("To")).toBeInTheDocument();
+    expect(periods[0]).toEqual({ start: "2026-06-01", end: "2026-06-30" });
+    // The resolved state is shown too, which the blocking filter hides.
+    expect(screen.getByRole("combobox")).toHaveTextContent("Everything");
+    // The payroll page's own key is left alone.
+    expect(window.location.search).toContain("tab=reconcile");
+  });
+
+  it("writes the state filter without adding a history entry", async () => {
+    render(<ReconcilePanel />, { wrapper: wrapper() });
+    const user = userEvent.setup();
+
+    await screen.findByText("2 open");
+    await user.click(screen.getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: "Everything" }));
+
+    expect(window.location.search).toBe("?state=all");
+    expect(window.history.length).toBe(1);
+  });
+
+  it("writes the applied period when Show is pressed, not while typing", async () => {
+    const { container } = render(<ReconcilePanel />, { wrapper: wrapper() });
+    const user = userEvent.setup();
+
+    await screen.findByText("2 open");
+    const [start, end] = Array.from(
+      container.querySelectorAll<HTMLInputElement>('input[type="date"]'),
+    );
+    fireEvent.change(start, { target: { value: "2026-05-01" } });
+    fireEvent.change(end, { target: { value: "2026-05-31" } });
+    expect(window.location.search).toBe("");
+
+    await user.click(screen.getByRole("button", { name: "Show" }));
+    expect(window.location.search).toBe("?from=2026-05-01&to=2026-05-31");
+    expect(window.history.length).toBe(1);
+    await waitFor(() =>
+      expect(periods.at(-1)).toEqual({
+        start: "2026-05-01",
+        end: "2026-05-31",
+      }),
+    );
+  });
+
+  it("will not apply a start after the end", async () => {
+    const { container } = render(<ReconcilePanel />, { wrapper: wrapper() });
+
+    await screen.findByText("2 open");
+    const [start] = Array.from(
+      container.querySelectorAll<HTMLInputElement>('input[type="date"]'),
+    );
+    fireEvent.change(start, { target: { value: "2099-01-01" } });
+    expect(screen.getByRole("button", { name: "Show" })).toBeDisabled();
+  });
+
+  it.each([
+    ["junk dates", "from=junk&to=also"],
+    ["an impossible day", "from=2026-02-31&to=2026-03-10"],
+    ["a start after the end", "from=2026-06-30&to=2026-06-01"],
+    ["only one end", "from=2026-06-01"],
+    ["an unknown state", "state=junk"],
+  ])("falls back to month to date for %s", async (_label, query) => {
+    window.history.replaceState(null, "", `/payroll?${query}`);
+    render(<ReconcilePanel />, { wrapper: wrapper() });
+
+    await screen.findByText("2 open");
+    expect(periods[0].start).toBe(monthStart());
+    // And the blocking filter, so the pending absence is still listed.
+    expect(screen.getByRole("combobox")).toHaveTextContent("Still to settle");
   });
 });
 

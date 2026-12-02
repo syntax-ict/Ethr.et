@@ -797,8 +797,14 @@ export default function ShiftsPage() {
 
               {/* Working days */}
               <div>
-                <Label>{t("shifts_page.working_days")}</Label>
-                <div className="mt-2 flex gap-2 flex-wrap">
+                <Label id="shift-working-days-label">
+                  {t("shifts_page.working_days")}
+                </Label>
+                <div
+                  role="group"
+                  aria-labelledby="shift-working-days-label"
+                  className="mt-2 flex gap-2 flex-wrap"
+                >
                   {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                     <button
                       key={d}

@@ -276,6 +276,9 @@ export function DeviceIdentitySection({
           <Input
             value={form.serial_number}
             onChange={(e) => patch({ serial_number: e.target.value })}
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="none"
             placeholder={
               form.adapter_type === "zkteco_adms"
                 ? t("devices_page.serial_required")
@@ -445,6 +448,9 @@ export function DeviceConnectionSection({
               <Input
                 value={form.ip}
                 onChange={(e) => patch({ ip: e.target.value })}
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="none"
                 required={addressRequired}
                 placeholder="203.0.113.10"
               />
@@ -453,6 +459,8 @@ export function DeviceConnectionSection({
               <Input
                 value={form.port}
                 onChange={(e) => patch({ port: e.target.value })}
+                autoComplete="off"
+                spellCheck={false}
                 required={addressRequired || form.ip.trim() !== ""}
                 type="number"
                 min={1}
@@ -465,6 +473,9 @@ export function DeviceConnectionSection({
               <Input
                 value={form.username}
                 onChange={(e) => patch({ username: e.target.value })}
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="none"
                 placeholder={t("leave_page.optional")}
               />
             </FormField>
@@ -473,6 +484,7 @@ export function DeviceConnectionSection({
                 type="password"
                 value={form.password}
                 onChange={(e) => patch({ password: e.target.value })}
+                autoComplete="new-password"
                 placeholder={t("leave_page.optional")}
               />
             </FormField>
@@ -482,6 +494,9 @@ export function DeviceConnectionSection({
               <Input
                 value={form.api_key}
                 onChange={(e) => patch({ api_key: e.target.value })}
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="none"
                 placeholder={t("devices_page.api_key_placeholder")}
               />
             </FormField>
@@ -645,6 +660,9 @@ export function DeviceAdvancedSection({ state }: { state: DeviceFormState }) {
             value={form.webhook_ip_allowlist}
             onChange={(e) => patch({ webhook_ip_allowlist: e.target.value })}
             rows={2}
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="none"
             placeholder="203.0.113.7"
             className="font-mono"
           />

@@ -53,6 +53,7 @@ import {
   type ReportSources,
 } from "@/features/reports/api";
 import { useT } from "@/lib/i18n/useT";
+import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { buildCsv, centsAsAmount, saveCsv } from "@/lib/utils/csv-export";
@@ -86,7 +87,11 @@ export function BuilderTab() {
     refetch: refetchSources,
   } = useReportSources();
   const generate = useGenerateReport();
-  const [config, setConfig] = useState<ReportConfig>({ source: "employees" });
+  // Only the data source is in the address (`?source=`), so a reload or a
+  // shared link opens the same one. The filter rows and the chosen columns stay
+  // in component state on purpose: a filter value can be a person's name or
+  // number, and personal data does not belong in an address.
+  const [options, setConfig] = useState<Omit<ReportConfig, "source">>({});
   const [filters, setFilters] = useState<FilterRow[]>([]);
   const [saveOpen, setSaveOpen] = useState(false);
   // The settings the preview on screen was run with. Saving and the CSV act
@@ -102,6 +107,16 @@ export function BuilderTab() {
       ([key]) => key !== "payroll" || hasPermission("payroll.viewAll"),
     ),
   );
+  // Until the sources load nothing is allowed, so the default holds; a source
+  // the server does not offer this user falls back to it as well.
+  const address = useQueryFilters(
+    { source: "employees" },
+    { source: Object.keys(sources) },
+  );
+  const config: ReportConfig = {
+    ...options,
+    source: address.values.source as ReportSourceKey,
+  };
   const sourceMeta = sources[config.source];
   const availableFields: string[] = (sourceMeta?.fields ?? []).filter(
     (field: string) =>
@@ -158,8 +173,9 @@ export function BuilderTab() {
 
   // The Select only offers the keys of `sources`.
   function changeSource(source: string) {
-    setConfig({ source: source as ReportSourceKey });
+    setConfig({});
     setFilters([]);
+    address.set({ source });
   }
 
   function buildPayload(): ReportConfig {
@@ -628,8 +644,11 @@ export function SaveReportDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>{t("reports_page.template_name")}</Label>
+            <Label htmlFor="report-template-name">
+              {t("reports_page.template_name")}
+            </Label>
             <Input
+              id="report-template-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("reports_page.template_name_placeholder")}

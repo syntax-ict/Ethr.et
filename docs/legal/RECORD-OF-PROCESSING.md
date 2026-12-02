@@ -10,10 +10,10 @@ The record Art. 46 of Proclamation 1321/2024 requires ([`../EMPLOYMENT-LAW-REGIS
 
 | Party | Role | For which data |
 |---|---|---|
-| Syntax Technology `[confirm legal name, registration number, address]`, trading as ETHR | **Processor** | Everything an organisation puts into ETHR about its people (Part 1) |
+| Syntax Technology, a sole proprietorship trading since 2012 E.C., registered for VAT, whose trade licence includes software development, design and implementation (owner, 2026-12-01; TIN and VAT registration number held outside the repository), registered address `[confirm]`, trading as ETHR | **Processor** | Everything an organisation puts into ETHR about its people (Part 1) |
 | Syntax Technology | **Controller** | ETHR's own customers, users of the public site, billing, support (Part 2) |
 | Each customer organisation | **Controller** | Its own employees' data, held in ETHR (Part 1) |
-| Data Protection Officer | `[confirm: role and contact]` | Register row L18 |
+| Data Protection Officer | The Owner of Syntax Technology (decided 2026-12-01; record to sign in [`OWNER-ACTION-PLAN.md`](OWNER-ACTION-PLAN.md) §3.2), at privacy@ethr.et once that mailbox exists | Register row L18 |
 
 ETHR does not decide why an organisation collects its employees' data, or which features it switches on. It does decide how the software stores, protects and deletes it, which is what a processor answers for (Art. 16, class 1).
 

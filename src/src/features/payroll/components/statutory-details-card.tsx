@@ -162,6 +162,9 @@ export function StatutoryDetailsCard() {
               <Input
                 id="employer_tin"
                 inputMode="numeric"
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="none"
                 maxLength={10}
                 value={form.employer_tin}
                 onChange={(e) =>
@@ -235,6 +238,9 @@ export function StatutoryDetailsCard() {
               </Label>
               <Input
                 id="pension_registration_number"
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="none"
                 maxLength={40}
                 value={form.pension_registration_number}
                 onChange={(e) =>
