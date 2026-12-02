@@ -70,20 +70,101 @@ describe("who a punch went to", () => {
 
     await punch();
 
-    expect(
-      await screen.findByText("Welcome, Abebe Kebede"),
-    ).toBeInTheDocument();
+    // On the card, and in the hidden status line.
+    expect(await screen.findAllByText("Welcome, Abebe Kebede")).toHaveLength(2);
     expect(screen.getByText("Machine operator")).toBeInTheDocument();
+
+    // The card's own hidden lines were mounted with it, before any report.
+    const card = screen.getByText("Machine operator").closest("div.space-y-5");
+    const cardStatus = card?.querySelector('p.sr-only[role="status"]');
+    expect(cardStatus).toBeEmptyDOMElement();
 
     await userEvent.click(screen.getByRole("button", { name: /not you/i }));
 
-    expect(
-      await screen.findByText(/HR will check this punch/),
-    ).toBeInTheDocument();
+    // Shown, and spoken by the hidden status line.
+    await waitFor(() =>
+      expect(cardStatus).toHaveTextContent(/HR will check this punch/),
+    );
+    expect(screen.getAllByText(/HR will check this punch/)).toHaveLength(2);
     expect(reported).toEqual({
       url: expect.stringContaining("/kiosk/punches/REC1/not-me"),
       punch: "check_in",
     });
+  });
+});
+
+/**
+ * A screen reader announces text that changes inside a live region already on
+ * the page, not a region that arrives together with its text. The result card
+ * and the refusal are mounted together with theirs, so two hidden regions stay
+ * mounted and carry one short line per punch.
+ */
+describe("what a punch announces", () => {
+  const hidden = (role: "status" | "alert") =>
+    document.querySelector<HTMLElement>(`p.sr-only[role="${role}"]`);
+
+  it("says who punched, in or out, and the time, once, and goes quiet when the result clears", async () => {
+    server.use(
+      http.post("*/kiosk/check-in", () =>
+        HttpResponse.json(
+          {
+            punch: "check_in",
+            check_in: "2026-11-01T05:30:00Z",
+            was_duplicate: false,
+            employee_name: "Abebe Kebede",
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    render(<KioskPage />);
+    await screen.findByRole("textbox", { name: /employee code/i });
+    const region = hidden("status");
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /employee code/i }),
+      "EMP-0001",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^record$/i }));
+
+    await waitFor(() =>
+      expect(region).toHaveTextContent(/^Welcome, Abebe Kebede Recorded at /),
+    );
+    const parts = region?.querySelectorAll("span");
+    expect(parts).toHaveLength(2);
+    expect(parts?.[0]).toHaveTextContent("Welcome, Abebe Kebede");
+    expect(parts?.[1]).toHaveTextContent(/^Recorded at /);
+    // The same node, so the change was text arriving in a mounted region.
+    expect(hidden("status")).toBe(region);
+
+    // The auto-reset empties it; nothing new is announced.
+    await waitFor(() => expect(region).toBeEmptyDOMElement(), {
+      timeout: 7000,
+    });
+  }, 15000);
+
+  it("announces a refused punch as an alert that was already on the page", async () => {
+    server.use(
+      http.post("*/kiosk/check-in", () =>
+        HttpResponse.json({ detail: "Employee not found" }, { status: 404 }),
+      ),
+    );
+    render(<KioskPage />);
+    await screen.findByRole("textbox", { name: /employee code/i });
+    const region = hidden("alert");
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /employee code/i }),
+      "NOPE",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^record$/i }));
+
+    await waitFor(() => expect(region).toHaveTextContent(/\S/));
+    expect(hidden("alert")).toBe(region);
   });
 });
 

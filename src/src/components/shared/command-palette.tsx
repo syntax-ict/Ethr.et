@@ -208,6 +208,13 @@ export function CommandPalette() {
   const recordCount =
     employees.length + attendance.length + leave.length + departments.length;
 
+  const noRows =
+    recordCount +
+      shownActions.length +
+      shownPages.length +
+      (searching ? 0 : shownRecent.length) ===
+    0;
+
   // Which row Enter opens. When a new answer arrives, the first record is
   // selected, not whatever page link happened to match while it loaded; once
   // the person moves with the arrows, their choice stands until the next
@@ -279,6 +286,22 @@ export function CommandPalette() {
             aria-hidden
           />
         )}
+        {/* Only the empty answer is spoken, and only once the answer is in.
+            The empty message below is mounted together with its text, which a
+            screen reader does not announce; this line stays mounted. The
+            result list is never in a live region, so it is not read out on
+            every keystroke. */}
+        <p role="status" className="sr-only">
+          {!stale && noRows
+            ? searching
+              ? t(
+                  "command.no_results_for",
+                  "Nothing you can open matches :query.",
+                  { query: `"${term}"` },
+                )
+              : t("command.no_results", "No results found.")
+            : ""}
+        </p>
       </div>
       <CommandList className="max-h-[min(60vh,28rem)]">
         <CommandEmpty>

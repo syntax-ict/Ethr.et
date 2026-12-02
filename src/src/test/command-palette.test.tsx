@@ -270,9 +270,53 @@ describe("CommandPalette global search", () => {
     await user.keyboard("{Meta>}k{/Meta}");
     await user.type(await screen.findByPlaceholderText(placeholder), "zzqqxx");
 
+    const region = document.querySelector<HTMLElement>(
+      'p.sr-only[role="status"]',
+    );
+    // The line was on the page before the answer, so it is announced.
+    expect(region).not.toBeNull();
+    await waitFor(() =>
+      expect(region).toHaveTextContent(
+        /nothing you can open matches "zzqqxx"/i,
+      ),
+    );
+    // And the visible empty message still shows.
     expect(
-      await screen.findByText(/nothing you can open matches "zzqqxx"/i),
-    ).toBeInTheDocument();
+      (await screen.findAllByText(/nothing you can open matches "zzqqxx"/i))
+        .length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("announces only the empty answer, never the result list", async () => {
+    mockUser("hr_admin");
+    mockSearch({
+      employees: [
+        {
+          id: "01HZEMP1",
+          name: "Abebe Kebede",
+          employee_code: "EMP-0042",
+          department: "Finance",
+          position: "Officer",
+        },
+      ],
+    });
+
+    const user = userEvent.setup();
+    renderPalette();
+
+    await user.keyboard("{Meta>}k{/Meta}");
+    await user.type(await screen.findByPlaceholderText(placeholder), "abebe");
+    const option = await screen.findByRole("option", { name: /Abebe Kebede/ });
+
+    // Nothing in a live region holds, or is held by, the results.
+    expect(option.closest("[role='status'], [role='alert']")).toBeNull();
+    expect(option.closest("[role='listbox']")).not.toBeNull();
+    for (const live of document.querySelectorAll(
+      "[role='status'], [role='alert']",
+    )) {
+      expect(live).not.toHaveTextContent(/Abebe/);
+      expect(live.contains(option)).toBe(false);
+    }
   });
 });
 
