@@ -25,6 +25,7 @@ use App\Services\Holiday\HolidayService;
 use App\Services\Leave\LeaveBalanceService;
 use App\Services\Leave\LeaveRecallService;
 use App\Services\Leave\LeaveYear;
+use App\Services\Payroll\StatutoryRules;
 use Carbon\Carbon;
 use Illuminate\Testing\TestResponse;
 use InvalidArgumentException;
@@ -53,7 +54,10 @@ final class LeaveFixture
         $org = $case['org'];
         $tenant = \createTenant([
             'timezone' => 'Africa/Addis_Ababa',
-            'settings' => ['leave_year' => $org['leave_year'], 'working_days' => $org['working_week']],
+            'settings' => [
+                'leave_year' => $org['leave_year'], 'working_days' => $org['working_week'],
+                ...($org['sick_probation_unpaid'] ? ['sick_leave_probation_unpaid' => true, 'sick_leave_probation_unpaid_from' => Carbon::parse($case['now'])->format('Y-m-d')] : []),
+            ],
         ]);
         $own = Branch::factory()->create(['tenant_id' => $tenant->id]);
         $other = Branch::factory()->create(['tenant_id' => $tenant->id]);
@@ -72,7 +76,8 @@ final class LeaveFixture
             'hire_date' => $e['hire_date'],
             'termination_date' => $e['termination_date'],
             'gender' => $e['gender'],
-            'status' => 'confirmed',
+            'status' => $e['status'],
+            'probation_end_date' => $e['probation_end_date'],
         ]);
 
         $ctx = [
@@ -225,6 +230,7 @@ final class LeaveFixture
         return $ctx['users'][$actor] ??= match ($actor) {
             'employee' => \createUser(['role' => UserRole::EMPLOYEE, 'employee_id' => $ctx['employee']->id], $tenant),
             'hr', 'hr2' => \createUser(['role' => UserRole::HR_ADMIN], $tenant),
+            'admin' => \createUser(['role' => UserRole::TENANT_ADMIN], $tenant),
             default => throw new InvalidArgumentException("Unknown actor {$actor}"),
         };
     }
@@ -242,7 +248,7 @@ final class LeaveFixture
             Carbon::setTestNow(Carbon::parse($act['at'], 'UTC'));
         }
         $tenant = $ctx['tenant'];
-        $result = ['refused' => false, 'kept_days' => null, 'status' => null];
+        $result = ['refused' => false, 'kept_days' => null, 'status' => null, 'type' => null, 'probation_unknown' => null];
         $service = app(LeaveBalanceService::class);
 
         switch ($act['do']) {
@@ -272,6 +278,16 @@ final class LeaveFixture
                 $result['refused'] = $response->getStatusCode() >= 400;
                 $result['status'] = $response->getStatusCode();
                 break;
+            case 'set_working_days':
+                // The organisation changes its working days per month: the setting the engine reads on the next call.
+                $tenant->update(['settings' => [...$tenant->settings, 'working_days_per_month' => $act['value']]]);
+                app(StatutoryRules::class)->forget();
+                break;
+            case 'set_probation_setting':
+                $response = $ctx['t']->actingAs(self::user($ctx, 'admin'))->putJson("http://{$tenant->subdomain}.ethr.test/api/v1/settings", ['settings' => ['sick_leave_probation_unpaid' => $act['on']]]);
+                $result['refused'] = $response->getStatusCode() >= 400;
+                $result['status'] = $response->getStatusCode();
+                break;
             case 'terminate':
                 $ctx['employee']->update(['termination_date' => $act['date']]);
                 break;
@@ -294,6 +310,8 @@ final class LeaveFixture
                 $response = self::send($ctx, $act['by'], 'POST', 'request', $payload);
                 $result['refused'] = $response->getStatusCode() >= 400;
                 $result['status'] = $response->getStatusCode();
+                $result['type'] = $response->json('type');
+                $result['probation_unknown'] = $response->json('probation_unknown');
                 if (! $result['refused']) {
                     $ctx['requests'][$act['key']] = LeaveRequest::query()->where('public_id', $response->json('public_id'))->firstOrFail();
                 }

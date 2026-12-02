@@ -8,10 +8,12 @@ use App\Enums\LeaveStatus;
 use App\Models\AuditLog;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\LeaveApprovedNotification;
 use App\Notifications\LeaveRejectedNotification;
 use App\Services\Approval\ApprovalEngine;
+use App\Services\CurrentTenant;
 use App\Services\Payroll\PayrollPeriodLock;
 use App\Support\ApprovalRefusal;
 use App\Traits\DispatchesWebhooks;
@@ -35,6 +37,8 @@ class LeaveDecisionService
     public function __construct(
         private readonly ApprovalEngine $engine,
         private readonly LeaveBalanceService $balances,
+        private readonly SickLeaveTiers $sickLeave,
+        private readonly ProbationDays $probation,
     ) {}
 
     /** The state checks that follow authorisation, or null when the decision may go ahead. */
@@ -71,6 +75,12 @@ class LeaveDecisionService
             return ApprovalRefusal::payrollPeriodClosed(__('leave.payroll_period_closed'));
         }
 
+        // A request filed inside probation that now runs across its last day (the date moved
+        // since): refused, as it would have been when filed. HR files it as two requests.
+        if ($approving && $this->judgeAtApproval($leaveRequest)['spans']) {
+            return ApprovalRefusal::sickSpansProbation(__('leave.sick_spans_probation'));
+        }
+
         if (! $this->engine->isCurrentApprover($leaveRequest, $by, $approving)) {
             return ApprovalRefusal::notCurrentApprover(__('approval.not_current_approver'));
         }
@@ -102,10 +112,20 @@ class LeaveDecisionService
                 'at' => now()->toIso8601String(),
             ];
 
-            $locked->update([
-                'approved_by' => $chain,
-                'status' => LeaveStatus::APPROVED,
-            ]);
+            // Probation is judged again with the facts of this moment (the setting and its start day, the
+            // probation date, the 60th working day, the status); the result is what is stored. The column is
+            // written only when the value changes, so a request that never had a tag never names it.
+            $attributes = ['approved_by' => $chain, 'status' => LeaveStatus::APPROVED];
+            $tag = $this->judgeAtApproval($locked)['tag'];
+            if ($locked->statutory_tag !== $tag) {
+                $attributes['statutory_tag'] = $tag;
+            }
+            $locked->update($attributes);
+
+            // The month of the sick period this opens, written once and never moved (LVR-SICK-07).
+            if ($locked->leaveType?->follows_art85 === true && $locked->employee !== null) {
+                $this->sickLeave->freeze($locked->employee);
+            }
 
             $balance = $this->balanceOf($locked);
 
@@ -193,6 +213,18 @@ class LeaveDecisionService
             $this->userOf($leaveRequest->employee),
             new LeaveRejectedNotification($leaveRequest),
         );
+    }
+
+    /** @return array{tag: string|null, spans: bool} */
+    private function judgeAtApproval(LeaveRequest $leaveRequest): array
+    {
+        $employee = $leaveRequest->employee;
+        if ($employee === null || $leaveRequest->leaveType?->follows_art85 !== true) {
+            return ['tag' => null, 'spans' => false];
+        }
+        $tenant = app(CurrentTenant::class)->tenantFor($leaveRequest->tenant_id) ?? Tenant::query()->findOrFail($leaveRequest->tenant_id);
+
+        return $this->probation->judge($employee, $tenant, $leaveRequest->leaveType, $leaveRequest->start_date, $leaveRequest->end_date);
     }
 
     private function balanceOf(LeaveRequest $leaveRequest): ?LeaveBalance

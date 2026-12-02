@@ -468,6 +468,7 @@ test('an impersonated session cannot change a statutory setting', function (stri
     'the fiscal year' => ['fiscal_year_start_month', 11],
     'the Pagume rule' => ['pagumen_proration_strategy', 'daily_rate'],
     'working days per month' => ['working_days_per_month', 26],
+    'sick leave in probation' => ['sick_leave_probation_unpaid', true],
 ]);
 
 test('the own administrator of the organisation can still change the kind and a statutory setting', function () {
@@ -527,6 +528,7 @@ test('an impersonated session cannot apply a statutory setting through the setup
     'the fiscal year' => ['fiscal_year_start_month', 11],
     'the Pagume rule' => ['pagumen_proration_strategy', 'daily_rate'],
     'working days per month' => ['working_days_per_month', 26],
+    'sick leave in probation' => ['sick_leave_probation_unpaid', true],
 ]);
 
 test('an impersonated session can still preview the setup wizard, which writes nothing', function () {

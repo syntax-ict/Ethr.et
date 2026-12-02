@@ -113,7 +113,7 @@ it('starts a new twelve months, at full pay, after the last period ends', functi
     art85Leave($tenant, $employee, $sick, '2025-01-06', '2025-04-30');
     $later = art85Leave($tenant, $employee, $sick, '2026-03-02', '2026-03-06');
 
-    $tiers = app(SickLeaveTiers::class)->tiersOf($employee, ART85_MONTH);
+    $tiers = array_map(fn (array $day): string => $day['tier'], app(SickLeaveTiers::class)->tiersOf($employee));
 
     foreach (art85Dates($employee, '2026-03-02', '2026-03-06') as $date) {
         expect($tiers[$date])->toBe('full');
@@ -191,6 +191,7 @@ it('reports an Art. 85 sick balance as days taken in the period, not a negative 
         'period_start' => '2026-04-01',
         'period_end' => '2027-03-31',
         'next_tier' => SickLeaveTiers::HALF,
+        'month_days' => ART85_MONTH,
     ])
         ->and($rows[$annual->public_id])->not->toHaveKey('sick_leave')
         ->and($rows[$annual->public_id]['remaining_days'])->toEqual(14.0);
@@ -202,7 +203,7 @@ it('reports no open period, and full pay next, for a person with no recent sick 
     // A period that ended before today does not count.
     art85Leave($tenant, $employee, $sick, '2025-01-06', '2025-01-10');
 
-    $standing = app(SickLeaveTiers::class)->standing($employee, ART85_MONTH, Carbon::parse('2026-06-15'));
+    $standing = app(SickLeaveTiers::class)->standing($employee, Carbon::parse('2026-06-15'));
 
     expect($standing)->toBe([
         'days_taken' => 0,
@@ -210,5 +211,6 @@ it('reports no open period, and full pay next, for a person with no recent sick 
         'period_start' => null,
         'period_end' => null,
         'next_tier' => SickLeaveTiers::FULL,
+        'month_days' => ART85_MONTH,
     ]);
 });

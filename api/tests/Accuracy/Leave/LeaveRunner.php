@@ -177,13 +177,28 @@ final class LeaveRunner
         }
 
         foreach ($expect['tiers'] ?? [] as $set) {
-            $tiers = app(SickLeaveTiers::class)->tiersOf($ctx['employee'], $set['m']);
+            $tiers = self::tiers($ctx);
             foreach ($set['dates'] as $date => $want) {
-                if (($tiers[$date] ?? null) !== $want) {
-                    $say("tier of {$date} with a month of {$set['m']} days", $want, $tiers[$date] ?? null);
+                if (($tiers[$date]['tier'] ?? null) !== $want) {
+                    $say("tier of {$date} with a month of {$set['m']} days", $want, $tiers[$date]['tier'] ?? null);
+                }
+                // The month the day's period was opened under (LVR-SICK-07); a probation day has none.
+                if ($want !== 'probation' && ($tiers[$date]['month_days'] ?? null) !== $set['m']) {
+                    $say("month of the period of {$date} (days)", $set['m'], $tiers[$date]['month_days'] ?? null);
                 }
             }
         }
+    }
+
+    /**
+     * The tier, the month and the first day of every day of the person's Art. 85 sick leave.
+     *
+     * @param  array<string, mixed>  $ctx
+     * @return array<string, array{tier: string, month_days: int|null, first_day: string|null}>
+     */
+    private static function tiers(array $ctx): array
+    {
+        return app(SickLeaveTiers::class)->tiersOf($ctx['employee']);
     }
 
     /**
@@ -222,6 +237,12 @@ final class LeaveRunner
         if (array_key_exists('status', $want) && $want['status'] !== $result['status']) {
             $say("{$label}: HTTP status", $want['status'], $result['status']);
         }
+        if (array_key_exists('type', $want) && $want['type'] !== $result['type']) {
+            $say("{$label}: problem type", $want['type'], $result['type']);
+        }
+        if (array_key_exists('probation_unknown', $want) && $want['probation_unknown'] !== $result['probation_unknown']) {
+            $say("{$label}: probation_unknown", $want['probation_unknown'], $result['probation_unknown']);
+        }
         if (array_key_exists('kept_days', $want) && (float) $want['kept_days'] !== (float) $result['kept_days']) {
             $say("{$label}: kept days", $want['kept_days'], $result['kept_days']);
         }
@@ -229,7 +250,11 @@ final class LeaveRunner
         foreach ($want['requests'] ?? [] as $key => $fields) {
             $request = LeaveRequest::query()->withoutGlobalScope('tenant')->find($ctx['requests'][$key]->id);
             foreach ($fields as $field => $value) {
-                $got = $field === 'status' ? $request?->status->value : (float) $request?->days;
+                $got = match ($field) {
+                    'status' => $request?->status->value,
+                    'tag' => $request?->statutory_tag,
+                    default => (float) $request?->days,
+                };
                 if ($field === 'days' ? (float) $value !== $got : $value !== $got) {
                     $say("{$label}: request {$key} {$field}", $value, $got);
                 }

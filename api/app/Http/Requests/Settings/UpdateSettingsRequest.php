@@ -71,6 +71,7 @@ class UpdateSettingsRequest extends FormRequest
             'settings.clock' => ['sometimes', 'string', Rule::in(ClockPreference::CHOICES)],
             'settings.employee_number_format' => ['sometimes', 'string', 'max:40', 'regex:'.EmployeeNumbering::SHAPE],
             'settings.invitation_reminders' => ['sometimes', 'boolean'],
+            'settings.sick_leave_probation_unpaid' => ['sometimes', 'boolean'],
             'settings.pay_period' => ['sometimes', 'string', Rule::in(ApplyConfigurationRequest::PAY_PERIODS)],
             'settings.pension_registration_number' => ['sometimes', 'nullable', 'string', 'max:40'],
             'settings.payout_method' => ['sometimes', 'nullable', 'string', Rule::in(self::PAYOUT_METHODS)],

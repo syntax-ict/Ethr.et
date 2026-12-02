@@ -21,6 +21,8 @@ export interface SickLeaveStanding {
   period_start: string | null;
   period_end: string | null;
   next_tier: "full" | "half" | "unpaid" | "beyond";
+  /** What a month is for this period, in days (LVR-SICK-07). Absent from an older response. */
+  month_days?: number;
 }
 
 export interface LeaveBalance {
@@ -50,6 +52,10 @@ export interface LeaveRequest {
   days: number;
   reason: string | null;
   status: string;
+  /** `probation_sick` when the days are unpaid sick days in probation (LVR-SICK-11). */
+  statutory_tag?: string | null;
+  /** True when the person is on probation with no probation date, so the setting cannot apply to them. */
+  probation_unknown?: boolean;
   created_at: string;
 }
 

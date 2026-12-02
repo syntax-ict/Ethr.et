@@ -190,6 +190,11 @@ parameters:
         - message: '#^Method App\\Models\\NextStepDismissal\:\:tenant\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
           path: app/Traits/BelongsToTenant.php
 
+        # Same larastan limitation for sick_leave_periods (2026-12-03). The model is covered by
+        # SickLeaveMonthTest. Scoped to the trait file, model-named exact.
+        - message: '#^Method App\\Models\\SickLeavePeriod\:\:tenant\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+          path: app/Traits/BelongsToTenant.php
+
         # Same larastan limitation for disciplinary_cases — its JSON
         # `investigation_notes` column stops larastan introspecting the table,
         # so the trait generics resolve to false positives "in context of"
