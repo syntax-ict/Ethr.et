@@ -291,6 +291,18 @@ describe("<DeviceForm> saving", () => {
     await user.type(screen.getByLabelText("Port"), "8080");
     await user.type(screen.getByLabelText("Username"), "admin");
     await user.type(screen.getByLabelText("Password"), "secret");
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
+    expect(screen.getByLabelText("IP Address")).toHaveAttribute(
+      "autocomplete",
+      "off",
+    );
+    expect(screen.getByLabelText("IP Address")).toHaveAttribute(
+      "spellcheck",
+      "false",
+    );
 
     await user.click(screen.getByLabelText("Sync Interval"));
     await user.click(await screen.findByRole("option", { name: /15 minutes/ }));

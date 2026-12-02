@@ -210,6 +210,8 @@ describe("<WebhooksPage> — recovering a webhook", () => {
     const dialog = await screen.findByRole("dialog");
     const url = within(dialog).getByRole("textbox");
     expect(url).toHaveValue(WEBHOOK.url);
+    expect(url).toHaveAttribute("autocomplete", "off");
+    expect(url).toHaveAttribute("spellcheck", "false");
     await user.clear(url);
     await user.type(url, "https://erp.example.et/hooks/v2");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));

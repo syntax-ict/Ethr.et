@@ -749,6 +749,8 @@ export default function UsersSettingsPage() {
               >
                 <Input
                   type="email"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={form.email}
                   onChange={(e) => {
                     setForm({ ...form, email: e.target.value });
@@ -767,6 +769,9 @@ export default function UsersSettingsPage() {
                 </Label>
                 <Input
                   id="invite-username"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="none"
                   value={form.username}
                   onChange={(e) =>
                     setForm({ ...form, username: e.target.value })
@@ -833,6 +838,9 @@ export default function UsersSettingsPage() {
                 </Label>
                 <Input
                   id="edit-username"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="none"
                   value={editForm.username}
                   onChange={(e) =>
                     setEditForm({ ...editForm, username: e.target.value })

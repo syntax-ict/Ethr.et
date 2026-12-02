@@ -86,6 +86,14 @@ describe("Users — editing an invited account", () => {
 
     await ui.click(await screen.findByRole("button", { name: /^Edit / }));
     const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("Username")).toHaveAttribute(
+      "autocomplete",
+      "off",
+    );
+    expect(within(dialog).getByLabelText("Username")).toHaveAttribute(
+      "spellcheck",
+      "false",
+    );
     await ui.type(within(dialog).getByLabelText("Username"), "selam.t");
     await ui.click(within(dialog).getByRole("button", { name: "Save" }));
 

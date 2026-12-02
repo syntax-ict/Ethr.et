@@ -530,6 +530,9 @@ export default function WebhooksPage() {
                 <Input
                   {...register("url")}
                   type="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="none"
                   placeholder="https://example.com/webhook"
                   className="mt-1"
                 />
