@@ -6026,7 +6026,9 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 
 **What this does to the numbers already recorded.** Every ordinary-suite (`default`) result before this change, in [25bz](#25bz-the-first-mutation-run-of-the-accuracy-suite-scores-and-1131-survivors-listed-2026-11-30), [25cr](#25cr-the-days-group-28-surviving-mutants-now-fail-a-test-2026-12-01) and the timeout work, was judged without those tests, so its survivors can include mutants an existing test kills. The accuracy suite (`phpunit.accuracy.xml`) uses only directory entries and is unaffected. The survivor lists must be re-taken before more tests are written from them.
 
-**Not verified.** No CI mutation run on this change yet. Whether the serial coverage pass now credits these files to each mutant was inferred from the collection counts and not shown per mutant.
+**Measured effect, shifts group, ordinary suite.** CI run 46864171782 (this change with the timeout headroom of 25cv): 145 untested, 0 timeout, 217 tested of 362, against 155 untested and 200 tested of 355 before ([run 46850405125](https://github.com/syntax-ict/Ethr.et/actions/runs/46850405125), same code). Of the 99 mutants that survived both the accuracy and the ordinary suite, 3 are now caught (`Shift.php` lines 100 and 189) and 96 still are. The expectation written beforehand was 90 to 130 untested; the fix is real but small for this group, because the shift tests that were collected already caught most of what the seven files catch. Other groups were not re-run.
+
+**Not verified.** Whether the serial coverage pass credits these files to each mutant was shown for shifts only, by the count above.
 
 ### 25ct. A month of sick pay is the sick period's own, and sick leave in probation is a setting (LVR-SICK-07, LVR-SICK-11) (2026-12-02)
 
