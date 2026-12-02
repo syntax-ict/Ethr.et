@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Users, Phone, Mail } from "lucide-react";
 import { useT } from "@/lib/i18n/useT";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,6 +11,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useDirectory } from "@/features/directory/api";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
+import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { FilterBar } from "@/components/shared/filter-bar";
 import { formatPhone, telHref } from "@/lib/phone";
 
@@ -22,7 +22,7 @@ export default function DirectoryPage() {
   // The directory is paginated server-side and the page asked for 50 with no
   // way past them: in a tenant of 51 people the 51st could be found only by
   // already knowing their name.
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage();
 
   const query = useDirectory({ search, page, per_page: 50 });
 

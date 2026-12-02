@@ -65,6 +65,7 @@ import { saveBlob, saveCsv } from "@/lib/utils/csv-export";
 import { XLSX_MIME } from "@/features/onboarding/v2/xlsx-grid";
 import { branchesApi, departmentsApi } from "@/features/organization/api";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
+import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { toast } from "sonner";
@@ -161,7 +162,7 @@ export default function EmployeesPage() {
   const department = filters.values.department;
   const branch = filters.values.branch;
   const sort = filters.values.sort;
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage();
   // The "check nationality" list: people the 2026-10-14 backfill could not
   // confirm as Ethiopian from their free-text nationality.
   const reviewOnly = filters.values.review === "1";

@@ -1,7 +1,6 @@
 "use client";
 
 import { tenantAddress } from "@/lib/tenant-address";
-import { useState } from "react";
 import { AlertTriangle, Building2, RefreshCw, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +25,7 @@ import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
+import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { FilterBar } from "@/components/shared/filter-bar";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { orgTypeLabel } from "@/features/settings/org-type-label";
@@ -84,7 +84,7 @@ export default function AdminTenantsPage() {
   const stage = filters.values.stage;
   const health = filters.values.health;
   const kind = filters.values.kind;
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage();
 
   const { data, isLoading, isError, refetch } = useAdminTenants({
     search: search || undefined,
