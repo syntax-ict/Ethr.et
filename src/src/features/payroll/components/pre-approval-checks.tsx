@@ -2,14 +2,24 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Landmark, Receipt, TrendingUp, UserX } from "lucide-react";
+import {
+  CalendarX,
+  Landmark,
+  Receipt,
+  TrendingUp,
+  UserX,
+  Wallet,
+} from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
+import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { HowItWorks } from "@/components/patterns/SettingRow";
 import { formatETB } from "@/lib/utils/currency";
 import type {
+  DeductionsNotTaken,
   MissingTin,
   NoAttendance,
+  PagumeGap,
   PayChanges,
   SharedBankAccounts,
 } from "../api";
@@ -335,6 +345,110 @@ export function NoAttendanceBanner({ none }: { none: NoAttendance }) {
           </li>
         )}
       />
+    </CheckBanner>
+  );
+}
+
+/** People whose loan instalment or cost sharing was not taken in full, so net pay stays at zero or more. */
+export function DeductionsNotTakenBanner({
+  notTaken,
+}: {
+  notTaken: DeductionsNotTaken;
+}) {
+  const { t } = useT();
+  if (notTaken.count === 0) return null;
+
+  return (
+    <CheckBanner
+      label={t(
+        "payroll_checks.not_taken_title",
+        "Deductions not taken in full",
+      )}
+      icon={<Wallet className="h-4 w-4" />}
+    >
+      <p className="font-medium">
+        {t(
+          "payroll_checks.not_taken_summary",
+          ":count employee(s) have a loan instalment or cost sharing that was not taken in full, :total in all.",
+          { count: notTaken.count, total: formatETB(notTaken.total_cents) },
+        )}
+      </p>
+      <p>
+        {t(
+          "payroll_checks.not_taken_hint",
+          "Net pay cannot be below zero. The rest stays on the balance and is not caught up later. Check each before approving.",
+        )}
+      </p>
+      <ShortList
+        items={notTaken.employees}
+        render={(e, i) => (
+          <li key={e.employee_public_id ?? i}>
+            <PersonName person={e} />
+            {": "}
+            {t(
+              "payroll_checks.not_taken_employee",
+              ":amount not taken (loan :loan, cost sharing :share)",
+              {
+                amount: formatETB(e.not_taken_cents),
+                loan: formatETB(e.loan_cents),
+                share: formatETB(e.cost_sharing_cents),
+              },
+            )}
+          </li>
+        )}
+      />
+    </CheckBanner>
+  );
+}
+
+/** Days of a Pagume next to this run that no live run covers, so nobody is paid for them. */
+export function PagumeGapBanner({ gap }: { gap: PagumeGap }) {
+  if (gap.count === 0 || gap.start === null || gap.end === null) return null;
+  return <PagumeGapDetails gap={gap} start={gap.start} end={gap.end} />;
+}
+
+/** Whether the days run one after another from `start` to `end`, with no day missing. */
+function isContiguous(dates: string[], start: string, end: string): boolean {
+  const span =
+    (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) /
+      86_400_000 +
+    1;
+  return dates.length >= 2 && dates.length === span;
+}
+
+function PagumeGapDetails({
+  gap,
+  start,
+  end,
+}: {
+  gap: PagumeGap;
+  start: string;
+  end: string;
+}) {
+  const { t } = useT();
+  const { formatDate } = useDateFormatters();
+
+  return (
+    <CheckBanner
+      label={t(
+        "payroll_checks.pagume_gap_title",
+        "Pagume not covered by any run",
+      )}
+      icon={<CalendarX className="h-4 w-4" />}
+    >
+      <p className="font-medium">
+        {isContiguous(gap.dates, start, end)
+          ? t(
+              "payroll_checks.pagume_gap_summary",
+              "No run covers :from to :to. These days are unpaid unless this run or the next one includes them.",
+              { from: formatDate(start), to: formatDate(end) },
+            )
+          : t(
+              "payroll_checks.pagume_gap_summary_days",
+              "No run covers these days: :dates. They are unpaid unless this run or the next one includes them.",
+              { dates: gap.dates.map(formatDate).join(", ") },
+            )}
+      </p>
     </CheckBanner>
   );
 }

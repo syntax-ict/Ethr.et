@@ -63,31 +63,6 @@ function oracleReadingsDataset(): array
     $next = '2026-10-14';
 
     $rows = [
-        'AR-CLOCK-06 early departure 17:14:30' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('17:14:30')]],
-            'path' => ['days', $d, 'status'], 'rule' => 'AR-CLOCK-06', 'baseline' => 'early_leave', 'values' => ['early_leave', 'present'],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('17:14:00')]],
-        ],
-        'AR-CLOCK-06 break out 10:00:00, in 13:00:30' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25'), oracleReadingsOut('10:00:00'), oracleReadingsIn('13:00:30')]],
-            'path' => ['live'], 'rule' => 'AR-CLOCK-06', 'baseline' => 2, 'values' => [2, 1],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25'), oracleReadingsOut('10:00:00'), oracleReadingsIn('13:01:00')]],
-        ],
-        'AR-CLOCK-07 17:45:30 to 22:00:40' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('17:45:30'), oracleReadingsOut('22:00:40')]],
-            'path' => ['days', $d, 'overtime'], 'rule' => 'AR-CLOCK-07', 'baseline' => ['normal' => 255], 'values' => [['normal' => 255], ['normal' => 254]],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('17:45:30'), oracleReadingsOut('22:00:00')]],
-        ],
-        'AR-NIGHT-05 check-out exactly 14 hours after check-in' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('19:00'), oracleReadingsOut('+1 09:00')]],
-            'path' => ['outcomes', 1], 'rule' => 'AR-NIGHT-05', 'baseline' => 'ok', 'values' => ['ok', 'refused:no_open_check_in'],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('19:00'), oracleReadingsOut('+1 08:59')]],
-        ],
-        'AR-NIGHT-05 check-out exactly 6 hours after shift end' => [
-            'case' => ['shift' => 'S2', 'punches' => [oracleReadingsIn('21:55'), oracleReadingsOut('+1 12:00')]],
-            'path' => ['outcomes', 1], 'rule' => 'AR-NIGHT-05', 'baseline' => 'ok', 'values' => ['ok', 'refused:no_open_check_in'],
-            'control' => ['shift' => 'S2', 'punches' => [oracleReadingsIn('21:55'), oracleReadingsOut('+1 11:59')]],
-        ],
         'AR-OT-13 S2, holiday on the second day' => [
             'case' => ['shift' => 'S2', 'punches' => [oracleReadingsIn('21:58'), oracleReadingsOut('+1 07:30')], 'setup' => ['holiday' => $next]],
             'path' => ['days', $d, 'overtime'], 'rule' => 'AR-OT-13', 'baseline' => ['normal' => 90], 'values' => [['normal' => 90], ['holiday' => 90]],
@@ -116,22 +91,6 @@ function oracleReadingsDataset(): array
             // two overlapping records that every reading of "longest" orders the same way
             'control' => ['shift' => 'S1', 'punches' => [oracleReadingsManual('08:00', '18:00'), oracleReadingsManual('17:50', '17:55', 'csv')]],
         ],
-        'AR-NIGHT-05 an Automatic punch next morning with no shift' => [
-            'case' => ['shift' => null, 'punches' => [oracleReadingsIn('19:00'), ['type' => 'auto', 'at' => '+1 08:00', 'method' => 'kiosk']]],
-            'path' => ['days', $d, 'check_out'], 'rule' => 'AR-NIGHT-05', 'baseline' => null, 'values' => [null, '2026-10-14 08:00:00'],
-            // 24 hours later: no reading closes the day
-            'control' => ['shift' => null, 'punches' => [oracleReadingsIn('19:00'), ['type' => 'auto', 'at' => '+1 19:30', 'method' => 'kiosk']]],
-        ],
-        'AR-STATUS-07 late minutes of a check-in at 08:45:11' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:45:11'), oracleReadingsOut('17:34')]],
-            'path' => ['days', $d, 'late'], 'rule' => 'AR-STATUS-07', 'baseline' => 15, 'values' => [15, 0],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:46:00'), oracleReadingsOut('17:34')]],
-        ],
-        'AR-CLOCK-06 early minutes of a check-out at 17:14:30' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('17:14:30')]],
-            'path' => ['days', $d, 'early'], 'rule' => 'AR-CLOCK-06', 'baseline' => 15, 'values' => [15, 0],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('17:14:00')]],
-        ],
     ];
 
     return array_map(static fn (array $row): array => ['row' => $row], $rows);
@@ -152,7 +111,82 @@ it('blanks a field on the boundary and answers it one step away', function (arra
 })->with(oracleReadingsDataset());
 
 /**
- * What the person is told for a repeat (same method, under a minute) or a
+ * Ruled 2026-12-01: AR-CLOCK-06, AR-CLOCK-07, AR-STATUS-07, AR-NIGHT-05 and AR-DAY-12 are Decided. Each input that
+ * used to blank a field is now answered, and the answer is the ruling's: every punch is cut to the whole minute,
+ * "within" and the closing windows include the boundary.
+ *
+ * @return array<string, array{row: array<string, mixed>}>
+ */
+function oracleReadingsRuledDataset(): array
+{
+    $d = '2026-10-13';
+    $rows = [
+        'AR-CLOCK-06 early departure 17:14:30 is 17:14, early by 16' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('17:14:30')]],
+            'path' => ['days', $d, 'status'], 'value' => 'early_leave',
+        ],
+        'AR-CLOCK-06 early minutes of a check-out at 17:14:30' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('17:14:30')]],
+            'path' => ['days', $d, 'early'], 'value' => 16,
+        ],
+        'AR-CLOCK-06 break out 10:00:00, in 13:00:30 is 180 minutes: one record' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25'), oracleReadingsOut('10:00:00'), oracleReadingsIn('13:00:30')]],
+            'path' => ['live'], 'value' => 1,
+        ],
+        'AR-CLOCK-06 break out 10:00:50, in 13:01:10 is 181 minutes: two records' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25'), oracleReadingsOut('10:00:50'), oracleReadingsIn('13:01:10')]],
+            'path' => ['live'], 'value' => 2,
+        ],
+        'AR-CLOCK-07 17:45:30 to 22:00:40' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('17:45:30'), oracleReadingsOut('22:00:40')]],
+            'path' => ['days', $d, 'overtime'], 'value' => ['normal' => 255],
+        ],
+        'AR-STATUS-07 a check-in at 08:45:11 is present' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:45:11'), oracleReadingsOut('17:34')]],
+            'path' => ['days', $d, 'late'], 'value' => 0,
+        ],
+        'AR-NIGHT-05 check-out exactly 14 hours after check-in' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('19:00'), oracleReadingsOut('+1 09:00')]],
+            'path' => ['outcomes', 1], 'value' => 'ok',
+        ],
+        'AR-NIGHT-05 check-out 14 hours and a minute after check-in' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('19:00'), oracleReadingsOut('+1 09:01')]],
+            'path' => ['outcomes', 1], 'value' => 'refused:no_open_check_in',
+        ],
+        'AR-NIGHT-05 check-out exactly 6 hours after shift end' => [
+            'case' => ['shift' => 'S2', 'punches' => [oracleReadingsIn('21:55'), oracleReadingsOut('+1 12:00')]],
+            'path' => ['outcomes', 1], 'value' => 'ok',
+        ],
+        'AR-NIGHT-05 an Automatic punch next morning with no shift closes the record' => [
+            'case' => ['shift' => null, 'punches' => [oracleReadingsIn('19:00'), ['type' => 'auto', 'at' => '+1 08:00', 'method' => 'kiosk']]],
+            'path' => ['days', $d, 'check_out'], 'value' => '2026-10-14 08:00:00',
+        ],
+        'AR-NIGHT-05 an Automatic punch 24 hours later does not' => [
+            'case' => ['shift' => null, 'punches' => [oracleReadingsIn('19:00'), ['type' => 'auto', 'at' => '+1 19:30', 'method' => 'kiosk']]],
+            'path' => ['days', $d, 'check_out'], 'value' => null,
+        ],
+        'AR-DAY-12 an Automatic punch exactly 5 minutes after the check-in is a repeat' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:00:30'), ['type' => 'auto', 'at' => '08:05:10', 'method' => 'kiosk']]],
+            'path' => ['outcomes', 1], 'value' => 'duplicate',
+        ],
+        'AR-AUTO-04 an Automatic punch at 17:33 replaces the automatic check-out' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), ['type' => 'auto', 'at' => '17:33', 'method' => 'kiosk']], 'setup' => ['auto_checkout' => 0], 'auto_runs' => ['17:31']],
+            'path' => ['days', $d, 'check_out'], 'value' => '2026-10-13 17:33:00',
+        ],
+    ];
+
+    return array_map(static fn (array $row): array => ['row' => $row], $rows);
+}
+
+it('answers the boundaries the 2026-12-01 rulings settled', function (array $row): void {
+    $answer = oracleReadingsField(CaseAdapter::run($row['case'], oracleReadingsShifts()), $row['path']);
+
+    expect($answer)->not->toBeInstanceOf(Undecided::class);
+    expect($answer)->toBe($row['value']);
+})->with(oracleReadingsRuledDataset());
+
+/**
+ * What the person is told for a repeat (same method, in another cut minute within 5 minutes) or a
  * merged second check-in is not stated (AR-DAY-03): no opinion, while the
  * record is still answered.
  *
@@ -161,9 +195,9 @@ it('blanks a field on the boundary and answers it one step away', function (arra
 function oracleReadingsOutcomeDataset(): array
 {
     $rows = [
-        'AR-DAY-03 same method, 30 seconds apart' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25:00'), oracleReadingsIn('08:25:30')]],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25:00'), oracleReadingsIn('08:26:01')]],
+        'AR-DAY-03 same method, next cut minute' => [
+            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25:40'), oracleReadingsIn('08:26:10')]],
+            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25:10'), oracleReadingsIn('08:25:50')]],
         ],
         'AR-DAY-03 other method, 3 minutes apart' => [
             'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25', 'mobile'), oracleReadingsIn('08:28', 'kiosk')]],
@@ -183,7 +217,7 @@ it('gives no opinion on what a repeat is answered with, and still answers the re
     expect($answer['live'])->toBe(1);
     expect($answer['days']['2026-10-13']['check_in'])->toBe('2026-10-13 08:25:00');
 
-    // one second past the window, "already checked in" is stated (AR-DAY-02)
+    // in the same cut minute, or past the window, a duplicate is stated (AR-DAY-02)
     $control = CaseAdapter::run($row['control'], $shifts);
     expect($control['outcomes'][1])->toBe('duplicate');
 })->with(oracleReadingsOutcomeDataset());

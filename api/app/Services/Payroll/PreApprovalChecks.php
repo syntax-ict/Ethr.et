@@ -12,12 +12,14 @@ use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
 use App\Services\Auth\ImpersonationToken;
+use App\Services\Calendar\EthiopianCalendar;
 use App\Support\PayChangeThresholds;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 /**
  * What an approver should look at before releasing a run, found by rule
- * (2026-11-22). Four lists beside the register's others (RunRegisterService):
+ * (2026-11-22). Lists beside the register's others (RunRegisterService):
  *
  * - `pay_changes`: net pay that moved by the organisation's threshold since
  *   the person's entry in the last released run (PayChangeThresholds), with
@@ -28,6 +30,12 @@ use Illuminate\Support\Collection;
  * - `no_attendance`: people paid who were expected at work and have no
  *   attendance at all in the period, where the organisation records
  *   attendance.
+ * - `deductions_not_taken`: people whose loan instalment or cost sharing was
+ *   not taken in full because net pay would have fallen below 0 (PYR-NET-02),
+ *   with the amounts left on the balances.
+ *
+ * - `pagume_gap`: days of a Pagume next to this run's period, or partly in
+ *   it, that no live run of the organisation covers (PYR-PAG-06).
  *
  * None of them blocks approval or changes pay; the approver decides each.
  * Every query states `tenant_id`, and none bypasses the tenant scope.
@@ -274,6 +282,132 @@ final class PreApprovalChecks
         }
 
         return ['count' => count($employees), 'employees' => $employees];
+    }
+
+    /**
+     * People whose loan instalment or cost sharing was not taken in full,
+     * because net pay would have fallen below 0 (PYR-NET-02). Read from each
+     * entry's calculation log (log 1.12 and later; an older entry has none):
+     * what was not taken stays on the loan or obligation. A warning for the
+     * approver, never a block.
+     *
+     * @param  Collection<int, PayrollEntry>  $entries
+     * @return array{count: int, total_cents: int, employees: list<array{employee_public_id: string|null, employee_name: string, loan_cents: int, cost_sharing_cents: int, not_taken_cents: int}>}
+     */
+    public function deductionsNotTaken(Collection $entries): array
+    {
+        $employees = [];
+        $total = 0;
+        foreach ($this->enabled ? $entries : [] as $entry) {
+            $log = $entry->getAttribute('calculation_log');
+            $loan = 0;
+            $costSharing = 0;
+            foreach (is_array($log) && is_array($log['steps'] ?? null) ? $log['steps'] : [] as $step) {
+                if (! is_array($step)) {
+                    continue;
+                }
+                if (($step['step'] ?? null) === 'loan_deductions') {
+                    $loan = (int) ($step['not_taken_cents'] ?? 0);
+                } elseif (($step['step'] ?? null) === 'cost_sharing') {
+                    $costSharing = (int) ($step['not_taken_cents'] ?? 0);
+                }
+            }
+            if ($loan + $costSharing <= 0) {
+                continue;
+            }
+
+            /** @var Employee|null $employee */
+            $employee = $entry->getRelation('employee');
+            $notTaken = (int) ($loan + $costSharing);
+            $employees[] = [
+                'employee_public_id' => $employee?->public_id,
+                'employee_name' => (string) $employee?->name,
+                'loan_cents' => $loan,
+                'cost_sharing_cents' => $costSharing,
+                'not_taken_cents' => $notTaken,
+            ];
+            $total += $notTaken;
+        }
+
+        return ['count' => count($employees), 'total_cents' => $total, 'employees' => $employees];
+    }
+
+    /**
+     * The days of a Pagume that no run pays. A run whose period ends the day
+     * before a Pagume, starts the day after it, or holds part of it, while any
+     * day of that Pagume is in no live run of the organisation (a run neither
+     * voided nor failed), is the run after which those days stay unpaid.
+     * PYR-PAG-06, ruled by the owner through the development session on
+     * 2026-12-01; no accountant has signed. Under `full_month` a Pagume-only
+     * run is refused, so HR includes Pagume in the Nehase or Meskerem period;
+     * under `daily_rate` it may be a run of its own. Either way a Pagume left
+     * out is named here, and nothing is blocked.
+     *
+     * `start` and `end` are the first and last day no run covers, `dates` every
+     * such day over every Pagume next to the run, and `ethiopian_year` the year
+     * of the first Pagume that has one. Empty when the
+     * checks are off, or when no Pagume next to the run has a day left out.
+     *
+     * @return array{count: int, ethiopian_year: int|null, start: string|null, end: string|null, dates: list<string>}
+     */
+    public function pagumeGap(PayrollRun $run): array
+    {
+        $year = null;
+        $dates = [];
+
+        if ($this->enabled && $run->period_start !== null && $run->period_end !== null) {
+            $start = Carbon::parse($run->period_start)->startOfDay();
+            $end = Carbon::parse($run->period_end)->startOfDay();
+            $calendar = app(EthiopianCalendar::class);
+            $firstYear = $calendar->gregorianToEthiopian($start->copy()->subDay())['year'];
+            $lastYear = $calendar->gregorianToEthiopian($end->copy()->addDay())['year'];
+
+            for ($candidate = $firstYear; $candidate <= $lastYear; $candidate++) {
+                $pagumeStart = $calendar->ethiopianToGregorian($candidate, 13, 1)->startOfDay();
+                $pagumeEnd = $calendar->ethiopianToGregorian($candidate, 13, $calendar->daysInPagume($candidate))->startOfDay();
+
+                // The run must end the day before this Pagume, start the day after it, or touch it.
+                if ($end->lt($pagumeStart->copy()->subDay()) || $start->gt($pagumeEnd->copy()->addDay())) {
+                    continue;
+                }
+
+                $covering = PayrollRun::query()
+                    ->where('tenant_id', $run->tenant_id)
+                    ->whereNotIn('status', ['voided', 'failed'])
+                    ->whereDate('period_start', '<=', $pagumeEnd->toDateString())
+                    ->whereDate('period_end', '>=', $pagumeStart->toDateString())
+                    ->get(['id', 'period_start', 'period_end'])
+                    ->map(fn (PayrollRun $other): array => [
+                        $other->period_start->format('Y-m-d'),
+                        $other->period_end->format('Y-m-d'),
+                    ]);
+
+                $left = [];
+                for ($day = $pagumeStart->copy(); $day->lte($pagumeEnd); $day->addDay()) {
+                    $date = $day->format('Y-m-d');
+                    if ($covering->doesntContain(fn (array $span): bool => $span[0] <= $date && $span[1] >= $date)) {
+                        $left[] = $date;
+                    }
+                }
+
+                if ($left !== []) {
+                    if ($dates === []) {
+                        $year = (int) $candidate;
+                    }
+                    foreach ($left as $uncovered) {
+                        $dates[] = $uncovered;
+                    }
+                }
+            }
+        }
+
+        return [
+            'count' => count($dates),
+            'ethiopian_year' => $dates === [] ? null : $year,
+            'start' => $dates === [] ? null : $dates[0],
+            'end' => $dates === [] ? null : $dates[count($dates) - 1],
+            'dates' => $dates,
+        ];
     }
 
     /**

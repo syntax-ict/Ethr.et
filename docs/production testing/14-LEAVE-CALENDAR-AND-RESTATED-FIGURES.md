@@ -112,21 +112,21 @@ Leave is measured for conformance only: does the leave engine do what [LEAVE-RUL
 
 ### What exists
 
-- `api/tests/Accuracy/Leave/cases/` holds 131 designed cases in eight files: `acc` (accrual), `balreq` (the balance and whether a request is accepted), `carry` (carry-over), `days` (the days a request charges), `ent` (yearly entitlement), `recall` (cancelling and ending approved leave early), `sick` (Art. 85 sick leave) and `yearpay` (the leave year, and the unpaid days payroll counts). Each expected value was worked by hand from the register before the engine was asked, and each case carries its working lines. The format is that of the attendance cases ([12, section 4](12-ATTENDANCE-ACCURACY.md#4-how-a-case-is-built)) with a leave world instead of punches: `LeaveFixture.php` builds the organisation, leave type, person, balances, holidays and requests from the case, and `LeaveRunner.php` asks through the leave API (file, approve, reject, cancel and recall) and through the engine's own services (the days a request charges, accrual, carry-forward, the leave year, the sick-leave tiers and the payroll engine's unpaid-leave step). It returns every disagreement, one line each.
+- `api/tests/Accuracy/Leave/cases/` holds 178 designed cases in eight files: `acc` (accrual), `balreq` (the balance and whether a request is accepted), `carry` (carry-over), `days` (the days a request charges), `ent` (yearly entitlement), `recall` (cancelling and ending approved leave early), `sick` (Art. 85 sick leave) and `yearpay` (the leave year, and the unpaid days payroll counts). Each expected value was worked by hand from the register before the engine was asked, and each case carries its working lines. The format is that of the attendance cases ([12, section 4](12-ATTENDANCE-ACCURACY.md#4-how-a-case-is-built)) with a leave world instead of punches: `LeaveFixture.php` builds the organisation, leave type, person, balances, holidays and requests from the case, and `LeaveRunner.php` asks through the leave API (file, approve, reject, cancel and recall) and through the engine's own services (the days a request charges, accrual, carry-forward, the leave year, the sick-leave tiers and the payroll engine's unpaid-leave step). It returns every disagreement, one line each.
 - `LeaveGoldenCasesTest.php` runs the cases. `LeaveCases.php` loads them and fails on a mistyped key.
 - `LeavePropertiesTest.php` holds four tests over five properties, each over a small table of inputs generated from one fixed seed (`LeaveProperties::SEED`, 20261128). Each reports the seed, the number of cases and the number of disagreements, and no percentage.
 - The register consistency test ([section 4](#4-register-consistency)) checks every rule id a leave case cites, and that a case citing a Decided rule whose text says "Value:" and names an Undecided rule carries `waits_on`. `register-exemptions.php` holds the reason for each Decided leave rule that no case cites.
 
 ### The cases by state
 
-Counted in `api/tests/Accuracy/Leave/cases/` on 2026-11-30 (after the import split, LVR-ACC-10).
+Counted in `api/tests/Accuracy/Leave/cases/` on 2026-12-02, on the tree that merges the sick-month build (counted with `LeaveCases::all()`: a case is Undecided when it says so, waiting when it has `waits_on` and a null `signed`, asserted otherwise).
 
 | State | Cases | What the test does |
 |---|---|---|
-| Asserted | 103 | Compares the engine with the hand value |
-| Waiting for a signature | 27 | Typed now and skipped until HR or counsel sign the expected value. The case carries `waits_on` (an item of the register's "Waiting for a decision" list) and `signed` null. The items are 1, 2, 3, 4, 7, 8 and 20 |
+| Asserted | 154 | Compares the engine with the hand value |
+| Waiting for a signature | 19 | Typed now and skipped until HR or counsel sign the expected value. The case carries `waits_on` (an item of the register's "Waiting for a decision" list) and `signed` null. The items are 2, 3, 8 and 20 (items 1, 4 and 7 were ruled on 2026-12-01) |
 | Undecided | 5 | Skipped, never asserted: GL-ACC-023, GL-REQ-014, GL-CARRY-008, GL-CARRY-009 and GL-RECALL-007 (GL-ACC-019 and GL-ACC-022 left this list when LVR-ACC-10 was decided on 2026-11-30) |
-| Total | 135 | |
+| Total | 178 | |
 
 A case that waits can state what each reading of the question gives (`readings`) and which one the engine follows (`ruling`). A signed case would carry the date, the role and the sign-off row in `signed`; none does.
 

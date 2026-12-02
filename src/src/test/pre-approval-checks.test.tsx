@@ -1,17 +1,40 @@
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { CalendarProvider } from "@/lib/calendar/calendar-context";
 import {
+  DeductionsNotTakenBanner,
   MissingTinBanner,
   NoAttendanceBanner,
+  PagumeGapBanner,
   PayChangesBanner,
   SharedBankAccountsBanner,
 } from "@/features/payroll/components/pre-approval-checks";
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
 
 const ABEBE = {
   employee_public_id: "01HZEMP0000000000000000001",
   employee_name: "Abebe Kebede",
 };
 const SARA = { employee_public_id: null, employee_name: "Sara Tesfaye" };
+
+function ethiopian({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return (
+    <QueryClientProvider client={client}>
+      <CalendarProvider>{children}</CalendarProvider>
+    </QueryClientProvider>
+  );
+}
 
 describe("checks before approval", () => {
   it("says whose net pay moved, by how much, and what moved most", () => {
@@ -142,6 +165,134 @@ describe("checks before approval", () => {
     );
   });
 
+  it("says who was not taken in full, how much, and that it stays on the balance", () => {
+    render(
+      <DeductionsNotTakenBanner
+        notTaken={{
+          count: 1,
+          total_cents: 36_000,
+          employees: [
+            {
+              ...ABEBE,
+              loan_cents: 36_000,
+              cost_sharing_cents: 0,
+              not_taken_cents: 36_000,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        /1 employee\(s\) have a loan instalment or cost sharing/,
+      ),
+    ).toHaveTextContent("360.00 ETB in all");
+    expect(
+      screen.getByText(/The rest stays on the balance/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "360.00 ETB not taken (loan 360.00 ETB, cost sharing 0.00 ETB)",
+    );
+    expect(screen.getByRole("link", { name: "Abebe Kebede" })).toHaveAttribute(
+      "href",
+      "/employees/01HZEMP0000000000000000001",
+    );
+  });
+
+  it("names the days no run covers, in the Gregorian calendar", () => {
+    localStorage.setItem("ethr.calendar", "gregorian");
+    render(
+      <PagumeGapBanner
+        gap={{
+          count: 2,
+          ethiopian_year: 2018,
+          start: "2026-09-09",
+          end: "2026-09-10",
+          dates: ["2026-09-09", "2026-09-10"],
+        }}
+      />,
+      { wrapper },
+    );
+    localStorage.removeItem("ethr.calendar");
+
+    expect(
+      screen.getByRole("region", { name: "Pagume not covered by any run" }),
+    ).toBeInTheDocument();
+    const text = screen.getByText(/^No run covers /).textContent ?? "";
+    expect(text).toMatch(
+      /^No run covers .+ to .+\. These days are unpaid unless this run or the next one includes them\.$/,
+    );
+    expect(text).not.toContain("(");
+  });
+
+  it("prints the Ethiopian month name once per date and never doubles Pagume", () => {
+    render(
+      <PagumeGapBanner
+        gap={{
+          count: 5,
+          ethiopian_year: 2018,
+          start: "2026-09-06",
+          end: "2026-09-10",
+          dates: [
+            "2026-09-06",
+            "2026-09-07",
+            "2026-09-08",
+            "2026-09-09",
+            "2026-09-10",
+          ],
+        }}
+      />,
+      { wrapper: ethiopian },
+    );
+
+    const text = screen.getByText(/^No run covers /).textContent ?? "";
+    expect(text).toBe(
+      "No run covers Pagume 1, 2018 to Pagume 5, 2018. These days are unpaid unless this run or the next one includes them.",
+    );
+    expect(text).not.toContain("Pagume Pagume");
+  });
+
+  it("lists a single day by its date", () => {
+    render(
+      <PagumeGapBanner
+        gap={{
+          count: 1,
+          ethiopian_year: 2018,
+          start: "2026-09-10",
+          end: "2026-09-10",
+          dates: ["2026-09-10"],
+        }}
+      />,
+      { wrapper: ethiopian },
+    );
+
+    const text = screen.getByText(/^No run covers /).textContent ?? "";
+    expect(text).toBe(
+      "No run covers these days: Pagume 5, 2018. They are unpaid unless this run or the next one includes them.",
+    );
+  });
+
+  it("lists the days one by one when the gap has a hole", () => {
+    render(
+      <PagumeGapBanner
+        gap={{
+          count: 3,
+          ethiopian_year: 2018,
+          start: "2026-09-06",
+          end: "2026-09-10",
+          dates: ["2026-09-06", "2026-09-07", "2026-09-10"],
+        }}
+      />,
+      { wrapper: ethiopian },
+    );
+
+    const text = screen.getByText(/^No run covers /).textContent ?? "";
+    expect(text).toBe(
+      "No run covers these days: Pagume 1, 2018, Pagume 2, 2018, Pagume 5, 2018. They are unpaid unless this run or the next one includes them.",
+    );
+  });
+
   it("shows nothing when every list is empty", () => {
     const { container } = render(
       <>
@@ -160,6 +311,18 @@ describe("checks before approval", () => {
         />
         <MissingTinBanner missing={{ count: 0, employees: [] }} />
         <NoAttendanceBanner none={{ count: 0, employees: [] }} />
+        <DeductionsNotTakenBanner
+          notTaken={{ count: 0, total_cents: 0, employees: [] }}
+        />
+        <PagumeGapBanner
+          gap={{
+            count: 0,
+            ethiopian_year: null,
+            start: null,
+            end: null,
+            dates: [],
+          }}
+        />
       </>,
     );
 

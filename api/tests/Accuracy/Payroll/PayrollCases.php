@@ -24,7 +24,7 @@ final class PayrollCases
 
     private const EMPLOYEE = ['status', 'hire_date', 'termination_date', 'deleted', 'nationality', 'domestic_worker', 'salary_cents', 'salary_history', 'contracts', 'inputs', 'loans', 'cost_sharing'];
 
-    private const INPUTS = ['unpaid_leave_thousandths', 'sick_days', 'overtime_minutes', 'lateness_minutes'];
+    private const INPUTS = ['unpaid_leave_thousandths', 'sick_days', 'sick_month_days', 'sick_groups', 'sick_probation_days', 'sick_probation_calendar_days', 'overtime_minutes', 'lateness_minutes'];
 
     private const STATUSES = ['hired', 'probation', 'confirmed', 'resigned', 'terminated', 'retired', 'suspended'];
 
@@ -188,6 +188,7 @@ final class PayrollCases
             $err("'org' must be an array");
         }
         self::validateOrg($org, $err);
+        self::validatePagumeOnly($period, $org, $err);
 
         $employees = is_array($case['employees'] ?? null) ? $case['employees'] : [];
         if ($employees === []) {
@@ -252,6 +253,30 @@ final class PayrollCases
         }
         if (isset($period['label']) && ! is_string($period['label'])) {
             $err('period.label must be text');
+        }
+    }
+
+    /**
+     * PYR-PAG-06: under full_month a period whose every day is Pagume is refused,
+     * so no case may state a figure for it (a refusal is not a figure; the Feature
+     * test tests/Feature/Payroll/PagumePeriodTest.php covers it).
+     *
+     * @param  array<string, mixed>  $period
+     * @param  array<string, mixed>  $org
+     * @param  callable(string): void  $err
+     */
+    private static function validatePagumeOnly(array $period, array $org, callable $err): void
+    {
+        $start = $period['start'] ?? null;
+        $end = $period['end'] ?? null;
+        $pagume = $period['pagume_days'] ?? null;
+        if (! self::isDate($start) || ! self::isDate($end) || ! is_int($pagume) || $pagume <= 0) {
+            return;
+        }
+
+        $days = (int) date_diff(date_create((string) $start), date_create((string) $end))->days + 1;
+        if ($pagume === $days && ($org['pagume'] ?? 'full_month') !== 'daily_rate') {
+            $err('PYR-PAG-06: every day of the period is Pagume and org.pagume is full_month, so the run is refused and no figure exists; set org.pagume to daily_rate or include other days');
         }
     }
 
@@ -368,6 +393,16 @@ final class PayrollCases
                 $err("employee {$key}: sick_days.".json_encode($tier).' must be full, half or unpaid, a whole number of days');
             }
         }
+        if (isset($inputs['sick_month_days']) && (! is_int($inputs['sick_month_days']) || $inputs['sick_month_days'] < 20 || $inputs['sick_month_days'] > 31)) {
+            $err("employee {$key}: sick_month_days must be a whole number from 20 to 31");
+        }
+        foreach ((array) ($inputs['sick_groups'] ?? []) as $group) {
+            if (! is_array($group) || array_diff(array_keys($group), ['month_days', 'first_day', 'from', 'full', 'half', 'unpaid']) !== []
+                || ! is_int($group['month_days'] ?? null) || $group['month_days'] < 20 || $group['month_days'] > 31
+                || ! self::isDate($group['first_day'] ?? null) || ! self::isDate($group['from'] ?? null)) {
+                $err("employee {$key}: each sick_groups row is ['month_days' 20 to 31, 'first_day' Y-m-d, 'from' Y-m-d, optional 'full', 'half', 'unpaid' whole days]");
+            }
+        }
         foreach ((array) ($inputs['overtime_minutes'] ?? []) as $kind => $minutes) {
             if (! in_array($kind, PayrollFields::OVERTIME_KINDS, true) || ! is_int($minutes) || $minutes < 0) {
                 $err("employee {$key}: overtime_minutes.".json_encode($kind).' must be an overtime kind, whole minutes');
@@ -381,10 +416,12 @@ final class PayrollCases
             if (! is_string($loanKey) || preg_match('/^L\d+$/', $loanKey) !== 1) {
                 $err("employee {$key}: loan key ".json_encode($loanKey).' must be L1, L2 ...');
             }
-            if (! is_array($loan) || array_diff(array_keys($loan), ['instalment_cents', 'remaining_cents', 'status']) !== []
+            if (! is_array($loan) || array_diff(array_keys($loan), ['instalment_cents', 'remaining_cents', 'status', 'start_date', 'recorded']) !== []
                 || ! is_int($loan['instalment_cents'] ?? null) || ! is_int($loan['remaining_cents'] ?? null)
-                || ! in_array($loan['status'] ?? null, ['active', 'completed', 'cancelled'], true)) {
-                $err("employee {$key}: loan {$loanKey} is ['instalment_cents', 'remaining_cents', 'status' active|completed|cancelled]");
+                || ! in_array($loan['status'] ?? null, ['active', 'completed', 'cancelled'], true)
+                || (array_key_exists('start_date', $loan) && ! self::isDate($loan['start_date']))
+                || (array_key_exists('recorded', $loan) && ! self::isDate($loan['recorded']))) {
+                $err("employee {$key}: loan {$loanKey} is ['instalment_cents', 'remaining_cents', 'status' active|completed|cancelled, optional 'start_date' Y-m-d, optional 'recorded' Y-m-d]");
             }
         }
         foreach ((array) ($employee['cost_sharing'] ?? []) as $row) {

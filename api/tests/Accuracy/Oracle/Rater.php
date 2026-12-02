@@ -75,10 +75,8 @@ final class Rater
         $early = 0;
         if ($out !== null) {
             $missed = intdiv($end - $out, 60);
-            // AR-STATUS-03; the window is to the second or in whole minutes (AR-CLOCK-06).
-            $isEarly = $this->readings->flag('minutes')
-                ? $missed > $shift['early']
-                : $out < $end - $shift['early'] * 60;
+            // AR-STATUS-03; punches are whole minutes (AR-CLOCK-06), so the comparison is in minutes.
+            $isEarly = $missed > $shift['early'];
             if ($isEarly) {
                 $this->trace->decided('AR-STATUS-03');
                 $this->trace->decided('AR-MIN-02');
@@ -86,10 +84,8 @@ final class Rater
             }
         }
 
-        // AR-STATUS-01, with the grace boundary read to the second or in minutes (AR-STATUS-07).
-        $present = $this->readings->flag('grace_minutes')
-            ? intdiv($in - $start, 60) <= $shift['grace']
-            : $in <= $start + $shift['grace'] * 60;
+        // AR-STATUS-01; the check-in is a whole minute (AR-STATUS-07).
+        $present = $in <= $start + $shift['grace'] * 60;
         $this->trace->decided('AR-STATUS-01');
 
         if ($present) {
@@ -292,8 +288,9 @@ final class Rater
     }
 
     /**
-     * Whole minutes per kind. AR-CLOCK-07: cut once for the span (the remainder
-     * to the day kind) or once per kind.
+     * Whole minutes per kind. Both ends of the span are whole minutes (every
+     * punch is cut where it enters, AR-CLOCK-06) and so are the shift's end and
+     * the night window's edges, so no kind has seconds left over (AR-CLOCK-07).
      *
      * @param  array<string, int>  $seconds
      * @return array<string, int>
@@ -302,15 +299,6 @@ final class Rater
     {
         $this->trace->implemented('AR-CLOCK-04');
         $minutes = array_map(static fn (int $s): int => intdiv($s, 60), $seconds);
-
-        if (! $this->readings->flag('cut_per_kind')) {
-            $dayKinds = array_diff_key($seconds, ['night' => 1, 'holiday_night' => 1]);
-            if ($dayKinds !== []) {
-                arsort($dayKinds);
-                $main = array_key_first($dayKinds);
-                $minutes[$main] = intdiv(array_sum($seconds), 60) - (array_sum($minutes) - $minutes[$main]);
-            }
-        }
 
         return array_filter($minutes, static fn (int $m): bool => $m > 0);
     }

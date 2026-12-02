@@ -37,6 +37,11 @@ final class EnteredAttendance
         ?string $ipAddress = null,
         AttendanceSource $source = AttendanceSource::MANUAL,
     ): AttendanceResult {
+        // AR-CLOCK-06: a typed time is cut to the minute like a punch, so the
+        // comparison with a merged record's check-out below is minute to minute.
+        $checkIn = $checkIn->copy()->startOfMinute();
+        $checkOut = $checkOut?->copy()->startOfMinute();
+
         // The engine is given the entered moment, not left to use "now". It
         // matches the shift, rates lateness and looks for clashing punches at
         // that moment. Until 2026-10-09 all three ran at the moment HR pressed

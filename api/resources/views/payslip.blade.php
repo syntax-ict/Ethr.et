@@ -117,6 +117,12 @@
                 <td class="amount">{{ number_format(($deduction['amount_cents'] ?? 0) / 100, 2) }} {{ __('payslip.currency', [], $locale) }}</td>
             </tr>
             @endforeach
+            @foreach($not_taken_lines ?? [] as $line)
+            <tr>
+                <td style="color: #64748B;">{{ $line['label'] }}</td>
+                <td class="amount" style="color: #64748B;">{{ number_format($line['amount_cents'] / 100, 2) }} {{ __('payslip.currency', [], $locale) }}</td>
+            </tr>
+            @endforeach
             @if($other_deductions_cents > 0 && empty($deductions))
             <tr>
                 <td>{{ __('payslip.other_deductions', [], $locale) }}</td>

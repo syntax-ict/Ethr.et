@@ -81,6 +81,10 @@ it('refuses a statutory leave type below the law, and accepts one at or above it
     actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
     $url = "http://{$tenant->subdomain}.ethr.test/api/v1/leave-types";
     $type = ['name' => ucfirst($code), 'code' => $code, 'accrual_type' => 'annual', 'is_paid' => true];
+    if ($code === 'annual') {
+        // The days are not the only floor on annual leave: the seniority formula is held to the law too (LVR-ENT-06).
+        $type += ['seniority_every_years' => 2, 'seniority_extra_days' => 1, 'seniority_first_step_after_years' => 1];
+    }
 
     $this->postJson($url, [...$type, 'default_days' => $below])
         ->assertUnprocessable()->assertJsonValidationErrors('default_days');

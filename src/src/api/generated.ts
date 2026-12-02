@@ -11516,6 +11516,7 @@ export interface components {
                 period_start: string | null;
                 period_end: string | null;
                 next_tier: string;
+                month_days: number;
             };
         };
         /** KioskPersonResource */
@@ -11600,6 +11601,7 @@ export interface components {
                 period_start: string | null;
                 period_end: string | null;
                 next_tier: string;
+                month_days: number;
             };
         };
         /** LeaveRequestResource */
@@ -11615,6 +11617,8 @@ export interface components {
             reason: string | null;
             attachment_path: string | null;
             status: string;
+            statutory_tag: string | null;
+            probation_unknown: boolean;
             approved_by: unknown[] | null;
             rejected_reason: string | null;
             approval?: components["schemas"]["ApprovalSummaryResource"] & {
@@ -11638,6 +11642,8 @@ export interface components {
             max_carry_days: number | null;
             seniority_every_years: number | null;
             seniority_extra_days: number | null;
+            seniority_first_step_after_years: number;
+            below_statutory_floor_from_year: number | null;
             requires_approval: boolean;
             requires_attachment: boolean;
             min_notice_days: number;
@@ -13370,6 +13376,7 @@ export interface components {
             max_carry_days?: number | null;
             seniority_every_years?: number | null;
             seniority_extra_days?: number | null;
+            seniority_first_step_after_years?: number;
             requires_approval?: boolean | null;
             requires_attachment?: boolean | null;
             min_notice_days?: number | null;
@@ -14290,6 +14297,7 @@ export interface components {
             max_carry_days?: number | null;
             seniority_every_years?: number | null;
             seniority_extra_days?: number | null;
+            seniority_first_step_after_years?: number;
             requires_approval?: boolean;
             requires_attachment?: boolean;
             min_notice_days?: number;
@@ -14556,6 +14564,7 @@ export interface components {
                 clock?: "auto" | "ethiopian" | "24h";
                 employee_number_format?: string;
                 invitation_reminders?: boolean;
+                sick_leave_probation_unpaid?: boolean;
                 /** @enum {string} */
                 pay_period?: "monthly";
                 pension_registration_number?: string | null;
@@ -21812,6 +21821,7 @@ export interface operations {
                                 period_start: string | null;
                                 period_end: string | null;
                                 next_tier: string;
+                                month_days: number;
                             } | null;
                         }[];
                         latest_payslip: {
@@ -28282,6 +28292,15 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @constant */
+                        type: "https://ethr.et/errors/sick-spans-probation";
+                        /** @constant */
+                        title: "Sick leave spans probation";
+                        /** @constant */
+                        status: 422;
+                        /** @constant */
+                        detail: "This sick leave runs across the last day of probation. File it as two requests, one up to that day and one after it.";
+                    } | {
+                        /** @constant */
                         type: "https://ethr.et/errors/payroll-period-closed";
                         /** @constant */
                         title: "Payroll period closed";
@@ -33813,6 +33832,24 @@ export interface operations {
                                 days: number;
                             }[];
                         };
+                        deductions_not_taken: {
+                            count: number;
+                            total_cents: number;
+                            employees: {
+                                employee_public_id: string | null;
+                                employee_name: string;
+                                loan_cents: number;
+                                cost_sharing_cents: number;
+                                not_taken_cents: number;
+                            }[];
+                        };
+                        pagume_gap: {
+                            count: number;
+                            ethiopian_year: number | null;
+                            start: string | null;
+                            end: string | null;
+                            dates: string[];
+                        };
                         reconciliation: {
                             mode: string;
                             lateness_deduction_enabled: boolean;
@@ -37784,6 +37821,8 @@ export interface operations {
                             /** @enum {string} */
                             leave_year: "ethiopian" | "gregorian";
                             leave_year_changeable: boolean;
+                            sick_probation_unpaid: boolean;
+                            sick_probation_unpaid_from: string | null;
                         };
                         payroll: {
                             pay_period: string;

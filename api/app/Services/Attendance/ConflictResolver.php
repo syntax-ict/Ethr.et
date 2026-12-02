@@ -51,7 +51,9 @@ final class ConflictResolver
         }
 
         $gapMinutes = abs($existing->check_in->diffInMinutes($newRecord->check_in, true));
-        $sameSource = $this->sourceKey($newRecord) === $this->sourceKey($existing);
+        // AR-DAY-02: the same method in the same cut minute, not under 60 raw seconds.
+        $sameSource = $this->sourceKey($newRecord) === $this->sourceKey($existing)
+            && $existing->check_in->copy()->startOfMinute()->equalTo($newRecord->check_in->copy()->startOfMinute());
 
         // A day already paid in an approved run is never rewritten by a
         // merge: the survivor was updated and the loser voided, and either
@@ -62,7 +64,7 @@ final class ConflictResolver
             return $this->keepPaid($newRecord, $existing);
         }
 
-        if ($gapMinutes < self::DEDUPE_THRESHOLD_MINUTES && $sameSource) {
+        if ($sameSource) {
             return $this->combine($newRecord, $existing, 'deduped');
         }
 

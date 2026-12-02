@@ -101,3 +101,4 @@ src/e2e-production/.auth/
 # User-guide build leftovers: the page survey and the HTML printed to PDF.
 docs/user-guides/.survey/
 docs/user-guides/am/pdf/.*.html
+.tmp/

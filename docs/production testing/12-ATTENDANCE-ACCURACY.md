@@ -61,7 +61,7 @@ When the engine disagrees with a hand value, the message ends with a line starti
 | File | What it checks |
 |---|---|
 | `OracleCasesTest.php` | The oracle against every case's hand values. A disagreement is listed in `oracle-findings.php` or fails. |
-| `OracleReadingsTest.php` | Each Undecided rule blanks the field it should on an input at its boundary, and does not blank it one minute or one second away. |
+| `OracleReadingsTest.php` | Each Undecided rule blanks the field it should on an input at its boundary, and does not blank it one minute away; and the boundaries ruled on 2026-12-01 (cut to the minute, 5 minutes, 14 and 6 hours, an automatic check-out replaced) are answered, not blanked. |
 | `OracleIndependenceTest.php` | The oracle uses only its own classes and named PHP date classes (`toOnlyUse`), nothing from `App`, `Illuminate`, `Carbon` or `Database`; a recursive token scan finds no clock function, `date`, file read, environment read, `require`, variable `new` or `call_user_func`; only `Calendar.php` builds a date, and only from a validated absolute string. A self-test proves the scan catches 23 bad snippets. |
 | `GoldenCasesTest.php` | Asks the oracle for its verdict when the engine disagrees (the `THREE-WAY` line above). |
 
@@ -69,7 +69,7 @@ All of them run under `./scripts/gates.sh accuracy`. `ORACLE_CASE=GC-A,GC-B` run
 
 **The oracle never reads the answer.** It is given the case's punches and set-up and the dates to report, never `expect`. `tests/Accuracy/OracleComparer.php`, outside the oracle's namespace, is the only code that reads hand values. Every time the oracle returns carries its seconds.
 
-**The oracle does not guess an Undecided rule.** It works each day out under the register's plain reading and again under each alternative reading of every Undecided rule (`Oracle/Readings.php`). A field that comes out the same under all of them is answered; a field that differs is returned as "undecided" with the rule that made the difference. So an Undecided rule blanks a field only when it matters for that input: of the 97 golden cases, AR-STATUS-07 blanks one field and AR-NIGHT-05 one, and every other Undecided rule none. Each answer also carries a per-date trace of the Decided, Implemented and Undecided rules it used, for the generated run. It has no opinion on the answer given to a merged or manual punch, on the status of a record on a rest day or holiday, or on per-record fields of a date with several records unless they are asked for as a list.
+**The oracle does not guess an Undecided rule.** It works each day out under the register's plain reading and again under each alternative reading of every Undecided rule (`Oracle/Readings.php`). A field that comes out the same under all of them is answered; a field that differs is returned as "undecided" with the rule that made the difference. So an Undecided rule blanks a field only when it matters for that input: of the golden cases, the rules still Undecided blank few fields (AR-CLOCK-06, AR-CLOCK-07, AR-STATUS-07, AR-NIGHT-05, AR-DAY-12 and AR-AUTO-04 were ruled on 2026-12-01 and blank none; the oracle cuts every punch to the whole minute). Each answer also carries a per-date trace of the Decided, Implemented and Undecided rules it used, for the generated run. It has no opinion on the answer given to a merged or manual punch, on the status of a record on a rest day or holiday, or on per-record fields of a date with several records unless they are asked for as a list.
 
 **Shown to fail, both ways (2026-11-28).** With the engine's grace comparison changed from "at or before" to "before", GC-STATUS-003 and GC-ZONE-002 failed and the oracle outvoted the engine. With the oracle's night window moved to start at 23:00, GC-OT-004 and GC-OT-012 failed in `OracleCasesTest` (night 60 expected, oracle said normal 330). Both files were restored.
 
@@ -182,21 +182,25 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-AUTO-01 | Decided | GC-AUTO-001, GC-AUTO-002, GC-AUTO-005, GC-AUTO-006 | 05 AUTO-001 | `cases/day.php` |
 | AR-AUTO-02 | Decided | GC-AUTO-003, GC-AUTO-004 | 05 AUTO-002 | `cases/day.php` |
 | AR-AUTO-03 | Decided | GC-AUTO-005, GC-AUTO-006 | register only | `cases/day.php` |
-| AR-BREAK-01 | Decided | GC-BREAK-001, GC-BREAK-002, GC-BREAK-006, GC-BREAK-007, GC-DAY-020 | 05 PUNCH-011 | `cases/day.php` |
+| AR-AUTO-04 | Decided | GC-AUTO-009, GC-AUTO-010, GC-AUTO-011, GC-AUTO-012 | register only | `cases/day.php` |
+| AR-BREAK-01 | Decided | GC-BREAK-001, GC-BREAK-002, GC-BREAK-006, GC-BREAK-007, GC-BREAK-009, GC-DAY-020 | 05 PUNCH-011 | `cases/day.php` |
 | AR-BREAK-02 | Decided | GC-BREAK-003, GC-BREAK-004 | 05 PUNCH-012 | `cases/day.php` |
 | AR-BREAK-03 | Decided | GC-BREAK-001, GC-BREAK-005, GC-BREAK-006 | 05 PUNCH-011 | `cases/day.php` |
 | AR-CLOCK-01 | Decided | GC-ZONE-001, GC-ZONE-002, GC-ZONE-003 | 05 ATT-002; 05 ATT-003 | `cases/status.php` |
 | AR-CLOCK-02 | Decided | GC-DATE-001 | 05 ATT-008 | `cases/status.php` |
-| AR-CLOCK-04 | Implemented | GC-EARLY-006, GC-MIN-001, GC-STATUS-010, GC-WORK-002, GC-WORK-004 | register only | `cases/status.php` |
+| AR-CLOCK-04 | Decided | GC-EARLY-006, GC-MIN-001, GC-STATUS-010, GC-WORK-002, GC-WORK-004 | register only | `cases/status.php` |
+| AR-CLOCK-06 | Decided | GC-BREAK-008, GC-DAY-022, GC-DAY-023, GC-EARLY-006, GC-STATUS-005, GC-WORK-005 | register only | `cases/day.php`, `cases/status.php` |
+| AR-CLOCK-07 | Decided | GC-OT-016 | register only | `cases/overtime.php` |
 | AR-DAY-01 | Decided | GC-BREAK-006, GC-BREAK-007, GC-DAY-010, GC-DAY-021 | 05 ATT-007 | `cases/day.php` |
-| AR-DAY-02 | Decided | GC-DAY-001, GC-DAY-007 | 05 PUNCH-008 | `cases/day.php` |
-| AR-DAY-03 | Decided | GC-DAY-005, GC-DAY-006, GC-DAY-009, GC-DAY-018 | 05 CON-002; 05 MAN-003 | `cases/day.php` |
+| AR-DAY-02 | Decided | GC-DAY-001, GC-DAY-007, GC-DAY-025, GC-DAY-026, GC-DAY-027, GC-DAY-028, GC-DAY-029 | 05 PUNCH-008 | `cases/day.php` |
+| AR-DAY-03 | Decided | GC-DAY-005, GC-DAY-006, GC-DAY-009, GC-DAY-018, GC-DAY-025 | 05 CON-002; 05 MAN-003 | `cases/day.php` |
 | AR-DAY-04 | Decided | GC-DAY-002 | 05 PUNCH-007 | `cases/day.php` |
 | AR-DAY-05 | Decided | GC-DAY-003, GC-DAY-004, GC-NIGHT-007 | 05 PUNCH-007; 05 ATT-006 | `cases/day.php`, `cases/night.php` |
 | AR-DAY-06 | Decided | GC-DAY-011, GC-DAY-017 | 05 PUNCH-004 | `cases/day.php` |
 | AR-DAY-07 | Decided | GC-DAY-008, GC-DAY-009, GC-DAY-013, GC-DAY-014, GC-DAY-015, GC-DAY-016, GC-DAY-019 | 05 CON-001; 05 MAN-003 | `cases/day.php` |
 | AR-DAY-08 | Decided | GC-DAY-009, GC-DAY-013, GC-DAY-014, GC-DAY-015, GC-DAY-016 | 05 MAN-003 | `cases/day.php` |
 | AR-DAY-09 | Decided | GC-AUTO-006, GC-DAY-012, GC-DAY-020, GC-NIGHT-008 | register only | `cases/day.php`, `cases/night.php` |
+| AR-DAY-12 | Decided | GC-DAY-022, GC-DAY-023, GC-DAY-024 | register only | `cases/day.php` |
 | AR-MIN-01 | Decided | GC-BREAK-001, GC-CHAN-004, GC-DAY-018, GC-LATE4-001, GC-MIN-001, GC-NIGHT-002, GC-OT-008, GC-STATUS-001, GC-STATUS-002, GC-STATUS-004, GC-STATUS-009, GC-STATUS-010 | 05 PUNCH-011; 05 SHF-004; 05 ATT-001; 05 ATT-002; 07 LATE-004; 05 CAP-002 | `cases/day.php`, `cases/night.php`, `cases/overtime.php`, `cases/status.php` |
 | AR-MIN-02 | Decided | GC-EARLY-001, GC-EARLY-003, GC-EARLY-006, GC-LATE4-002 | 05 ATT-005; 07 LATE-004 | `cases/status.php` |
 | AR-MIN-03 | Decided | GC-EARLY-005, GC-LATE4-001, GC-LATE4-002, GC-LATE4-003 | 05 PUNCH-010; 07 LATE-004 | `cases/status.php` |
@@ -209,7 +213,7 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-NIGHT-02 | Decided | GC-NIGHT-003, GC-NIGHT-004, GC-NIGHT-005, GC-NIGHT-006, GC-NIGHT-007 | 05 SHF-013 | `cases/night.php` |
 | AR-NIGHT-03 | Decided | GC-NIGHT-008 | register only | `cases/night.php` |
 | AR-NIGHT-04 | Decided | GC-CHAN-002, GC-CHAN-003 | 05 CAP-001, MAN-002; 05 CAP-001, AIMP-002 | `cases/night.php` |
-| AR-NIGHT-05 | Undecided | GC-AUTO-004 | register only | `cases/day.php` |
+| AR-NIGHT-05 | Decided | GC-AUTO-004, GC-AUTO-007, GC-AUTO-008, GC-AUTO-010, GC-AUTO-011, GC-NIGHT-009, GC-NIGHT-010, GC-NIGHT-011, GC-NIGHT-012, GC-NIGHT-013, GC-NIGHT-014 | register only | `cases/day.php`, `cases/night.php` |
 | AR-OT-01 | Decided | GC-AUTO-005, GC-AUTO-006, GC-DAY-017, GC-NIGHT-005, GC-NIGHT-006, GC-OT-001, GC-OT-002, GC-OT-003, GC-OT-004, GC-OT-005, GC-OT-008, GC-OT-010, GC-OT-011 | 07 PAY-031; 05 PUNCH-012 | `cases/day.php`, `cases/night.php`, `cases/overtime.php` |
 | AR-OT-02 | Decided | GC-OT-006, GC-OT-007, GC-OT-009, GC-OT-014, GC-OT-015, GC-REST-001, GC-REST-002 | register only | `cases/overtime.php` |
 | AR-OT-03 | Decided | GC-AUTO-005, GC-DAY-017, GC-NIGHT-005, GC-OT-004, GC-OT-012, GC-OT-013 | register only | `cases/day.php`, `cases/night.php`, `cases/overtime.php` |
@@ -223,7 +227,7 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-STATUS-03 | Decided | GC-EARLY-001, GC-EARLY-002, GC-EARLY-003, GC-EARLY-004 | 05 ATT-005; 05 ATT-004 | `cases/status.php` |
 | AR-STATUS-04 | Decided | GC-EARLY-005, GC-LATE4-003 | 05 PUNCH-010; 07 LATE-004 | `cases/status.php` |
 | AR-STATUS-05 | Decided | GC-CHAN-002, GC-CHAN-003, GC-CHAN-004, GC-LATE4-001, GC-LATE4-002, GC-LATE4-003, GC-REST-003 | 05 CAP-001, MAN-002; 05 CAP-001, AIMP-002; 07 LATE-004; 05 CAP-002 | `cases/night.php`, `cases/overtime.php`, `cases/status.php` |
-| AR-STATUS-07 | Undecided | GC-STATUS-005 | register only | `cases/status.php` |
+| AR-STATUS-07 | Decided | GC-STATUS-005, GC-STATUS-010 | register only | `cases/status.php` |
 | AR-STATUS-08 | Implemented | GC-REST-003 | register only | `cases/overtime.php` |
 
-Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-CLOCK-06 (undecided), AR-CLOCK-07 (undecided), AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-MIN-08 (undecided), AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10 (undecided), AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-12 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-AUTO-04 (undecided), AR-STATUS-09, AR-MIN-11, AR-ABS-09, AR-ABS-10 (undecided).
+Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-MIN-08 (undecided), AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10, AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-STATUS-09, AR-MIN-11, AR-ABS-09, AR-ABS-10 (undecided).

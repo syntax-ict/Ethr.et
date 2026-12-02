@@ -11817,6 +11817,9 @@
                                                             },
                                                             "next_tier": {
                                                                 "type": "string"
+                                                            },
+                                                            "month_days": {
+                                                                "type": "integer"
                                                             }
                                                         },
                                                         "required": [
@@ -11824,7 +11827,8 @@
                                                             "days_allowed",
                                                             "period_start",
                                                             "period_end",
-                                                            "next_tier"
+                                                            "next_tier",
+                                                            "month_days"
                                                         ]
                                                     }
                                                 },
@@ -25632,6 +25636,33 @@
                                             "properties": {
                                                 "type": {
                                                     "type": "string",
+                                                    "const": "https://ethr.et/errors/sick-spans-probation"
+                                                },
+                                                "title": {
+                                                    "type": "string",
+                                                    "const": "Sick leave spans probation"
+                                                },
+                                                "status": {
+                                                    "type": "integer",
+                                                    "const": 422
+                                                },
+                                                "detail": {
+                                                    "type": "string",
+                                                    "const": "This sick leave runs across the last day of probation. File it as two requests, one up to that day and one after it."
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "title",
+                                                "status",
+                                                "detail"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
                                                     "const": "https://ethr.et/errors/payroll-period-closed"
                                                 },
                                                 "title": {
@@ -37586,6 +37617,94 @@
                                                 "employees"
                                             ]
                                         },
+                                        "deductions_not_taken": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer"
+                                                },
+                                                "total_cents": {
+                                                    "type": "integer"
+                                                },
+                                                "employees": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "employee_public_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "employee_name": {
+                                                                "type": "string"
+                                                            },
+                                                            "loan_cents": {
+                                                                "type": "integer"
+                                                            },
+                                                            "cost_sharing_cents": {
+                                                                "type": "integer"
+                                                            },
+                                                            "not_taken_cents": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "employee_public_id",
+                                                            "employee_name",
+                                                            "loan_cents",
+                                                            "cost_sharing_cents",
+                                                            "not_taken_cents"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "count",
+                                                "total_cents",
+                                                "employees"
+                                            ]
+                                        },
+                                        "pagume_gap": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer"
+                                                },
+                                                "ethiopian_year": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "start": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "end": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "dates": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "count",
+                                                "ethiopian_year",
+                                                "start",
+                                                "end",
+                                                "dates"
+                                            ]
+                                        },
                                         "reconciliation": {
                                             "type": "object",
                                             "properties": {
@@ -37665,6 +37784,8 @@
                                         "shared_bank_accounts",
                                         "missing_tin",
                                         "no_attendance",
+                                        "deductions_not_taken",
+                                        "pagume_gap",
                                         "reconciliation"
                                     ]
                                 }
@@ -42004,12 +42125,23 @@
                                                 },
                                                 "leave_year_changeable": {
                                                     "type": "boolean"
+                                                },
+                                                "sick_probation_unpaid": {
+                                                    "type": "boolean"
+                                                },
+                                                "sick_probation_unpaid_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "working_days",
                                                 "leave_year",
-                                                "leave_year_changeable"
+                                                "leave_year_changeable",
+                                                "sick_probation_unpaid",
+                                                "sick_probation_unpaid_from"
                                             ]
                                         },
                                         "payroll": {
@@ -55258,6 +55390,9 @@
                             },
                             "next_tier": {
                                 "type": "string"
+                            },
+                            "month_days": {
+                                "type": "integer"
                             }
                         },
                         "required": [
@@ -55265,7 +55400,8 @@
                             "days_allowed",
                             "period_start",
                             "period_end",
-                            "next_tier"
+                            "next_tier",
+                            "month_days"
                         ]
                     }
                 },
@@ -55339,6 +55475,15 @@
                     "status": {
                         "type": "string"
                     },
+                    "statutory_tag": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "probation_unknown": {
+                        "type": "boolean"
+                    },
                     "approved_by": {
                         "type": [
                             "array",
@@ -55398,6 +55543,8 @@
                     "reason",
                     "attachment_path",
                     "status",
+                    "statutory_tag",
+                    "probation_unknown",
                     "approved_by",
                     "rejected_reason",
                     "created_at",
@@ -55450,6 +55597,15 @@
                     "seniority_extra_days": {
                         "type": [
                             "number",
+                            "null"
+                        ]
+                    },
+                    "seniority_first_step_after_years": {
+                        "type": "integer"
+                    },
+                    "below_statutory_floor_from_year": {
+                        "type": [
+                            "integer",
                             "null"
                         ]
                     },
@@ -55510,6 +55666,8 @@
                     "max_carry_days",
                     "seniority_every_years",
                     "seniority_extra_days",
+                    "seniority_first_step_after_years",
+                    "below_statutory_floor_from_year",
                     "requires_approval",
                     "requires_attachment",
                     "min_notice_days",
@@ -61042,6 +61200,11 @@
                         "minimum": 0,
                         "maximum": 30
                     },
+                    "seniority_first_step_after_years": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
                     "requires_approval": {
                         "type": [
                             "boolean",
@@ -63394,6 +63557,11 @@
                         ],
                         "minimum": 0,
                         "maximum": 30
+                    },
+                    "seniority_first_step_after_years": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1
                     },
                     "requires_approval": {
                         "type": "boolean"

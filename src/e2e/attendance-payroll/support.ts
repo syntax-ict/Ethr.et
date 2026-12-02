@@ -295,6 +295,15 @@ export function heldPunchTimes(): { arrived: Date; left: Date } {
 }
 
 /**
+ * The time a punch is stored at: cut to the whole minute when it is recorded
+ * (AR-STATUS-07). 08:45:30 is stored as 08:45:00, never rounded up. The
+ * device's raw time stays in the punch log.
+ */
+export function cutToMinute(at: Date): number {
+  return Math.floor(at.getTime() / 60_000) * 60_000;
+}
+
+/**
  * A punch `minutes` ago that must fall on today's Addis date, because the
  * journey then reads today's shift (my-shift, a kiosk punch today). In the
  * hours after midnight it would be dated yesterday and the journey would fail

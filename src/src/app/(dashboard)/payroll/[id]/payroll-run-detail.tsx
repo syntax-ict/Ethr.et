@@ -76,7 +76,9 @@ import { DeductionCeilingBanner } from "@/features/payroll/components/deduction-
 import { IntegrityBanner } from "@/features/payroll/components/integrity-banner";
 import {
   MissingTinBanner,
+  DeductionsNotTakenBanner,
   NoAttendanceBanner,
+  PagumeGapBanner,
   PayChangesBanner,
   SharedBankAccountsBanner,
 } from "@/features/payroll/components/pre-approval-checks";
@@ -781,6 +783,12 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
       )}
       {register?.no_attendance && run.status !== "voided" && (
         <NoAttendanceBanner none={register.no_attendance} />
+      )}
+      {register?.deductions_not_taken && run.status !== "voided" && (
+        <DeductionsNotTakenBanner notTaken={register.deductions_not_taken} />
+      )}
+      {register?.pagume_gap && run.status === "completed" && (
+        <PagumeGapBanner gap={register.pagume_gap} />
       )}
 
       {run.reprocessed_from_public_id && (

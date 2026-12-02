@@ -188,6 +188,10 @@ export interface PayrollRegister {
   missing_tin?: MissingTin;
   /** People paid who were expected at work and have no attendance at all. */
   no_attendance?: NoAttendance;
+  /** People whose loan instalment or cost sharing was not taken in full, because net pay cannot be below zero. */
+  deductions_not_taken?: DeductionsNotTaken;
+  /** Days of a Pagume next to this run that no live run of the organisation covers (PYR-PAG-06). */
+  pagume_gap?: PagumeGap;
 }
 
 export interface PayChanges {
@@ -232,6 +236,27 @@ export interface NoAttendance {
     employee_public_id: string | null;
     employee_name: string;
     days: number;
+  }[];
+}
+
+export interface PagumeGap {
+  count: number;
+  ethiopian_year: number | null;
+  /** The first and last day no run covers; null when nothing is left out. */
+  start: string | null;
+  end: string | null;
+  dates: string[];
+}
+
+export interface DeductionsNotTaken {
+  count: number;
+  total_cents: number;
+  employees: {
+    employee_public_id: string | null;
+    employee_name: string;
+    loan_cents: number;
+    cost_sharing_cents: number;
+    not_taken_cents: number;
   }[];
 }
 

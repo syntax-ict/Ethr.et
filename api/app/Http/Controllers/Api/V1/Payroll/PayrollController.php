@@ -149,6 +149,10 @@ class PayrollController extends Controller
             ], 422)->header('Content-Type', 'application/problem+json');
         }
 
+        // PYR-PAG-06: a run for a Pagume-only period under full_month is not
+        // approved, whenever it was computed. Asked before anything is written.
+        $engine->assertPagumePeriodAllowed($payrollRun);
+
         // A run that exempts anyone from pension is approved only by someone
         // who says how many: an exemption wrongly applied leaves the employer
         // owing the contributions plus 5 % a month (research P12).
@@ -455,6 +459,8 @@ class PayrollController extends Controller
             'shared_bank_accounts' => $register['shared_bank_accounts'],
             'missing_tin' => $register['missing_tin'],
             'no_attendance' => $register['no_attendance'],
+            'deductions_not_taken' => $register['deductions_not_taken'],
+            'pagume_gap' => $register['pagume_gap'],
             'reconciliation' => $reconciled,
         ]);
     }

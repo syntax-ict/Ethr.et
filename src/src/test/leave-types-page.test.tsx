@@ -255,6 +255,84 @@ describe("<LeaveTypesPage>", () => {
     });
   });
 
+  // LVR-ENT-03 (ruled 2026-12-01): which completed year earns the first extra
+  // day is stored per type; a type that already existed keeps the more
+  // generous reading, a new one starts on the law's.
+  it("shows the reading a leave type has and sends it back unchanged", async () => {
+    let sent: Record<string, unknown> | null = null;
+    const stepped = {
+      ...ANNUAL,
+      seniority_every_years: 2,
+      seniority_extra_days: 1,
+      seniority_first_step_after_years: 0,
+    };
+    serveLeaveTypes([stepped]);
+    server.use(
+      me(["leave.manageTypes", "leave.viewTypes"]),
+      http.put("*/api/v1/leave-types/LT1", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...stepped, ...sent });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const row = (await screen.findByText("Annual Leave")).closest("tr")!;
+    await user.click(
+      within(row).getByRole("button", { name: "Edit Annual Leave" }),
+    );
+    // The selected choice shows in the trigger (and again in the form's hidden select).
+    expect(
+      (
+        await screen.findAllByText(
+          "First extra day after 2 completed years (more than the law)",
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/A change applies from the next leave year/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toMatchObject({ seniority_first_step_after_years: 0 });
+  });
+
+  it("warns on a leave type that is below the law at some length of service", async () => {
+    serveLeaveTypes([{ ...ANNUAL, below_statutory_floor_from_year: 3 }]);
+    server.use(me(["leave.manageTypes", "leave.viewTypes"]));
+    renderPage();
+
+    const warning =
+      "Below the law from year 3 of service. Add a seniority step or more days.";
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+
+    // The same warning stands in the edit dialog.
+    const user = userEvent.setup();
+    const row = screen.getByText("Annual Leave").closest("tr")!;
+    await user.click(
+      within(row).getByRole("button", { name: "Edit Annual Leave" }),
+    );
+    expect(await screen.findAllByText(warning)).toHaveLength(2);
+  });
+
+  it("starts a new leave type on the law's reading", async () => {
+    serveLeaveTypes([ANNUAL]);
+    server.use(me(["leave.manageTypes", "leave.viewTypes"]));
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText("Annual Leave");
+    await user.click(screen.getByRole("button", { name: "Add leave type" }));
+    expect(
+      (
+        await screen.findAllByText(
+          "First extra day after the first year plus one step period",
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("lists leave types past the first page of 25", async () => {
     serveLeaveTypes(Array.from({ length: 30 }, (_, i) => leaveType(i + 1)));
     server.use(me(["leave.manageTypes"]));
@@ -296,5 +374,74 @@ describe("<LeaveTypesPage> help standard", () => {
     ).toHaveAccessibleDescription("Lets employees request this leave type.");
     const law = screen.getByText(/Labour Proclamation 1156\/2019 adds 1 day/);
     expect(law).not.toBeVisible();
+  });
+});
+
+describe("<LeaveTypesPage> sick leave in probation", () => {
+  it("reads the setting, says what it does in one line, and saves a change", async () => {
+    // LVR-SICK-11, ruled by the owner through the development session on 2026-12-01.
+    let sent: Record<string, unknown> | null = null;
+    serveLeaveTypes([ANNUAL]);
+    server.use(
+      me(["leave.manageTypes", "leave.viewTypes", "settings.manage"]),
+      http.get("*/api/v1/settings", () =>
+        HttpResponse.json({
+          leave: {
+            working_days: [1, 2, 3, 4, 5],
+            leave_year: "gregorian",
+            leave_year_changeable: true,
+            sick_probation_unpaid: false,
+            sick_probation_unpaid_from: null,
+          },
+        }),
+      ),
+      http.put("*/api/v1/settings", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ message: "Settings updated", settings: {} });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const toggle = await screen.findByRole("switch", {
+      name: "Sick leave in probation is unpaid",
+    });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(
+      "Off: sick days in probation are paid. On: they are unpaid and not counted as Art. 85 sick leave.",
+    );
+
+    await user.click(toggle);
+
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toEqual({ settings: { sick_leave_probation_unpaid: true } });
+  });
+
+  it("is read-only for someone who cannot manage settings", async () => {
+    serveLeaveTypes([ANNUAL]);
+    server.use(
+      me(["leave.manageTypes", "leave.viewTypes"]),
+      http.get("*/api/v1/settings", () =>
+        HttpResponse.json({
+          leave: {
+            working_days: [1, 2, 3, 4, 5],
+            leave_year: "gregorian",
+            leave_year_changeable: true,
+            sick_probation_unpaid: true,
+            sick_probation_unpaid_from: "2027-02-01",
+          },
+        }),
+      ),
+    );
+    renderPage();
+
+    const toggle = await screen.findByRole("switch", {
+      name: "Sick leave in probation is unpaid",
+    });
+    expect(toggle).toBeChecked();
+    expect(toggle).toBeDisabled();
+    expect(
+      screen.getByText("Only an organisation admin can change this."),
+    ).toBeInTheDocument();
   });
 });

@@ -120,6 +120,51 @@ describe("PaginationControls with a record range", () => {
   });
 });
 
+describe("a page past the end", () => {
+  it("goes to the last page", () => {
+    const onPageChange = vi.fn();
+    render(
+      <PaginationControls
+        meta={{ current_page: 99, last_page: 3 }}
+        onPageChange={onPageChange}
+      />,
+    );
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+    expect(onPageChange).toHaveBeenCalledWith(3);
+  });
+
+  it("goes to page 1 when the list is empty", () => {
+    const onPageChange = vi.fn();
+    render(
+      <PaginationControls
+        meta={{ current_page: 4, last_page: 0 }}
+        onPageChange={onPageChange}
+      />,
+    );
+    expect(onPageChange).toHaveBeenCalledWith(1);
+  });
+
+  it("never fires within range or without meta", () => {
+    const onPageChange = vi.fn();
+    const { rerender } = render(
+      <PaginationControls
+        meta={{ current_page: 3, last_page: 3 }}
+        onPageChange={onPageChange}
+      />,
+    );
+    rerender(
+      <PaginationControls
+        meta={{ current_page: 1, last_page: 1 }}
+        onPageChange={onPageChange}
+      />,
+    );
+    rerender(
+      <PaginationControls meta={undefined} onPageChange={onPageChange} />,
+    );
+    expect(onPageChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("translated placeholders", () => {
   it("does not let a short name eat the start of a longer one", async () => {
     const { translateStatic } = await import("@/lib/i18n/translations");

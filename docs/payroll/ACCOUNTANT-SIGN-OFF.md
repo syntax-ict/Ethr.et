@@ -10,7 +10,7 @@ was taken from secondary sources, and a confirmation letter to the Ministry of R
 drafted but not sent (`docs/external/ERCA_INCOME_TAX_QUERY.md`). The reviewer's signature is
 what turns "implemented as understood" into "checked".
 
-Every rule below has an id in the payroll rule register, [`PAYROLL-RULES.md`](PAYROLL-RULES.md), which states it in cents and says whether it is Decided, Implemented or Undecided. Waiting for a ruling: PYR-PAG-06, PYR-PEN-11, PYR-PEN-14, PYR-BANK-04 to PYR-BANK-06, PYR-NET-02, PYR-ALW-07, PYR-LATE-06, PYR-ROUND-04, PYR-PAG-05, PYR-ROUND-05. Implemented and waiting for this sign-off: PYR-RATE-01, PYR-RATE-03, PYR-LEAVE-02, PYR-SICK-01, PYR-SICK-02, PYR-LATE-02, PYR-LATE-03, PYR-OT-01, PYR-PAG-01 to PYR-PAG-04, PYR-SAL-03, PYR-TAX-01, PYR-TAX-02, PYR-TAX-04, PYR-PEN-04, PYR-PEN-06, PYR-PEN-08 to PYR-PEN-10, PYR-PEN-13.
+Every rule below has an id in the payroll rule register, [`PAYROLL-RULES.md`](PAYROLL-RULES.md), which states it in cents and says whether it is Decided, Implemented or Undecided. Waiting for a ruling: PYR-PEN-11, PYR-PEN-14, PYR-BANK-04 to PYR-BANK-06, PYR-PAG-07, PYR-NET-02, PYR-LATE-06, PYR-ROUND-04, PYR-PAG-05, PYR-ROUND-05. Ruled by the owner through the development session on 2026-12-01 (no accountant has signed): PYR-PAG-06 and PYR-ALW-07, below. Implemented and waiting for this sign-off: PYR-RATE-01, PYR-RATE-03, PYR-LEAVE-02, PYR-SICK-01, PYR-SICK-02, PYR-LATE-02, PYR-LATE-03, PYR-OT-01, PYR-PAG-01 to PYR-PAG-04, PYR-SAL-03, PYR-TAX-01, PYR-TAX-02, PYR-TAX-04, PYR-PEN-04, PYR-PEN-06, PYR-PEN-08 to PYR-PEN-10, PYR-PEN-13.
 
 ## 1. The rules as implemented
 
@@ -37,20 +37,35 @@ proration and unpaid leave**. Allowances and overtime are not pensionable.
 **Order of operations for one employee** (`PayrollEngine`; every step is stored in the
 entry's `calculation_log` and shown on the run page, calculator icon on each row):
 
-1. Basic salary, prorated for a mid-period hire or termination.
-2. Pagume: `full_month` (the 5–6 days paid as part of the month) or `daily_rate`.
-3. Unpaid leave: monthly basic ÷ 22 working days × unpaid days, deducted from basic. The 22 is
-   `payroll.working_days_per_month`: the platform default, an ETHR convention not yet confirmed
-   (checklist rows 7, 9, 10), which an organisation overrides on Payroll rules → Payroll schedule.
-   Overtime and sick-leave pay read the same figure.
+1. Pagume: `full_month` (the 5–6 days paid as part of the month) or `daily_rate`. (Corrected
+   2026-12-01: the code and 07 section 1.4 apply Pagume first; this list had proration first. PYR-PAG-05.)
+   Under `full_month` a period whose every day is Pagume is refused, and HR includes Pagume in the
+   Nehase or Meskerem period (PYR-PAG-06). Under `daily_rate` a fixed allowance follows the same
+   Pagume rule as the basic (step 5, PYR-ALW-07). Both ruled by the owner through the development
+   session on 2026-12-01; no accountant has signed.
+2. Basic salary, prorated for a mid-period hire or termination, from the figure step 1 gave.
+3. Unpaid leave: monthly basic × unpaid days ÷ 22 working days, one rounding, deducted from basic.
+   The 22 is `payroll.working_days_per_month`: the platform default, an ETHR convention not yet
+   confirmed (checklist rows 7, 9, 10), which an organisation overrides on Payroll rules → Payroll
+   schedule. Overtime and sick-leave pay read the same figure. (Ruled 2026-12-01: each deduction is
+   rounded once from the monthly basic, not from a rounded daily rate. PYR-ROUND-04.)
+   - Step 3a, sick leave under Art. 85: monthly basic × withheld days ÷ 22, one rounding, deducted
+     from the basic left (the order lacked this step; PYR-SICK-02).
+   - Step 3b, lateness, where the organisation switched deductions on: decided minutes × monthly
+     basic ÷ (22 × 8 × 60), rounded once, half up; limited to the room one third of the monthly basic
+     leaves after loans and cost sharing, and never more than the basic left; deducted from basic
+     before overtime, allowances, tax and pension (the order lacked this step; PYR-LATE-02 to
+     PYR-LATE-06, PYR-ROUND-05).
 4. Overtime: hourly rate = the contract's monthly basic ÷ 22 ÷ 8, before proration, unpaid leave and lateness, times the rate for the kind of hour (minimums
    1.5 normal, 1.75 night, 2.0 rest day, 2.5 public holiday — a tenant may set higher).
-5. Allowances: fixed amounts, prorated for a mid-period hire or termination as basic is, or a percentage of basic; each marked taxable or not.
+5. Allowances: fixed amounts, prorated for a mid-period hire or termination as basic is (under `daily_rate`, in a period that holds Pagume days, a fixed amount first follows the Pagume rule: its Pagume days at monthly amount × 12 ÷ 365 each, PYR-ALW-07), or a percentage of basic; each marked taxable or not.
 6. Gross = basic + overtime + allowances.
 7. Taxable income = gross − non-taxable allowances. Income tax on that.
-8. Pension on basic (step 3's figure).
-9. Loan repayments and cost sharing.
-10. Net = gross − income tax − employee pension − loans − cost sharing.
+8. Pension on basic (the basic left after steps 3, 3a and 3b).
+9. Loan repayments and cost sharing, taken only as far as net stays at 0 or more: tax and employee
+   pension are never reduced, cost sharing is taken next and loans last, and what is not taken stays
+   on the balance (ruled 2026-12-01, PYR-NET-02).
+10. Net = gross − income tax − employee pension − loans − cost sharing, never below 0.
 
 ## 2. Worked examples
 
@@ -96,12 +111,12 @@ For a processed run, the run page offers:
 | 5 | The register's totals agree with the journal and with the bank file's total | | | |
 | 6 | Allowance tax treatment matches the organisation's policy and the exemption limits | | | |
 | 7 | Overtime rates, the 22-day month and the 8-hour day suit this organisation | | | |
-| 8 | Pagume treatment (`full_month` or `daily_rate`) is the one the organisation uses | | | |
+| 8 | Pagume treatment (`full_month` or `daily_rate`) is the one the organisation uses. Under `full_month` a period that is Pagume alone is refused (PYR-PAG-06); under `daily_rate` a fixed allowance follows the Pagume rule, transport 600.00 over a 5-day Pagume paying 98.63 (PYR-ALW-07). Both are the owner's rulings of 2026-12-01 and want the accountant's confirmation | | | |
 | 9 | Sick-leave pay (Labour Proclamation 1156/2019 Art. 85, PR #637): the pay tiers and their daily rate, monthly basic ÷ `payroll.working_days_per_month`. The divisor is the platform default (22) unless the organisation set its own; if it changes, this row's figures change with it | | | |
 | 10 | Every parameter marked `confirmed = no` in [`STATUTORY-PARAMETERS.md`](STATUTORY-PARAMETERS.md) §Parameters (the month length, one row per organisation type, overtime daily/weekly caps and which types they limit, fiscal-year start months, Pagume default, public-enterprise pension scheme) is accepted or corrected | | | |
 
 | 11 | Organisation-type coverage (2026-11-09, research P9): whether 1268/2022 Art. 3(4) excludes a **sole proprietor**'s own staff or only the owner; the scheme for **international organisations and diplomatic missions**, which today fall back to the private scheme; and the schemes for **cooperatives** and **religious organisations**. Each new type is paid as its parent until this row decides otherwise | | | |
-| 12 | Leave and deduction rows added 2026-11-09, all `confirmed = no`: annual 16 days and +1 per two years (Art. 77(1)), maternity 120 calendar days (Art. 88), paternity 3 days (article to cite), Art. 85 sick-pay tiers, window and half-pay ratio, the Art. 59 one-third cap; civil-service leave under 1353/2024 (`PolicyProfileCatalog` still cites the repealed 1064/2017); regional civil-service law and fiscal year | | | |
+| 12 | Leave and deduction rows added 2026-11-09, all `confirmed = no`: annual 16 days for the first year and +1 for every additional two years (Art. 77(1); the law's reading is the first extra day after 3 completed years, and a leave type made before 2026-12-01 keeps its own, more generous reading, LVR-ENT-03), maternity 120 calendar days (Art. 88), paternity 3 days (article to cite), Art. 85 sick-pay tiers, window and half-pay ratio, the Art. 59 one-third cap; civil-service leave under 1353/2024 (`PolicyProfileCatalog` still cites the repealed 1064/2017); regional civil-service law and fiscal year | | | |
 | 13 | Pension coverage by contract type (`pension.applies_to`, research P11): casual and consultancy contracts are covered today, as before the row existed; confirm or correct | | | |
 | 14 | One salary per run (2026-11-20): the salary in force on the period's last day pays the whole period, and a change that lands mid-period is flagged on the payslip (`salary_changed_in_period`), not split by days. Confirm, or rule that a mid-period change is paid by days. Arrears and recoveries for a change back-dated into a month already paid are not calculated yet; the rule for taxing arrears is needed first | | | |
 

@@ -15,6 +15,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSetting;
 use App\Models\AuditLog;
 use App\Models\Employee;
+use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
@@ -50,6 +51,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class PayrollEngine
 {
+    /** Why a loan instalment or cost sharing was not taken in full: net pay would have fallen below 0 (PYR-NET-02). */
+    public const NOT_TAKEN_NET_FLOOR = 'net_pay_floor';
+
     /** @var array<int, int> tenant id => the organisation's daily overtime limit, in minutes */
     private array $dailyOvertimeLimits = [];
 
@@ -130,6 +134,12 @@ final class PayrollEngine
             }
         }
 
+        // Refused here, after the replay answer and before a run exists, and not
+        // in reserve(): process() calls begin() directly. Resolved from the
+        // rules in force, as prepare() does, so a missing rule fails this
+        // request by name rather than the job later.
+        $this->refusePagumeOnlyFor($tenantId, $periodStart, $periodEnd);
+
         $run = PayrollRun::create([
             'tenant_id' => $tenantId,
             'period_label' => $periodStart->format('F Y'),
@@ -203,6 +213,11 @@ final class PayrollEngine
             'tax_basis' => $taxBasis,
             'pagume' => $pagume,
         ] = $this->prepare($tenantId, $periodStart, $periodEnd);
+
+        // The strategy is read again here, and may have changed since the run
+        // was reserved: a run for a Pagume-only period fails with the message
+        // the request would have got (PYR-PAG-06).
+        $this->refusePagumeOnly($pagumenStrategy, $pagume['days'], $periodStart, $periodEnd);
 
         // Whoever already has an entry, from an earlier call that stopped at
         // its deadline. Empty on a first call.
@@ -386,6 +401,8 @@ final class PayrollEngine
             'pagume' => $pagume,
         ] = $this->prepare($tenantId, $periodStart, $periodEnd);
 
+        $this->refusePagumeOnly($pagumenStrategy, $pagume['days'], $periodStart, $periodEnd);
+
         $employees = $this->payableEmployees($tenantId, $periodStart, $periodEnd)
             ->when($afterEmployeeId !== null, fn ($query) => $query->where('employees.id', '>', $afterEmployeeId))
             ->with(['contracts' => fn ($q) => $q->where('salary_cents', '>', 0), 'salaryHistory'])
@@ -476,6 +493,12 @@ final class PayrollEngine
             if ($locked->status !== 'completed') {
                 throw PayrollRunRefused::notCompleted();
             }
+
+            // A run for a Pagume-only period under full_month (PYR-PAG-06) that
+            // was computed before the refusal existed, or before the strategy
+            // was switched, is not approved. Nothing is written yet. It can
+            // still be voided.
+            $this->refusePagumeOnlyFor($locked->tenant_id, Carbon::parse($locked->period_start), Carbon::parse($locked->period_end));
 
             // Under the lock, so a salary moved after the run was calculated is
             // refused here and not only in a request that raced past the check.
@@ -653,6 +676,58 @@ final class PayrollEngine
         // host's time limit, or a missing rule threw, and the run stayed
         // `processing` with nothing able to void, approve or replace it.
         return $begun;
+    }
+
+    /**
+     * The same refusal for a run that already exists, so the approval can ask
+     * before it writes anything (PYR-PAG-06).
+     *
+     * @throws PayrollRunRefused
+     */
+    public function assertPagumePeriodAllowed(PayrollRun $run): void
+    {
+        $this->refusePagumeOnlyFor($run->tenant_id, Carbon::parse($run->period_start), Carbon::parse($run->period_end));
+    }
+
+    /**
+     * The refusal for a tenant and a period, with the strategy read from the
+     * rules in force on the period's first day.
+     *
+     * @throws PayrollRunRefused
+     */
+    private function refusePagumeOnlyFor(int $tenantId, Carbon $periodStart, Carbon $periodEnd): void
+    {
+        $this->refusePagumeOnly(
+            $this->statutoryRules->for(Tenant::findOrFail($tenantId), $periodStart)->string('pagume.proration'),
+            $this->calendar->pagumeDaysInRange($periodStart, $periodEnd)['days'],
+            $periodStart,
+            $periodEnd,
+        );
+    }
+
+    /**
+     * PYR-PAG-06, ruled by the owner through the development session on
+     * 2026-12-01; no accountant has signed. Under `full_month` Pagume is paid
+     * within the Nehase or the Meskerem period, so a period whose every day is
+     * Pagume has no pay of its own and is refused. Under `daily_rate` it is
+     * paid by the day (PYR-PAG-03). Every value other than `daily_rate` is
+     * `full_month` here, as computeEntry() treats it.
+     *
+     * Asked in begin(), preview(), computeEntries() and approve(): prepare() and
+     * computeEntry() also serve counterfactual(), and a stored full_month
+     * entry for such a period must still be replayed.
+     *
+     * @throws PayrollRunRefused
+     */
+    private function refusePagumeOnly(string $pagumenStrategy, int $pagumeDays, Carbon $periodStart, Carbon $periodEnd): void
+    {
+        if ($pagumenStrategy === 'daily_rate' || $pagumeDays <= 0) {
+            return;
+        }
+
+        if ($pagumeDays === (int) $periodStart->diffInDays($periodEnd) + 1) {
+            throw PayrollRunRefused::pagumeOnlyPeriod($periodStart, $periodEnd);
+        }
     }
 
     /**
@@ -897,11 +972,11 @@ final class PayrollEngine
      * them), unpaid leave days and the Art. 85 half-pay and unpaid sick days.
      * What AttendanceInputsCheck compares with the entry's log at approval.
      *
-     * @return array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float}
+     * @return array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int, sick_groups: list<array{first_day: string, month_days: int}>}
      */
     public function attendanceFigures(Employee $employee, Carbon $periodStart, Carbon $periodEnd, StatutoryRuleSet $rules, bool $withLateness): array
     {
-        $sick = $this->sickLeave->inPeriod($employee, $periodStart, $periodEnd, $rules->int('payroll.working_days_per_month'));
+        $sick = $this->sickLeave->inPeriod($employee, $periodStart, $periodEnd);
 
         return [
             'overtime' => $this->gatherOvertimeByType($employee, $periodStart, $periodEnd, $rules)['buckets'],
@@ -909,7 +984,14 @@ final class PayrollEngine
             'unpaid_leave_days' => $this->gatherUnpaidLeaveDays($employee, $periodStart, $periodEnd),
             'sick_half_days' => $sick['half'],
             'sick_unpaid_days' => $sick['unpaid'],
+            'sick_probation_days' => $sick['probation'],
+            'sick_groups' => array_map(static fn (array $g): array => ['first_day' => $g['first_day'], 'month_days' => $g['month_days']], $sick['groups']),
         ];
+    }
+
+    private static function greatestCommonDivisor(int $a, int $b): int
+    {
+        return $b === 0 ? $a : self::greatestCommonDivisor($b, $a % $b);
     }
 
     /**
@@ -927,11 +1009,22 @@ final class PayrollEngine
     }
 
     /**
+     * Where a loan stands in the order loans are cut: by start date, and a loan
+     * with no start date by the day it was recorded, then by id (PYR-NET-02).
+     *
+     * @return array{0: string, 1: int}
+     */
+    public static function loanOrderKey(EmployeeLoan $loan): array
+    {
+        return [($loan->start_date ?? $loan->created_at)?->format('Y-m-d') ?? '', (int) $loan->id];
+    }
+
+    /**
      * Cost sharing under a logged rate: a percentage of the given gross, never
      * above what was outstanding when the month was calculated. The same
      * arithmetic as CostSharingService::calculateDeduction().
      *
-     * @param  array{loan_cents: int, cost_sharing_rate: float|null, cost_sharing_outstanding_cents: int|null}  $override
+     * @param  array{loan_cents: int, loan_not_taken_cents: int, cost_sharing_rate: float|null, cost_sharing_outstanding_cents: int|null}  $override
      */
     private function overriddenCostSharing(array $override, int $grossCents): int
     {
@@ -1008,13 +1101,19 @@ final class PayrollEngine
         $deductions = isset($steps['loan_deductions'], $steps['cost_sharing'])
             ? [
                 'loan_cents' => (int) ($steps['loan_deductions']['loan_deduction_cents'] ?? 0),
+                'loan_not_taken_cents' => (int) ($steps['loan_deductions']['not_taken_cents'] ?? 0),
                 'cost_sharing_rate' => isset($steps['cost_sharing']['rate_percent']) ? (float) $steps['cost_sharing']['rate_percent'] : null,
                 'cost_sharing_outstanding_cents' => isset($steps['cost_sharing']['outstanding_before_cents']) ? (int) $steps['cost_sharing']['outstanding_before_cents'] : null,
             ]
             : null;
 
+        // An entry is replayed with the fixed-allowance rule of its own log
+        // version, on both sides: below 1.13, or with no readable version, a
+        // fixed allowance has no Pagume step (PYR-ALW-07).
+        $storedVersion = $log['version'] ?? null;
+        $fixedFollowsPagume = is_string($storedVersion) && version_compare($storedVersion, '1.13', '>=');
         $compute = fn (Employee $who, ?int $salary): ?array => $this->computeEntry(
-            $who, $start, $end, $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules, $salary, $deductions,
+            $who, $start, $end, $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules, $salary, $deductions, $fixedFollowsPagume,
         );
         $summary = fn (?array $a, ?string $leaving, ?int $salary): array => [
             'gross_cents' => (int) ($a['gross_cents'] ?? 0),
@@ -1125,6 +1224,10 @@ final class PayrollEngine
         array $taxBasis,
         StatutoryRuleSet $rules,
     ): ?PayrollEntry {
+        // The month of every Art. 85 period this person has approved days in is written once, here at the
+        // latest, so the figures of this payslip are the ones every later read gives (LVR-SICK-07).
+        $this->sickLeave->freeze($employee);
+
         $attributes = $this->computeEntry($employee, $periodStart, $periodEnd, $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules);
 
         return $attributes === null ? null : PayrollEntry::create([...$attributes, 'payroll_run_id' => $run->id]);
@@ -1139,7 +1242,9 @@ final class PayrollEngine
      * counterfactual() alone: a figure to pay instead of the one in force.
      * `$deductionOverride` (loan_cents, cost_sharing_rate, cost_sharing_outstanding_cents)
      * likewise replaces today's loans and cost-sharing obligation with what
-     * an entry's log says the month deducted.
+     * an entry's log says the month deducted. `$fixedFollowsPagume` is false
+     * only when counterfactual() replays an entry calculated before log 1.13,
+     * which paid a fixed allowance without the Pagume step (PYR-ALW-07).
      *
      * @param  array<string, mixed>  $taxBasis
      * @param  array{days: int, ethiopian_year: int|null, pagume_length: int|null}  $pagume
@@ -1157,6 +1262,7 @@ final class PayrollEngine
         StatutoryRuleSet $rules,
         ?int $salaryOverride = null,
         ?array $deductionOverride = null,
+        bool $fixedFollowsPagume = true,
     ): ?array {
         $workingDaysPerMonth = $rules->int('payroll.working_days_per_month');
         $hoursPerDay = $rules->int('payroll.hours_per_day');
@@ -1177,12 +1283,26 @@ final class PayrollEngine
 
         // Since 1.11: on a working day overtime starts at the later of the
         // shift's end and the check-in, not at the shift's end (AR-OT-01).
+        // Since 1.12: unpaid leave, sick leave and lateness are each rounded
+        // once from the monthly basic (PYR-ROUND-04), the lateness ceiling is
+        // a third of the monthly basic and lateness never exceeds the basic
+        // left (PYR-LATE-06), and net pay is never below 0 (PYR-NET-02).
+        // Since 1.13: under daily_rate a fixed allowance follows the Pagume
+        // rule in a period that holds Pagume days (PYR-ALW-07).
+        // Since 1.14: sick leave is withheld over the month of its own period
+        // (`sick_leave.groups`, one entry for each period and one for
+        // probation days), not over the working days of the month, and each
+        // step says which divisor it used (`month_days`).
         $log = [
-            'version' => '1.11',
+            'version' => '1.14',
             'calculated_at' => now()->toIso8601String(),
             // Since 1.4: every amount is an exact fraction rounded once, half
             // away from zero (App\Support\Cents), not a float passed to round().
             'rounding' => Cents::ROUNDING,
+            // Since 1.12: which way leave and lateness were rounded, so a
+            // reader can tell an entry calculated before 1.12 (it has none,
+            // and rounded the daily rate first) from one calculated after.
+            'deduction_rounding' => 'once_from_monthly',
             // Since 1.5: every statutory parameter applied, the organisation
             // type it was resolved for, and the row each value came from.
             'statutory_rules' => $rules->toLog(),
@@ -1272,17 +1392,19 @@ final class PayrollEngine
         // the contractual daily rate (full monthly basic / working days) for each
         // unpaid working day in the period. Paid leave has no effect on pay.
         $unpaidLeaveDays = $this->gatherUnpaidLeaveDays($employee, $periodStart, $periodEnd);
+        // A display figure since 1.12: no deduction reads it (PYR-ROUND-04).
         $dailyRate = Cents::mulDiv($basicSalary, 1, $workingDaysPerMonth);
         // Leave days are counted in halves and occasionally finer; thousandths
-        // carry any of them exactly.
+        // carry any of them exactly. One rounding, from the monthly basic.
         $unpaidLeaveDeduction = $unpaidLeaveDays > 0
-            ? min(Cents::mulDiv($dailyRate, (int) round($unpaidLeaveDays * 1000), 1000), $proratedBasic)
+            ? min(Cents::mulDiv($basicSalary, (int) round($unpaidLeaveDays * 1000), $workingDaysPerMonth * 1000), $proratedBasic)
             : 0;
         $proratedBasic -= $unpaidLeaveDeduction;
 
         $log['steps'][] = [
             'step' => 'unpaid_leave',
             'unpaid_leave_days' => $unpaidLeaveDays,
+            'month_days' => $workingDaysPerMonth,
             'daily_rate_cents' => $dailyRate,
             'deduction_cents' => $unpaidLeaveDeduction,
             'basic_after_unpaid_leave_cents' => $proratedBasic,
@@ -1293,15 +1415,46 @@ final class PayrollEngine
         // next two at half the daily rate and the last three not at all. The
         // tier of each day is its place in that period, so a long illness
         // moves from full to half pay across payslips without anyone acting.
-        $sick = $this->sickLeave->inPeriod($employee, $periodStart, $periodEnd, $workingDaysPerMonth);
+        $sick = $this->sickLeave->inPeriod($employee, $periodStart, $periodEnd);
         // In thousandths of a day, as for unpaid leave. A half-pay day keeps
         // `leave.sick.half_pay_ratio` of the daily rate, so withholds the rest:
         // 500 at the law's one half.
         $halfPay = $rules->list('leave.sick.half_pay_ratio');
         $halfPayWithheld = 1000 * ((int) $halfPay['denominator'] - (int) $halfPay['numerator']) / (int) $halfPay['denominator'];
-        $sickThousandths = (int) round($sick['unpaid'] * 1000 + $sick['half'] * $halfPayWithheld);
-        $sickDeduction = $sickThousandths > 0
-            ? min(Cents::mulDiv($dailyRate, $sickThousandths, 1000), $proratedBasic)
+
+        // A payslip can hold days of more than one sick period, each counted in its own month
+        // (LVR-SICK-07), and days of requests tagged probation_sick, withheld in full over the
+        // working days of the month (LVR-SICK-11). One fraction over the least common multiple of
+        // those months keeps the one rounding (PYR-ROUND-04).
+        $sickGroups = [];
+        foreach ($sick['groups'] as $group) {
+            $sickGroups[] = [
+                ...$group,
+                'probation_days' => 0,
+                'thousandths' => (int) round($group['unpaid_days'] * 1000 + $group['half_pay_days'] * $halfPayWithheld),
+            ];
+        }
+        // Probation days of a type counted in calendar days are calendar days: over 31, not over the working days.
+        foreach ([['probation', $sick['probation'] - $sick['probation_calendar'], $workingDaysPerMonth], ['probation_calendar', $sick['probation_calendar'], SickLeaveTiers::CALENDAR_MONTH_DAYS]] as [$rule, $days, $month]) {
+            if ($days > 0) {
+                $sickGroups[] = [
+                    'first_day' => null, 'month_days' => $month, 'scheduled_days_28' => null, 'floor' => $workingDaysPerMonth,
+                    'rule' => $rule, 'half_pay_days' => 0.0, 'unpaid_days' => 0.0, 'probation_days' => $days,
+                    'thousandths' => $days * 1000,
+                ];
+            }
+        }
+        $sickCommon = 1;
+        foreach ($sickGroups as $group) {
+            $sickCommon = intdiv($sickCommon * $group['month_days'], self::greatestCommonDivisor($sickCommon, $group['month_days']));
+        }
+        $sickNumerator = 0;
+        foreach ($sickGroups as $group) {
+            $sickNumerator += $group['thousandths'] * intdiv($sickCommon, $group['month_days']);
+        }
+        $sickMonthDays = $sickGroups[0]['month_days'] ?? $workingDaysPerMonth;
+        $sickDeduction = $sickNumerator > 0
+            ? min(Cents::mulDiv($basicSalary, $sickNumerator, $sickCommon * 1000), $proratedBasic)
             : 0;
         $proratedBasic -= $sickDeduction;
 
@@ -1309,7 +1462,11 @@ final class PayrollEngine
             'step' => 'sick_leave',
             'half_pay_days' => $sick['half'],
             'unpaid_days' => $sick['unpaid'],
-            'daily_rate_cents' => $dailyRate,
+            'probation_days' => $sick['probation'],
+            'month_days' => $sickMonthDays,
+            'daily_rate_cents' => Cents::mulDiv($basicSalary, 1, $sickMonthDays),
+            'deduction_rule' => 'basic_over_period_month',
+            'groups' => $sickGroups,
             'deduction_cents' => $sickDeduction,
             'basic_after_sick_leave_cents' => $proratedBasic,
         ];
@@ -1322,8 +1479,8 @@ final class PayrollEngine
         if ($this->latenessDeductionEnabled($employee->tenant_id)) {
             $lateness = $this->decidedLateness($employee, $periodStart, $periodEnd);
             $minutesPerDay = $rules->int('payroll.hours_per_day') * 60;
-            $minuteRate = $dailyRate / $minutesPerDay;
-            $uncapped = Cents::mulDiv($lateness['minutes'], $dailyRate, $minutesPerDay);
+            $minuteRate = $basicSalary / ($workingDaysPerMonth * $minutesPerDay);
+            $uncapped = Cents::mulDiv($lateness['minutes'], $basicSalary, $workingDaysPerMonth * $minutesPerDay);
             // Art. 59 limits what may be deducted from a month's wage to a third,
             // and reads as one total, not a third per kind (decided 2026-10-28,
             // docs/APPROVAL-ENGINE-DESIGN.md). Loans and cost sharing were
@@ -1332,29 +1489,37 @@ final class PayrollEngine
             // are fixed. Cost sharing is a share of gross, not known yet, so it
             // is estimated on basic here, and the run register flags any payslip
             // whose actual total still passes the third.
-            // The share is `payroll.deduction_cap_ratio`, one third in law.
+            // The share is `payroll.deduction_cap_ratio`, one third in law, of
+            // the monthly basic in force for the period: not prorated and not
+            // after leave (PYR-LATE-06, since 1.12).
             $capRatio = $rules->list('payroll.deduction_cap_ratio');
-            $third = intdiv($proratedBasic * (int) $capRatio['numerator'], (int) $capRatio['denominator']);
+            $third = intdiv($basicSalary * (int) $capRatio['numerator'], (int) $capRatio['denominator']);
             $otherDeductions = $deductionOverride !== null
-                ? $deductionOverride['loan_cents'] + $this->overriddenCostSharing($deductionOverride, $proratedBasic)
+                ? $deductionOverride['loan_cents'] + $deductionOverride['loan_not_taken_cents'] + $this->overriddenCostSharing($deductionOverride, $proratedBasic)
                 : $this->loanService->calculateMonthlyDeduction($employee)
                     + $this->costSharingService->calculateDeduction(
                         $this->costSharingService->getActiveObligation($employee),
                         $proratedBasic,
                     );
             $cap = max(0, $third - $otherDeductions);
-            $latenessDeduction = min($uncapped, $cap);
+            // Never more than the basic that is left, or a late joiner's basic
+            // and pension would go negative (PYR-LATE-06).
+            $basicLeft = $proratedBasic;
+            $latenessDeduction = min($uncapped, $cap, $basicLeft);
             $proratedBasic -= $latenessDeduction;
 
             $log['steps'][] = [
                 'step' => 'lateness',
                 'deducted_minutes' => $lateness['minutes'],
+                'month_days' => $workingDaysPerMonth,
                 'minute_rate_cents' => round($minuteRate, 4),
                 'uncapped_cents' => $uncapped,
+                'ceiling_base' => 'monthly_basic',
                 'third_of_basic_cents' => $third,
                 'other_deductions_cents' => $otherDeductions,
                 'cap_cents' => $cap,
                 'capped' => $uncapped > $cap,
+                'limited_to_basic_left' => min($uncapped, $cap) > $basicLeft,
                 'deduction_cents' => $latenessDeduction,
                 'basic_after_lateness_cents' => $proratedBasic,
                 'corrections' => $lateness['corrections'],
@@ -1409,13 +1574,18 @@ final class PayrollEngine
             'overlapping_records_skipped' => $overlappingSkipped,
         ];
 
-        $allowanceResult = $this->allowanceService->resolve($employee, $proratedBasic, $workedDays, $totalPeriodDays);
+        $allowanceResult = $this->allowanceService->resolve($employee, $proratedBasic, $workedDays, $totalPeriodDays, $pagumeDaysInPeriod, $pagumenApplied && $fixedFollowsPagume);
         $allowances = $allowanceResult['items'];
         $totalAllowances = $allowanceResult['total_cents'];
         $nonTaxableAllowances = $allowanceResult['non_taxable_cents'];
 
         $log['steps'][] = [
             'step' => 'allowances',
+            // Since 1.13: the Pagume days a fixed allowance followed, and
+            // whether it did (PYR-ALW-07). An entry before 1.13 has neither
+            // and paid a fixed allowance without the Pagume step.
+            'pagume_days' => $pagumeDaysInPeriod,
+            'fixed_follow_pagume' => $pagumenApplied && $fixedFollowsPagume,
             'items' => $allowances,
             'total_allowances_cents' => $totalAllowances,
             'taxable_allowances_cents' => $allowanceResult['taxable_cents'],
@@ -1467,36 +1637,12 @@ final class PayrollEngine
             'rule' => $pensionRule->toLog(),
         ];
 
-        // Each loan is charged its instalment or what it still owes, whichever
-        // is less, and itemised so approval can draw each balance down by
-        // exactly what this payslip withheld.
-        $loanDeduction = 0;
-        $loanLines = [];
-        foreach ($deductionOverride !== null ? [] : $this->loanService->getActiveLoans($employee) as $loan) {
-            $deduction = $this->loanService->deductionFor($loan);
-            if ($deduction <= 0) {
-                continue;
-            }
-
-            $loanDeduction += $deduction;
-            $loanLines[] = [
-                'loan_id' => $loan->public_id,
-                'monthly_deduction_cents' => $loan->monthly_deduction_cents,
-                'remaining_before_cents' => $loan->remaining_cents,
-                'deduction_cents' => $deduction,
-                'remaining_after_cents' => $loan->remaining_cents - $deduction,
-            ];
-        }
-
-        if ($deductionOverride !== null) {
-            $loanDeduction = $deductionOverride['loan_cents'];
-        }
-
-        $log['steps'][] = [
-            'step' => 'loan_deductions',
-            'loan_deduction_cents' => $loanDeduction,
-            'loans' => $loanLines,
-        ];
+        // Net pay is never below 0 (PYR-NET-02, since 1.12). Tax and employee
+        // pension are never reduced; cost sharing, then loans, take only what
+        // is left, and loans give way first. What is not taken stays on the
+        // balance: the instalment is not changed and nothing is caught up. The
+        // amount taken is the figure approval repays and a void restores.
+        $netRoom = max(0, $grossSalary - $incomeTax - $pension['employee_cents']);
 
         // Cost sharing is a percentage of prorated gross, so it is computed after
         // gross is final and recorded before the net roll-up. The log carries the
@@ -1504,19 +1650,76 @@ final class PayrollEngine
         // trace to explain *why* a figure is what it is, and a bare deduction
         // cannot be re-derived once the row's balance has moved on.
         $costSharing = $deductionOverride !== null ? null : $this->costSharingService->getActiveObligation($employee);
-        $costSharingDeduction = $deductionOverride !== null
+        $costSharingDue = $deductionOverride !== null
             ? $this->overriddenCostSharing($deductionOverride, $grossSalary)
             : $this->costSharingService->calculateDeduction($costSharing, $grossSalary);
+        $costSharingDeduction = min($costSharingDue, $netRoom);
         $costSharingOutstandingBefore = $deductionOverride !== null
             ? $deductionOverride['cost_sharing_outstanding_cents']
             : $costSharing?->outstanding_cents;
+        $loanRoom = $netRoom - $costSharingDeduction;
+
+        // Each loan is charged its instalment or what it still owes, whichever
+        // is less, and itemised so approval can draw each balance down by
+        // exactly what this payslip withheld. When the room runs out the
+        // newest loan is cut first (by start date, then id): the room is given
+        // out oldest first.
+        $loanDeduction = 0;
+        $loanLines = [];
+        $loanDue = [];
+        foreach ($deductionOverride !== null ? [] : $this->loanService->getActiveLoans($employee) as $loan) {
+            $due = $this->loanService->deductionFor($loan);
+            if ($due > 0) {
+                $loanDue[] = ['loan' => $loan, 'due' => $due];
+            }
+        }
+        $oldestFirst = $loanDue;
+        usort($oldestFirst, static fn (array $a, array $b): int => self::loanOrderKey($a['loan']) <=> self::loanOrderKey($b['loan']));
+        $loanLeft = $loanRoom;
+        $taken = [];
+        foreach ($oldestFirst as $entry) {
+            $taken[$entry['loan']->id] = min($entry['due'], $loanLeft);
+            $loanLeft -= $taken[$entry['loan']->id];
+        }
+        $loanNotTaken = 0;
+        foreach ($loanDue as $entry) {
+            $loan = $entry['loan'];
+            $deduction = $taken[$loan->id];
+            $loanDeduction += $deduction;
+            $loanNotTaken += $entry['due'] - $deduction;
+            $loanLines[] = [
+                'loan_id' => $loan->public_id,
+                'monthly_deduction_cents' => $loan->monthly_deduction_cents,
+                'remaining_before_cents' => $loan->remaining_cents,
+                'due_cents' => $entry['due'],
+                'deduction_cents' => $deduction,
+                'not_taken_cents' => $entry['due'] - $deduction,
+                'remaining_after_cents' => $loan->remaining_cents - $deduction,
+            ];
+        }
+
+        if ($deductionOverride !== null) {
+            $loanDeduction = min($deductionOverride['loan_cents'], $loanRoom);
+            $loanNotTaken = $deductionOverride['loan_cents'] - $loanDeduction;
+        }
+
+        $log['steps'][] = [
+            'step' => 'loan_deductions',
+            'loan_deduction_cents' => $loanDeduction,
+            'not_taken_cents' => $loanNotTaken,
+            'not_taken_reason' => $loanNotTaken > 0 ? self::NOT_TAKEN_NET_FLOOR : null,
+            'loans' => $loanLines,
+        ];
 
         $log['steps'][] = [
             'step' => 'cost_sharing',
             'obligation_id' => $costSharing?->public_id,
             'gross_cents' => $grossSalary,
             'rate_percent' => $costSharing?->deduction_rate_percent,
+            'due_cents' => $costSharingDue,
             'cost_sharing_cents' => $costSharingDeduction,
+            'not_taken_cents' => $costSharingDue - $costSharingDeduction,
+            'not_taken_reason' => $costSharingDue > $costSharingDeduction ? self::NOT_TAKEN_NET_FLOOR : null,
             'outstanding_before_cents' => $costSharingOutstandingBefore,
             // What approving this run leaves owing; the row itself moves only then.
             'outstanding_after_cents' => $costSharingOutstandingBefore !== null
@@ -1531,6 +1734,7 @@ final class PayrollEngine
             'step' => 'net_calculation',
             'gross_cents' => $grossSalary,
             'total_deductions_cents' => $totalDeductions,
+            'not_taken_cents' => $loanNotTaken + ($costSharingDue - $costSharingDeduction),
             'net_cents' => $netSalary,
         ];
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addisDate, as, devicePunch, employeeId, live, minutesAgo, recordsWhen } from "./support";
+import { addisDate, as, cutToMinute, devicePunch, employeeId, live, minutesAgo, recordsWhen } from "./support";
 
 /**
  * A terminal's punch is recorded when only its token says whose it is.
@@ -38,8 +38,8 @@ test("a terminal's punch is recorded when only its token says whose it is", asyn
 
     expect(live(rows)).toHaveLength(1);
     expect(rows[0].source).toBe("biometric");
-    expect(Math.abs(new Date(rows[0].check_in!).getTime() - arrived.getTime())).toBeLessThan(2000);
-    expect(Math.abs(new Date(rows[0].check_out!).getTime() - left.getTime())).toBeLessThan(2000);
+    expect(new Date(rows[0].check_in!).getTime()).toBe(cutToMinute(arrived));
+    expect(new Date(rows[0].check_out!).getTime()).toBe(cutToMinute(left));
     expect(rows[0].punches.map((punch) => `${punch.kind}:${punch.source}:${punch.outcome}`)).toEqual([
       "check_in:biometric:created",
       "check_out:biometric:applied",

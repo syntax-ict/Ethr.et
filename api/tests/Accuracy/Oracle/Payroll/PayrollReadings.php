@@ -14,14 +14,7 @@ final class PayrollReadings
     public static function alternatives(): array
     {
         return [
-            ['PYR-PAG-06', new self(['pagume_only_period_pays_zero' => true])],
             ['PYR-PRO-05', new self(['termination_before_start_pays_nothing' => true])],
-            ['PYR-PAG-05', new self(['pagume_after_proration' => true])],
-            ['PYR-LATE-06', new self(['ceiling_base' => 'prorated_basic'])],
-            ['PYR-LATE-06', new self(['ceiling_base' => 'monthly_basic'])],
-            ['PYR-ROUND-04', new self(['round_deductions_once' => true])],
-            ['PYR-ROUND-05', new self(['lateness_rounds_down' => true])],
-            ['PYR-ALW-07', new self(['fixed_allowance_follows_pagume' => true])],
             ['PYR-PEN-11', new self(['p9_kind_exempt' => true])],
             ['PYR-PEN-14', new self(['domestic_worker_exempt' => true])],
         ];

@@ -17,6 +17,7 @@ use App\Http\Requests\Settings\UpdateSsoRequest;
 use App\Http\Requests\Settings\UpdateSubdomainRequest;
 use App\Models\ApiKey;
 use App\Models\AuditLog;
+use App\Models\LeaveType;
 use App\Models\SsoSetting;
 use App\Models\Tenant;
 use App\Rules\PasswordPolicy;
@@ -25,6 +26,7 @@ use App\Services\CurrentTenant;
 use App\Services\EmployeeNumbering;
 use App\Services\Employment\EmploymentFrameworks;
 use App\Services\Leave\LeaveYear;
+use App\Services\Leave\ProbationDays;
 use App\Services\Payroll\StatutoryRules;
 use App\Services\Payroll\StatutorySchedules;
 use App\Services\Sso\SsoProviderInterface;
@@ -49,7 +51,7 @@ use Illuminate\Support\Str;
 
 class SettingsController extends Controller
 {
-    public function index(TenantAddressService $addresses, EmployeeNumbering $numbering, EmploymentFrameworks $frameworks): JsonResponse
+    public function index(TenantAddressService $addresses, EmployeeNumbering $numbering, EmploymentFrameworks $frameworks, ProbationDays $probation): JsonResponse
     {
         Gate::authorize('settings.manage');
 
@@ -107,6 +109,8 @@ class SettingsController extends Controller
                 'working_days' => $this->workingDays($tenant),
                 'leave_year' => $leaveYear->kind,
                 'leave_year_changeable' => LeaveYear::canChange($tenant->id),
+                'sick_probation_unpaid' => $probation->settingOn($tenant),
+                'sick_probation_unpaid_from' => $probation->startedOn($tenant),
             ],
             'payroll' => [
                 'pay_period' => (string) ($tenant->settings['pay_period'] ?? 'monthly'),
@@ -211,13 +215,35 @@ class SettingsController extends Controller
         if (array_key_exists('employer_bank_name', $incoming) && ! array_key_exists('employer_bank_code', $incoming)) {
             $incoming['employer_bank_code'] = null;
         }
+        // Sick leave in probation is unpaid from the day the setting is switched on: the server
+        // writes that day (the organisation's today) and clears it when the setting goes off.
+        if (array_key_exists('sick_leave_probation_unpaid', $incoming)) {
+            $wasOn = app(ProbationDays::class)->settingOn($tenant);
+            if ($incoming['sick_leave_probation_unpaid'] === true && ! $wasOn) {
+                $incoming['sick_leave_probation_unpaid_from'] = TenantTime::today($tenant)->toDateString();
+            } elseif ($incoming['sick_leave_probation_unpaid'] !== true) {
+                $incoming['sick_leave_probation_unpaid_from'] = null;
+            }
+        }
         $before = $this->securityAudit($tenant);
         if (array_key_exists('password_policy', $incoming)) {
             $stored = data_get($currentSettings, 'password_policy', []);
             $incoming['password_policy'] = array_merge(is_array($stored) ? $stored : [], $incoming['password_policy']);
         }
+        $leaveYearBefore = LeaveYear::forTenant($tenant);
         $newSettings = array_merge($currentSettings, $incoming);
         $tenant->update(['settings' => $newSettings]);
+
+        // The reading history of a leave type is in leave year numbers: a switch of calendar must not leave it in the old ones.
+        $leaveYearAfter = LeaveYear::forTenant($tenant);
+        if ($leaveYearBefore->kind !== $leaveYearAfter->kind) {
+            foreach (LeaveType::withTrashed()->get() as $leaveType) {
+                $leaveType->rebaseSeniorityHistory($leaveYearBefore->current(), $leaveYearAfter->current());
+                if ($leaveType->isDirty()) {
+                    $leaveType->save();
+                }
+            }
+        }
 
         AuditLog::record('settings.updated', $tenant);
 

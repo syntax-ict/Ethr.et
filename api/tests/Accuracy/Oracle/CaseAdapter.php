@@ -443,7 +443,7 @@ final class CaseAdapter
     }
 
     /**
-     * `08:46`, `08:45:30`, `+1 06:05` or `-1 22:00` on `$day` in `$tz`.
+     * `08:46`, `08:45:30`, `+1 06:05` or `-1 22:00` on `$day` in `$tz`, cut to the whole minute (AR-CLOCK-06).
      *
      * @return array{0: int, 1: bool} the moment, and whether a day offset was written
      */
@@ -454,7 +454,10 @@ final class CaseAdapter
         }
         $offset = ($m[1] ?? '') === '' ? 0 : (int) $m[1];
 
-        return [Calendar::at(Calendar::addDays($day, $offset), Calendar::clockSeconds($m[2]), $tz), ($m[1] ?? '') !== ''];
+        $moment = Calendar::at(Calendar::addDays($day, $offset), Calendar::clockSeconds($m[2]), $tz);
+
+        // AR-CLOCK-06: the time is cut to the whole minute where it enters, so everything after reads whole minutes.
+        return [$moment - $moment % 60, ($m[1] ?? '') !== ''];
     }
 
     // -- readings --------------------------------------------------------

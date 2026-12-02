@@ -210,10 +210,11 @@ final class TimesheetLedger
             $totals['lateness_corrections'] = $decided['corrections'];
 
             if ($withPay) {
-                $sick = $this->sickLeave->inPeriod($employee, $from, $to, $rules->int('payroll.working_days_per_month'));
+                $sick = $this->sickLeave->inPeriod($employee, $from, $to);
                 $totals['unpaid_leave_days'] = $this->payroll->gatherUnpaidLeaveDays($employee, $from, $to);
                 $totals['sick_half_days'] = $sick['half'];
                 $totals['sick_unpaid_days'] = $sick['unpaid'];
+                $totals['sick_probation_days'] = $sick['probation'];
             }
 
             $result[$id] = [

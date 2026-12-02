@@ -139,6 +139,11 @@ function ruleTitle(code: string, t: T): string {
         "statutory_rules.leave_sick_half_pay",
         "Pay kept on a half-pay sick day",
       );
+    case "leave.sick.month_rule":
+      return t(
+        "statutory_rules.leave_sick_month_rule",
+        "How a month of sick leave is counted",
+      );
     default:
       return code;
   }
