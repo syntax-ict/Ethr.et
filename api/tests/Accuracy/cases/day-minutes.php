@@ -51,9 +51,9 @@ declare(strict_types=1);
  * GC-DAYMIN-003, in 08:30, out 12:00, in 15:31 and no check-out. 211 minutes is more than 180: a
  *   second record, open.
  *   pre   record 1: 210 - 60 = 150, early 330; record 2: late 15:31 - 08:30 = 421, worked 0.
- *   post  late 0 (earliest check-in 08:30). Early 0 because a record is open (AR-MIN-14). Worked,
- *         missed and the shares are NOT asserted: whether the 211 minutes before the open record
- *         absorb the break is not stated (150 or 210, 0 or 151).
+ *   post  late 0 (earliest check-in 08:30). Early 0 because a record is open (AR-MIN-14). Ruled
+ *         2026-12-02 (R4a): the open check-in closes the 211 minute gap, which holds the break, so
+ *         worked 210, missed 0 + 0 + (211 - 60) = 151, shares 210 and 0.
  * GC-DAYMIN-004, in 08:30, out 10:00, in 14:00, out 17:30. A gap of 240: a second record.
  *   pre   record 1: 90 - 60 = 30, early 450; record 2: 210 - 60 = 150, late 330.
  *   post  covered 90 + 210 = 300, gap 240 holds the break: 300. Late 0, early 0, missed 240 - 60 = 180.
@@ -68,14 +68,18 @@ declare(strict_types=1);
  *         overtime from 18:30 to 20:00 = 90 normal.
  *   post  covered 600 + 90 = 690, the scheduled gap 12:00 to 14:00 is covered so 120 is taken: 570.
  *         Late 0, early 0, overtime 90 normal (the records do not overlap). Shares 480 and 90.
- *         The plan said 570 both ways: equal. Missed is not asserted on a split shift.
+ *         The plan said 570 both ways: equal. Missed (AR-SPLIT-14): 18:00 to 18:30 is outside the two
+ *         halves of the shift, U 0, so 0. Pre, the entry 18:30 is at or after split_out, so it is rated
+ *         against split_in 14:00 + grace 10 (AR-SPLIT-03): late 18:30 - 14:00 = 270.
  * GC-DAYMIN-007, SP1, entries 08:00 to 12:00 and 14:30 to 18:00. (Live punches would be one record,
  *   AR-SPLIT-07.)
  *   pre   record 1: 240, early 240 (AR-SPLIT-05); record 2: in 14:30 against 14:00 + grace 10:
  *         late 30, worked 210.
  *   post  covered 240 + 210 = 450; the scheduled gap is not covered, so none is taken: 450. Late: the
  *         arrival 08:00 is on time, the first coverage after 12:00 is 14:30, 30 after 14:00 and past
- *         grace: 30. Early from the latest check-out 18:00: 0. Shares 240 and 210.
+ *         grace: 30. Early from the latest check-out 18:00: 0. Shares 240 and 210. Missed: late 30 +
+ *         early 0 + max(0, U - 0), U 0 because 14:00 to 14:30 is the late return and 12:00 to 14:00 the
+ *         scheduled gap: 30.
  * GC-OT-017, S1, in 08:30, out 17:30, then an entry 17:00 to 20:00.
  *   pre   they overlap 17:00 to 17:30; the longer (540) pays, and it has no overtime: 0. Own worked
  *         480 and 180 - 60 = 120.
@@ -142,7 +146,7 @@ return [
     ...$pair('GC-DAYMIN-003', ['AR-MIN-14', 'AR-MIN-13', 'AR-MIN-12', 'AR-MIN-18', 'AR-BREAK-02', 'AR-MIN-05'], 'S1',
         [$in('08:30'), $out('12:00'), $in('15:31')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 330, 'worked' => 150], ['late' => 421, 'early' => 0, 'worked' => 0]]]]],
-        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'late_day' => 0, 'early_day' => 0]]]),
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 210, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 151, 'records' => [['share' => 210], ['share' => 0]]]]]),
 
     ...$pair('GC-DAYMIN-004', ['AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
         [$in('08:30'), $out('10:00'), $in('14:00'), $out('17:30')],
@@ -156,13 +160,13 @@ return [
 
     ...$pair('GC-DAYMIN-006', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
         [$in('08:00'), $out('18:00'), $manual('18:30', '20:00')],
-        ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'overtime' => ['normal' => 90], 'records' => [['early' => 0, 'worked' => 480], ['early' => 0, 'worked' => 90]]]]],
-        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 570, 'late_day' => 0, 'early_day' => 0, 'overtime' => ['normal' => 90], 'records' => [['share' => 480], ['share' => 90]]]]]),
+        ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'overtime' => ['normal' => 90], 'records' => [['late' => 0, 'early' => 0, 'worked' => 480], ['late' => 270, 'early' => 0, 'worked' => 90]]]]],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 570, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'overtime' => ['normal' => 90], 'records' => [['share' => 480], ['share' => 90]]]]]),
 
     ...$pair('GC-DAYMIN-007', ['AR-SPLIT-14', 'AR-SPLIT-03', 'AR-SPLIT-05', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
         [$manual('08:00', '12:00'), $manual('14:30', '18:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 240], ['late' => 30, 'early' => 0, 'worked' => 210]]]]],
-        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 450, 'late_day' => 30, 'early_day' => 0, 'overtime' => [], 'records' => [['share' => 240], ['share' => 210]]]]]),
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 450, 'late_day' => 30, 'early_day' => 0, 'missed_day' => 30, 'overtime' => [], 'records' => [['share' => 240], ['share' => 210]]]]]),
 
     ...$pair('GC-OT-017', ['AR-OT-14', 'AR-OT-07', 'AR-OT-01', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
         [$in('08:30'), $out('17:30'), $manual('17:00', '20:00')],
