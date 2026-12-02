@@ -601,54 +601,39 @@ mutation_gate() {
         rc=${PIPESTATUS[0]}
 
         local plain pat='^[[:space:]]*(Mutations:|Score:|Duration:)'
-        plain="$(sed 's/\[[0-9;]*m//g' "$log")"
-        printf '
---- mutation result (%s, %s) ---
-' "$group" "$suite"
-        printf '%s
-' "$plain" | grep -E "$pat" || printf 'No score line found, read the log above.
-'
+        plain="$(sed 's/\x1b\[[0-9;]*m//g' "$log")"
+        printf '\n--- mutation result (%s, %s) ---\n' "$group" "$suite"
+        printf '%s\n' "$plain" | grep -E "$pat" || printf 'No score line found, read the log above.\n'
 
         # Every count comes from the plugin's own Mutations line; the results file
-        # supplies the timeout lines to show. Printed only when the line has a tested count.
+        # supplies the timeout lines to show.
         local mline tested untested timeouts n pct summary
-        mline="$(printf '%s
-' "$plain" | grep -E '^[[:space:]]*Mutations:' | tail -1)"
-        tested="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) tested.*//p')"
-        untested="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) untested.*//p')"
-        timeouts="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) timeout.*//p')"
+        mline="$(printf '%s\n' "$plain" | grep -E '^[[:space:]]*Mutations:' | tail -1)"
+        tested="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) tested.*/\1/p')"
+        untested="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) untested.*/\1/p')"
+        timeouts="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) timeout.*/\1/p')"
         : "${tested:=0}" "${untested:=0}" "${timeouts:=0}"
         n=$((tested + untested + timeouts))
         pct="n/a"
         [[ $n -gt 0 ]] && pct="$(awk -v t="$tested" -v n="$n" 'BEGIN { printf "%.1f%%", 100 * t / n }')"
         summary="$(
-            printf 'Timeout factor: %s (limit %s x the initial run; MUTATION_TIMEOUT_FACTOR=1 is the plugin default)
-'                 "$MUTATION_TIMEOUT_FACTOR" "$(awk -v f="$MUTATION_TIMEOUT_FACTOR" 'BEGIN { printf "%.1f", 1.2 * f }')"
-            printf 'Results file: %s: %s timeout lines, %s untested lines
-' "$results"                 "$(grep -c '^timeout ' "$results" 2>/dev/null || true)" "$(grep -c '^untested ' "$results" 2>/dev/null || true)"
-            printf 'Caught by a failing test: %s of %s = %s (timeouts are not survivors and not counted as caught here)
-' "$tested" "$n" "$pct"
+            printf 'Timeout factor: %s (limit %s x the initial run; MUTATION_TIMEOUT_FACTOR=1 is the plugin default)\n' \
+                "$MUTATION_TIMEOUT_FACTOR" "$(awk -v f="$MUTATION_TIMEOUT_FACTOR" 'BEGIN { printf "%.1f", 1.2 * f }')"
+            printf 'Results file: %s: %s timeout lines, %s untested lines\n' "$results" \
+                "$(grep -c '^timeout ' "$results" 2>/dev/null || true)" "$(grep -c '^untested ' "$results" 2>/dev/null || true)"
+            printf 'Caught by a failing test: %s of %s = %s (timeouts are not survivors and not counted as caught here)\n' "$tested" "$n" "$pct"
             if grep -q '^timeout ' "$results" 2>/dev/null; then
-                printf 'Timeouts, each one a mutant the tests did not finish on:
-'
+                printf 'Timeouts, each one a mutant the tests did not finish on:\n'
                 grep '^timeout ' "$results"
             fi
         )"
-        printf '%s
-' "$summary"
+        printf '%s\n' "$summary"
         if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             {
-                printf '### Accuracy mutation: %s, %s suite
-
-```
-' "$group" "$suite"
-                printf '%s
-' "$plain" | grep -E "$pat" || printf 'No score line found.
-'
-                printf '%s
-' "$summary"
-                printf '```
-'
+                printf '### Accuracy mutation: %s, %s suite\n\n```\n' "$group" "$suite"
+                printf '%s\n' "$plain" | grep -E "$pat" || printf 'No score line found.\n'
+                printf '%s\n' "$summary"
+                printf '```\n'
             } >> "$GITHUB_STEP_SUMMARY"
         fi
         return "$rc"
