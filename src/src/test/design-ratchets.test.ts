@@ -124,12 +124,11 @@ import en from "@/lib/i18n/locales/en.json";
  *    control carries `htmlFor` and the control an `id` (or it is a
  *    `FormField`); a label for a group (working days, a row of departments)
  *    carries an `id` and the group `role="group"` with `aria-labelledby`.
- *    About 35 controls on 16 screens on 2026-11-18; 4 after (2026-12-02). The
- *    4: `reconcile-panel.tsx` (period start and end) and `builder-tab.tsx`
- *    (the template name), in files another open pull request is changing,
- *    which get their labels afterwards; and `devices/[id]/device-detail.tsx`,
- *    left on purpose, a caption over a read-only `<code>` address with no
- *    control to tie to. Lower the ceiling to 1 then.
+ *    About 35 controls on 16 screens on 2026-11-18; 1 after (2026-12-02). The
+ *    1 is `devices/[id]/device-detail.tsx`, left on purpose, a caption over a
+ *    read-only `<code>` address with no control to tie to. The reconcile
+ *    panel (period start and end) and the report builder (template name)
+ *    labels are tied.
  * 17. A hand-built choice row: the literal text `role="radio"` or
  *    `role="tab"` in a `.tsx` file outside `components/ui/`. A button given
  *    one of those roles has the name but not the behaviour: every option is its
@@ -137,11 +136,10 @@ import en from "@/lib/i18n/locales/en.json";
  *    `docs/audit/WEB-INTERFACE-GUIDELINES-2026-11-18.md`). One value among a
  *    few is `RadioGroup variant="segmented"` (`variant="cards"` for bordered
  *    cards); panels below a list are `Tabs`.
- *    21 across 15 files on 2026-12-02, 14 across 8 after the first batch. The
- *    eight are the next batch: `login/otp/otp-form.tsx` (sign-in changes only
- *    by the owner's decision), `attendance/mobile/page.tsx` (the punch screen),
- *    `voice/page.tsx` and `voice/insights/page.tsx`, `settings/users/page.tsx`,
- *    `landing-card.tsx`, `portal-preview.tsx` (7) and `industry-config-step.tsx`.
+ *    21 across 15 files on 2026-12-02, 14 after the first batch, 2 after the
+ *    second. The 2: `login/otp/otp-form.tsx` (sign-in changes only by the
+ *    owner's decision) and `attendance/mobile/page.tsx` (the punch screen's
+ *    check-in and check-out toggle).
  */
 
 const SRC = join(process.cwd(), "src");
@@ -375,8 +373,8 @@ const CEILINGS = {
   handMadeEmpty: 6,
   rawFieldError: 66,
   tintedCallouts: 13,
-  bareLabel: 4,
-  handBuiltRadio: 14,
+  bareLabel: 1,
+  handBuiltRadio: 2,
 };
 
 /** `role="radio"` and `role="tab"` written by hand, as plain text. */

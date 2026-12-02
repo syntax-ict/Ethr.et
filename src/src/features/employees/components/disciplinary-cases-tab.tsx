@@ -351,6 +351,10 @@ function CaseCard({
                 "employee.discipline.note_placeholder",
                 "Add an investigation note...",
               )}
+              aria-label={t(
+                "employee.discipline.note_placeholder",
+                "Add an investigation note...",
+              )}
               className="h-8 text-sm"
             />
             <Button

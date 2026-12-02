@@ -66,7 +66,9 @@ async function openLockScreen() {
 
 describe("leaving kiosk mode", () => {
   it("stays in kiosk mode on a wrong PIN, and says why", async () => {
-    await userEvent.type(await openLockScreen(), "0000");
+    const pinInput = await openLockScreen();
+    expect(screen.getByLabelText("Admin PIN")).toBe(pinInput);
+    await userEvent.type(pinInput, "0000");
     await userEvent.click(screen.getByRole("button", { name: /Exit Kiosk/ }));
 
     expect(await screen.findByText("Incorrect admin PIN.")).toBeInTheDocument();

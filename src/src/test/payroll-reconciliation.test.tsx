@@ -196,6 +196,8 @@ describe("<ReconcilePanel> in the address", () => {
     render(<ReconcilePanel />, { wrapper: wrapper() });
 
     await screen.findByText("2 open");
+    expect(screen.getByLabelText("From")).toBeInTheDocument();
+    expect(screen.getByLabelText("To")).toBeInTheDocument();
     expect(periods[0]).toEqual({ start: "2026-06-01", end: "2026-06-30" });
     // The resolved state is shown too, which the blocking filter hides.
     expect(screen.getByRole("combobox")).toHaveTextContent("Everything");
