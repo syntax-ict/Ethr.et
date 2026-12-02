@@ -242,7 +242,7 @@ line under the Example sheet. A native reading is owed for the am and om strings
 | `payroll_config.pagumen` | Pagume pay | የጳጉሜ ክፍያ |
 | `payroll_config.pagumen_daily_rate` | Its days at the daily rate | ቀናቱ በዕለታዊ ተመን |
 | `payroll_config.pagumen_full_month` | A full month | ሙሉ ወር |
-| `payroll_config.pagumen_help` | How the 5 or 6 days of Pagume are paid. | የጳጉሜ 5 ወይም 6 ቀናት እንዴት እንደሚከፈሉ። |
+| `payroll_config.pagumen_help` | A full month: Pagume is paid within Nehase or Meskerem. Daily rate: each Pagume day is 1/365 of a year's pay. | ሙሉ ወር: ጳጉሜ በነሐሴ ወይም በመስከረም ውስጥ ይከፈላል። ዕለታዊ ተመን: እያንዳንዱ የጳጉሜ ቀን የዓመት ክፍያ 1/365 ነው። |
 | `payroll_config.retirement_age` | Retirement age | የጡረታ ዕድሜ |
 | `payroll_config.retirement_age_help` | Retirement cases are dated from this age. | የጡረታ ጉዳዮች ቀን የሚቆጠረው ከዚህ ዕድሜ ነው። |
 | `payroll_page.payslips_page.download_failed` | Couldn't download the payslip | የደመወዝ ወረቀቱን ማውረድ አልተቻለም |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exceptions;
 
 use App\Models\PayrollRun;
+use Carbon\Carbon;
 use RuntimeException;
 
 /**
@@ -154,6 +155,21 @@ class PayrollRunRefused extends RuntimeException
             __('payroll.settled_pay_differences_unacknowledged', ['count' => $count]),
             [],
             ['settled_pay_differences' => $count],
+        );
+    }
+
+    /**
+     * Under full_month a period whose every day is Pagume is not a pay period
+     * (PYR-PAG-06, ruled by the owner through the development session on
+     * 2026-12-01; no accountant has signed): Pagume is paid within the Nehase
+     * or the Meskerem period.
+     */
+    public static function pagumeOnlyPeriod(Carbon $start, Carbon $end): self
+    {
+        return new self(
+            'https://ethr.et/errors/pagume-only-period',
+            'Pagume is not a pay period',
+            __('payroll.pagume_only_period', ['start' => $start->toDateString(), 'end' => $end->toDateString()]),
         );
     }
 
