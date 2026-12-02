@@ -76,7 +76,7 @@ describe("Vacancies page", () => {
     expect(
       screen.queryByRole("button", { name: /post vacancy/i }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("lets HR filter by state and close an open vacancy", async () => {
@@ -107,10 +107,10 @@ describe("Vacancies page", () => {
     expect(await screen.findByText("Machine operator")).toBeInTheDocument();
     expect(screen.queryByText("Draft role")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: /draft/i }));
+    fireEvent.click(screen.getByRole("radio", { name: /draft/i }));
     expect(screen.getByText("Draft role")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: /open/i }));
+    fireEvent.click(screen.getByRole("radio", { name: /open/i }));
     fireEvent.click(screen.getByRole("button", { name: /^close$/i }));
     await waitFor(() => expect(body).toEqual({ status: "closed" }));
   });

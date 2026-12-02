@@ -346,6 +346,25 @@ describe("the help requests page", () => {
 });
 
 describe("the console inbox", () => {
+  it("names its status filter after the heading beside it", async () => {
+    server.use(
+      http.get("*/api/v1/admin/support-requests", () =>
+        HttpResponse.json({
+          data: [],
+          meta: { current_page: 1, last_page: 1 },
+          counts: { open: 0 },
+        }),
+      ),
+    );
+
+    wrap(<ConsoleSupportPage />);
+
+    const group = await screen.findByRole("radiogroup", {
+      name: "Requests passed to ETHR",
+    });
+    expect(within(group).getAllByRole("radio").length).toBeGreaterThan(1);
+  });
+
   it("names the organisation and shows what the screen knew", async () => {
     search.value = "request=01JSUPPORT0000000000000001";
     const passed = request({
