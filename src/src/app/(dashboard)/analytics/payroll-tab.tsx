@@ -27,7 +27,11 @@ import {
   tooltipProps,
   useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { CompactCurrency } from "@/components/shared/currency-display";
 import { birrTick, birrTooltip } from "./axis-format";
@@ -187,62 +191,64 @@ export function PayrollTab({
                           : []),
                       ]}
                     />
-                    <ResponsiveContainer width="100%" height={300}>
-                      <BarChart
-                        barGap={4}
-                        data={[
-                          ...data.monthly_trend.map((m) => ({
-                            period: periodName(m.period),
-                            Net: m.net_cents / 100,
-                            Deductions: (m.gross_cents - m.net_cents) / 100,
-                          })),
-                          ...(forecast.data?.payroll_gross.projected ?? []).map(
-                            (p) => ({
+                    <ChartPicture>
+                      <ResponsiveContainer width="100%" height={300}>
+                        <BarChart
+                          barGap={4}
+                          data={[
+                            ...data.monthly_trend.map((m) => ({
+                              period: periodName(m.period),
+                              Net: m.net_cents / 100,
+                              Deductions: (m.gross_cents - m.net_cents) / 100,
+                            })),
+                            ...(
+                              forecast.data?.payroll_gross.projected ?? []
+                            ).map((p) => ({
                               period: periodName(p.label),
                               Projected: p.value / 100,
-                            }),
-                          ),
-                        ]}
-                      >
-                        <CartesianGrid {...gridProps} />
-                        <XAxis dataKey="period" {...axisProps} />
-                        <YAxis
-                          {...axisProps}
-                          tickFormatter={birrTick}
-                          width={48}
-                        />
-                        <Tooltip {...tooltipProps} formatter={birrTooltip} />
-                        <Bar
-                          dataKey="Net"
-                          name={t("analytics_page.net", "Net")}
-                          stackId="cost"
-                          fill={seriesColor(1)}
-                          maxBarSize={28}
-                          {...motion}
-                        />
-                        <Bar
-                          dataKey="Deductions"
-                          name={t("analytics_page.deductions", "Deductions")}
-                          stackId="cost"
-                          fill={seriesColor(0)}
-                          radius={[4, 4, 0, 0]}
-                          maxBarSize={28}
-                          {...motion}
-                        />
-                        <Bar
-                          dataKey="Projected"
-                          name={t(
-                            "executive_dashboard.projected_gross",
-                            "Projected gross",
-                          )}
-                          fill={seriesColor(0)}
-                          fillOpacity={0.35}
-                          radius={[4, 4, 0, 0]}
-                          maxBarSize={28}
-                          {...motion}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
+                            })),
+                          ]}
+                        >
+                          <CartesianGrid {...gridProps} />
+                          <XAxis dataKey="period" {...axisProps} />
+                          <YAxis
+                            {...axisProps}
+                            tickFormatter={birrTick}
+                            width={48}
+                          />
+                          <Tooltip {...tooltipProps} formatter={birrTooltip} />
+                          <Bar
+                            dataKey="Net"
+                            name={t("analytics_page.net", "Net")}
+                            stackId="cost"
+                            fill={seriesColor(1)}
+                            maxBarSize={28}
+                            {...motion}
+                          />
+                          <Bar
+                            dataKey="Deductions"
+                            name={t("analytics_page.deductions", "Deductions")}
+                            stackId="cost"
+                            fill={seriesColor(0)}
+                            radius={[4, 4, 0, 0]}
+                            maxBarSize={28}
+                            {...motion}
+                          />
+                          <Bar
+                            dataKey="Projected"
+                            name={t(
+                              "executive_dashboard.projected_gross",
+                              "Projected gross",
+                            )}
+                            fill={seriesColor(0)}
+                            fillOpacity={0.35}
+                            radius={[4, 4, 0, 0]}
+                            maxBarSize={28}
+                            {...motion}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                   </>
                 )
               }
@@ -269,31 +275,33 @@ export function PayrollTab({
                     }))}
                   />
                 ) : (
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart
-                      data={data.overtime_trend.map((o) => ({
-                        period: periodName(o.period),
-                        Overtime: o.overtime_cents / 100,
-                      }))}
-                    >
-                      <CartesianGrid {...gridProps} />
-                      <XAxis dataKey="period" {...axisProps} />
-                      <YAxis
-                        {...axisProps}
-                        tickFormatter={birrTick}
-                        width={48}
-                      />
-                      <Tooltip {...tooltipProps} formatter={birrTooltip} />
-                      <Bar
-                        dataKey="Overtime"
-                        name={t("analytics_page.overtime_trend")}
-                        fill={seriesColor(2)}
-                        radius={[4, 4, 0, 0]}
-                        maxBarSize={36}
-                        {...motion}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <ChartPicture>
+                    <ResponsiveContainer width="100%" height={300}>
+                      <BarChart
+                        data={data.overtime_trend.map((o) => ({
+                          period: periodName(o.period),
+                          Overtime: o.overtime_cents / 100,
+                        }))}
+                      >
+                        <CartesianGrid {...gridProps} />
+                        <XAxis dataKey="period" {...axisProps} />
+                        <YAxis
+                          {...axisProps}
+                          tickFormatter={birrTick}
+                          width={48}
+                        />
+                        <Tooltip {...tooltipProps} formatter={birrTooltip} />
+                        <Bar
+                          dataKey="Overtime"
+                          name={t("analytics_page.overtime_trend")}
+                          fill={seriesColor(2)}
+                          radius={[4, 4, 0, 0]}
+                          maxBarSize={36}
+                          {...motion}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartPicture>
                 )
               }
             </ChartCard>
@@ -323,37 +331,39 @@ export function PayrollTab({
                       }))}
                     />
                   ) : (
-                    <ResponsiveContainer width="100%" height={300}>
-                      <BarChart
-                        layout="vertical"
-                        data={data.by_department.map((d) => ({
-                          name: d.department,
-                          value: d.total_gross_cents / 100,
-                        }))}
-                      >
-                        <CartesianGrid {...gridProps} />
-                        <XAxis
-                          type="number"
-                          {...axisProps}
-                          tickFormatter={birrTick}
-                        />
-                        <YAxis
-                          type="category"
-                          dataKey="name"
-                          {...axisProps}
-                          width={110}
-                        />
-                        <Tooltip {...tooltipProps} formatter={birrTooltip} />
-                        <Bar
-                          dataKey="value"
-                          name={t("analytics_page.gross", "Gross")}
-                          fill={seriesColor(0)}
-                          radius={[0, 4, 4, 0]}
-                          maxBarSize={22}
-                          {...motion}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <ChartPicture>
+                      <ResponsiveContainer width="100%" height={300}>
+                        <BarChart
+                          layout="vertical"
+                          data={data.by_department.map((d) => ({
+                            name: d.department,
+                            value: d.total_gross_cents / 100,
+                          }))}
+                        >
+                          <CartesianGrid {...gridProps} />
+                          <XAxis
+                            type="number"
+                            {...axisProps}
+                            tickFormatter={birrTick}
+                          />
+                          <YAxis
+                            type="category"
+                            dataKey="name"
+                            {...axisProps}
+                            width={110}
+                          />
+                          <Tooltip {...tooltipProps} formatter={birrTooltip} />
+                          <Bar
+                            dataKey="value"
+                            name={t("analytics_page.gross", "Gross")}
+                            fill={seriesColor(0)}
+                            radius={[0, 4, 4, 0]}
+                            maxBarSize={22}
+                            {...motion}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                   )
                 }
               </ChartCard>
@@ -382,37 +392,39 @@ export function PayrollTab({
                       }))}
                     />
                   ) : (
-                    <ResponsiveContainer width="100%" height={300}>
-                      <BarChart
-                        layout="vertical"
-                        data={data.by_cost_center.map((c) => ({
-                          name: c.cost_center,
-                          value: c.total_gross_cents / 100,
-                        }))}
-                      >
-                        <CartesianGrid {...gridProps} />
-                        <XAxis
-                          type="number"
-                          {...axisProps}
-                          tickFormatter={birrTick}
-                        />
-                        <YAxis
-                          type="category"
-                          dataKey="name"
-                          {...axisProps}
-                          width={110}
-                        />
-                        <Tooltip {...tooltipProps} formatter={birrTooltip} />
-                        <Bar
-                          dataKey="value"
-                          name={t("analytics_page.gross", "Gross")}
-                          fill={seriesColor(3)}
-                          radius={[0, 4, 4, 0]}
-                          maxBarSize={22}
-                          {...motion}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <ChartPicture>
+                      <ResponsiveContainer width="100%" height={300}>
+                        <BarChart
+                          layout="vertical"
+                          data={data.by_cost_center.map((c) => ({
+                            name: c.cost_center,
+                            value: c.total_gross_cents / 100,
+                          }))}
+                        >
+                          <CartesianGrid {...gridProps} />
+                          <XAxis
+                            type="number"
+                            {...axisProps}
+                            tickFormatter={birrTick}
+                          />
+                          <YAxis
+                            type="category"
+                            dataKey="name"
+                            {...axisProps}
+                            width={110}
+                          />
+                          <Tooltip {...tooltipProps} formatter={birrTooltip} />
+                          <Bar
+                            dataKey="value"
+                            name={t("analytics_page.gross", "Gross")}
+                            fill={seriesColor(3)}
+                            radius={[0, 4, 4, 0]}
+                            maxBarSize={22}
+                            {...motion}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                   )
                 }
               </ChartCard>

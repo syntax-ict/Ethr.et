@@ -1,11 +1,63 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ReactNode,
+} from "react";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
 
 /** How a chart card is being read: drawn, or as the figures behind it. */
 export type ChartView = "chart" | "table";
+
+interface ChartNameValue {
+  label?: string;
+  labelledBy?: string;
+}
+
+/** The name a card gives the drawing inside it; empty outside a card. */
+const ChartName = createContext<ChartNameValue>({});
+
+/**
+ * The drawn chart, and only the drawing: a picture with the card's name, so a
+ * screen reader says what it is instead of reading every axis tick. Keep the
+ * loading, error and empty states, and anything with a button, outside it,
+ * since everything inside an image is hidden from assistive technology. Leave
+ * out a chart whose bars answer clicks, and a grid whose cells are named
+ * images already.
+ *
+ * `label` overrides the card's name, for a card that holds two drawings.
+ * Without any name it renders its children bare rather than an unnamed image.
+ */
+export function ChartPicture({
+  children,
+  className,
+  label,
+}: {
+  children: ReactNode;
+  className?: string;
+  label?: string;
+}) {
+  const name = useContext(ChartName);
+  const labelledBy = label ? undefined : name.labelledBy;
+  const text = label ?? name.label;
+  if (!text && !labelledBy) {
+    return className ? <div className={className}>{children}</div> : children;
+  }
+  return (
+    <div
+      role="img"
+      aria-label={text}
+      aria-labelledby={labelledBy}
+      className={className}
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * The frame every dashboard chart and panel sits in: a title, an optional
@@ -28,7 +80,6 @@ export function ChartCard({
   className,
   contentClassName,
   titleId,
-  picture = true,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -38,22 +89,16 @@ export function ChartCard({
   className?: string;
   contentClassName?: string;
   titleId?: string;
-  /**
-   * The drawn chart is named as one picture. Pass `false` when its parts
-   * speak for themselves (heatmap cells with their own names) or answer
-   * clicks (a drill-down): `role="img"` would hide them from assistive
-   * technology.
-   */
-  picture?: boolean;
 }) {
   const { t } = useT();
   const [view, setView] = useState<ChartView>("chart");
   const switchable = typeof children === "function";
   const generatedId = useId();
   const headingId = titleId ?? generatedId;
-  // The drawn chart is a picture: it takes the card's title as its name. The
-  // table view and plain children keep their own semantics.
-  const drawn = switchable && view === "chart" && picture;
+  // What a `<ChartPicture>` in this card is called: the title itself when it
+  // is a string, otherwise the heading that holds it.
+  const name: ChartNameValue =
+    typeof title === "string" ? { label: title } : { labelledBy: headingId };
 
   return (
     <section
@@ -96,23 +141,9 @@ export function ChartCard({
         )}
       </header>
       <div className={cn("min-w-0 flex-1 px-5 pb-5 pt-4", contentClassName)}>
-        {typeof children === "function" ? (
-          drawn ? (
-            <div
-              role="img"
-              aria-label={typeof title === "string" ? title : undefined}
-              aria-labelledby={
-                typeof title === "string" ? undefined : headingId
-              }
-            >
-              {children(view)}
-            </div>
-          ) : (
-            children(view)
-          )
-        ) : (
-          children
-        )}
+        <ChartName.Provider value={name}>
+          {typeof children === "function" ? children(view) : children}
+        </ChartName.Provider>
       </div>
       {footer && (
         <footer className="border-t border-border px-5 py-3 text-xs text-muted-foreground">

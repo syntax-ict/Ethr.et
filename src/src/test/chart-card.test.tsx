@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 
 /**
  * A chart is a picture; a screen reader or a phone reads its figures better
@@ -58,7 +62,7 @@ describe("<ChartCard>", () => {
     expect(screen.getByTestId("chart")).toBeInTheDocument();
   });
 
-  it("names the drawn chart by the card's title, and not the table", async () => {
+  it("names the drawing by the card's title, and nothing else", async () => {
     const user = userEvent.setup();
     render(
       <ChartCard title="Your team this week">
@@ -70,7 +74,9 @@ describe("<ChartCard>", () => {
               rows={ROWS}
             />
           ) : (
-            <div data-testid="chart" />
+            <ChartPicture>
+              <div data-testid="chart" />
+            </ChartPicture>
           )
         }
       </ChartCard>,
@@ -78,6 +84,13 @@ describe("<ChartCard>", () => {
 
     const picture = screen.getByRole("img", { name: "Your team this week" });
     expect(picture).toContainElement(screen.getByTestId("chart"));
+    // The card's own controls are not part of the picture.
+    expect(
+      picture.contains(screen.getByRole("button", { name: "Show as table" })),
+    ).toBe(false);
+    expect(
+      picture.contains(screen.getByRole("heading", { name: /team/i })),
+    ).toBe(false);
 
     await user.click(screen.getByRole("button", { name: "Show as table" }));
     expect(screen.queryByRole("img")).toBeNull();
@@ -86,7 +99,7 @@ describe("<ChartCard>", () => {
     ).toBeInTheDocument();
   });
 
-  it("names the chart from the heading when the title is not a string", () => {
+  it("names the drawing from the heading when the title is not a string", () => {
     render(
       <ChartCard
         title={
@@ -95,7 +108,11 @@ describe("<ChartCard>", () => {
           </>
         }
       >
-        {() => <div data-testid="chart" />}
+        {() => (
+          <ChartPicture>
+            <div data-testid="chart" />
+          </ChartPicture>
+        )}
       </ChartCard>,
     );
 
@@ -104,10 +121,14 @@ describe("<ChartCard>", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps a given titleId on the heading", () => {
+  it("keeps a given titleId on the heading and points the drawing at it", () => {
     render(
       <ChartCard title={<span>Leave</span>} titleId="leave-title">
-        {() => <div />}
+        {() => (
+          <ChartPicture>
+            <div />
+          </ChartPicture>
+        )}
       </ChartCard>,
     );
 
@@ -121,20 +142,54 @@ describe("<ChartCard>", () => {
     );
   });
 
-  it("leaves a drill-down chart out of the picture", () => {
+  it("lets a label override the card's name, for a second drawing", () => {
     render(
-      <ChartCard title="Headcount" picture={false}>
-        {() => <button type="button">Engineering</button>}
+      <ChartCard title="Payroll">
+        {() => (
+          <>
+            <ChartPicture>
+              <div />
+            </ChartPicture>
+            <ChartPicture label="Overtime">
+              <div />
+            </ChartPicture>
+          </>
+        )}
       </ChartCard>,
     );
 
-    expect(screen.queryByRole("img")).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Engineering" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Payroll" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Overtime" })).toBeInTheDocument();
   });
 
-  it("offers no picture when the children are not a function", () => {
+  it("is no image at all outside a card without a label", () => {
+    render(
+      <ChartPicture className="h-10">
+        <div data-testid="chart" />
+      </ChartPicture>,
+    );
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByTestId("chart")).toBeInTheDocument();
+  });
+
+  it("keeps an error state and its Retry button out of any image", () => {
+    render(
+      <ChartCard title="Weekly pulse">
+        {() => (
+          <div role="alert">
+            <button type="button">Retry</button>
+          </div>
+        )}
+      </ChartCard>,
+    );
+
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(retry.closest('[role="img"]')).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("offers no picture when nothing in the card draws one", () => {
     render(
       <ChartCard title="Leave utilisation">
         <button type="button">Open</button>

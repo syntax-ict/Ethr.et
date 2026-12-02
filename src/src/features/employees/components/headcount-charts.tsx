@@ -14,7 +14,11 @@ import {
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 import {
   ChartLegend,
   axisProps,
@@ -90,35 +94,45 @@ function DepartmentBars() {
                   }))}
                 />
               ) : (
-                <ResponsiveContainer
-                  width="100%"
-                  height={Math.max(220, departments.length * 30)}
-                >
-                  <BarChart
-                    data={departments}
-                    layout="vertical"
-                    margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
-                    barCategoryGap={6}
+                <ChartPicture>
+                  <ResponsiveContainer
+                    width="100%"
+                    height={Math.max(220, departments.length * 30)}
                   >
-                    <CartesianGrid {...gridProps} horizontal={false} vertical />
-                    <XAxis type="number" {...axisProps} allowDecimals={false} />
-                    <YAxis
-                      type="category"
-                      dataKey="department"
-                      {...axisProps}
-                      width={120}
-                    />
-                    <Tooltip {...tooltipProps} />
-                    <Bar
-                      dataKey="count"
-                      name={people}
-                      fill={seriesColor(0)}
-                      radius={[0, 6, 6, 0]}
-                      maxBarSize={22}
-                      {...motion}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                    <BarChart
+                      data={departments}
+                      layout="vertical"
+                      margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
+                      barCategoryGap={6}
+                    >
+                      <CartesianGrid
+                        {...gridProps}
+                        horizontal={false}
+                        vertical
+                      />
+                      <XAxis
+                        type="number"
+                        {...axisProps}
+                        allowDecimals={false}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="department"
+                        {...axisProps}
+                        width={120}
+                      />
+                      <Tooltip {...tooltipProps} />
+                      <Bar
+                        dataKey="count"
+                        name={people}
+                        fill={seriesColor(0)}
+                        radius={[0, 6, 6, 0]}
+                        maxBarSize={22}
+                        {...motion}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartPicture>
               )
             }
           </ChartCard>
@@ -162,25 +176,27 @@ function GenderDonut() {
               ) : (
                 <div className="flex flex-col items-center gap-6 sm:flex-row">
                   <div className="relative h-52 w-52 shrink-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={named}
-                          dataKey="count"
-                          nameKey="gender"
-                          innerRadius={62}
-                          outerRadius={90}
-                          paddingAngle={2}
-                          strokeWidth={0}
-                          {...motion}
-                        >
-                          {named.map((_, i) => (
-                            <Cell key={i} fill={seriesColor(i)} />
-                          ))}
-                        </Pie>
-                        <Tooltip {...tooltipProps} />
-                      </PieChart>
-                    </ResponsiveContainer>
+                    <ChartPicture className="h-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={named}
+                            dataKey="count"
+                            nameKey="gender"
+                            innerRadius={62}
+                            outerRadius={90}
+                            paddingAngle={2}
+                            strokeWidth={0}
+                            {...motion}
+                          >
+                            {named.map((_, i) => (
+                              <Cell key={i} fill={seriesColor(i)} />
+                            ))}
+                          </Pie>
+                          <Tooltip {...tooltipProps} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                       <span className="text-2xl font-semibold tabular-nums text-foreground">
                         {total}

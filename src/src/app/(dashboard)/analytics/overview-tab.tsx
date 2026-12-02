@@ -23,7 +23,11 @@ import {
   tooltipProps,
   useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { CompactCurrency } from "@/components/shared/currency-display";
@@ -175,7 +179,6 @@ export function OverviewTab({
           <div className="grid gap-6 lg:grid-cols-2">
             {data.headcount.by_department.length > 0 && (
               <ChartCard
-                picture={false}
                 title={t("analytics_page.headcount_by_department")}
                 description={t(
                   "executive_dashboard.click_to_drill_down",
@@ -302,43 +305,45 @@ export function OverviewTab({
                       }))}
                     />
                   ) : (
-                    <ResponsiveContainer width="100%" height={260}>
-                      {/* Hires are whole numbers per month: bars. As an area
+                    <ChartPicture>
+                      <ResponsiveContainer width="100%" height={260}>
+                        {/* Hires are whole numbers per month: bars. As an area
                       chart a month with no figure broke the line, and the
                       chart read as scattered dots (QA 2026-10-13). */}
-                      <BarChart
-                        data={data.workforce_growth}
-                        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                      >
-                        <CartesianGrid {...gridProps} />
-                        <XAxis
-                          dataKey="month"
-                          {...axisProps}
-                          tickFormatter={(value) =>
-                            monthKeyLabel(value, locale, "short")
-                          }
-                        />
-                        <YAxis
-                          {...axisProps}
-                          allowDecimals={false}
-                          width={36}
-                        />
-                        <Tooltip
-                          {...lineTooltipProps}
-                          labelFormatter={(label) =>
-                            monthKeyLabel(label, locale)
-                          }
-                        />
-                        <Bar
-                          dataKey="hires"
-                          name={t("analytics_page.hires", "Hires")}
-                          fill={seriesColor(1)}
-                          radius={[4, 4, 0, 0]}
-                          maxBarSize={36}
-                          {...motion}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
+                        <BarChart
+                          data={data.workforce_growth}
+                          margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                        >
+                          <CartesianGrid {...gridProps} />
+                          <XAxis
+                            dataKey="month"
+                            {...axisProps}
+                            tickFormatter={(value) =>
+                              monthKeyLabel(value, locale, "short")
+                            }
+                          />
+                          <YAxis
+                            {...axisProps}
+                            allowDecimals={false}
+                            width={36}
+                          />
+                          <Tooltip
+                            {...lineTooltipProps}
+                            labelFormatter={(label) =>
+                              monthKeyLabel(label, locale)
+                            }
+                          />
+                          <Bar
+                            dataKey="hires"
+                            name={t("analytics_page.hires", "Hires")}
+                            fill={seriesColor(1)}
+                            radius={[4, 4, 0, 0]}
+                            maxBarSize={36}
+                            {...motion}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                   )
                 }
               </ChartCard>

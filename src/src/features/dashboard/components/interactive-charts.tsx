@@ -25,6 +25,7 @@ import { useT } from "@/lib/i18n/useT";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChartCard,
+  ChartPicture,
   ChartTable,
   type ChartView,
 } from "@/components/dashboard/chart-card";
@@ -186,7 +187,7 @@ function OrganisationAttendance({ view }: { view: ChartView }) {
   }
 
   return (
-    <div className={CHART_HEIGHT}>
+    <ChartPicture className={CHART_HEIGHT}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={days}
@@ -230,7 +231,7 @@ function OrganisationAttendance({ view }: { view: ChartView }) {
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartPicture>
   );
 }
 
@@ -281,7 +282,7 @@ function HeadcountByDepartment({ view }: { view: ChartView }) {
   }
 
   return (
-    <div className={CHART_HEIGHT}>
+    <ChartPicture className={CHART_HEIGHT}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={departments}
@@ -311,7 +312,7 @@ function HeadcountByDepartment({ view }: { view: ChartView }) {
           />
         </BarChart>
       </ResponsiveContainer>
-    </div>
+    </ChartPicture>
   );
 }
 
@@ -400,7 +401,7 @@ function TeamAttendanceTrend({ view }: { view: ChartView }) {
       <ChartLegend
         items={series.map((s) => ({ label: s.label, color: s.color }))}
       />
-      <div className="h-56">
+      <ChartPicture className="h-56">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
@@ -427,7 +428,7 @@ function TeamAttendanceTrend({ view }: { view: ChartView }) {
             ))}
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </ChartPicture>
     </div>
   );
 }

@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { ChartCard, ChartTable, StatCard } from "@/components/dashboard";
+import { ChartPicture } from "@/components/dashboard/chart-card";
 import {
   axisProps,
   gridProps,
@@ -217,59 +218,61 @@ function PulseOverview() {
                 />
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <AreaChart
-                  data={data?.trend ?? []}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient
-                      id="voice-pulse"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor={seriesColor(0)}
-                        stopOpacity={0.3}
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor={seriesColor(0)}
-                        stopOpacity={0}
-                      />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid {...gridProps} />
-                  <XAxis
-                    dataKey="week"
-                    {...axisProps}
-                    tickFormatter={weekLabel}
-                  />
-                  <YAxis
-                    {...axisProps}
-                    domain={[1, 5]}
-                    ticks={[1, 2, 3, 4, 5]}
-                    width={32}
-                  />
-                  <Tooltip
-                    {...lineTooltipProps}
-                    labelFormatter={(w) => weekLabel(String(w))}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="average"
-                    name={t("voice.average", "Average")}
-                    stroke={seriesColor(0)}
-                    fill="url(#voice-pulse)"
-                    strokeWidth={2}
-                    connectNulls={false}
-                    {...motion}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <ChartPicture>
+                <ResponsiveContainer width="100%" height={260}>
+                  <AreaChart
+                    data={data?.trend ?? []}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="voice-pulse"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={seriesColor(0)}
+                          stopOpacity={0.3}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={seriesColor(0)}
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid {...gridProps} />
+                    <XAxis
+                      dataKey="week"
+                      {...axisProps}
+                      tickFormatter={weekLabel}
+                    />
+                    <YAxis
+                      {...axisProps}
+                      domain={[1, 5]}
+                      ticks={[1, 2, 3, 4, 5]}
+                      width={32}
+                    />
+                    <Tooltip
+                      {...lineTooltipProps}
+                      labelFormatter={(w) => weekLabel(String(w))}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="average"
+                      name={t("voice.average", "Average")}
+                      stroke={seriesColor(0)}
+                      fill="url(#voice-pulse)"
+                      strokeWidth={2}
+                      connectNulls={false}
+                      {...motion}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </ChartPicture>
             )
           }
         </ChartCard>
@@ -300,35 +303,45 @@ function PulseOverview() {
                   rows={topics}
                 />
               ) : (
-                <ResponsiveContainer
-                  width="100%"
-                  height={Math.max(200, topics.length * 36)}
-                >
-                  <BarChart
-                    data={topics}
-                    layout="vertical"
-                    margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
-                    barCategoryGap={8}
+                <ChartPicture>
+                  <ResponsiveContainer
+                    width="100%"
+                    height={Math.max(200, topics.length * 36)}
                   >
-                    <CartesianGrid {...gridProps} horizontal={false} vertical />
-                    <XAxis type="number" {...axisProps} allowDecimals={false} />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      {...axisProps}
-                      width={110}
-                    />
-                    <Tooltip {...tooltipProps} />
-                    <Bar
-                      dataKey="count"
-                      name={t("voice.mentions", "Mentions")}
-                      fill={seriesColor(0)}
-                      radius={[0, 6, 6, 0]}
-                      maxBarSize={22}
-                      {...motion}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                    <BarChart
+                      data={topics}
+                      layout="vertical"
+                      margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
+                      barCategoryGap={8}
+                    >
+                      <CartesianGrid
+                        {...gridProps}
+                        horizontal={false}
+                        vertical
+                      />
+                      <XAxis
+                        type="number"
+                        {...axisProps}
+                        allowDecimals={false}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="name"
+                        {...axisProps}
+                        width={110}
+                      />
+                      <Tooltip {...tooltipProps} />
+                      <Bar
+                        dataKey="count"
+                        name={t("voice.mentions", "Mentions")}
+                        fill={seriesColor(0)}
+                        radius={[0, 6, 6, 0]}
+                        maxBarSize={22}
+                        {...motion}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartPicture>
               )
             }
           </ChartCard>
