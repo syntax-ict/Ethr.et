@@ -243,7 +243,11 @@ export function MapPicker({
           {t("map_picker.use_here", "Use my current location")}
         </Button>
       </div>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      {/* Stays mounted so the location result arrives inside a live region;
+          `empty:mb-0` keeps it from adding a gap while it is empty. */}
+      <div role="status" className="empty:mb-0">
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -316,30 +320,32 @@ export function MapPicker({
               )}
             </Button>
           </div>
-          {hits !== null && (
-            <ul className="mt-1 max-h-40 overflow-y-auto rounded-md border border-border text-xs">
-              {hits.length === 0 ? (
-                <li className="px-2 py-1.5 text-muted-foreground">
-                  {t("map_picker.no_results", "Nothing found.")}
-                </li>
-              ) : (
-                hits.map((hit) => (
-                  <li key={`${hit.lat},${hit.lon}`}>
-                    <button
-                      type="button"
-                      className="w-full px-2 py-1.5 text-left hover:bg-muted"
-                      onClick={() => {
-                        place({ lat: Number(hit.lat), lng: Number(hit.lon) });
-                        setHits(null);
-                      }}
-                    >
-                      {hit.display_name}
-                    </button>
+          <div role="status">
+            {hits !== null && (
+              <ul className="mt-1 max-h-40 overflow-y-auto rounded-md border border-border text-xs">
+                {hits.length === 0 ? (
+                  <li className="px-2 py-1.5 text-muted-foreground">
+                    {t("map_picker.no_results", "Nothing found.")}
                   </li>
-                ))
-              )}
-            </ul>
-          )}
+                ) : (
+                  hits.map((hit) => (
+                    <li key={`${hit.lat},${hit.lon}`}>
+                      <button
+                        type="button"
+                        className="w-full px-2 py-1.5 text-left hover:bg-muted"
+                        onClick={() => {
+                          place({ lat: Number(hit.lat), lng: Number(hit.lon) });
+                          setHits(null);
+                        }}
+                      >
+                        {hit.display_name}
+                      </button>
+                    </li>
+                  ))
+                )}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
 

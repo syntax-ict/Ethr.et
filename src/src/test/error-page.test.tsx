@@ -44,6 +44,15 @@ describe("Error page", () => {
     expect(reset).toHaveBeenCalledOnce();
   });
 
+  it("announces itself as an alert and puts focus on the heading", () => {
+    renderErrorPage();
+    const heading = screen.getByRole("heading", {
+      name: "Something went wrong",
+    });
+    expect(screen.getByRole("alert")).toContainElement(heading);
+    expect(heading).toHaveFocus();
+  });
+
   it("has a dashboard link", () => {
     renderErrorPage();
     const link = screen.getByText("Go to dashboard");

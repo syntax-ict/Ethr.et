@@ -147,6 +147,10 @@ describe("<WebhooksPage>", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     expect(await screen.findByText("whsec_plainvalue")).toBeInTheDocument();
+    // The secret arrives inside a live region, so it is announced.
+    expect(
+      screen.getByText("whsec_plainvalue").closest('[role="status"]'),
+    ).not.toBeNull();
     expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
   });
 });

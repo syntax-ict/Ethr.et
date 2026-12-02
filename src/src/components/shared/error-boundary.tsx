@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, type ReactNode } from "react";
+import { Component, useEffect, useRef, type ReactNode } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/useT";
@@ -27,13 +27,27 @@ function ErrorFallback({
   onReset: () => void;
 }) {
   const { t } = useT();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // The view replaced what the person was looking at, so focus lands on the
+  // message instead of on a page that changed silently.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
 
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
+    <div
+      role="alert"
+      className="flex flex-col items-center justify-center py-16 text-center"
+    >
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
         <AlertTriangle className="h-6 w-6 text-destructive" />
       </div>
-      <h3 className="mt-4 text-lg font-semibold text-foreground">
+      <h3
+        ref={headingRef}
+        tabIndex={-1}
+        className="mt-4 text-lg font-semibold text-foreground outline-none"
+      >
         {t("error.title", "Something went wrong")}
       </h3>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">

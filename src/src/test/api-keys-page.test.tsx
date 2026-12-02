@@ -157,6 +157,10 @@ describe("<ApiKeysPage>", () => {
     expect(
       await screen.findByText("ethr_plainsecretvalue"),
     ).toBeInTheDocument();
+    // The key arrives inside a live region, so it is announced.
+    expect(
+      screen.getByText("ethr_plainsecretvalue").closest('[role="status"]'),
+    ).not.toBeNull();
     // A new key expires in 90 days unless the admin chooses otherwise; the
     // form had no expiry at all (API/webhook end-to-end test, 2026-10-14, D5).
     const { expires_at, ...rest } = posted as {

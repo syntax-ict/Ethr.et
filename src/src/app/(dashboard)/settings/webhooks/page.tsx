@@ -248,38 +248,42 @@ export default function WebhooksPage() {
 
         {!hasWebhooks && <PlanFeatureNotice feature="webhooks" />}
 
-        {newSecret && (
-          <Card className="border-warning-edge bg-warning-soft">
-            <CardContent className="p-4">
-              <p className="mb-2 text-sm font-semibold text-warning-on-soft">
-                {t("webhooks_page.save_secret_hint")}
-              </p>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <code className="block min-w-0 flex-1 rounded bg-background px-3 py-2 text-xs font-mono break-all">
-                  {newSecret}
-                </code>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={copySecret}
-                  aria-label={t("common.copy")}
-                >
-                  <Copy className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setNewSecret(null);
-                    createWebhook.reset();
-                  }}
-                >
-                  {t("api_keys_page.dismiss")}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {/* Stays mounted, so the new secret arrives as text inside a live
+            region and is announced; `empty:mb-0` keeps it from adding a gap. */}
+        <div role="status" className="empty:mb-0">
+          {newSecret && (
+            <Card className="border-warning-edge bg-warning-soft">
+              <CardContent className="p-4">
+                <p className="mb-2 text-sm font-semibold text-warning-on-soft">
+                  {t("webhooks_page.save_secret_hint")}
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <code className="block min-w-0 flex-1 rounded bg-background px-3 py-2 text-xs font-mono break-all">
+                    {newSecret}
+                  </code>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={copySecret}
+                    aria-label={t("common.copy")}
+                  >
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setNewSecret(null);
+                      createWebhook.reset();
+                    }}
+                  >
+                    {t("api_keys_page.dismiss")}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
         <QueryBoundary
           query={webhooksQuery}
