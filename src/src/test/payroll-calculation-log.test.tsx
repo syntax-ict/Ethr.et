@@ -132,4 +132,51 @@ describe("<CalculationLogDialog>", () => {
       screen.getByText("4 days at half pay, 1 days unpaid"),
     ).toBeInTheDocument();
   });
+
+  it("shows each sick period with its own month, and probation days apart (log 1.14)", async () => {
+    const base = log();
+    const steps: Array<Record<string, unknown>> = [...base.steps];
+    steps.splice(2, 0, {
+      step: "sick_leave",
+      half_pay_days: 4,
+      unpaid_days: 2,
+      probation_days: 3,
+      month_days: 22,
+      deduction_cents: 148601,
+      groups: [
+        { month_days: 22, half_pay_days: 0, unpaid_days: 2, rule: "payroll_days" },
+        { month_days: 26, half_pay_days: 4, unpaid_days: 0, rule: "weekly_days" },
+        { month_days: 22, probation_days: 3, rule: "probation" },
+      ],
+    });
+    server.use(
+      http.get("*/api/v1/payroll/runs/RUN1", () =>
+        HttpResponse.json({
+          public_id: "RUN1",
+          entries: [{ public_id: "E1", calculation_log: { ...base, steps } }],
+        }),
+      ),
+    );
+
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <CalculationLogDialog
+          runId="RUN1"
+          entryId="E1"
+          employeeName="Abebe Kebede"
+          onOpenChange={() => {}}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText(
+        "0 days at half pay, 2 days unpaid, a month of 22 days; 4 days at half pay, 0 days unpaid, a month of 26 days; 3 days in probation, unpaid",
+      ),
+    ).toBeInTheDocument();
+  });
 });

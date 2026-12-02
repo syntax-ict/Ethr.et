@@ -342,7 +342,7 @@ final class PayslipCalculator
                 1,
                 $hd
             );
-            $sickNumerator += Exact::mul($thG, intdiv($common, (int) $g['month_days']));
+            $sickNumerator += Exact::mul($thG, Exact::mulDivDown($common, 1, (int) $g['month_days']));
         }
         $sickDaily = Exact::mulDivHalfUp($B, 1, (int) $groups[0]['month_days']);
         $sick = 0;

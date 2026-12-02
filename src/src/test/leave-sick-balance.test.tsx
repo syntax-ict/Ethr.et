@@ -94,6 +94,8 @@ describe("the Sick balance card", () => {
     expect(
       within(card).getByText("Next sick day at half pay"),
     ).toBeInTheDocument();
+    // A response from before the month was stored per period has no month to show.
+    expect(within(card).queryByText(/A month is/)).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain("-12");
 
     // The annual card is unchanged.
@@ -102,6 +104,35 @@ describe("the Sick balance card", () => {
       .closest(".rounded-xl") as HTMLElement;
     expect(within(annual).getByText("14")).toBeInTheDocument();
     expect(within(annual).getByText("2 used of 16")).toBeInTheDocument();
+  });
+
+  it("says what a month is for this person: 26 days for a six-day week (LVR-SICK-07)", async () => {
+    serveBalances([
+      {
+        leave_type: { name: "Sick", code: "sick", public_id: "01HZLT02" },
+        entitled_days: 30,
+        used_days: 12,
+        remaining_days: 18,
+        sick_leave: {
+          days_taken: 12,
+          days_allowed: 156,
+          period_start: "2027-03-01",
+          period_end: "2028-02-29",
+          next_tier: "full",
+          month_days: 26,
+        },
+      },
+    ]);
+    renderPage();
+
+    const card = (await screen.findAllByText("Sick"))[0].closest(
+      ".rounded-xl",
+    ) as HTMLElement;
+
+    expect(
+      await within(card).findByText("A month is 26 working days"),
+    ).toBeInTheDocument();
+    expect(within(card).getByText(/12 of 156 days/)).toBeInTheDocument();
   });
 
   it("never shows a negative remainder, even without the period figures", async () => {

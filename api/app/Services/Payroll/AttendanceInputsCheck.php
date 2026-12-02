@@ -157,7 +157,9 @@ final class AttendanceInputsCheck
 
     /**
      * A holiday in the window, or a shift some record in it uses, written
-     * since: it can move any person's overtime type or rest day.
+     * since: it can move any person's overtime type or rest day. So can the
+     * organisation's settings, saved since: the probation setting and the
+     * working days decide which sick days are unpaid, for everyone.
      */
     private function sharedInputChanged(int $tenantId, string $windowStart, string $windowEnd, string $since): bool
     {
@@ -170,6 +172,11 @@ final class AttendanceInputsCheck
             ->exists();
 
         if ($holiday) {
+            return true;
+        }
+
+        // The organisation's settings (sick leave in probation, the working days) were saved since.
+        if (DB::table('audit_log')->where('tenant_id', $tenantId)->where('action', 'settings.updated')->where('created_at', '>=', $since)->exists()) {
             return true;
         }
 
@@ -248,7 +255,7 @@ final class AttendanceInputsCheck
      * entry logged no lateness step: deductions were switched off for it.
      *
      * @param  array<string, mixed>  $log
-     * @return array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float}
+     * @return array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int}
      */
     private function loggedFigures(array $log): array
     {
@@ -274,12 +281,13 @@ final class AttendanceInputsCheck
             'unpaid_leave_days' => (float) ($steps['unpaid_leave']['unpaid_leave_days'] ?? 0),
             'sick_half_days' => (float) ($steps['sick_leave']['half_pay_days'] ?? 0),
             'sick_unpaid_days' => (float) ($steps['sick_leave']['unpaid_days'] ?? 0),
+            'sick_probation_days' => (int) ($steps['sick_leave']['probation_days'] ?? 0),
         ];
     }
 
     /**
-     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float}  $then
-     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float}  $now
+     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, lateness_capped: bool, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int}  $then
+     * @param  array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int}  $now
      */
     private function differs(array $then, array $now): bool
     {
@@ -287,6 +295,10 @@ final class AttendanceInputsCheck
             if (($now['overtime'][$type] ?? 0) !== $then['overtime'][$type]) {
                 return true;
             }
+        }
+
+        if ($now['sick_probation_days'] !== $then['sick_probation_days']) {
+            return true;
         }
 
         // Leave days are counted in halves and finer: thousandths carry them.

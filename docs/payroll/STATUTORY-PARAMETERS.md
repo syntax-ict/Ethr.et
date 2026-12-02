@@ -274,6 +274,7 @@ overtime limits stay `locked`: they only flag a run, but they are the law's.
 | `leave.sick.tiers` | 1 month full, 2 half, 3 unpaid | all | no | 1156/2019, Art. 85 | no |
 | `leave.sick.window_months` | 12 | all | no | 1156/2019, Art. 85 | no |
 | `leave.sick.half_pay_ratio` | 1/2 | all | no | 1156/2019, Art. 85 | no |
+| `leave.sick.month_rule` | `payroll_days` to 2026-12-31, `weekly_days` from 2027-01-01 (dated platform rows) | all | no | 1156/2019, Art. 85; ruled by the owner through the development session on 2026-12-01; no counsel or accountant has signed | no |
 | `payroll.deduction_cap_ratio` | 1/3 of the month's wage | all | no (locked, `max`) | 1156/2019, Art. 59 | no |
 | `pension.applies_to` | every contract type | all | no | 1268/2022, Art. 2; research P11 | no |
 

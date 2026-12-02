@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $start_date
  * @property Carbon|null $end_date
  * @property Carbon|null $days_counted_at
+ * @property string|null $statutory_tag
  */
 class LeaveRequest extends Model
 {

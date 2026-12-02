@@ -55,6 +55,16 @@ class UpdateEmployeeRequest extends FormRequest
         });
     }
 
+    /** @return list<string> */
+    private function probationNotBeforeHire(): array
+    {
+        $hired = $this->has('hire_date')
+            ? 'hire_date'
+            : $this->route('employee')?->hire_date?->toDateString();
+
+        return $hired === null ? [] : ['after_or_equal:'.$hired];
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -82,7 +92,7 @@ class UpdateEmployeeRequest extends FormRequest
             'marital_status' => ['nullable', 'string', Rule::enum(MaritalStatus::class)],
             ...EmployeeAddress::rules(),
             'hire_date' => ['sometimes', 'date', 'before_or_equal:'.now()->addYear()->toDateString()],
-            'probation_end_date' => ['nullable', 'date'],
+            'probation_end_date' => ['nullable', 'date', ...$this->probationNotBeforeHire()],
             'outside_employment_framework' => ['sometimes', 'boolean'],
             'employment_framework_note' => ['nullable', 'string', 'max:255'],
             'salary_cents' => ['nullable', 'integer', 'min:0'],

@@ -11,7 +11,6 @@ use App\Services\Leave\LeaveDayCalculator;
 use App\Services\Leave\LeaveYear;
 use App\Services\Leave\SickLeaveTiers;
 use App\Services\Payroll\PayrollEngine;
-use App\Services\Payroll\StatutoryRules;
 use Carbon\Carbon;
 use Tests\TestCase;
 
@@ -195,16 +194,11 @@ final class LeaveRunner
      * The tier, the month and the first day of every day of the person's Art. 85 sick leave.
      *
      * @param  array<string, mixed>  $ctx
-     * @return array<string, array{tier: string, month_days: int|null}>
+     * @return array<string, array{tier: string, month_days: int|null, first_day: string|null}>
      */
     private static function tiers(array $ctx): array
     {
-        $monthDays = app(StatutoryRules::class)->for($ctx['tenant'], Carbon::now())->int('payroll.working_days_per_month');
-
-        return array_map(
-            fn (string $tier): array => ['tier' => $tier, 'month_days' => $monthDays],
-            app(SickLeaveTiers::class)->tiersOf($ctx['employee'], $monthDays),
-        );
+        return app(SickLeaveTiers::class)->tiersOf($ctx['employee']);
     }
 
     /**

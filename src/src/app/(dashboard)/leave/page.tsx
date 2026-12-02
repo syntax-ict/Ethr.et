@@ -281,6 +281,13 @@ function SickLeaveCard({
                 })
               : t("leave_page.sick_no_period", undefined, { allowed })}
           </span>
+          {standing.month_days ? (
+            <span className="block">
+              {t("leave_page.sick_month", undefined, {
+                n: standing.month_days,
+              })}
+            </span>
+          ) : null}
           <span className="block">{next}</span>
           <span
             className="block h-1.5 overflow-hidden rounded-full bg-muted"

@@ -21,6 +21,8 @@ export interface SickLeaveStanding {
   period_start: string | null;
   period_end: string | null;
   next_tier: "full" | "half" | "unpaid" | "beyond";
+  /** What a month is for this period, in days (LVR-SICK-07). Absent from an older response. */
+  month_days?: number;
 }
 
 export interface LeaveBalance {

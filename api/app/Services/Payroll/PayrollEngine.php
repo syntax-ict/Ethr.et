@@ -904,11 +904,11 @@ final class PayrollEngine
      * them), unpaid leave days and the Art. 85 half-pay and unpaid sick days.
      * What AttendanceInputsCheck compares with the entry's log at approval.
      *
-     * @return array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float}
+     * @return array{overtime: array<string, int>, lateness_minutes: int|null, unpaid_leave_days: float, sick_half_days: float, sick_unpaid_days: float, sick_probation_days: int}
      */
     public function attendanceFigures(Employee $employee, Carbon $periodStart, Carbon $periodEnd, StatutoryRuleSet $rules, bool $withLateness): array
     {
-        $sick = $this->sickLeave->inPeriod($employee, $periodStart, $periodEnd, $rules->int('payroll.working_days_per_month'));
+        $sick = $this->sickLeave->inPeriod($employee, $periodStart, $periodEnd);
 
         return [
             'overtime' => $this->gatherOvertimeByType($employee, $periodStart, $periodEnd, $rules)['buckets'],
@@ -916,7 +916,13 @@ final class PayrollEngine
             'unpaid_leave_days' => $this->gatherUnpaidLeaveDays($employee, $periodStart, $periodEnd),
             'sick_half_days' => $sick['half'],
             'sick_unpaid_days' => $sick['unpaid'],
+            'sick_probation_days' => $sick['probation'],
         ];
+    }
+
+    private static function greatestCommonDivisor(int $a, int $b): int
+    {
+        return $b === 0 ? $a : self::greatestCommonDivisor($b, $a % $b);
     }
 
     /**
@@ -1144,6 +1150,10 @@ final class PayrollEngine
         array $taxBasis,
         StatutoryRuleSet $rules,
     ): ?PayrollEntry {
+        // The month of every Art. 85 period this person has approved days in is written once, here at the
+        // latest, so the figures of this payslip are the ones every later read gives (LVR-SICK-07).
+        $this->sickLeave->freeze($employee);
+
         $attributes = $this->computeEntry($employee, $periodStart, $periodEnd, $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules);
 
         return $attributes === null ? null : PayrollEntry::create([...$attributes, 'payroll_run_id' => $run->id]);
@@ -1200,8 +1210,12 @@ final class PayrollEngine
         // once from the monthly basic (PYR-ROUND-04), the lateness ceiling is
         // a third of the monthly basic and lateness never exceeds the basic
         // left (PYR-LATE-06), and net pay is never below 0 (PYR-NET-02).
+        // Since 1.14: sick leave is withheld over the month of its own period
+        // (`sick_leave.groups`, one entry for each period and one for
+        // probation days), not over the working days of the month, and each
+        // step says which divisor it used (`month_days`).
         $log = [
-            'version' => '1.12',
+            'version' => '1.14',
             'calculated_at' => now()->toIso8601String(),
             // Since 1.4: every amount is an exact fraction rounded once, half
             // away from zero (App\Support\Cents), not a float passed to round().
@@ -1311,6 +1325,7 @@ final class PayrollEngine
         $log['steps'][] = [
             'step' => 'unpaid_leave',
             'unpaid_leave_days' => $unpaidLeaveDays,
+            'month_days' => $workingDaysPerMonth,
             'daily_rate_cents' => $dailyRate,
             'deduction_cents' => $unpaidLeaveDeduction,
             'basic_after_unpaid_leave_cents' => $proratedBasic,
@@ -1321,15 +1336,43 @@ final class PayrollEngine
         // next two at half the daily rate and the last three not at all. The
         // tier of each day is its place in that period, so a long illness
         // moves from full to half pay across payslips without anyone acting.
-        $sick = $this->sickLeave->inPeriod($employee, $periodStart, $periodEnd, $workingDaysPerMonth);
+        $sick = $this->sickLeave->inPeriod($employee, $periodStart, $periodEnd);
         // In thousandths of a day, as for unpaid leave. A half-pay day keeps
         // `leave.sick.half_pay_ratio` of the daily rate, so withholds the rest:
         // 500 at the law's one half.
         $halfPay = $rules->list('leave.sick.half_pay_ratio');
         $halfPayWithheld = 1000 * ((int) $halfPay['denominator'] - (int) $halfPay['numerator']) / (int) $halfPay['denominator'];
-        $sickThousandths = (int) round($sick['unpaid'] * 1000 + $sick['half'] * $halfPayWithheld);
-        $sickDeduction = $sickThousandths > 0
-            ? min(Cents::mulDiv($basicSalary, $sickThousandths, $workingDaysPerMonth * 1000), $proratedBasic)
+
+        // A payslip can hold days of more than one sick period, each counted in its own month
+        // (LVR-SICK-07), and days of requests tagged probation_sick, withheld in full over the
+        // working days of the month (LVR-SICK-11). One fraction over the least common multiple of
+        // those months keeps the one rounding (PYR-ROUND-04).
+        $sickGroups = [];
+        foreach ($sick['groups'] as $group) {
+            $sickGroups[] = [
+                ...$group,
+                'probation_days' => 0,
+                'thousandths' => (int) round($group['unpaid_days'] * 1000 + $group['half_pay_days'] * $halfPayWithheld),
+            ];
+        }
+        if ($sick['probation'] > 0) {
+            $sickGroups[] = [
+                'first_day' => null, 'month_days' => $workingDaysPerMonth, 'scheduled_days_28' => null, 'floor' => $workingDaysPerMonth,
+                'rule' => 'probation', 'half_pay_days' => 0.0, 'unpaid_days' => 0.0, 'probation_days' => $sick['probation'],
+                'thousandths' => $sick['probation'] * 1000,
+            ];
+        }
+        $sickCommon = 1;
+        foreach ($sickGroups as $group) {
+            $sickCommon = intdiv($sickCommon * $group['month_days'], self::greatestCommonDivisor($sickCommon, $group['month_days']));
+        }
+        $sickNumerator = 0;
+        foreach ($sickGroups as $group) {
+            $sickNumerator += $group['thousandths'] * intdiv($sickCommon, $group['month_days']);
+        }
+        $sickMonthDays = $sickGroups[0]['month_days'] ?? $workingDaysPerMonth;
+        $sickDeduction = $sickNumerator > 0
+            ? min(Cents::mulDiv($basicSalary, $sickNumerator, $sickCommon * 1000), $proratedBasic)
             : 0;
         $proratedBasic -= $sickDeduction;
 
@@ -1337,7 +1380,11 @@ final class PayrollEngine
             'step' => 'sick_leave',
             'half_pay_days' => $sick['half'],
             'unpaid_days' => $sick['unpaid'],
-            'daily_rate_cents' => $dailyRate,
+            'probation_days' => $sick['probation'],
+            'month_days' => $sickMonthDays,
+            'daily_rate_cents' => Cents::mulDiv($basicSalary, 1, $sickMonthDays),
+            'deduction_rule' => 'basic_over_period_month',
+            'groups' => $sickGroups,
             'deduction_cents' => $sickDeduction,
             'basic_after_sick_leave_cents' => $proratedBasic,
         ];
@@ -1382,6 +1429,7 @@ final class PayrollEngine
             $log['steps'][] = [
                 'step' => 'lateness',
                 'deducted_minutes' => $lateness['minutes'],
+                'month_days' => $workingDaysPerMonth,
                 'minute_rate_cents' => round($minuteRate, 4),
                 'uncapped_cents' => $uncapped,
                 'ceiling_base' => 'monthly_basic',

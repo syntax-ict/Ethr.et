@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Enums\LeaveStatus;
 use App\Enums\UserRole;
 use App\Models\Employee;
+use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\PayrollEntry;
 use App\Models\Shift;
 use App\Models\ShiftAssignment;
 use App\Models\Tenant;
+use App\Services\Leave\LeaveYear;
 use App\Services\Payroll\PayrollEngine;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +61,11 @@ function sickMonthLeave(Tenant $tenant, Employee $employee, LeaveType $type, str
 
 function sickMonthCard(Tenant $tenant, Employee $employee, LeaveType $type): array
 {
+    // The balance list holds the types a person has a row for.
+    LeaveBalance::factory()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'leave_type_id' => $type->id,
+        'year' => LeaveYear::forTenantId($tenant->id)->current(), 'entitled_days' => 30, 'carried_days' => 0, 'used_days' => 0, 'pending_days' => 0,
+    ]);
     $person = createUser(['role' => UserRole::EMPLOYEE, 'employee_id' => $employee->id], $tenant);
 
     return collect(test()->actingAs($person)
@@ -192,7 +199,7 @@ it('takes a payslip deduction over the six-day month, logs it, and stores the mo
         ->and($step['daily_rate_cents'])->toBe(38462)
         ->and($step['deduction_rule'])->toBe('basic_over_period_month')
         ->and($step['half_pay_days'])->toEqual(4.0)
-        ->and($step['groups'])->toBe([[
+        ->and($step['groups'])->toEqual([[
             'first_day' => '2027-02-01', 'month_days' => 26, 'scheduled_days_28' => 24, 'floor' => 22, 'rule' => 'weekly_days',
             'half_pay_days' => 4.0, 'unpaid_days' => 0.0, 'probation_days' => 0, 'thousandths' => 2000,
         ]])

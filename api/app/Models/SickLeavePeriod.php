@@ -41,7 +41,7 @@ class SickLeavePeriod extends Model
     protected function casts(): array
     {
         return [
-            'first_day' => 'date',
+            'first_day' => 'string',
             'month_days' => 'integer',
             'scheduled_days_28' => 'integer',
             'floor' => 'integer',

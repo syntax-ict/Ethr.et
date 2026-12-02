@@ -214,25 +214,31 @@ return [
         'the setting is on, the person is on probation and has no probation date: they are not in probation (full pay, an ordinary period) and approvers are told the date is unknown',
         'Mon 2027-02-01 to Fri 5 February: accepted, no tag, probation_unknown true; day 1 is full at M = 22',
     ], [], [
-        'after' => [['refused' => false, 'requests' => ['R1' => ['tag' => null]], 'probation_unknown' => true]],
+        'after' => [['refused' => false, 'requests' => ['R1' => ['tag' => null]], 'probation_unknown' => true], ['refused' => false]],
         'tiers' => [['m' => 22, 'dates' => ['2027-02-01' => 'full', '2027-02-05' => 'full']]],
     ], [
         'now' => '2027-02-01 09:00',
         'org' => ['sick_probation_unpaid' => true],
         'employee' => ['hire_date' => '2027-01-04', 'status' => 'probation', 'probation_end_date' => null],
-        'act' => [['do' => 'file', 'key' => 'R1', 'from' => '2027-02-01', 'to' => '2027-02-05', 'by' => 'hr']],
+        'act' => [
+            ['do' => 'file', 'key' => 'R1', 'from' => '2027-02-01', 'to' => '2027-02-05', 'by' => 'hr'],
+            ['do' => 'approve', 'key' => 'R1', 'by' => 'hr2'],
+        ],
     ]),
 
     $c('GL-SICK-017', 'LVR-SICK-11', 'register (ruled by the owner through the development session on 2026-12-01; no counsel or accountant has signed)', null, [
         'the setting is off (the default): the same request as GL-SICK-011 is paid in full, an ordinary Art. 85 request, no tag',
         'Mon 2027-02-01 to Fri 5 February: full at M = 22',
     ], [], [
-        'after' => [['refused' => false, 'requests' => ['R1' => ['tag' => null]], 'probation_unknown' => false]],
+        'after' => [['refused' => false, 'requests' => ['R1' => ['tag' => null]], 'probation_unknown' => false], ['refused' => false]],
         'tiers' => [['m' => 22, 'dates' => ['2027-02-01' => 'full', '2027-02-05' => 'full']]],
     ], [
         'now' => '2027-02-01 09:00',
         'employee' => ['hire_date' => '2027-01-04', 'status' => 'probation', 'probation_end_date' => '2027-04-30'],
-        'act' => [['do' => 'file', 'key' => 'R1', 'from' => '2027-02-01', 'to' => '2027-02-05', 'by' => 'hr']],
+        'act' => [
+            ['do' => 'file', 'key' => 'R1', 'from' => '2027-02-01', 'to' => '2027-02-05', 'by' => 'hr'],
+            ['do' => 'approve', 'key' => 'R1', 'by' => 'hr2'],
+        ],
     ]),
 
     $c('GL-SICK-018', 'LVR-SICK-11', 'register (ruled by the owner through the development session on 2026-12-01; no counsel or accountant has signed)', null, [

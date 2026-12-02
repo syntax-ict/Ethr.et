@@ -24,9 +24,9 @@ use App\Services\Leave\LeaveDayCalculator;
 use App\Services\Leave\LeaveDecisionService;
 use App\Services\Leave\LeaveRecallService;
 use App\Services\Leave\LeaveYear;
+use App\Services\Leave\ProbationDays;
 use App\Services\Leave\SickLeaveTiers;
 use App\Services\Payroll\PayrollPeriodLock;
-use App\Services\Payroll\StatutoryRules;
 use App\Support\ApprovalRefusal;
 use App\Support\TenantTime;
 use App\Traits\DispatchesWebhooks;
@@ -48,7 +48,7 @@ class LeaveRequestController extends Controller
         private readonly LeaveDayCalculator $dayCalculator,
         private readonly LeaveDecisionService $decisions,
         private readonly SickLeaveTiers $sickLeave,
-        private readonly StatutoryRules $statutoryRules,
+        private readonly ProbationDays $probation,
         private readonly ApprovalEngine $approvals,
     ) {}
 
@@ -132,6 +132,18 @@ class LeaveRequestController extends Controller
             ], 422)->header('Content-Type', 'application/problem+json');
         }
 
+        // Sick leave in probation (LVR-SICK-11): with the organisation's setting on, a request
+        // inside probation is unpaid and is not an Art. 85 day; one across its last day is filed as two.
+        $probation = $this->probation->judge($employee, app(CurrentTenant::class)->get(), $leaveType, $startDate, $endDate);
+        if ($probation['spans']) {
+            return response()->json([
+                'type' => 'https://ethr.et/errors/sick-spans-probation',
+                'title' => 'Sick leave spans probation',
+                'status' => 422,
+                'detail' => __('leave.sick_spans_probation'),
+            ], 422)->header('Content-Type', 'application/problem+json');
+        }
+
         // One request at a time per person, from the balance check to the
         // pending days it adds. Two submitted together (an offline queue
         // flushing on reconnect, HR filing on behalf while the employee
@@ -152,11 +164,11 @@ class LeaveRequestController extends Controller
             // the first day of sickness, not the annual balance (A-Z review E-08).
             // Pending requests count, so two filed at once cannot pass together.
             if ($leaveType->follows_art85) {
-                $monthDays = $this->statutoryRules->for(app(CurrentTenant::class)->tenantFor($employee->tenant_id), $startDate)->int('payroll.working_days_per_month');
-                $asked = $this->sickLeave->datesBetween($employee, $leaveType, $startDate, $endDate);
-                $tiers = $this->sickLeave->tiersOf($employee, $monthDays, $asked, withPending: true);
+                // A day tagged probation_sick is not an Art. 85 day: nothing to count it against.
+                $asked = $probation['tag'] === null ? $this->sickLeave->datesBetween($employee, $leaveType, $startDate, $endDate) : [];
+                $tiers = $this->sickLeave->tiersOf($employee, $asked, withPending: true, extraType: $leaveType);
                 foreach ($asked as $date) {
-                    if (($tiers[$date] ?? null) === SickLeaveTiers::BEYOND) {
+                    if (($tiers[$date]['tier'] ?? null) === SickLeaveTiers::BEYOND) {
                         return response()->json([
                             'type' => 'https://ethr.et/errors/insufficient-balance',
                             'title' => 'Insufficient Leave Balance',
@@ -202,6 +214,7 @@ class LeaveRequestController extends Controller
                 'attachment_path' => $request->validated('attachment_path'),
                 'status' => LeaveStatus::PENDING,
                 'approved_by' => [],
+                'statutory_tag' => $probation['tag'],
             ]);
 
             $balance->increment('pending_days', $days);

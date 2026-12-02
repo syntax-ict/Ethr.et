@@ -34,7 +34,7 @@ function probationSetup(bool $settingOn = true): array
         'probation_end_date' => '2027-04-30',
     ]);
     $sick = LeaveType::factory()->create([
-        'tenant_id' => $tenant->id, 'code' => 'sick', 'is_paid' => true, 'default_days' => 30, 'follows_art85' => true,
+        'tenant_id' => $tenant->id, 'code' => 'sick', 'is_paid' => true, 'default_days' => 30, 'follows_art85' => true, 'min_notice_days' => 0,
     ]);
 
     return [$tenant, $employee, $sick];

@@ -119,7 +119,7 @@ final class EmployeeDashboardService
      * Where the person stands in the twelve months of an Art. 85 sick type,
      * in place of a remainder a long illness drives below zero (K-50).
      *
-     * @return array{days_taken: int, days_allowed: int, period_start: string|null, period_end: string|null, next_tier: string}|null
+     * @return array{days_taken: int, days_allowed: int, period_start: string|null, period_end: string|null, next_tier: string, month_days: int}|null
      */
     private function sickLeave(LeaveBalance $balance, Employee $employee): ?array
     {

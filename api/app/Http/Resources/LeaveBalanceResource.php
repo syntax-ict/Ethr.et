@@ -39,7 +39,7 @@ class LeaveBalanceResource extends JsonResource
     }
 
     /**
-     * @return array{days_taken: int, days_allowed: int, period_start: string|null, period_end: string|null, next_tier: string}
+     * @return array{days_taken: int, days_allowed: int, period_start: string|null, period_end: string|null, next_tier: string, month_days: int}
      */
     private function sickLeave(): array
     {

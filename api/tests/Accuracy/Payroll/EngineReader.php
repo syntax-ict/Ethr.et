@@ -376,7 +376,7 @@ final class EngineReader
         $check('pagumen_proration.strategy', $pagume['strategy'], $expectedPagume);
         $check('unpaid_leave_days x 1000', (int) round($unpaid['unpaid_leave_days'] * 1000), (int) ($inputs['unpaid_leave_thousandths'] ?? 0));
         $sickMonth = (int) ($inputs['sick_groups'][0]['month_days'] ?? $inputs['sick_month_days'] ?? ($org['working_days_per_month'] ?? $statutory['working_days_per_month']));
-        $check('sick_leave.month_days', $sick['month_days'] ?? $sickMonth, $sickMonth);
+        $check('sick_leave.month_days', $sick['month_days'] ?? null, $sickMonth);
         $statedHalf = isset($inputs['sick_groups']) ? array_sum(array_column($inputs['sick_groups'], 'half')) : ($inputs['sick_days']['half'] ?? 0);
         $statedUnpaid = isset($inputs['sick_groups']) ? array_sum(array_column($inputs['sick_groups'], 'unpaid')) : ($inputs['sick_days']['unpaid'] ?? 0);
         $check('sick_leave.half_pay_days', (int) $sick['half_pay_days'], (int) $statedHalf);

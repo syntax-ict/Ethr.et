@@ -100,7 +100,7 @@ test('a loan larger than what net can give is taken to net 0 and the rest stays 
             'not_taken_cents' => 36000,
             'remaining_after_cents' => 736000,
         ])
-        ->and($entry->calculation_log['version'])->toBe('1.12')
+        ->and($entry->calculation_log['version'])->toBe('1.14')
         ->and($entry->calculation_log['deduction_rounding'])->toBe('once_from_monthly')
         ->and(npfStep($entry, 'net_calculation')['not_taken_cents'])->toBe(36000)
         ->and(EmployeeLoan::where('employee_id', $employee->id)->sole()->remaining_cents)->toBe(1000000);

@@ -50,6 +50,11 @@ final readonly class ApprovalRefusal
         return new self(422, 'https://ethr.et/errors/payroll-period-closed', 'Payroll period closed', $detail);
     }
 
+    public static function sickSpansProbation(string $detail): self
+    {
+        return new self(422, 'https://ethr.et/errors/sick-spans-probation', 'Sick leave spans probation', $detail);
+    }
+
     public function toResponse(): JsonResponse
     {
         return response()->json([
