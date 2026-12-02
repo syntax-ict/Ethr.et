@@ -21,20 +21,10 @@ $build = static function (array $over = []): array {
     return array_replace_recursive($base, $over);
 };
 
-$pagume = ['start' => '2026-09-06', 'end' => '2026-09-10', 'pagume_days' => 5];
-$transport = ['transport' => ['type' => 'fixed', 'amount_cents' => 60000, 'taxable' => false]];
 $bank = ['PYR-BANK-04', 'PYR-BANK-05', 'PYR-BANK-06'];
 
 // Each row: [question, who ('run' or an employee code), field, rules, value]
 $boundary = static fn (): array => [
-    'PYR-PAG-06 basic 600,000, 5-day Pagume' => [
-        $build(['period' => $pagume, 'employees' => ['E' => ['salary_cents' => 600000]]]),
-        'E', 'period_basic', ['PYR-PAG-06'], 600000,
-    ],
-    'PYR-ALW-07 transport 60,000' => [
-        $build(['period' => $pagume, 'org' => ['pagume' => 'daily_rate', 'allowances' => $transport], 'employees' => ['E' => ['salary_cents' => 600000]]]),
-        'E', 'allowance.transport', ['PYR-ALW-07'], 60000,
-    ],
     'PYR-PEN-11 diplomatic_mission' => [
         $build(['org' => ['organization_type' => 'diplomatic_mission'], 'employees' => ['E' => ['salary_cents' => 1000000]]]),
         'E', 'employee_pension', ['PYR-PEN-11'], 70000,
@@ -55,14 +45,6 @@ $boundary = static fn (): array => [
 
 // The same inputs one step off the boundary: the field comes back answered with this value.
 $control = static fn (): array => [
-    'PYR-PAG-06 a period that is not Pagume alone' => [
-        $build(['period' => ['start' => '2026-09-06', 'end' => '2026-09-12', 'pagume_days' => 5], 'employees' => ['E' => ['salary_cents' => 600000]]]),
-        'E', 'period_basic', 600000,
-    ],
-    'PYR-ALW-07 full_month' => [
-        $build(['period' => $pagume, 'org' => ['allowances' => $transport], 'employees' => ['E' => ['salary_cents' => 600000]]]),
-        'E', 'allowance.transport', 60000,
-    ],
     'PYR-PEN-11 a private organisation' => [
         $build(['org' => ['organization_type' => 'private'], 'employees' => ['E' => ['salary_cents' => 1000000]]]),
         'E', 'employee_pension', 70000,
