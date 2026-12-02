@@ -11636,6 +11636,8 @@ export interface components {
             max_carry_days: number | null;
             seniority_every_years: number | null;
             seniority_extra_days: number | null;
+            seniority_first_step_after_years: number;
+            below_statutory_floor_from_year: number | null;
             requires_approval: boolean;
             requires_attachment: boolean;
             min_notice_days: number;
@@ -13368,6 +13370,7 @@ export interface components {
             max_carry_days?: number | null;
             seniority_every_years?: number | null;
             seniority_extra_days?: number | null;
+            seniority_first_step_after_years?: number;
             requires_approval?: boolean | null;
             requires_attachment?: boolean | null;
             min_notice_days?: number | null;
@@ -14286,6 +14289,7 @@ export interface components {
             max_carry_days?: number | null;
             seniority_every_years?: number | null;
             seniority_extra_days?: number | null;
+            seniority_first_step_after_years?: number;
             requires_approval?: boolean;
             requires_attachment?: boolean;
             min_notice_days?: number;

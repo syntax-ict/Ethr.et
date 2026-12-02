@@ -30,7 +30,7 @@ final class LeaveCases
         'org' => ['leave_year' => 'gregorian', 'working_week' => [1, 2, 3, 4, 5], 'holidays' => []],
         'type' => [
             'code' => 'acc_days', 'default_days' => 16, 'accrual' => 'monthly',
-            'seniority_every_years' => 0, 'seniority_extra_days' => 0,
+            'seniority_every_years' => 0, 'seniority_extra_days' => 0, 'seniority_first_step_after_years' => 0,
             'carry_forward' => false, 'max_carry_days' => null, 'counts_calendar_days' => false,
             'is_paid' => true, 'follows_art85' => false, 'gender' => null,
             'max_consecutive_days' => null, 'min_notice_days' => 0,

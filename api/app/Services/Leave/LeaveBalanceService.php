@@ -17,18 +17,30 @@ final class LeaveBalanceService
     /**
      * The year's full entitlement for `$employee`: the type's days plus its
      * seniority step for every `seniority_every_years` of service completed by
-     * `$asOf`. Labour Proclamation 1156/2019 Art. 77(1): sixteen days in the
-     * first year, one more for every additional two years.
+     * `$asOf`, or by the termination date if that comes first (LVR-ACC-07, a
+     * leaver earns no step after leaving). Labour Proclamation 1156/2019
+     * Art. 77(1): sixteen days in the first year, one more for every
+     * additional two years. Which completed year earns the first step is the
+     * type's own reading (LVR-ENT-03, `LeaveType::seniorityFirstStepFor()`):
+     * `default + intdiv(max(0, completed years - reading), every) x extra`.
+     * `$leaveYear` is only read when the type has a reading change pending.
      */
-    public function yearlyEntitlement(Employee $employee, LeaveType $leaveType, Carbon $asOf): float
+    public function yearlyEntitlement(Employee $employee, LeaveType $leaveType, Carbon $asOf, ?LeaveYear $leaveYear = null): float
     {
         $days = (float) $leaveType->default_days;
         $every = (int) $leaveType->seniority_every_years;
         $extra = (float) $leaveType->seniority_extra_days;
 
-        if ($every > 0 && $extra > 0 && $employee->hire_date !== null && $employee->hire_date->lt($asOf)) {
-            $completedYears = (int) $employee->hire_date->diffInYears($asOf);
-            $days += intdiv($completedYears, $every) * $extra;
+        if ($every > 0 && $extra > 0 && $employee->hire_date !== null) {
+            $until = $employee->termination_date !== null && $employee->termination_date->lt($asOf) ? $employee->termination_date : $asOf;
+
+            if ($employee->hire_date->lt($until)) {
+                $completedYears = (int) $employee->hire_date->diffInYears($until);
+                $reading = $leaveType->seniorityHistory() === []
+                    ? (int) $leaveType->seniority_first_step_after_years
+                    : $leaveType->seniorityFirstStepFor(($leaveYear ?? LeaveYear::forTenantId($employee->tenant_id))->yearOf($asOf));
+                $days += intdiv(max(0, $completedYears - $reading), $every) * $extra;
+            }
         }
 
         return $days;
@@ -72,9 +84,14 @@ final class LeaveBalanceService
     /** `$year` is a leave year (LeaveYear): Ethiopian for an organisation on that calendar. */
     public function getOrCreateBalance(Employee $employee, LeaveType $leaveType, int $year, ?LeaveYear $leaveYear = null): LeaveBalance
     {
-        $initialEntitlement = $leaveType->accrual_type === AccrualType::MONTHLY
-            ? 0
-            : $this->yearlyEntitlement($employee, $leaveType, ($leaveYear ?? LeaveYear::forTenantId($employee->tenant_id))->starts($year));
+        // An annual or one-time type takes its whole entitlement when the year's row is made, at the
+        // leave year's last day (or the termination date if earlier): a step reached during the year
+        // counts for the whole year (LVR-ACC-08, ruled 2026-12-01).
+        $initialEntitlement = 0;
+        if ($leaveType->accrual_type !== AccrualType::MONTHLY) {
+            $leaveYear ??= LeaveYear::forTenantId($employee->tenant_id);
+            $initialEntitlement = $this->yearlyEntitlement($employee, $leaveType, $leaveYear->monthEnds($year, 12), $leaveYear);
+        }
 
         return LeaveBalance::firstOrCreate(
             [
@@ -94,8 +111,10 @@ final class LeaveBalanceService
 
     /**
      * What a monthly-accrual type has earned `$employee` by the end of `$month`
-     * of leave year `$year`: the yearly entitlement their service had reached
-     * then, for the months they were employed so far, to one decimal. The one
+     * of leave year `$year`: the yearly entitlement of the whole leave year (a
+     * step reached during it counts for all of it, LVR-ACC-07, counted to the
+     * termination date if that is earlier), for the months they were employed so
+     * far, to one decimal. The one
      * formula behind both the monthly run and the split of an imported balance
      * (importSplit).
      */
@@ -104,7 +123,7 @@ final class LeaveBalanceService
         $months = $this->monthsEmployed($employee, $year, $month, $leaveYear);
 
         return round(
-            $this->yearlyEntitlement($employee, $leaveType, $leaveYear->monthEnds($year, $month)) * $months / 12,
+            $this->yearlyEntitlement($employee, $leaveType, $leaveYear->monthEnds($year, 12), $leaveYear) * $months / 12,
             1,
         );
     }
