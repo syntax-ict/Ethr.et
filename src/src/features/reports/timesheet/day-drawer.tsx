@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
@@ -133,12 +134,12 @@ export function DayDrawer({
           </dl>
 
           {cell.exception ? (
-            <p className="rounded-md bg-status-warning/15 p-3 text-sm text-status-warning">
+            <Alert variant="warning">
               {t(
                 "reports_page.timesheet.exception_open",
                 "A punch for this day still has to be fixed.",
               )}
-            </p>
+            </Alert>
           ) : null}
 
           <section aria-live="polite" className="space-y-2">

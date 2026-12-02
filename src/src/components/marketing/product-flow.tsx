@@ -140,7 +140,7 @@ export function ProductFlow() {
             </span>
             {/* A schematic, not a sample payslip: proportional bars carry
                 "gross minus tax leaves net" without inventing figures. */}
-            <div className="flex-1 space-y-1.5" aria-hidden="true">
+            <div className="flex-1 space-y-2" aria-hidden="true">
               <PayrollRow
                 label={t("marketing.product_flow.gross", "Gross")}
                 width="100%"
@@ -189,15 +189,16 @@ function PayrollRow({
   order: 1 | 2 | 3;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      {/* `text-foreground`, not `text-muted-foreground`: at 10px the muted
-          token measured 4.3:1 against white and small text needs 4.5:1.
+    <div>
+      {/* `text-foreground`, not `text-muted-foreground`: for small text the muted
+          token measured 4.3:1 against white and it needs 4.5:1.
           Moving the token itself would repaint every muted label in the
-          product, so only this one changes. */}
-      <span className="w-20 shrink-0 truncate text-[10px] font-medium uppercase tracking-wide text-foreground">
+          product, so only this one changes. The label sits above the bar because
+          the longest Afaan Oromoo label needs 131px of a 175px row. */}
+      <span className="block truncate text-caption font-medium uppercase tracking-wide text-foreground">
         {label}
       </span>
-      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+      <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
         <span
           className={`ethr-flow-bar ethr-flow-bar-${order} block h-full rounded-full ${tone}`}
           style={{ width }}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { CalendarClock, Trash2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -129,16 +130,18 @@ export function ScheduledTab() {
                     )}
                   </div>
                   {s.last_error && (
-                    <p
+                    <Alert
+                      variant="destructive"
                       role="alert"
-                      className="mt-2 rounded-md border border-destructive-edge bg-destructive-soft px-2 py-1 text-xs text-destructive-on-soft"
+                      icon={false}
+                      className="mt-2 px-2 py-1 text-xs"
                     >
                       <span className="font-semibold">
                         {t("reports_page.last_run_failed", "Last run failed")}
                       </span>
                       {": "}
                       {failureReason(t, s.last_error)}
-                    </p>
+                    </Alert>
                   )}
                   <div className="mt-2 flex flex-wrap gap-1">
                     {s.recipients.map((r) => (

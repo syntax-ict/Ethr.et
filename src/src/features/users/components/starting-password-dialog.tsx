@@ -186,10 +186,7 @@ export function StartingPasswordDialog({
                 </p>
               </div>
 
-              <p
-                role="note"
-                className="rounded-md bg-warning-soft p-3 text-sm text-foreground"
-              >
+              <Alert variant="warning" role="note">
                 {t(
                   "starting_password.expiry_warning",
                   "It stops working after :hours hours, at :time. Anyone who has not signed in by then goes back to not being able to sign in, and needs a new invitation or an in-person code.",
@@ -198,7 +195,7 @@ export function StartingPasswordDialog({
                     time: formatDateTime(issued.expires_at),
                   },
                 )}
-              </p>
+              </Alert>
 
               <div>
                 <p className="text-sm font-medium text-foreground">
@@ -270,15 +267,12 @@ export function StartingPasswordDialog({
                 submit();
               }}
             >
-              <p
-                role="note"
-                className="rounded-md bg-warning-soft p-3 text-sm text-foreground"
-              >
+              <Alert variant="warning" role="note">
                 {t(
                   "starting_password.risk",
                   "Until a person first signs in, anyone who knows this password and their employee code could sign in as them. An in-person code from the person's profile does not have that risk.",
                 )}
-              </p>
+              </Alert>
 
               {employeeIds.length > batch.length && (
                 <p className="text-xs text-muted-foreground">

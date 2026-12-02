@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { currentFix, punchSignals } from "@/lib/attendance/punch-signals";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -217,15 +218,12 @@ export default function QrScanPage() {
     <div className="space-y-6">
       <div className="mx-auto max-w-md space-y-4">
         {shift && !shift.policy.qr_enabled && (
-          <div
-            role="status"
-            className="rounded-lg border border-warning-edge bg-warning-soft px-3 py-2 text-sm text-warning-on-soft"
-          >
+          <Alert variant="warning" role="status">
             {t(
               "attendance.punch.qr_off",
               "QR check-in is turned off where you work. Use the check-in your organisation provides.",
             )}
-          </div>
+          </Alert>
         )}
         <DayNote day={shift?.day} />
         {/* Type selector */}

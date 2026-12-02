@@ -18,6 +18,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MarketingHeading } from "@/components/marketing/marketing-heading";
 import { useT } from "@/lib/i18n/useT";
 import { useLocaleHref } from "@/lib/i18n/route-locale";
 import { SolutionLinks } from "@/components/marketing/solution-links";
@@ -65,12 +66,12 @@ export function FeaturesContent() {
             <p className="text-sm font-semibold uppercase tracking-wider text-primary">
               {t("marketing.features_page.overline", "Product")}
             </p>
-            <h1 className="mt-2 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+            <MarketingHeading className="mt-2">
               {t(
                 "marketing.features_page.title",
                 "Built for How Ethiopian Organizations Actually Work",
               )}
-            </h1>
+            </MarketingHeading>
             <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
               {t(
                 "marketing.features_page.subtitle",

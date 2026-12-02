@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useRef, useState } from "react";
 import { BellRing, CheckCircle2, Loader2, MapPin, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -219,12 +220,12 @@ export function PresenceCard({
     );
   } else if (quiet) {
     body = (
-      <p className="rounded-xl border border-border bg-neutral-soft p-3 text-xs text-neutral-on-soft">
+      <Alert variant="neutral" className="text-xs">
         {t(
           "attendance.presence.nothing_pending",
           "There is nothing to confirm now. The check ran out or was answered already.",
         )}
-      </p>
+      </Alert>
     );
   } else if (pending && !gone) {
     const left = Math.max(

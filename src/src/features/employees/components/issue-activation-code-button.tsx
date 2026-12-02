@@ -251,12 +251,12 @@ export function IssueActivationCodeButton({
               }}
             >
               {status.data?.state === "live" && (
-                <p className="rounded-md bg-warning-soft p-3 text-xs text-foreground">
+                <Alert variant="warning" className="text-xs">
                   {t(
                     "activation_code.live_exists",
                     "A code is already live. Issuing a new one withdraws it.",
                   )}
-                </p>
+                </Alert>
               )}
 
               <div className="space-y-1.5">
