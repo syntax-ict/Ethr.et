@@ -28,7 +28,10 @@ import { dateFromIso } from "@/lib/calendar/date-from-iso";
 import { localizedPeriodLabel } from "@/lib/calendar/period-label";
 import { PlanFeatureNotice } from "@/components/shared/plan-feature-notice";
 import { usePlanFeatures } from "@/features/auth/api";
-import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  PaginationControls,
+  usePageWithinRange,
+} from "@/components/shared/pagination-controls";
 import { ReconcilePanel } from "@/features/payroll/components/reconcile-panel";
 import { PayDifferencesPanel } from "@/features/payroll/components/pay-differences-panel";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
@@ -40,6 +43,9 @@ export default function PayrollPage() {
   const [page, setPage] = useQueryPage();
   const [dialogOpen, setDialogOpen] = useState(false);
   const { data, isLoading, isError, refetch } = usePayrollRuns({ page });
+  // The empty state replaces the pager, so a page past the end is stepped
+  // back here, and reads as loading until the list is fetched again.
+  const pastEnd = usePageWithinRange(data?.meta, setPage);
   const { can } = usePermissions();
   // Running payroll needs the plan's `payroll` feature; the button was shown
   // on every plan and the run refused with a 403 (audit N66).
@@ -113,7 +119,7 @@ export default function PayrollPage() {
           <PayDifferencesPanel />
         ) : (
           <>
-            {isLoading ? (
+            {isLoading || pastEnd ? (
               <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div

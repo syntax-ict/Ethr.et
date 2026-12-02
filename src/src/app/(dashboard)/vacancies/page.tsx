@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { focusFirstInvalid } from "@/lib/forms/focus-first-invalid";
 import {
   Briefcase,
   CalendarClock,
@@ -519,6 +520,18 @@ function fromVacancy(v: Vacancy): FormState {
   };
 }
 
+/** The fields that show a server error, in the order the form draws them. */
+const FIELD_ORDER = [
+  { key: "title", id: "vacancy-title" },
+  { key: "department_id", id: "vacancy-department" },
+  { key: "branch_id", id: "vacancy-branch" },
+  { key: "description", id: "vacancy-description" },
+  { key: "positions", id: "vacancy-positions" },
+  { key: "closes_on", id: "vacancy-closes" },
+  { key: "apply_email", id: "vacancy-apply-email" },
+  { key: "apply_url", id: "vacancy-apply-url" },
+] as const;
+
 function VacancyForm({
   vacancy,
   onClose,
@@ -536,6 +549,15 @@ function VacancyForm({
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const pending = createVacancy.isPending || updateVacancy.isPending;
+
+  // After a refused save the first refused field, in form order, takes focus.
+  // An effect keyed on `errors` runs once they are rendered; a field the form
+  // does not show is skipped, and none at all leaves focus where it is.
+  useEffect(() => {
+    focusFirstInvalid(
+      FIELD_ORDER.filter((field) => errors[field.key]).map((f) => f.id),
+    );
+  }, [errors]);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));

@@ -6998,6 +6998,8 @@
   "shifts_page.active": "ንቁ",
   "shifts_page.active_desc": "ንቁ ያልሆኑ ፈረቃዎች አይዛመዱም",
   "shifts_page.after_break": "ከ:count ደቂቃ እረፍት በኋላ",
+  "shifts_page.after_break_and_gap": "ከ:break ደቂቃ እረፍትና ከ:gap ደቂቃ ያልተከፈለ ክፍተት በኋላ",
+  "shifts_page.after_gap": "ከ:count ደቂቃ ያልተከፈለ ክፍተት በኋላ",
   "shifts_page.assignment_plural": "ምደባዎች",
   "shifts_page.assignment_singular": "ምደባ",
   "shifts_page.assignments": "ምደባዎች",

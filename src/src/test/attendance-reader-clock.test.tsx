@@ -227,6 +227,9 @@ describe("the kiosk", () => {
     await user.click(screen.getByRole("button", { name: /^record$/i }));
 
     // 07:15 in Addis, while the terminal's own clock reads 07:30.
-    expect(await screen.findByText(/07:15/)).toBeInTheDocument();
+    // The time is on the card and, spoken, in the hidden status line.
+    const shown = await screen.findAllByText(/07:15/);
+    expect(shown).toHaveLength(2);
+    expect(shown.filter((el) => !el.closest(".sr-only"))).toHaveLength(1);
   });
 });

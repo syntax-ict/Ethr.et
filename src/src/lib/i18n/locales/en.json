@@ -6998,6 +6998,8 @@
   "shifts_page.active": "Active",
   "shifts_page.active_desc": "Inactive shifts are not matched",
   "shifts_page.after_break": "after a :count min break",
+  "shifts_page.after_break_and_gap": "after a :break min break and a :gap min unpaid gap",
+  "shifts_page.after_gap": "after a :count min unpaid gap",
   "shifts_page.assignment_plural": "assignments",
   "shifts_page.assignment_singular": "assignment",
   "shifts_page.assignments": "Assignments",
