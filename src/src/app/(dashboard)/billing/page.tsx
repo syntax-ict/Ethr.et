@@ -115,7 +115,15 @@ export default function BillingPage() {
                     ? formatETB(dashboard.plan_price_cents)
                     : "—"
                 }
-                sub={t("billing.etb_per_month", "ETB / month")}
+                sub={
+                  dashboard?.vat_rate_bps
+                    ? t(
+                        "billing.etb_per_month_excl_vat",
+                        "ETB / month, excluding VAT at :rate%",
+                        { rate: dashboard.vat_rate_bps / 100 },
+                      )
+                    : t("billing.etb_per_month", "ETB / month")
+                }
               />
               <KpiCard
                 icon={CalendarClock}

@@ -56,6 +56,16 @@ describe("paused features banner", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders through Alert as a polite status, not an assertive alert", async () => {
+    serveMe(["payroll"]);
+    renderBanner();
+
+    const box = await screen.findByRole("status");
+    expect(box).toHaveClass("bg-warning-soft", "text-warning-on-soft");
+    expect(box).toHaveTextContent("ETHR has switched off Payroll for now.");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("shows nothing when nothing is switched off", async () => {
     serveMe([]);
     const { container } = renderBanner();

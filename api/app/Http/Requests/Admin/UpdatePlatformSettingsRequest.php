@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\PlatformSetting;
 use App\Rules\ReferenceCode;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UpdatePlatformSettingsRequest extends FormRequest
 {
@@ -80,6 +82,9 @@ class UpdatePlatformSettingsRequest extends FormRequest
             // silently storing it.
             'bank_account_number' => ['nullable', 'string', 'max:50', 'regex:/^[0-9][0-9 \-]*[0-9]$/'],
             'bank_account_name' => ['nullable', 'string', 'max:255'],
+            'seller_legal_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'seller_tin' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]{10}$/'],
+            'seller_vat_number' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]{8,15}$/'],
             'payment_instructions' => ['nullable', 'string', 'max:2000'],
             'payment_instructions_am' => ['nullable', 'string', 'max:2000'],
             'payment_instructions_om' => ['nullable', 'string', 'max:2000'],
@@ -129,12 +134,42 @@ class UpdatePlatformSettingsRequest extends FormRequest
     }
 
     /**
+     * A VAT registration number charges VAT on every invoice from then on, and an
+     * invoice that charges VAT must name the seller and its TIN. So once a VAT
+     * number is held, after this request, the legal name and TIN must be held
+     * too: sent with it, or already saved. Checked against the saved values,
+     * because each field is `sometimes` and may be absent from the request.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $saved = PlatformSetting::current();
+            $value = fn (string $key): mixed => $this->exists($key) ? $this->input($key) : $saved->getAttribute($key);
+
+            if (! filled($value('seller_vat_number'))) {
+                return;
+            }
+
+            foreach (['seller_legal_name', 'seller_tin'] as $key) {
+                if (! filled($value($key)) && ! $validator->errors()->has($key)) {
+                    $validator->errors()->add($key, __('validation.required_with', [
+                        'attribute' => str_replace('_', ' ', $key),
+                        'values' => 'seller vat number',
+                    ]));
+                }
+            }
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
             'bank_account_number.regex' => __('validation.custom.bank_account_number.digits'),
+            'seller_tin.regex' => __('validation.custom.seller_tin.digits'),
+            'seller_vat_number.regex' => __('validation.custom.seller_vat_number.digits'),
         ];
     }
 }

@@ -8729,5 +8729,15 @@
   "security_page.revoke_confirm": "Sign out session",
   "security_page.device_remove_confirm_title": "Remove this trusted device?",
   "security_page.device_remove_confirm_description": "A verification code will be asked for again the next time it signs in to your account.",
-  "security_page.device_remove_confirm": "Remove device"
+  "security_page.device_remove_confirm": "Remove device",
+  "platform_settings.seller_saved": "Invoice seller updated",
+  "platform_settings.seller_title": "Seller on invoices",
+  "platform_settings.seller_desc": "The business that sells ETHR, as its invoices name it. Prices exclude VAT. Changes are recorded in the audit log.",
+  "platform_settings.seller_legal_name": "Legal name",
+  "platform_settings.seller_tin": "TIN",
+  "platform_settings.seller_vat_number": "VAT registration number",
+  "platform_settings.seller_charges_vat": "New invoices add VAT at 15%. Invoices already issued keep what they were issued with.",
+  "platform_settings.seller_no_vat": "No VAT is added until a VAT registration number is saved.",
+  "marketing.pricing_page.vat_note": "Prices exclude VAT. VAT at 15% is added on the invoice.",
+  "billing.etb_per_month_excl_vat": "ETB / month, excluding VAT at :rate%"
 }

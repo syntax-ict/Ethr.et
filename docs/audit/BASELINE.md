@@ -6016,6 +6016,53 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 
 **Not verified.** No human has used the shift form, the punch screen or the report in a browser; the e2e journeys do not create a split shift. The am and om wording of the new strings was not read by a native speaker. The timesheet PDF was not looked at rendered. The API-contract gate runs only in the full sweep and was not run locally: `generated.ts` was checked by its diff against `origin/main`, which holds only the new fields. `Tenancy/OrganisationErasureTest` was not run on MariaDB: each of its 16 cases walks every foreign key through `information_schema`, about 8 seconds a table on this server, and the run was stopped after 25 minutes in the first case; it passes in the SQLite backend gate. `ethr_concurrency` was not used (see above). The mutation gate was not run on the new code, so the split rules have no mutation score.
 
+### 25cn. Twenty-five calculator changes that no test caught now fail a test (2026-12-01)
+
+**What.** The mutation run of 2026-11-30 left changes in the payroll calculators that the accuracy cases did not catch (triaged in `MUTATION-PAYROLL-TRIAGE-2026-12-01.md`, on PR #990). A second run, of the ordinary suite (46605677638), compared id by id with the accuracy run, left 25 that no test of either kind caught. They sit in eight small guards. This section records the unit tests that reach them. Tests and this section only; nothing under `api/app` changed.
+
+**Where.** `api/tests/Unit/CentsTest.php`, and in `api/tests/Feature`: `Payroll/CostSharingTest.php`, `Payroll/OvertimeCalculatorTest.php`, `Payroll/AllowanceRuleGuardsTest.php` and the new `Payroll/PensionCalculatorGuardsTest.php`. Every expected value carries a comment naming its source: a register id (PYR-ROUND-01, PYR-PEN-05, -06, -09, -10, PYR-CS-01, PYR-ALW-02, -03, -05, PYR-OT-01), the arithmetic on the method's own docblock worked by hand, or `Characterisation, no register rule`.
+
+**Each was proved by hand.** For each id the change the mutator makes was typed into the source, the test aimed at it run, and the source restored (`git diff -- api/app` empty afterwards). Every one failed at least one test.
+
+| Id | Where | The change made by hand | Test that failed |
+|---|---|---|---|
+| `156e0228d8c65f50` | `Cents::mulDiv` 34 | `$den === -1` | CentsTest: a denominator of 0 with its own error; the negative denominator |
+| `38ff4c3e8473de3a` | `Cents::mulDiv` 34 | `$den === 1` | CentsTest: a denominator of 0 with its own error, and no other |
+| `4ee1d3f2d4573a61` | `Cents::mulDiv` 40 | `$den < -1` | CentsTest: the negative denominator (5 x 1 / -1 = -5) |
+| `ff158abc61b9a979` | `Cents::scaledRate` 78 | `=== 0` | CentsTest: the exact string rate; the string the pattern rejects |
+| `387bb53e49305a1b` | `Cents::scaledRate` 78 | `!== 1` | the same two |
+| `fbb681cf8ca0ed7b` | `Cents::scaledRate` 78 | `=== 2` | CentsTest: the exact string rate (922337203685.4775) |
+| `2cb73916dff58100` | `AllowanceService::amountFor` 96 | default percent -1 | AllowanceRuleGuardsTest: a percentage rule with no usable percent pays 0 (negative basic) |
+| `28d27cfc41b3cfeb` | `amountFor` 96 | default percent 1 | the same |
+| `15890c25c4b3b788` | `amountFor` 97 | default amount 1 | AllowanceRuleGuardsTest: a fixed rule with no amount pays 0 |
+| `51606ac37e7f1b8b` | `CostSharingService::calculateDeduction` 49 | `outstanding_cents <= -1` | CostSharingTest: nothing outstanding, at a negative rate |
+| `32b352e28c12843e` | `calculateDeduction` 49 | `outstanding_cents < 0` | the same |
+| `a2e08a793212ad68` | `applyDeduction` 72 | `<= -1` | CostSharingTest: a zero deduction does not complete an obligation that owes nothing |
+| `55612f6be0403d1a` | `applyDeduction` 72 | `< 0` | the same |
+| `2fe61efce6c10d0a` | `OvertimeCalculator::calculate` 46 | `$overtimeMinutes <= -1` | OvertimeCalculatorTest: zero minutes pay 0 without resolving a rate |
+| `a1635ea6f8830e31` | `calculate` 46 | `$workingDaysPerMonth <= 1` | OvertimeCalculatorTest: one minute, one working day and a one-hour day all pay |
+| `5b3178b4db2bcb15` | `calculate` 46 | `$overtimeMinutes < 0` | OvertimeCalculatorTest: zero minutes pay 0 without resolving a rate |
+| `53ed4c64aea85b7e` | `PensionCalculator::apply` 104 | `!== null \|\| $contributory > 0` | PensionCalculatorGuardsTest: does not raise a pensionable amount of 0 |
+| `bb690c8d5b31f87f` | `apply` 104 | `$contributory >= 0` | the same |
+| `7a715bfae4d530a5` | `apply` 104 | `$contributory <= 0` | PensionCalculatorGuardsTest: raises a positive amount, raises 1, ceiling and floor |
+| `c0ba59fa7eb8ecfa` | `apply` 104 | the condition negated | the same three |
+| `22131a136e841227` | `apply` 104 | `$contributory > 1` | PensionCalculatorGuardsTest: raises a pensionable amount of 1 |
+| `cfc3c9eaf86c0a5a` | `apply` 104 | `floorCents === null` | PensionCalculatorGuardsTest: the floor raises, the ceiling then floor |
+| `04e1f1b1eb794d06` | `PensionCalculator::exemption` 137 | `minServiceDays !== null \|\| hire_date !== null` | PensionCalculatorGuardsTest: does not exempt a person with no hire date |
+| `e8966986df75ddcf` | `contractExemption` 157 | `$appliesTo === null && ! in_array(...)` | PensionCalculatorGuardsTest: a null `applies_to` (a TypeError), and the others that pass null |
+| `de7156ff17911d88` | `contractExemption` 157 | `in_array(true, ...)` | PensionCalculatorGuardsTest: a person on an excluded type is exempt, including with every type false |
+
+Beside the 25, the other operands the list does not separate were tried and each also fails a test: `$hoursPerDay <= 1`, `$overtimeMinutes <= 1`, `$workingDaysPerMonth < 0` and `$hoursPerDay < 0` on overtime line 46.
+
+**Characterisations, where the register is silent and the test pins what the code does today.** A negative `deduction_rate_percent` with nothing outstanding gives 0 (the rate is only the input that tells the guard from its mutant). A negative outstanding balance gives 0 (PYR-CS-01 does not say whether it counts as "nothing outstanding"). A zero deduction applied to an active obligation with 0 outstanding leaves it active with no completion time. Overtime: zero minutes pay 0 without resolving the rates, so a date with no rate in force is no error; a 0 or negative working-day count or hours-per-day pays 0. Allowances: a percentage rule with no or a non-numeric percent, and a fixed rule with no amount, pay 0 and are left off. A floor on a pensionable amount of 0 leaves 0; a floor above the ceiling wins, because it is applied last. A person with no hire date is not exempted by a minimum-service rule. `Cents::scaledRate` of a string with more than four decimals goes through the float path and rounds half away from zero.
+
+**No findings.** Every figure taken from a register rule matched what the code returns. No survivor was left that no input could tell apart.
+
+**What confirms it.** Only the next mutation run of the ordinary suite: these tests were proved against each change by hand, one at a time, not by the mutation tool. That run should show the 25 ids caught.
+
+
+**Measured by the mutation tool.** The payroll-parts group against the ordinary tests on this branch ([run 46642463067](https://github.com/syntax-ict/Ethr.et/actions/runs/46642463067)): 409 mutants, 88 survived instead of 125, printed score 78.48% instead of 69.36%; 37 survivors died and none appeared. 22 of the 25 targets died. The three `AllowanceService` ones survived because their tests were in `tests/Feature/PayrollAllowanceTest.php`, which `phpunit.mutation.xml` does not collect (it reads `tests/Feature/Attendance`, `tests/Feature/Payroll` and `tests/Unit`). They were moved to `tests/Feature/Payroll/AllowanceRuleGuardsTest.php`, and the next run ([run 46652479607](https://github.com/syntax-ict/Ethr.et/actions/runs/46652479607)) found **all 25 dead**: 410 mutants, 84 survived, printed score 79.51% (it was 69.36%), 42 survivors of the first run gone. One mutant appeared that the first run never generated: with the allowance tests collected, `AllowanceService::resolve` line 63 counts as covered, and its `continue` made `break` (`6c6dedf598fa18f2`) survived. A test for it was added (a rule that pays 0 does not stop the rules after it, PYR-ALW-01 and PYR-ALW-05) and shown by hand to fail with the change applied.
+
 ### 25cl. Five golden cases for payroll scenarios the mutation run showed were unpinned (2026-12-01)
 
 **Why.** The first mutation run ([25bz](#25bz-the-first-mutation-run-of-the-accuracy-suite-scores-and-1131-survivors-listed-2026-11-30)) left 85 arithmetic, comparison, boundary and boolean-logic changes in the `payroll-parts` group that no accuracy test noticed. [`MUTATION-PAYROLL-TRIAGE-2026-12-01.md`](MUTATION-PAYROLL-TRIAGE-2026-12-01.md) sorts them: 14 a golden case can catch, 11 would need the harness to read one more field, 53 lie outside what a case can express, 7 cannot change any result. It proposed twelve scenarios.
@@ -6031,6 +6078,16 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 **Measured.** The `payroll-parts` group was run again on this branch ([run 46619395453](https://github.com/syntax-ict/Ethr.et/actions/runs/46619395453)): all nine expected survivor ids died, and two more on `Cents` line 79. Eleven ids that the first run counted as caught now survive, so the printed score stays at 61.50%. The classes are unchanged and the test changes between the runs only add tests; the one change that can lose a kill is the payslip flake fixed by #984, which failed this job's first pass in the first run. So the first run counted a flaky payslip failure as catching mutants, and its figures overstate the suite by about eleven kills in this group (58.4% caught, not 61.5%); other groups may carry the same error. Against the ordinary tests ([run 46605677638](https://github.com/syntax-ict/Ethr.et/actions/runs/46605677638)) 25 of the 53 OUTSIDE survivors are caught by no test. The comparison is in [`MUTATION-PAYROLL-TRIAGE-2026-12-01.md`](MUTATION-PAYROLL-TRIAGE-2026-12-01.md).
 
 **Not done.** The four CATCH scenarios not built (a negative percentage allowance and a negative cost-sharing balance need a register ruling, the two overflow corners need absurd figures) and the three that need the harness to read a new field are untouched, as are the 53 OUTSIDE and 7 NO-EFFECT survivors. Guide 13 (`docs/production testing/13-PAYROLL-ACCURACY.md`) has its counts and 19 traceability rows updated by hand; the table was not regenerated.
+
+### 25cm. Eleven payroll rows from the payroll-parts mutation triage: eight Implemented, three Undecided (2026-12-01)
+
+**Why.** The triage of the payroll-parts mutation survivors ([`MUTATION-PAYROLL-TRIAGE-2026-12-01.md`](MUTATION-PAYROLL-TRIAGE-2026-12-01.md), section 4) found nine places where [`PAYROLL-RULES.md`](../payroll/PAYROLL-RULES.md) says nothing, and the unit tests that made 25 uncaught survivors fail (#996) had to pin eight behaviours the register does not state. In the register they get ids and, where nobody has picked an answer, a place in "Waiting for a decision".
+
+**Implemented (the code does it, no document stated it):** PYR-ALW-08 (a rule with no figure pays 0), PYR-OT-06 (0 minutes, days or hours pay 0, and 0 minutes look up no rate), PYR-PEN-16 (a floor never raises 0; the floor is applied after the ceiling), PYR-PEN-17 (what the contributory amount is), PYR-PEN-18 (minimum service needs a hire date), PYR-CS-08 (a balance of 0 or below withholds nothing; a zero deduction completes nothing), PYR-CS-09 (completion sets the status and the time together), PYR-ROUND-06 (a rate as text is exact to four decimals, otherwise rounded to ten-thousandths).
+
+**Undecided, items 11 to 13 of the waiting list:** PYR-CS-10 (the range of a cost-sharing rate), PYR-ALW-09 (whether an allowance rule may be negative), PYR-ROUND-07 (the largest figure payroll handles, and whether refusing the run past it is right).
+
+The register now has 128 rows, 16 of them Undecided. Guide 13's counts are updated. No case was added and no code changed.
 
 ### 25cr. The days group: 28 surviving mutants now fail a test (2026-12-01)
 

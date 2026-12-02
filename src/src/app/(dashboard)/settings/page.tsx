@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import { fieldErrors, toastError, type FieldErrors } from "@/lib/errors";
 import { useQueryTab } from "@/lib/hooks/useQueryTab";
@@ -496,21 +497,12 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                 "Choose from 5 to 480 minutes.",
               )}
               error={
-                (timeoutInvalid ||
-                  securityErrors["settings.session_timeout_minutes"]) && (
-                  <p
-                    id="session-timeout-error"
-                    className="text-xs text-destructive"
-                    role="alert"
-                  >
-                    {timeoutInvalid
-                      ? t(
-                          "settings.session_timeout_invalid",
-                          "Enter a whole number from 5 to 480.",
-                        )
-                      : securityErrors["settings.session_timeout_minutes"]}
-                  </p>
-                )
+                timeoutInvalid
+                  ? t(
+                      "settings.session_timeout_invalid",
+                      "Enter a whole number from 5 to 480.",
+                    )
+                  : securityErrors["settings.session_timeout_minutes"]
               }
             >
               <InputWithUnit
@@ -522,18 +514,6 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                 value={getSecurityValue("session_timeout_minutes")}
                 onChange={(e) =>
                   updateField("session_timeout_minutes", e.target.value)
-                }
-                aria-invalid={
-                  timeoutInvalid ||
-                  securityErrors["settings.session_timeout_minutes"]
-                    ? true
-                    : undefined
-                }
-                aria-describedby={
-                  timeoutInvalid ||
-                  securityErrors["settings.session_timeout_minutes"]
-                    ? "session-timeout-error session-timeout-desc"
-                    : "session-timeout-desc"
                 }
               />
             </SettingRow>
@@ -593,16 +573,13 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
             </CardHeader>
             <CardContent className="space-y-6">
               {ssoNotReady && (
-                <p
-                  role="status"
-                  className="rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
-                >
+                <Alert variant="warning" role="status">
                   {t(
                     "settings.sso_not_ready_missing",
                     "SSO is switched on but people cannot use it yet. Still missing: :items.",
                     { items: ssoMissing.join(", ") },
                   )}
-                </p>
+                </Alert>
               )}
               <SettingRow
                 id="sso-toggle"
@@ -659,13 +636,7 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                   "settings.idp_certificate_details",
                   "It is stored encrypted and not shown again; paste a new one to replace it.",
                 )}
-                error={
-                  ssoError("idp_certificate") && (
-                    <p className="text-xs text-destructive" role="alert">
-                      {ssoError("idp_certificate")}
-                    </p>
-                  )
-                }
+                error={ssoError("idp_certificate")}
                 stacked
               >
                 <Textarea
@@ -678,7 +649,6 @@ function SettingsTabs({ data }: { data: TenantSettings }) {
                   }
                   className="font-mono text-xs"
                   rows={5}
-                  aria-invalid={ssoError("idp_certificate") ? true : undefined}
                 />
               </SettingRow>
 

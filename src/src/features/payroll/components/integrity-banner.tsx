@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
 import type { PayrollIntegrity } from "../api";
 
@@ -20,21 +21,23 @@ export function IntegrityBanner({
   if (integrity.count === 0) return null;
 
   return (
-    <section
+    <Alert
+      role="region"
+      icon={false}
+      variant="warning"
       aria-label={t("payroll_integrity.title", "Punches waiting for review")}
-      className="rounded-lg border border-warning-edge bg-warning-soft p-4 text-sm text-warning-on-soft"
     >
       <div className="flex gap-2">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-        <div className="space-y-2">
-          <p className="font-medium">
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <AlertTitle>
             {t(
               "payroll_integrity.summary",
               ":count employee(s) have :flags serious finding(s) in this period still waiting for review.",
               { count: integrity.count, flags: integrity.flags },
             )}
-          </p>
-          <p>
+          </AlertTitle>
+          <AlertDescription>
             {t(
               "payroll_integrity.hint",
               "Pay was not changed for them. Decide them in Integrity before approving, so the run rests on hours someone has checked.",
@@ -45,7 +48,7 @@ export function IntegrityBanner({
             >
               {t("payroll_integrity.open", "Open Integrity")}
             </Link>
-          </p>
+          </AlertDescription>
           <ul className="list-inside list-disc space-y-0.5">
             {integrity.employees.map((e, i) => (
               <li key={`${e.employee_public_id ?? i}`}>
@@ -59,6 +62,6 @@ export function IntegrityBanner({
           </ul>
         </div>
       </div>
-    </section>
+    </Alert>
   );
 }

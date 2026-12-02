@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useId, useState } from "react";
 import { MessageSquareText, Send, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -132,19 +133,16 @@ function StatusCard({ state }: { state: SmsDeliveryState }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {state.source === "env" && (
-          <p className="rounded-lg bg-info-soft p-3 text-sm text-info-on-soft">
+          <Alert variant="info">
             {t(
               "admin_sms.source_env",
               "SMS is currently configured in the server's .env file. Saving a gateway here takes over from it.",
             )}
-          </p>
+          </Alert>
         )}
 
         {paused && state.primary && (
-          <p
-            role="status"
-            className="rounded-lg bg-warning-soft p-3 text-sm text-warning-on-soft"
-          >
+          <Alert variant="warning" role="status">
             {t(
               "admin_sms.paused_note",
               "The gateway refused the last :count messages. SMS is offered again at :time, or as soon as a test succeeds.",
@@ -155,7 +153,7 @@ function StatusCard({ state }: { state: SmsDeliveryState }) {
                   : "",
               },
             )}
-          </p>
+          </Alert>
         )}
 
         <div className="flex items-center justify-between gap-4">

@@ -185,6 +185,12 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
+        'seller_tin' => [
+            'digits' => 'Lakkoofsi Eenyummaa Kaffalaa Gibiraa (TIN) lakkoofsota 10 qofa ta\'uu qaba.',
+        ],
+        'seller_vat_number' => [
+            'digits' => 'Lakkoofsi galmee VAT lakkoofsota qofa, 8 hanga 15 qabaachuu danda\'a.',
+        ],
         'bank_account_number' => [
             'digits' => 'Lakkoofsi herregaa lakkoofsota, iddoo duwwaa fi sararoota qofa qabaachuu danda\'a; lakkoofsaan jalqabee lakkoofsaan xumuramuu qaba.',
         ],

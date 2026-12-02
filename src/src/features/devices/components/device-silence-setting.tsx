@@ -189,17 +189,7 @@ export function DeviceSilenceSetting() {
                 "device_silence.adms_details",
                 "The scheduler on the hosting can run 10 to 20 minutes late, so a short limit is not exact.",
               )}
-              error={
-                errors.adms ? (
-                  <p
-                    id="device_silence_adms_minutes-error"
-                    role="alert"
-                    className="text-caption text-destructive"
-                  >
-                    {errors.adms}
-                  </p>
-                ) : null
-              }
+              error={errors.adms}
             >
               <InputWithUnit
                 id="device_silence_adms_minutes"
@@ -209,10 +199,6 @@ export function DeviceSilenceSetting() {
                 max={ADMS_MINUTES.max}
                 value={form.adms}
                 disabled={!form.enabled}
-                aria-invalid={errors.adms ? true : undefined}
-                aria-describedby={
-                  errors.adms ? "device_silence_adms_minutes-error" : undefined
-                }
                 onChange={(e) => {
                   setEdits({ ...form, adms: e.target.value });
                   setErrors((prev) => ({ ...prev, adms: undefined }));
@@ -233,17 +219,7 @@ export function DeviceSilenceSetting() {
                 "device_silence.push_details",
                 "Counted from the start of the default shift, and only where people have badge numbers.",
               )}
-              error={
-                errors.push ? (
-                  <p
-                    id="device_silence_push_grace_minutes-error"
-                    role="alert"
-                    className="text-caption text-destructive"
-                  >
-                    {errors.push}
-                  </p>
-                ) : null
-              }
+              error={errors.push}
             >
               <InputWithUnit
                 id="device_silence_push_grace_minutes"
@@ -253,12 +229,6 @@ export function DeviceSilenceSetting() {
                 max={PUSH_GRACE_MINUTES.max}
                 value={form.push}
                 disabled={!form.enabled}
-                aria-invalid={errors.push ? true : undefined}
-                aria-describedby={
-                  errors.push
-                    ? "device_silence_push_grace_minutes-error"
-                    : undefined
-                }
                 onChange={(e) => {
                   setEdits({ ...form, push: e.target.value });
                   setErrors((prev) => ({ ...prev, push: undefined }));

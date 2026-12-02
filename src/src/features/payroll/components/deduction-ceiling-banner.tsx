@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Scale } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
 import { CurrencyDisplay } from "@/components/shared/currency-display";
 import type { DeductionCeiling } from "../api";
@@ -22,19 +23,23 @@ export function DeductionCeilingBanner({
   if (ceiling.count === 0) return null;
 
   return (
-    <section
+    <Alert
+      role="region"
+      icon={false}
+      variant="warning"
       aria-label={t("payroll_deduction_ceiling.title")}
-      className="rounded-lg border border-warning-edge bg-warning-soft p-4 text-sm text-warning-on-soft"
     >
       <div className="flex gap-2">
-        <Scale className="mt-0.5 h-4 w-4 shrink-0" />
-        <div className="space-y-2">
-          <p className="font-medium">
+        <Scale className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <AlertTitle>
             {t("payroll_deduction_ceiling.summary", undefined, {
               count: String(ceiling.count),
             })}
-          </p>
-          <p>{t("payroll_deduction_ceiling.hint")}</p>
+          </AlertTitle>
+          <AlertDescription>
+            {t("payroll_deduction_ceiling.hint")}
+          </AlertDescription>
           <ul className="list-inside list-disc space-y-0.5">
             {ceiling.employees.map((e, i) => (
               <li key={`${e.employee_public_id ?? i}`}>
@@ -57,6 +62,6 @@ export function DeductionCeilingBanner({
           </ul>
         </div>
       </div>
-    </section>
+    </Alert>
   );
 }

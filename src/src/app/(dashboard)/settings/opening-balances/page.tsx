@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useRef, useState } from "react";
 import { Download, Loader2, Upload, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -167,16 +168,13 @@ function BalanceCard({ kind }: { kind: BalanceKind }) {
         {preview && (
           <div className="space-y-3">
             {preview.errors.length > 0 && (
-              <div
-                role="alert"
-                className="rounded-lg border border-destructive-edge bg-destructive-soft p-3 text-sm text-destructive-on-soft"
-              >
+              <Alert variant="destructive" role="alert">
                 <ul className="space-y-1">
                   {preview.errors.map((error) => (
                     <li key={error}>{error}</li>
                   ))}
                 </ul>
-              </div>
+              </Alert>
             )}
             {preview.rows.length > 0 && (
               <>
@@ -250,17 +248,19 @@ function BalanceCard({ kind }: { kind: BalanceKind }) {
                           )}
                         </div>
                       ) : (
-                        <div
-                          key="errors"
+                        <Alert
+                          variant="destructive"
                           role="alert"
-                          className="rounded-md border border-destructive-edge bg-destructive-soft p-2 text-destructive-on-soft"
+                          key="errors"
+                          icon={false}
+                          className="p-2"
                         >
                           <ul className="space-y-0.5">
                             {row.errors.map((error) => (
                               <li key={error}>{error}</li>
                             ))}
                           </ul>
-                        </div>
+                        </Alert>
                       ),
                     ],
                   }))}
