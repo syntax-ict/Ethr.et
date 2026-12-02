@@ -36,6 +36,13 @@ name: Accuracy mutation
 #
 # Each job uploads its log; survivors are listed in it with an id, and
 # `--mutate --id=<id>` with the same options replays one mutant locally.
+#
+# The plugin counts a mutant it stopped on its time limit ("timeout") as caught. The
+# limit is 1.2 x a serial initial run, and the mutants run several at a time, so a
+# survivor with many covering tests could run past it and hide. scripts/gates.sh
+# sets MUTATION_TIMEOUT_FACTOR (default 2) to give the limit headroom and writes
+# mutation-<group>-<suite>-results.txt, one line per untested or timeout mutant; the
+# job summary lists every timeout and prints the share caught by a failing test.
 on:
   workflow_dispatch:
     inputs:
@@ -164,5 +171,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: mutation-${{ matrix.group }}-${{ matrix.suite }}
-          path: api/storage/logs/mutation-${{ matrix.group }}-${{ matrix.suite }}.log
+          path: |
+            api/storage/logs/mutation-${{ matrix.group }}-${{ matrix.suite }}.log
+            api/storage/logs/mutation-${{ matrix.group }}-${{ matrix.suite }}-results.txt
           if-no-files-found: ignore
