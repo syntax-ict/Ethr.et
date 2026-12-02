@@ -577,7 +577,7 @@ final class AttendanceReconciliation
             return $out;
         }
 
-        $openBefore = now()->subHours(AttendanceRules::MAX_OPEN_HOURS);
+        $openBefore = now()->startOfMinute()->subHours(AttendanceRules::MAX_OPEN_HOURS);
 
         $records = AttendanceRecord::query()
             ->where('tenant_id', $tenantId)
