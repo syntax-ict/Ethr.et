@@ -25,7 +25,10 @@ vi.mock("@/lib/hooks/usePermissions", () => ({
   }),
 }));
 
-beforeEach(() => denied.clear());
+beforeEach(() => {
+  denied.clear();
+  window.history.replaceState(null, "", "/");
+});
 
 /** `ReportEngine::SOURCES`, as `GET /reports/sources` returns it. */
 const SOURCES = {
@@ -224,5 +227,54 @@ describe("Reports builder — pay data", () => {
     expect(
       screen.queryByRole("option", { name: "Payroll" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+// A reload or a shared link lost the data source (W-12). Only the source goes
+// in the address: a filter value can be a person's name or number.
+describe("Reports builder — source in the address", () => {
+  it("opens the source named in ?source=", async () => {
+    window.history.replaceState(null, "", "/reports?source=leave");
+    serve(() => {});
+    renderPage();
+
+    await screen.findByText("6 available fields", { exact: false });
+    expect(
+      screen.getByRole("combobox", { name: "Data Source" }),
+    ).toHaveTextContent("Leave balances");
+  });
+
+  it("writes the chosen source, and leaves the default out", async () => {
+    serve(() => {});
+    const user = userEvent.setup();
+    renderPage();
+
+    await chooseSource(user, "Attendance");
+    expect(window.location.search).toBe("?source=attendance");
+    expect(window.history.length).toBe(1);
+
+    await chooseSource(user, "Employees");
+    expect(window.location.search).toBe("");
+  });
+
+  it("falls back to employees for a source it does not offer", async () => {
+    window.history.replaceState(null, "", "/reports?source=junk");
+    serve(() => {});
+    renderPage();
+
+    await screen.findByText("11 available fields", { exact: false });
+    expect(
+      screen.getByRole("combobox", { name: "Data Source" }),
+    ).toHaveTextContent("Employees");
+  });
+
+  it("keeps filter values out of the address", async () => {
+    serve(() => {});
+    const user = userEvent.setup();
+    renderPage();
+
+    await chooseSource(user, "Attendance");
+    await user.click(screen.getByRole("button", { name: "Add filter" }));
+    expect(window.location.search).toBe("?source=attendance");
   });
 });
