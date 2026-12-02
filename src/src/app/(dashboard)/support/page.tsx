@@ -178,6 +178,7 @@ function OrganisationRequests({ onOpen }: { onOpen: (id: string) => void }) {
           {t("support.tab_organisation", "Organisation requests")}
         </CardTitle>
         <StatusFilter
+          label={t("support.tab_organisation", "Organisation requests")}
           filters={filters}
           value={status}
           onChange={(v) => {

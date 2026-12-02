@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
-import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ErrorState } from "@/components/shared/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { SupportPage } from "@/features/support/api";
@@ -17,37 +17,34 @@ export function StatusFilter({
   filters,
   value,
   onChange,
+  label,
 }: {
   filters: Array<{ value: string; label: string; count: number | undefined }>;
   value: string;
   onChange: (value: string) => void;
+  /** The group's accessible name: the heading beside the filter. */
+  label: string;
 }) {
   return (
-    <div
-      role="radiogroup"
-      className="inline-flex flex-wrap rounded-lg border bg-muted/40 p-0.5"
+    <RadioGroup
+      variant="segmented"
+      aria-label={label}
+      value={value}
+      onValueChange={onChange}
     >
       {filters.map((f) => (
-        <button
+        <RadioGroupItem
           key={f.value}
-          type="button"
-          role="radio"
-          aria-checked={value === f.value}
-          onClick={() => onChange(f.value)}
-          className={cn(
-            "rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            value === f.value
-              ? "bg-background text-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground",
-          )}
+          value={f.value}
+          className="px-2.5 py-1 text-xs"
         >
           {f.label}
           {f.count !== undefined && f.count > 0 && (
             <span className="ml-1 tabular-nums opacity-70">{f.count}</span>
           )}
-        </button>
+        </RadioGroupItem>
       ))}
-    </div>
+    </RadioGroup>
   );
 }
 
