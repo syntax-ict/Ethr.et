@@ -46,6 +46,7 @@ final class RunRegisterService
      *     shared_bank_accounts: array{count: int, pending_hashes: int, support_session: bool, groups: list<array{banks: list<string>, employees: list<array{employee_public_id: string|null, employee_name: string}>}>},
      *     missing_tin: array{count: int, employees: list<array{employee_public_id: string|null, employee_name: string}>},
      *     no_attendance: array{count: int, employees: list<array{employee_public_id: string|null, employee_name: string, days: int}>},
+     *     deductions_not_taken: array{count: int, total_cents: int, employees: list<array{employee_public_id: string|null, employee_name: string, loan_cents: int, cost_sharing_cents: int, not_taken_cents: int}>},
      * }
      */
     public function register(PayrollRun $run, bool $checks = true): array
@@ -82,6 +83,7 @@ final class RunRegisterService
             'shared_bank_accounts' => $preApproval->sharedBankAccounts($run, $entries, $rows),
             'missing_tin' => $preApproval->missingTin($entries),
             'no_attendance' => $preApproval->noAttendance($run, $entries, $rows),
+            'deductions_not_taken' => $preApproval->deductionsNotTaken($entries),
         ];
     }
 
@@ -162,7 +164,7 @@ final class RunRegisterService
 
     /**
      * Payslips whose lateness, loan and cost-sharing deductions together pass
-     * a third of the period's basic (Proclamation 1156/2019 Art. 59, read as
+     * a third of the monthly basic (Proclamation 1156/2019 Art. 59, read as
      * one total). Lateness is capped to the headroom loans and cost sharing
      * leave, but cost sharing is a share of gross and was estimated on basic,
      * so a payslip can still land over. Listed before approval; nothing is

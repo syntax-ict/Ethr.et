@@ -30,6 +30,8 @@ return [
     'bank' => 'Bank',
     'account' => 'Account',
     'pay_date' => 'Pay date',
+    'not_taken_loan' => 'Loan instalment not deducted in full: net pay cannot be below zero. It stays on the balance.',
+    'not_taken_cost_sharing' => 'Cost sharing not deducted in full: net pay cannot be below zero. It stays on the balance.',
     'allowance_types' => [
         'fixed' => 'Fixed allowance',
         'percentage' => 'Percentage allowance',

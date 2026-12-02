@@ -153,7 +153,7 @@ All times below are wall-clock times in the organisation's zone unless a row say
 |---|---|---|---|
 | AR-LATE-01 | Nothing is deducted for lateness unless the organisation switched deductions on and a person decided the minutes for that record. | 07 LATE-001, LATE-002 | Decided |
 | AR-LATE-02 | At most the minutes missed (AR-MIN-03) can be decided for a record. | 07 LATE-004 | Decided |
-| AR-LATE-03 | The deduction is decided minutes times the daily rate divided by 480, rounded down, and capped so that lateness, loans and cost sharing together stay within one third of basic. 90 minutes on a daily rate of 40,000 cents is 7,500 cents. | 07 LATE-005, LATE-006 | Decided |
+| AR-LATE-03 | The deduction is decided minutes times the monthly basic in force, divided by (`payroll.working_days_per_month` × `payroll.hours_per_day` × 60), rounded once, half up (corrected 2026-12-01: it said a fixed 480 and rounded down). Only lateness is capped: it takes only the room that the loans and cost sharing leave under one third of the monthly basic, and never more than the basic left. Loans and cost sharing are not reduced by the third. 90 minutes at a monthly basic of 880,000 cents is 90 × 880,000 / 10,560 = 7,500 cents. The rules are PYR-LATE-02 to PYR-LATE-06, PYR-ROUND-04 and PYR-ROUND-05 in [payroll/PAYROLL-RULES.md](payroll/PAYROLL-RULES.md). | 07 LATE-005, LATE-006; PAYROLL-RULES, ruled 2026-12-01 | Decided |
 
 ## 11. Split shifts (two work segments)
 

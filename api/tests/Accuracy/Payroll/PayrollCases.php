@@ -381,10 +381,12 @@ final class PayrollCases
             if (! is_string($loanKey) || preg_match('/^L\d+$/', $loanKey) !== 1) {
                 $err("employee {$key}: loan key ".json_encode($loanKey).' must be L1, L2 ...');
             }
-            if (! is_array($loan) || array_diff(array_keys($loan), ['instalment_cents', 'remaining_cents', 'status']) !== []
+            if (! is_array($loan) || array_diff(array_keys($loan), ['instalment_cents', 'remaining_cents', 'status', 'start_date', 'recorded']) !== []
                 || ! is_int($loan['instalment_cents'] ?? null) || ! is_int($loan['remaining_cents'] ?? null)
-                || ! in_array($loan['status'] ?? null, ['active', 'completed', 'cancelled'], true)) {
-                $err("employee {$key}: loan {$loanKey} is ['instalment_cents', 'remaining_cents', 'status' active|completed|cancelled]");
+                || ! in_array($loan['status'] ?? null, ['active', 'completed', 'cancelled'], true)
+                || (array_key_exists('start_date', $loan) && ! self::isDate($loan['start_date']))
+                || (array_key_exists('recorded', $loan) && ! self::isDate($loan['recorded']))) {
+                $err("employee {$key}: loan {$loanKey} is ['instalment_cents', 'remaining_cents', 'status' active|completed|cancelled, optional 'start_date' Y-m-d, optional 'recorded' Y-m-d]");
             }
         }
         foreach ((array) ($employee['cost_sharing'] ?? []) as $row) {
