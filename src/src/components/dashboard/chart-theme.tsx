@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 
 /**
  * Shared recharts styling, so every chart reads as one product.
@@ -51,6 +52,15 @@ export const gridProps = {
   strokeDasharray: "3 4",
   vertical: false,
 } as const;
+
+/**
+ * Spread onto every `<Area>`, `<Bar>`, `<Line>` and `<Pie>`. recharts animates
+ * a series on mount with JavaScript, which the `prefers-reduced-motion` rule
+ * in `globals.css` cannot reach, so the series is told not to.
+ */
+export function useSeriesMotion(): { isAnimationActive: boolean } {
+  return { isAnimationActive: !usePrefersReducedMotion() };
+}
 
 /** Spread onto `<Tooltip>`. */
 export const tooltipProps = {

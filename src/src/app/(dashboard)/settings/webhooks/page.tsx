@@ -248,6 +248,13 @@ export default function WebhooksPage() {
 
         {!hasWebhooks && <PlanFeatureNotice feature="webhooks" />}
 
+        {/* Announces THAT a secret was made, never the secret: the live
+            region holds only the hint, and it is visually hidden and out of
+            flow. */}
+        <p role="status" className="sr-only">
+          {newSecret ? t("webhooks_page.save_secret_hint") : ""}
+        </p>
+
         {newSecret && (
           <Card className="border-warning-edge bg-warning-soft">
             <CardContent className="p-4">
@@ -523,6 +530,9 @@ export default function WebhooksPage() {
                 <Input
                   {...register("url")}
                   type="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="none"
                   placeholder="https://example.com/webhook"
                   className="mt-1"
                 />

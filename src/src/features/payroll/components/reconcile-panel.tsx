@@ -163,16 +163,22 @@ export function ReconcilePanel() {
       <Card>
         <CardContent className="flex flex-wrap items-end gap-4 p-4">
           <div>
-            <Label>{t("payroll_reconciliation.period_start")}</Label>
+            <Label htmlFor="reconcile-period-start">
+              {t("payroll_reconciliation.period_start")}
+            </Label>
             <DualCalendarDateInput
+              id="reconcile-period-start"
               value={draft.start}
               onChange={(v) => setDraft((p) => ({ ...p, start: v }))}
               className="mt-1"
             />
           </div>
           <div>
-            <Label>{t("payroll_reconciliation.period_end")}</Label>
+            <Label htmlFor="reconcile-period-end">
+              {t("payroll_reconciliation.period_end")}
+            </Label>
             <DualCalendarDateInput
+              id="reconcile-period-end"
               value={draft.end}
               onChange={(v) => setDraft((p) => ({ ...p, end: v }))}
               className="mt-1"

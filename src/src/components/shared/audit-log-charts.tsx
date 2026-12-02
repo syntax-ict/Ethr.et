@@ -13,13 +13,18 @@ import {
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 import {
   axisProps,
   gridProps,
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { dayKeyLabel } from "@/app/(dashboard)/analytics/axis-format";
 import {
@@ -41,6 +46,7 @@ export function AuditLogCharts({ filters }: { filters: AuditLogFilters }) {
   const { t, locale } = useT();
   const { calendar } = useCalendar();
   const query = useAuditLogStats(filters);
+  const motion = useSeriesMotion();
   const events = t("audit_logs_page.events", "Events");
   const day = (value: unknown) => dayKeyLabel(value, calendar, locale);
 
@@ -91,31 +97,38 @@ export function AuditLogCharts({ filters }: { filters: AuditLogFilters }) {
                     }))}
                   />
                 ) : (
-                  <ResponsiveContainer width="100%" height={240}>
-                    <LineChart
-                      data={data.by_day}
-                      margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                    >
-                      <CartesianGrid {...gridProps} />
-                      <XAxis
-                        dataKey="date"
-                        {...axisProps}
-                        minTickGap={16}
-                        tickFormatter={day}
-                      />
-                      <YAxis {...axisProps} allowDecimals={false} width={40} />
-                      <Tooltip {...lineTooltipProps} labelFormatter={day} />
-                      <Line
-                        type="monotone"
-                        dataKey="count"
-                        name={events}
-                        stroke={seriesColor(0)}
-                        strokeWidth={2.25}
-                        dot={{ r: 3, strokeWidth: 0, fill: seriesColor(0) }}
-                        activeDot={{ r: 5, strokeWidth: 0 }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+                  <ChartPicture>
+                    <ResponsiveContainer width="100%" height={240}>
+                      <LineChart
+                        data={data.by_day}
+                        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                      >
+                        <CartesianGrid {...gridProps} />
+                        <XAxis
+                          dataKey="date"
+                          {...axisProps}
+                          minTickGap={16}
+                          tickFormatter={day}
+                        />
+                        <YAxis
+                          {...axisProps}
+                          allowDecimals={false}
+                          width={40}
+                        />
+                        <Tooltip {...lineTooltipProps} labelFormatter={day} />
+                        <Line
+                          type="monotone"
+                          dataKey="count"
+                          name={events}
+                          stroke={seriesColor(0)}
+                          strokeWidth={2.25}
+                          dot={{ r: 3, strokeWidth: 0, fill: seriesColor(0) }}
+                          activeDot={{ r: 5, strokeWidth: 0 }}
+                          {...motion}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </ChartPicture>
                 )
               }
             </ChartCard>
@@ -139,42 +152,45 @@ export function AuditLogCharts({ filters }: { filters: AuditLogFilters }) {
                       }))}
                     />
                   ) : (
-                    <ResponsiveContainer
-                      width="100%"
-                      height={Math.max(240, actions.length * 30)}
-                    >
-                      <BarChart
-                        data={actions}
-                        layout="vertical"
-                        margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
-                        barCategoryGap={6}
+                    <ChartPicture>
+                      <ResponsiveContainer
+                        width="100%"
+                        height={Math.max(240, actions.length * 30)}
                       >
-                        <CartesianGrid
-                          {...gridProps}
-                          horizontal={false}
-                          vertical
-                        />
-                        <XAxis
-                          type="number"
-                          {...axisProps}
-                          allowDecimals={false}
-                        />
-                        <YAxis
-                          type="category"
-                          dataKey="name"
-                          {...axisProps}
-                          width={128}
-                        />
-                        <Tooltip {...tooltipProps} />
-                        <Bar
-                          dataKey="count"
-                          name={events}
-                          fill={seriesColor(1)}
-                          radius={[0, 4, 4, 0]}
-                          maxBarSize={20}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
+                        <BarChart
+                          data={actions}
+                          layout="vertical"
+                          margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
+                          barCategoryGap={6}
+                        >
+                          <CartesianGrid
+                            {...gridProps}
+                            horizontal={false}
+                            vertical
+                          />
+                          <XAxis
+                            type="number"
+                            {...axisProps}
+                            allowDecimals={false}
+                          />
+                          <YAxis
+                            type="category"
+                            dataKey="name"
+                            {...axisProps}
+                            width={128}
+                          />
+                          <Tooltip {...tooltipProps} />
+                          <Bar
+                            dataKey="count"
+                            name={events}
+                            fill={seriesColor(1)}
+                            radius={[0, 4, 4, 0]}
+                            maxBarSize={20}
+                            {...motion}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                   )
                 }
               </ChartCard>

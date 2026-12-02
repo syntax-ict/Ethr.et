@@ -123,10 +123,12 @@ final class TimesheetLedger
         $workingWeek = WorkingWeek::of($tenant);
         $closed = $this->lock->closedDays($tenantId, $ids, $from, $to);
 
-        // Only the columns a cell reads: `metadata` carries up to thirty punches
-        // a record and is read separately, for the few records with a decided
-        // deduction.
-        $recordsByEmployee = AttendanceRecord::query()
+        // Plain records are loaded without `metadata`, which carries up to
+        // thirty punches a record. A record on a split shift gets its own from
+        // a second query, because its worked and late minutes read the midday
+        // punches (AR-SPLIT-02, AR-SPLIT-04). The few records with a decided
+        // deduction are read separately below.
+        $records = AttendanceRecord::query()
             ->select(['id', 'public_id', 'tenant_id', 'employee_id', 'shift_id', 'date', 'check_in', 'check_out', 'status'])
             ->where('tenant_id', $tenantId)
             ->whereIn('employee_id', $ids)
@@ -134,8 +136,30 @@ final class TimesheetLedger
             ->whereDate('date', '<=', $windowEnd->format('Y-m-d'))
             ->where('status', '!=', AttendanceStatus::VOIDED)
             ->with('shift')
-            ->get()
-            ->groupBy('employee_id');
+            ->get();
+
+        $splitIds = $records
+            ->filter(fn (AttendanceRecord $r): bool => $r->shift?->isSplit() === true)
+            ->pluck('id')
+            ->all();
+
+        if ($splitIds !== []) {
+            $metadataById = AttendanceRecord::query()
+                ->select(['id', 'metadata'])
+                ->where('tenant_id', $tenantId)
+                ->whereIn('id', $splitIds)
+                ->get()
+                ->keyBy('id');
+
+            foreach ($records as $record) {
+                $row = $metadataById->get($record->id);
+                if ($row !== null) {
+                    $record->setRawAttributes(array_merge($record->getAttributes(), ['metadata' => $row->getAttributes()['metadata'] ?? null]), true);
+                }
+            }
+        }
+
+        $recordsByEmployee = $records->groupBy('employee_id');
 
         // What payroll will deduct for lateness is the minutes an approved
         // correction decided, not the minutes observed: the same predicate and

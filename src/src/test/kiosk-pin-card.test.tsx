@@ -57,6 +57,26 @@ describe("the kiosk PIN card", () => {
     await waitFor(() => expect(sent).toEqual(["4821"]));
   });
 
+  it("announces a refused PIN as an alert", async () => {
+    server.use(
+      http.put("*/api/v1/employees/:id/kiosk-pin", () =>
+        HttpResponse.json(
+          { message: "That PIN is too easy." },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderCard(false);
+
+    await userEvent.click(screen.getByRole("button", { name: /set pin/i }));
+    await userEvent.type(await screen.findByLabelText(/new pin/i), "1234");
+    await userEvent.click(screen.getByRole("button", { name: /save pin/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/\S/),
+    );
+  });
+
   it("removes a PIN by sending null", async () => {
     const sent = capturePins();
     renderCard(true);

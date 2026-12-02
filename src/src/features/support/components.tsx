@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -415,30 +416,34 @@ export function GetHelpDialogHost() {
             <div className="space-y-4">
               {can.manageSupport && (
                 <fieldset className="space-y-1.5">
-                  <legend className="text-sm font-medium">
+                  <legend
+                    id="support-send-to-legend"
+                    className="text-sm font-medium"
+                  >
                     {t("support.who_answers", "Who should answer")}
                   </legend>
-                  <div role="radiogroup" className="grid grid-cols-2 gap-2">
+                  <RadioGroup
+                    variant="segmented"
+                    aria-labelledby="support-send-to-legend"
+                    value={sendTo}
+                    onValueChange={(next) => {
+                      if (next === "organisation" || next === "ethr")
+                        setSendTo(next);
+                    }}
+                    className="flex w-full"
+                  >
                     {(["organisation", "ethr"] as const).map((target) => (
-                      <button
+                      <RadioGroupItem
                         key={target}
-                        type="button"
-                        role="radio"
-                        aria-checked={sendTo === target}
-                        onClick={() => setSendTo(target)}
-                        className={cn(
-                          "rounded-lg border px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                          sendTo === target
-                            ? "border-primary bg-primary-soft text-primary-on-soft"
-                            : "hover:bg-muted",
-                        )}
+                        value={target}
+                        className="flex-1"
                       >
                         {target === "ethr"
                           ? t("support.ethr_support", "ETHR support")
                           : t("support.our_support_team", "Our support team")}
-                      </button>
+                      </RadioGroupItem>
                     ))}
-                  </div>
+                  </RadioGroup>
                 </fieldset>
               )}
 

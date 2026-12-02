@@ -124,12 +124,22 @@ import en from "@/lib/i18n/locales/en.json";
  *    control carries `htmlFor` and the control an `id` (or it is a
  *    `FormField`); a label for a group (working days, a row of departments)
  *    carries an `id` and the group `role="group"` with `aria-labelledby`.
- *    About 35 controls on 16 screens on 2026-11-18; 4 after (2026-12-02). The
- *    4: `reconcile-panel.tsx` (period start and end) and `builder-tab.tsx`
- *    (the template name), in files another open pull request is changing,
- *    which get their labels afterwards; and `devices/[id]/device-detail.tsx`,
- *    left on purpose, a caption over a read-only `<code>` address with no
- *    control to tie to. Lower the ceiling to 1 then.
+ *    About 35 controls on 16 screens on 2026-11-18; 1 after (2026-12-02). The
+ *    1 is `devices/[id]/device-detail.tsx`, left on purpose, a caption over a
+ *    read-only `<code>` address with no control to tie to. The reconcile
+ *    panel (period start and end) and the report builder (template name)
+ *    labels are tied.
+ * 17. A hand-built choice row: the literal text `role="radio"` or
+ *    `role="tab"` in a `.tsx` file outside `components/ui/`. A button given
+ *    one of those roles has the name but not the behaviour: every option is its
+ *    own tab stop and the arrow keys do nothing (W-13 in
+ *    `docs/audit/WEB-INTERFACE-GUIDELINES-2026-11-18.md`). One value among a
+ *    few is `RadioGroup variant="segmented"` (`variant="cards"` for bordered
+ *    cards); panels below a list are `Tabs`.
+ *    21 across 15 files on 2026-12-02, 14 after the first batch, 2 after the
+ *    second. The 2: `login/otp/otp-form.tsx` (sign-in changes only by the
+ *    owner's decision) and `attendance/mobile/page.tsx` (the punch screen's
+ *    check-in and check-out toggle).
  */
 
 const SRC = join(process.cwd(), "src");
@@ -363,8 +373,18 @@ const CEILINGS = {
   handMadeEmpty: 6,
   rawFieldError: 66,
   tintedCallouts: 13,
-  bareLabel: 4,
+  bareLabel: 1,
+  handBuiltRadio: 2,
 };
+
+/** `role="radio"` and `role="tab"` written by hand, as plain text. */
+function countHandBuiltRadio(file: string, src: string): number {
+  if (/(^|\/)components\/ui\//.test(file)) return 0;
+  return ['role="radio"', 'role="tab"'].reduce(
+    (n, needle) => n + src.split(needle).length - 1,
+    0,
+  );
+}
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -635,6 +655,14 @@ describe("design ratchets", () => {
       total,
       `A <Label> with no htmlFor and no id (a class does not tie it) grew past the ceiling of ${CEILINGS.bareLabel}. One is left on purpose: the caption over a read-only address in devices/[id]/device-detail.tsx. Use FormField, or put htmlFor on the label and a matching id on the control (SelectTrigger for a Select). A label for a group takes an id and the group takes role="group" with aria-labelledby. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.bareLabel);
+  });
+
+  it(`has no more than ${CEILINGS.handBuiltRadio} hand-built radio or tab roles outside components/ui`, () => {
+    const { total, byFile } = tallyFiles(countHandBuiltRadio);
+    expect(
+      total,
+      `A role="radio" or role="tab" grew past the ceiling of ${CEILINGS.handBuiltRadio}. Use <RadioGroup variant="segmented"> and <RadioGroupItem> for one value among a few, or Tabs when the choice switches the panel below it: both give one tab stop and the arrow keys. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.handBuiltRadio);
   });
 
   it("keeps its own counting patterns intact", () => {

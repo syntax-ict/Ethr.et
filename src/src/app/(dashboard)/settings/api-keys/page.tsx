@@ -247,6 +247,12 @@ export default function ApiKeysPage() {
 
         {!hasApiAccess && <PlanFeatureNotice feature="api_access" />}
 
+        {/* Announces THAT a key was made, never the key: the live region holds
+            only the hint, and it is visually hidden and out of flow. */}
+        <p role="status" className="sr-only">
+          {newKey ? t("api_keys_page.save_now_hint") : ""}
+        </p>
+
         {newKey && (
           <Card className="border-warning-edge bg-warning-soft">
             <CardContent className="p-4">

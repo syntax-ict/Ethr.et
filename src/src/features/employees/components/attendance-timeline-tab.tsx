@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { X, CalendarRange, Clock as ClockIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,6 +52,30 @@ function punchInstant(date: string, time: string): string {
   return `${date}T${time.length === 5 ? `${time}:00` : time}Z`;
 }
 
+/**
+ * Where an arrow key takes the heat map's focus. The grid is laid out in week
+ * columns, Monday at the top, so Up and Down step a day within the column (and
+ * on into the neighbouring week), and Left and Right step a week, to the same
+ * weekday. `null` when the key does nothing or the move would leave the grid.
+ */
+function nextDayIndex(key: string, index: number, count: number) {
+  const target =
+    key === "ArrowDown"
+      ? index + 1
+      : key === "ArrowUp"
+        ? index - 1
+        : key === "ArrowRight"
+          ? index + 7
+          : key === "ArrowLeft"
+            ? index - 7
+            : key === "Home"
+              ? 0
+              : key === "End"
+                ? count - 1
+                : null;
+  return target !== null && target >= 0 && target < count ? target : null;
+}
+
 /** A blank cell padding the grid out to whole Monday-to-Sunday weeks. */
 const PADDING_DAY: TimelineDay = {
   date: "",
@@ -74,6 +98,9 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
     return { from: daysBefore(to, 90), to };
   });
   const [selectedDay, setSelectedDay] = useState<TimelineDay | null>(null);
+  // The one day in the grid that is a tab stop; the arrow keys move it.
+  const [activeDate, setActiveDate] = useState<string | null>(null);
+  const dayButtons = useRef(new Map<string, HTMLButtonElement>());
 
   const query = useEmployeeAttendanceTimeline(employeeId, range);
   const { data } = query;
@@ -125,6 +152,38 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
 
   const totalHoursWorked = (data.totals.total_minutes_worked / 60).toFixed(1);
 
+  // The words the legend already uses, so a day's name matches its colour key.
+  const statusLabels: Record<string, string> = {
+    present: t("employee.attendance.present", "Present"),
+    late: t("employee.attendance.late", "Late"),
+    absent: t("employee.attendance.absent", "Absent"),
+    holiday: t("employee.attendance.holiday", "Holiday"),
+    on_leave: t("employee.attendance.on_leave", "On leave"),
+    weekend: t("employee.attendance.weekend", "Rest day / no data"),
+  };
+  const statusLabel = (status: string) =>
+    statusLabels[status] ?? status.replace("_", " ");
+
+  const hasDay = (date: string | null | undefined) =>
+    date != null && data.days.some((d) => d.date === date);
+  const lastWithData =
+    [...data.days].reverse().find((d) => d.status !== "weekend") ??
+    data.days[data.days.length - 1];
+  const tabStopDate = hasDay(activeDate)
+    ? activeDate
+    : hasDay(selectedDay?.date)
+      ? selectedDay?.date
+      : lastWithData?.date;
+
+  const onDayKeyDown = (event: KeyboardEvent, index: number) => {
+    const next = nextDayIndex(event.key, index, data.days.length);
+    if (next === null) return;
+    event.preventDefault();
+    const date = data.days[next].date;
+    setActiveDate(date);
+    dayButtons.current.get(date)?.focus();
+  };
+
   return (
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -144,11 +203,13 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
           <DualCalendarDateInput
             value={range.from}
             onChange={(v) => setRange((r) => ({ ...r, from: v }))}
+            aria-label={t("audit_logs_page.from", "From")}
             className="w-80 max-w-full"
           />
           <DualCalendarDateInput
             value={range.to}
             onChange={(v) => setRange((r) => ({ ...r, to: v }))}
+            aria-label={t("audit_logs_page.to", "To")}
             className="w-80 max-w-full"
           />
         </div>
@@ -190,29 +251,50 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
                 </div>
               ))}
             </div>
-            <div className="flex gap-1">
+            <div
+              className="flex gap-1"
+              role="group"
+              aria-label={t(
+                "employee.attendance.timeline_title",
+                "Attendance Timeline",
+              )}
+            >
               {weeks.map((week, wi) => (
                 <div key={wi} className="flex flex-col gap-1">
                   {week.map((day, di) => {
-                    const isEmpty = day.date === "";
-                    const bg = isEmpty
-                      ? "bg-transparent"
-                      : (STATUS_BG[day.status] ?? "bg-muted");
+                    if (day.date === "") {
+                      return (
+                        <span
+                          key={di}
+                          aria-hidden="true"
+                          className="h-4 w-4 rounded-sm bg-transparent"
+                        />
+                      );
+                    }
+                    const name = `${formatDate(day.date)}: ${statusLabel(day.status)}`;
+                    const index = data.days.indexOf(day);
                     return (
                       <button
                         key={di}
-                        onClick={() => !isEmpty && setSelectedDay(day)}
-                        disabled={isEmpty}
-                        title={
-                          isEmpty
-                            ? ""
-                            : `${formatDate(day.date)}: ${day.status}`
-                        }
+                        type="button"
+                        ref={(el) => {
+                          if (el) dayButtons.current.set(day.date, el);
+                          else dayButtons.current.delete(day.date);
+                        }}
+                        onClick={() => {
+                          setSelectedDay(day);
+                          setActiveDate(day.date);
+                        }}
+                        onFocus={() => setActiveDate(day.date)}
+                        onKeyDown={(e) => onDayKeyDown(e, index)}
+                        tabIndex={day.date === tabStopDate ? 0 : -1}
+                        aria-pressed={selectedDay?.date === day.date}
+                        aria-label={name}
+                        title={name}
                         className={cn(
                           "h-4 w-4 rounded-sm transition-colors",
-                          bg,
-                          !isEmpty &&
-                            "cursor-pointer ring-offset-1 hover:ring-2 hover:ring-primary",
+                          STATUS_BG[day.status] ?? "bg-muted",
+                          "cursor-pointer ring-offset-1 hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary",
                         )}
                       />
                     );

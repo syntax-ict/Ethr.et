@@ -40,7 +40,7 @@ import { HowItWorks, SettingRow } from "@/components/patterns/SettingRow";
 import { useSaveStatus } from "@/components/shared/save-status";
 import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
 import { useT } from "@/lib/i18n/useT";
-import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -548,28 +548,22 @@ export function LandingCard({
               <legend className="text-sm font-medium">
                 {t("settings.landing_background", "Background")}
               </legend>
-              <div
-                role="radiogroup"
-                className="mt-1 inline-flex flex-wrap rounded-lg border bg-muted/40 p-0.5"
+              <RadioGroup
+                variant="segmented"
+                aria-label={t("settings.landing_background", "Background")}
+                value={form.background}
+                onValueChange={(next) => {
+                  const option = backgrounds.find((o) => o.value === next);
+                  if (option) set("background", option.value);
+                }}
+                className="mt-1"
               >
                 {backgrounds.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={form.background === option.value}
-                    onClick={() => set("background", option.value)}
-                    className={cn(
-                      "rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      form.background === option.value
-                        ? "bg-background text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
+                  <RadioGroupItem key={option.value} value={option.value}>
                     {option.label}
-                  </button>
+                  </RadioGroupItem>
                 ))}
-              </div>
+              </RadioGroup>
               {fieldErrors.background && (
                 <p className="mt-1 text-xs text-destructive" role="alert">
                   {fieldErrors.background}

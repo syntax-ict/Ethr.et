@@ -147,6 +147,18 @@ describe("<WebhooksPage>", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     expect(await screen.findByText("whsec_plainvalue")).toBeInTheDocument();
+    // A live region says that a secret was made, and never holds the secret.
+    const announcer = screen
+      .getAllByRole("status")
+      .find((el) => el.textContent?.includes("Save this HMAC secret now"));
+    expect(announcer).toBeDefined();
+    expect(announcer).toHaveTextContent(
+      "Save this HMAC secret now. It will not be shown again.",
+    );
+    expect(announcer).not.toHaveTextContent("whsec_plainvalue");
+    expect(
+      screen.getByText("whsec_plainvalue").closest('[role="status"]'),
+    ).toBeNull();
     expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
   });
 });
@@ -198,6 +210,8 @@ describe("<WebhooksPage> — recovering a webhook", () => {
     const dialog = await screen.findByRole("dialog");
     const url = within(dialog).getByRole("textbox");
     expect(url).toHaveValue(WEBHOOK.url);
+    expect(url).toHaveAttribute("autocomplete", "off");
+    expect(url).toHaveAttribute("spellcheck", "false");
     await user.clear(url);
     await user.type(url, "https://erp.example.et/hooks/v2");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));

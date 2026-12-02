@@ -442,6 +442,7 @@ export default function KioskSessionsPage() {
                 <Input
                   id="admin-pin"
                   type="password"
+                  autoComplete="new-password"
                   value={regPin}
                   onChange={(e) =>
                     setRegPin(e.target.value.replace(/\D/g, "").slice(0, 8))
@@ -461,6 +462,9 @@ export default function KioskSessionsPage() {
                   id="device-identifier"
                   value={regDevice}
                   onChange={(e) => setRegDevice(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="none"
                   placeholder={t(
                     "attendance.kiosks_page.device_identifier_placeholder",
                   )}
@@ -509,6 +513,9 @@ export default function KioskSessionsPage() {
               <Input
                 value={showToken ?? ""}
                 readOnly
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="none"
                 className="font-mono text-xs pr-16"
                 onClick={(e) => (e.target as HTMLInputElement).select()}
               />

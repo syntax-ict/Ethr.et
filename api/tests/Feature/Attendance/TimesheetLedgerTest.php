@@ -22,6 +22,7 @@ use App\Models\ShiftAssignment;
 use App\Models\ShiftRotation;
 use App\Models\ShiftRotationStep;
 use App\Models\Tenant;
+use App\Services\Attendance\AttendanceEngine;
 use App\Services\Attendance\TimesheetLedger;
 use App\Services\CurrentTenant;
 use App\Services\Payroll\PayrollEngine;
@@ -754,4 +755,41 @@ it('pays work on the default rotation\'s rest day as rest day overtime, for a pe
         ->and($row['cells']['2026-10-14']['overtime'])->toBe(['rest_day' => 540])
         ->and($row['totals']['overtime']['rest_day'])->toBe(540)
         ->and($row['totals']['overtime']['normal'])->toBe(0);
+});
+
+it('reads the midday punches of a split shift, so the cell agrees with the record and payroll (AR-SPLIT-02, AR-SPLIT-04)', function () {
+    $tenant = createTenant(['timezone' => 'Africa/Addis_Ababa']);
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $shift = Shift::factory()->create([
+        'tenant_id' => $tenant->id,
+        'start_time' => '08:00',
+        'end_time' => '18:00',
+        'split_out_time' => '12:00',
+        'split_in_time' => '14:00',
+        'break_minutes' => 0,
+        'grace_minutes' => 15,
+        'working_days' => '1,2,3,4,5',
+    ]);
+    ShiftAssignment::factory()->create([
+        'tenant_id' => $tenant->id,
+        'shift_id' => $shift->id,
+        'assignable_type' => Employee::class,
+        'assignable_id' => $employee->id,
+        'effective_from' => '2026-01-01',
+    ]);
+
+    $record = tlRecord($tenant, $employee, $shift, '2026-10-13', '08:00', '18:00', AttendanceStatus::LATE);
+    $record->update(['metadata' => ['breaks' => [
+        ['type' => 'out', 'at' => tlAt('2026-10-13', '12:00')->toIso8601String()],
+        ['type' => 'in', 'at' => tlAt('2026-10-13', '14:20')->toIso8601String()],
+    ]]]);
+
+    $cell = tlRow(tlBuild($tenant, [$employee], '2026-10-13', '2026-10-13'), $employee)['cells']['2026-10-13'];
+
+    $fresh = AttendanceRecord::query()->with('shift')->findOrFail($record->id);
+
+    expect($cell['worked_minutes'])->toBe(460)
+        ->and($cell['late_minutes'])->toBe(20)
+        ->and($cell['worked_minutes'])->toBe($fresh->workedMinutes())
+        ->and($cell['late_minutes'])->toBe(app(AttendanceEngine::class)->lateMinutes($fresh, 'Africa/Addis_Ababa'));
 });
