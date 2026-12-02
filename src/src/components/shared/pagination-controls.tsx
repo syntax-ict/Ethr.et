@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/useT";
@@ -25,6 +26,9 @@ export interface PaginationMeta {
  *
  * Renders nothing for a single page, so it can be dropped in unconditionally.
  *
+ * A page past the last one (a stale `?page=99` link, rows deleted under the
+ * reader) steps back to the last page, so the list never shows "Page 99 of 3".
+ *
  * The one pager in the app (FRONTEND_REDESIGN_PLAN.md, Phase 3). Seven lists
  * drew their own, with five different sets of Previous/Next labels; some
  * said "1–25 of 140" and others "Page 1 of 6". This says the range when the
@@ -40,6 +44,20 @@ export function PaginationControls({
   disabled?: boolean;
 }) {
   const { t } = useT();
+
+  const currentPage = meta?.current_page;
+  const lastPage = meta ? Math.max(1, meta.last_page) : undefined;
+  useEffect(() => {
+    if (
+      currentPage !== undefined &&
+      lastPage !== undefined &&
+      currentPage > lastPage
+    ) {
+      onPageChange(lastPage);
+    }
+    // `onPageChange` is usually an inline closure; the clamp depends on the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, lastPage]);
 
   if (!meta || meta.last_page <= 1) return null;
 
