@@ -34,6 +34,17 @@ Drafts written without a native speaker; a wrong label moves no money.
   `api/lang/am/validation.php` — `leave_below_statutory_floor`. The Afaan Oromoo
   (`api/lang/om/`) versions of the same three keys need the same review.
 
+### Civil service leave review note (2026-12-02)
+
+Draft written without a native speaker, in Amharic and Afaan Oromoo:
+`api/lang/am/onboarding.php` and `api/lang/om/onboarding.php`, key `review.leave_public`.
+It says that civil servants are governed by Proclamation 1353/2025 (the Amharic text
+keeps the Ethiopian-calendar year, 1353/2017, as its Labour Proclamation note does with
+1156/2011), that the proposed leave values are still the Labour Proclamation's, and what
+1353 gives (annual leave from 20 working days, sick leave four months full and two half,
+paternity 10 working days). Legal wording: a person who reads both the language and the
+law should check it.
+
 ### Org-type-aware onboarding, frontend (2026-11-09)
 
 108 keys drafted in Amharic and Afaan Oromoo without a native speaker, in
