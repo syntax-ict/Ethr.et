@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -48,7 +48,10 @@ const PRESETS = {
   ],
 };
 
-afterEach(() => localStorage.removeItem("ethr.calendar"));
+afterEach(() => {
+  localStorage.removeItem("ethr.calendar");
+  window.history.replaceState(null, "", "/");
+});
 
 function serve(onGenerate: (body: Record<string, unknown>) => void) {
   server.use(
@@ -137,6 +140,87 @@ describe("Reports, quick tab", () => {
       filters: { from: "2026-09-11", to: "2026-10-10" },
     });
   });
+});
+
+// The month was lost on reload and could not be sent in a link (W-12).
+describe("Reports, quick tab, month in the address", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+    localStorage.setItem("ethr.calendar", "gregorian");
+  });
+
+  it("reads the month from ?month= and sends its dates", async () => {
+    window.history.replaceState(null, "", "/reports?month=2026-02");
+    const bodies: Record<string, unknown>[] = [];
+    serve((b) => bodies.push(b));
+    const user = userEvent.setup();
+    renderTab();
+
+    const run = await screen.findAllByRole("button", { name: /Run/ });
+    await user.click(run[1]);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      source: "timesheet",
+      filters: { from: "2026-02-01", to: "2026-02-28" },
+    });
+  });
+
+  it("writes the picked month, and leaves this month out", async () => {
+    serve(() => {});
+    const user = userEvent.setup();
+    renderTab();
+
+    await user.click(await screen.findByRole("combobox", { name: "Month" }));
+    await user.click(await screen.findByRole("option", { name: "January" }));
+    expect(window.location.search).toMatch(/^\?month=\d{4}-01$/);
+    expect(window.history.length).toBe(1);
+
+    const now = new Date();
+    await user.click(screen.getByRole("combobox", { name: "Month" }));
+    await user.click(
+      await screen.findByRole("option", {
+        name: now.toLocaleString("en", { month: "long" }),
+      }),
+    );
+    expect(window.location.search).toBe("");
+  });
+
+  it("keeps an Ethiopian month in the address under that calendar", async () => {
+    localStorage.setItem("ethr.calendar", "ethiopian");
+    window.history.replaceState(null, "", "/reports?month=et-2019-02");
+    const bodies: Record<string, unknown>[] = [];
+    serve((b) => bodies.push(b));
+    const user = userEvent.setup();
+    renderTab();
+
+    const run = await screen.findAllByRole("button", { name: /Run/ });
+    await user.click(run[1]);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      filters: { from: "2026-10-11", to: "2026-11-09" },
+    });
+  });
+
+  it.each(["junk", "2026-13", "2026-00", "et-2019-14", "2026-2", "et-2019-02"])(
+    "falls back to this month for %s",
+    async (raw) => {
+      window.history.replaceState(null, "", `/reports?month=${raw}`);
+      const bodies: Record<string, unknown>[] = [];
+      serve((b) => bodies.push(b));
+      const user = userEvent.setup();
+      renderTab();
+
+      const run = await screen.findAllByRole("button", { name: /Run/ });
+      await user.click(run[1]);
+      await waitFor(() => expect(bodies).toHaveLength(1));
+      const expected = reportMonthRange({
+        calendar: "gregorian",
+        year: new Date().getFullYear(),
+        month: new Date().getMonth() + 1,
+      });
+      expect(bodies[0]).toMatchObject({ filters: expected });
+    },
+  );
 });
 
 describe("reportMonthRange", () => {
