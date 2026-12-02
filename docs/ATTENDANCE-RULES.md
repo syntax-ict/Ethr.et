@@ -209,11 +209,10 @@ These are the Undecided rows, in the order they matter to pay. Each needs the ow
 16. **AR-DAY-13**, how long an idempotency key holds.
 17. **AR-BREAK-06**, a terminal's break buttons.
 18. **AR-DAY-11**, what a punch is told. No pay figure reads it.
-19. **AR-ABS-10**, whether a record made today counts as attendance recorded in the month so far. It decides whether the month's earlier empty workdays show as absences on the first day an organisation uses attendance.
 
 Items 12 to 18 were added on 2026-12-01 from the triage of the first mutation run ([MUTATION-ENGINE-TRIAGE-2026-11-30](audit/MUTATION-ENGINE-TRIAGE-2026-11-30.md)), where they were found as gaps while writing cases.
 
-Item 19 was added on 2026-12-01 from the triage of the days group ([MUTATION-DAYS-TRIAGE-2026-12-01](audit/MUTATION-DAYS-TRIAGE-2026-12-01.md)).
+AR-ABS-10 was added here as item 19 on 2026-12-01, from the triage of the days group ([MUTATION-DAYS-TRIAGE-2026-12-01](audit/MUTATION-DAYS-TRIAGE-2026-12-01.md)). It was ruled the same day and is Decided (BASELINE 25cs), so it is no longer listed.
 
 Two rows were Undecided in the first edition and are not: AR-MIN-07 (early arrival) and AR-OT-09 (no overtime floor) follow from rules already Decided, which an independent review found on 2026-11-28 (BASELINE 25bq).
 
