@@ -80,7 +80,7 @@ and owner action O3 remain the way to settle what is open.
 ## Open questions added 2026-10-27
 
 6. **O1** — which rules differ for **civil servants** under the Federal Civil Servants
-   Proclamation No. 1353/2024 (which repealed 1064/2017; `docs/EMPLOYMENT-LAW-REGISTER.md`) rather than the Labour Proclamation: overtime, severance, the
+   Proclamation No. 1353/2025 (which repealed 1064/2017; `docs/EMPLOYMENT-LAW-REGISTER.md`) rather than the Labour Proclamation: overtime, severance, the
    working-day divisor? And are **public enterprise** staff covered by 1267/2022 (seeded so,
    unconfirmed)?
 7. **O2** — **international organisations and diplomatic missions**: 1268/2022 Art. 3(4)

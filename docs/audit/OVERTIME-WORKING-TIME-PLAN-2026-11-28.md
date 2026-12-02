@@ -68,7 +68,7 @@ Sonnet implements. "Opus plan" and "Opus review" are steps 1 and 3 of the model 
 
 | PR | What | Migration | Model rule |
 |---|---|---|---|
-| 0 | Read the overtime articles and the young-worker articles of 1156/2019, and the overtime rule for civil servants in 1353/2024. Enter each in the law register with a class. Documents only | No | A planning session reads; counsel for anything left at class 3 |
+| 0 | Read the overtime articles and the young-worker articles of 1156/2019, and the overtime rule for civil servants in 1353/2025. Enter each in the law register with a class. Documents only | No | A planning session reads; counsel for anything left at class 3 |
 | 1 | W1 and W2: the shared limits service, the weekly check on a request, the literal replaced by the row | No | Opus review: it changes which requests are refused, and payroll reads the same code |
 | 2 | W3: the Overtime page shows who is over a limit, and HR is told once a week per person | No | Sonnet, then a review of the diff |
 | 3 | W5: the young-worker rows, the refusal, the payroll check, the profile line, the age check on update and import. Waits for PR 0 | **Yes** (rows are seeded by a migration) | **Opus plan first**, Opus review after |
