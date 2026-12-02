@@ -14,7 +14,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 import {
   ChartLegend,
   axisProps,
@@ -22,6 +26,7 @@ import {
   lineTooltipProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import {
   leaveTypeName,
@@ -111,6 +116,7 @@ export function LeaveCharts({ balances }: { balances: LeaveBalance[] }) {
   const { t, locale } = useT();
   const { calendar, timeZone } = useDateFormatters();
   const approved = useMyApprovedLeave();
+  const motion = useSeriesMotion();
   const daysUnit = t("common.days", "days");
 
   const byType = balances
@@ -164,34 +170,37 @@ export function LeaveCharts({ balances }: { balances: LeaveBalance[] }) {
                 rows={byType}
               />
             ) : (
-              <ResponsiveContainer
-                width="100%"
-                height={Math.max(200, byType.length * 36)}
-              >
-                <BarChart
-                  data={byType}
-                  layout="vertical"
-                  margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
-                  barCategoryGap={8}
+              <ChartPicture>
+                <ResponsiveContainer
+                  width="100%"
+                  height={Math.max(200, byType.length * 36)}
                 >
-                  <CartesianGrid {...gridProps} horizontal={false} vertical />
-                  <XAxis type="number" {...axisProps} />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    {...axisProps}
-                    width={120}
-                  />
-                  <Tooltip {...tooltipProps} />
-                  <Bar
-                    dataKey="days"
-                    name={t("leave_page.days_taken", "Days taken")}
-                    fill={seriesColor(1)}
-                    radius={[0, 6, 6, 0]}
-                    maxBarSize={22}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+                  <BarChart
+                    data={byType}
+                    layout="vertical"
+                    margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
+                    barCategoryGap={8}
+                  >
+                    <CartesianGrid {...gridProps} horizontal={false} vertical />
+                    <XAxis type="number" {...axisProps} />
+                    <YAxis
+                      type="category"
+                      dataKey="name"
+                      {...axisProps}
+                      width={120}
+                    />
+                    <Tooltip {...tooltipProps} />
+                    <Bar
+                      dataKey="days"
+                      name={t("leave_page.days_taken", "Days taken")}
+                      fill={seriesColor(1)}
+                      radius={[0, 6, 6, 0]}
+                      maxBarSize={22}
+                      {...motion}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartPicture>
             )
           }
         </ChartCard>
@@ -215,28 +224,31 @@ export function LeaveCharts({ balances }: { balances: LeaveBalance[] }) {
             ) : (
               <div className="flex flex-col items-center gap-6 sm:flex-row">
                 <div className="relative h-52 w-52 shrink-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={[
-                          { name: usedLabel, value: used },
-                          { name: remainingLabel, value: remaining },
-                        ]}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={62}
-                        outerRadius={90}
-                        paddingAngle={2}
-                        strokeWidth={0}
-                      >
-                        <Cell fill={seriesColor(1)} />
-                        <Cell
-                          fill={`color-mix(in srgb, ${seriesColor(1)} 30%, transparent)`}
-                        />
-                      </Pie>
-                      <Tooltip {...tooltipProps} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <ChartPicture className="h-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={[
+                            { name: usedLabel, value: used },
+                            { name: remainingLabel, value: remaining },
+                          ]}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={62}
+                          outerRadius={90}
+                          paddingAngle={2}
+                          strokeWidth={0}
+                          {...motion}
+                        >
+                          <Cell fill={seriesColor(1)} />
+                          <Cell
+                            fill={`color-mix(in srgb, ${seriesColor(1)} 30%, transparent)`}
+                          />
+                        </Pie>
+                        <Tooltip {...tooltipProps} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </ChartPicture>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-2xl font-semibold tabular-nums text-foreground">
                       {remaining}
@@ -286,36 +298,39 @@ export function LeaveCharts({ balances }: { balances: LeaveBalance[] }) {
                 }))}
               />
             ) : (
-              <ResponsiveContainer width="100%" height={240}>
-                <LineChart
-                  data={perMonth}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                >
-                  <CartesianGrid {...gridProps} />
-                  <XAxis
-                    dataKey="key"
-                    {...axisProps}
-                    tickFormatter={shortMonth}
-                  />
-                  <YAxis {...axisProps} width={36} />
-                  <Tooltip
-                    {...lineTooltipProps}
-                    labelFormatter={(key) => {
-                      const m = perMonth.find((row) => row.key === key);
-                      return m ? monthName(m.month) : String(key);
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="days"
-                    name={leaveDays}
-                    stroke={seriesColor(1)}
-                    strokeWidth={2.25}
-                    dot={{ r: 3, strokeWidth: 0, fill: seriesColor(1) }}
-                    activeDot={{ r: 5, strokeWidth: 0 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <ChartPicture>
+                <ResponsiveContainer width="100%" height={240}>
+                  <LineChart
+                    data={perMonth}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid {...gridProps} />
+                    <XAxis
+                      dataKey="key"
+                      {...axisProps}
+                      tickFormatter={shortMonth}
+                    />
+                    <YAxis {...axisProps} width={36} />
+                    <Tooltip
+                      {...lineTooltipProps}
+                      labelFormatter={(key) => {
+                        const m = perMonth.find((row) => row.key === key);
+                        return m ? monthName(m.month) : String(key);
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="days"
+                      name={leaveDays}
+                      stroke={seriesColor(1)}
+                      strokeWidth={2.25}
+                      dot={{ r: 3, strokeWidth: 0, fill: seriesColor(1) }}
+                      activeDot={{ r: 5, strokeWidth: 0 }}
+                      {...motion}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </ChartPicture>
             )
           }
         </ChartCard>

@@ -131,16 +131,18 @@ export function KioskPinCard({ employee }: { employee: Employee }) {
                 aria-invalid={error !== null}
                 aria-describedby="kiosk-pin-help"
               />
-              <p
-                id="kiosk-pin-help"
-                className={
-                  error
-                    ? "mt-1 text-xs text-destructive"
-                    : "mt-1 text-xs text-muted-foreground"
-                }
-              >
-                {error ?? t("kiosk_pin.hint", "Four to six digits.")}
-              </p>
+              {/* The alert region stays mounted, so a refused PIN arrives as
+                  text inside it and is announced. */}
+              <div id="kiosk-pin-help" className="mt-1 text-xs">
+                <div role="alert" className="text-destructive">
+                  {error}
+                </div>
+                {!error && (
+                  <p className="text-muted-foreground">
+                    {t("kiosk_pin.hint", "Four to six digits.")}
+                  </p>
+                )}
+              </div>
             </div>
             <DialogFooter>
               <Button

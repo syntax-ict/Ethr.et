@@ -11,7 +11,11 @@ import {
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
-import { ChartCard, ChartTable } from "@/components/dashboard/chart-card";
+import {
+  ChartCard,
+  ChartPicture,
+  ChartTable,
+} from "@/components/dashboard/chart-card";
 import { Heatmap, HeatmapTable } from "@/components/dashboard/heatmap";
 import {
   ChartLegend,
@@ -19,6 +23,7 @@ import {
   gridProps,
   seriesColor,
   tooltipProps,
+  useSeriesMotion,
 } from "@/components/dashboard/chart-theme";
 import { useShiftCoverage, type ShiftCoverageRow } from "@/features/shifts/api";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -44,6 +49,7 @@ export function ShiftCoverageCharts() {
   // the left, where upright bars would overlap their labels.
   const narrow = useMediaQuery("(max-width: 479px)");
   const query = useShiftCoverage();
+  const motion = useSeriesMotion();
 
   const shiftName = (row: ShiftCoverageRow) => localizedName(row, locale);
   const hoursLabel = (value: number) =>
@@ -187,74 +193,81 @@ export function ShiftCoverageCharts() {
                         color: s.color,
                       }))}
                     />
-                    <ResponsiveContainer
-                      width="100%"
-                      height={
-                        narrow ? Math.max(200, hoursData.length * 44) : 240
-                      }
-                    >
-                      <BarChart
-                        data={hoursData}
-                        layout={narrow ? "vertical" : "horizontal"}
-                        margin={
-                          narrow
-                            ? { top: 0, right: 16, left: 0, bottom: 0 }
-                            : { top: 4, right: 8, left: 0, bottom: 0 }
+                    <ChartPicture>
+                      <ResponsiveContainer
+                        width="100%"
+                        height={
+                          narrow ? Math.max(200, hoursData.length * 44) : 240
                         }
-                        barGap={2}
                       >
-                        <CartesianGrid
-                          {...gridProps}
-                          horizontal={!narrow}
-                          vertical={narrow}
-                        />
-                        {narrow ? (
-                          <>
-                            <XAxis
-                              type="number"
-                              {...axisProps}
-                              tickFormatter={hoursLabel}
-                            />
-                            <YAxis
-                              type="category"
-                              dataKey="name"
-                              {...axisProps}
-                              width={104}
-                            />
-                          </>
-                        ) : (
-                          <>
-                            <XAxis dataKey="name" {...axisProps} interval={0} />
-                            <YAxis
-                              {...axisProps}
-                              tickFormatter={hoursLabel}
-                              width={48}
-                            />
-                          </>
-                        )}
-                        <Tooltip
-                          {...tooltipProps}
-                          formatter={(value) => hoursLabel(Number(value))}
-                        />
-                        {series.map((s, index) => (
-                          <Bar
-                            key={s.key}
-                            dataKey={s.key}
-                            name={s.label}
-                            stackId="hours"
-                            fill={s.color}
-                            radius={
-                              index === series.length - 1
-                                ? narrow
-                                  ? [0, 4, 4, 0]
-                                  : [4, 4, 0, 0]
-                                : 0
-                            }
-                            maxBarSize={narrow ? 22 : 40}
+                        <BarChart
+                          data={hoursData}
+                          layout={narrow ? "vertical" : "horizontal"}
+                          margin={
+                            narrow
+                              ? { top: 0, right: 16, left: 0, bottom: 0 }
+                              : { top: 4, right: 8, left: 0, bottom: 0 }
+                          }
+                          barGap={2}
+                        >
+                          <CartesianGrid
+                            {...gridProps}
+                            horizontal={!narrow}
+                            vertical={narrow}
                           />
-                        ))}
-                      </BarChart>
-                    </ResponsiveContainer>
+                          {narrow ? (
+                            <>
+                              <XAxis
+                                type="number"
+                                {...axisProps}
+                                tickFormatter={hoursLabel}
+                              />
+                              <YAxis
+                                type="category"
+                                dataKey="name"
+                                {...axisProps}
+                                width={104}
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <XAxis
+                                dataKey="name"
+                                {...axisProps}
+                                interval={0}
+                              />
+                              <YAxis
+                                {...axisProps}
+                                tickFormatter={hoursLabel}
+                                width={48}
+                              />
+                            </>
+                          )}
+                          <Tooltip
+                            {...tooltipProps}
+                            formatter={(value) => hoursLabel(Number(value))}
+                          />
+                          {series.map((s, index) => (
+                            <Bar
+                              key={s.key}
+                              dataKey={s.key}
+                              name={s.label}
+                              stackId="hours"
+                              fill={s.color}
+                              radius={
+                                index === series.length - 1
+                                  ? narrow
+                                    ? [0, 4, 4, 0]
+                                    : [4, 4, 0, 0]
+                                  : 0
+                              }
+                              maxBarSize={narrow ? 22 : 40}
+                              {...motion}
+                            />
+                          ))}
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartPicture>
                   </div>
                 )
               }

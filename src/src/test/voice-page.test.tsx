@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
@@ -75,6 +81,32 @@ describe("Voice page", () => {
         comment: "Long shifts",
       }),
     );
+  });
+
+  it("the pulse faces are one tab stop and the arrow key moves and checks the next", async () => {
+    renderPage();
+
+    const group = await screen.findByRole("radiogroup", {
+      name: /how was work for you this week/i,
+    });
+    fireEvent.click(within(group).getByRole("radio", { name: "Good" }));
+
+    // Radix checks the option that receives focus only while the arrow key is
+    // still down, so hold it for the length of the check (see lifecycle-tab).
+    const good = within(group).getByRole("radio", { name: "Good" });
+    fireEvent.keyDown(good, { key: "ArrowRight" });
+    await waitFor(() =>
+      expect(within(group).getByRole("radio", { name: "Great" })).toBeChecked(),
+    );
+    fireEvent.keyUp(document.activeElement ?? good, { key: "ArrowRight" });
+    expect(
+      within(group).getByRole("radio", { name: "Good" }),
+    ).not.toBeChecked();
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .filter((r) => r.tabIndex === 0),
+    ).toHaveLength(1);
   });
 
   it("shows an anonymous reporter their code, once", async () => {

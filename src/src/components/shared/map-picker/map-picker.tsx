@@ -243,7 +243,11 @@ export function MapPicker({
           {t("map_picker.use_here", "Use my current location")}
         </Button>
       </div>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      {/* Stays mounted so the location result arrives inside a live region;
+          `empty:mb-0` keeps it from adding a gap while it is empty. */}
+      <div role="status" className="empty:mb-0">
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -316,6 +320,13 @@ export function MapPicker({
               )}
             </Button>
           </div>
+          {/* Only the empty case is announced: reading every place name aloud
+              on each search would be noise. The visible list is unchanged. */}
+          <p role="status" className="sr-only">
+            {hits !== null && hits.length === 0
+              ? t("map_picker.no_results", "Nothing found.")
+              : ""}
+          </p>
           {hits !== null && (
             <ul className="mt-1 max-h-40 overflow-y-auto rounded-md border border-border text-xs">
               {hits.length === 0 ? (

@@ -5,6 +5,7 @@ import { Languages, Monitor, Moon, Smartphone, Sun } from "lucide-react";
 import { useT } from "@/lib/i18n/useT";
 import { ScopedLocaleProvider } from "@/lib/i18n/route-locale";
 import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type {
   TenantBrand,
   TenantLanding,
@@ -15,6 +16,8 @@ import { PortalView } from "@/features/auth/components/portal-view";
 // quiet-on-error: a preview of the public portal, which itself renders without its feed on failure; the preview shows exactly that.
 
 const WIDTHS = { phone: 375, desktop: 1280 } as const;
+
+const PREVIEW_ITEM = "h-8 gap-1.5 px-2.5 text-xs";
 
 /**
  * The portal as it will render, from the form being edited: the same
@@ -61,106 +64,66 @@ export function PortalPreview({
     return () => observer.disconnect();
   }, [width]);
 
-  const segment = (active: boolean) =>
-    cn(
-      "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-      active
-        ? "bg-background text-foreground shadow-xs"
-        : "text-muted-foreground hover:text-foreground",
-    );
-
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {t("settings.branding_preview", "Preview")}
         </p>
-        <div
-          role="radiogroup"
+        <RadioGroup
+          variant="segmented"
           aria-label={t("settings.preview_width", "Preview width")}
-          className="inline-flex rounded-lg border bg-muted/40 p-0.5"
+          value={width}
+          onValueChange={(next) => {
+            if (next === "phone" || next === "desktop") setWidth(next);
+          }}
         >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={width === "phone"}
-            className={segment(width === "phone")}
-            onClick={() => setWidth("phone")}
-          >
+          <RadioGroupItem value="phone" className={PREVIEW_ITEM}>
             <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
             {t("settings.preview_phone", "Phone")}
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={width === "desktop"}
-            className={segment(width === "desktop")}
-            onClick={() => setWidth("desktop")}
-          >
+          </RadioGroupItem>
+          <RadioGroupItem value="desktop" className={PREVIEW_ITEM}>
             <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
             {t("settings.preview_desktop", "Desktop")}
-          </button>
-        </div>
-        <div
-          role="radiogroup"
+          </RadioGroupItem>
+        </RadioGroup>
+        <RadioGroup
+          variant="segmented"
           aria-label={t("settings.preview_theme", "Preview theme")}
-          className="inline-flex rounded-lg border bg-muted/40 p-0.5"
+          value={dark ? "dark" : "light"}
+          onValueChange={(next) => {
+            if (next === "light" || next === "dark") setDark(next === "dark");
+          }}
         >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={!dark}
-            className={segment(!dark)}
-            onClick={() => setDark(false)}
-          >
+          <RadioGroupItem value="light" className={PREVIEW_ITEM}>
             <Sun className="h-3.5 w-3.5" aria-hidden="true" />
             {t("settings.preview_light", "Light")}
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={dark}
-            className={segment(dark)}
-            onClick={() => setDark(true)}
-          >
+          </RadioGroupItem>
+          <RadioGroupItem value="dark" className={PREVIEW_ITEM}>
             <Moon className="h-3.5 w-3.5" aria-hidden="true" />
             {t("settings.preview_dark", "Dark")}
-          </button>
-        </div>
-        <div
-          role="radiogroup"
+          </RadioGroupItem>
+        </RadioGroup>
+        <RadioGroup
+          variant="segmented"
           aria-label={t("settings.preview_language", "Preview language")}
-          className="inline-flex rounded-lg border bg-muted/40 p-0.5"
+          value={locale}
+          onValueChange={(next) => {
+            if (next === "en" || next === "am" || next === "om")
+              setLocale(next);
+          }}
         >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={locale === "en"}
-            className={segment(locale === "en")}
-            onClick={() => setLocale("en")}
-          >
+          <RadioGroupItem value="en" className={PREVIEW_ITEM}>
             <Languages className="h-3.5 w-3.5" aria-hidden="true" />
             English
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={locale === "am"}
-            className={segment(locale === "am")}
-            onClick={() => setLocale("am")}
-          >
+          </RadioGroupItem>
+          <RadioGroupItem value="am" className={PREVIEW_ITEM}>
             አማርኛ
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={locale === "om"}
-            className={segment(locale === "om")}
-            onClick={() => setLocale("om")}
-          >
+          </RadioGroupItem>
+          <RadioGroupItem value="om" className={PREVIEW_ITEM}>
             Afaan Oromoo
-          </button>
-        </div>
+          </RadioGroupItem>
+        </RadioGroup>
       </div>
 
       <div

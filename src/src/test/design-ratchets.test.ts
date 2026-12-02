@@ -136,11 +136,10 @@ import en from "@/lib/i18n/locales/en.json";
  *    `docs/audit/WEB-INTERFACE-GUIDELINES-2026-11-18.md`). One value among a
  *    few is `RadioGroup variant="segmented"` (`variant="cards"` for bordered
  *    cards); panels below a list are `Tabs`.
- *    21 across 15 files on 2026-12-02, 14 across 8 after the first batch. The
- *    eight are the next batch: `login/otp/otp-form.tsx` (sign-in changes only
- *    by the owner's decision), `attendance/mobile/page.tsx` (the punch screen),
- *    `voice/page.tsx` and `voice/insights/page.tsx`, `settings/users/page.tsx`,
- *    `landing-card.tsx`, `portal-preview.tsx` (7) and `industry-config-step.tsx`.
+ *    21 across 15 files on 2026-12-02, 14 after the first batch, 2 after the
+ *    second. The 2: `login/otp/otp-form.tsx` (sign-in changes only by the
+ *    owner's decision) and `attendance/mobile/page.tsx` (the punch screen's
+ *    check-in and check-out toggle).
  */
 
 const SRC = join(process.cwd(), "src");
@@ -375,7 +374,7 @@ const CEILINGS = {
   rawFieldError: 66,
   tintedCallouts: 13,
   bareLabel: 1,
-  handBuiltRadio: 14,
+  handBuiltRadio: 2,
 };
 
 /** `role="radio"` and `role="tab"` written by hand, as plain text. */
