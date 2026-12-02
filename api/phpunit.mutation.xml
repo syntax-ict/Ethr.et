@@ -11,6 +11,16 @@
         attendance and payroll arithmetic, because Pest in parallel mode takes a
         single path. tests/Feature/Reports is here because the timesheet
         outputs (grid, workbook, PDF) are tested there and read TimesheetLedger. Everything below the testsuite is phpunit.xml's, unchanged.
+
+        Test files outside those directories are named with a prefix and a
+        suffix on a directory element, never with a file element. The mutation
+        plugin's first pass is a serial Pest run, and a serial Pest run collects
+        none of the file elements of a suite that also has directory elements
+        (measured 2026-12-02: 0 of the 7 files that were listed this way, 102
+        tests, while a parallel run found them), so those tests judged no
+        mutant. A prefix is exact where a suffix is not: the suffix
+        ShiftEngineTest.php also matches SplitShiftEngineTest.php, which PHPUnit
+        warns about as a file added twice. MutationSuiteCollectionTest pins this.
     -->
     <testsuites>
         <testsuite name="AttendanceMutation">
@@ -18,13 +28,18 @@
             <directory>tests/Feature/Payroll</directory>
             <directory>tests/Feature/Reports</directory>
             <directory>tests/Unit</directory>
-            <file>tests/Feature/AttendanceEngineTest.php</file>
-            <file>tests/Feature/NightShiftAttendanceTest.php</file>
-            <file>tests/Feature/AttendanceTenantClockTest.php</file>
-            <file>tests/Feature/AttendanceTenantTimezoneTest.php</file>
-            <file>tests/Feature/ShiftEngineTest.php</file>
-            <file>tests/Feature/ShiftRotationMatchingTest.php</file>
-            <file>tests/Feature/PayrollOvertimeTest.php</file>
+            <directory prefix="AttendanceEngineTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="NightShiftAttendanceTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="AttendanceTenantClockTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="AttendanceTenantTimezoneTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="ShiftEngineTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="ShiftRotationMatchingTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="PayrollOvertimeTest" suffix=".php">tests/Feature</directory>
+            <directory>tests/Feature/Shift</directory>
+            <directory prefix="ShiftRotationTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="ShiftRotationApiTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="ShiftAssignmentManagementTest" suffix=".php">tests/Feature</directory>
+            <directory prefix="ShiftCoverageTest" suffix=".php">tests/Feature</directory>
         </testsuite>
     </testsuites>
     <source>
