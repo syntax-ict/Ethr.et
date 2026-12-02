@@ -155,8 +155,11 @@ final class CaseAdapter
         $dates = array_values(array_unique(array_map(Calendar::date(...), $dates)));
         sort($dates);
 
-        // AR-ABS-05: attendance is recorded when a second person or this one has a record.
-        $organisationRecords = ! empty($setup['peer']) || $records !== [];
+        // AR-ABS-05: attendance is recorded in the period when a second person or this one has a record there.
+        // A peer dated outside the days read is recorded outside the period and does not count.
+        $peer = $setup['peer'] ?? null;
+        $peerInPeriod = $peer === true || (is_string($peer) && in_array(Calendar::date($peer), $dates, true));
+        $organisationRecords = $peerInPeriod || $records !== [];
 
         $traces = [];
         $classes = [];
