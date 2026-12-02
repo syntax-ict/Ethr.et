@@ -65,6 +65,7 @@ import { saveBlob, saveCsv } from "@/lib/utils/csv-export";
 import { XLSX_MIME } from "@/features/onboarding/v2/xlsx-grid";
 import { branchesApi, departmentsApi } from "@/features/organization/api";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
+import { usePageWithinRange } from "@/components/shared/pagination-controls";
 import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -245,6 +246,10 @@ export default function EmployeesPage() {
     sort,
     ...listFilters,
   });
+  // The empty state replaces the table's own pager, so a page past the end
+  // (a stale ?page=5) is stepped back here; until the list is fetched again
+  // it reads as loading, not as "no employees yet".
+  const pastEnd = usePageWithinRange(data?.meta, setPage);
 
   // It sent only the search, so a list filtered to one department exported
   // every department.
@@ -691,7 +696,7 @@ export default function EmployeesPage() {
           data={data?.data ?? []}
           meta={data?.meta}
           getRowId={(row) => row.public_id}
-          isLoading={isLoading}
+          isLoading={isLoading || pastEnd}
           isError={isError}
           onRetry={() => refetch()}
           sorting={sorting}

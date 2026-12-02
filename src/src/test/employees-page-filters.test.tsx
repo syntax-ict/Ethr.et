@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -29,7 +29,10 @@ const page = (data: unknown[]) => ({
 /** Every list request the page made, as its query string. */
 let listQueries: URLSearchParams[] = [];
 
-function renderAt(search: string) {
+function renderAt(
+  search: string,
+  respond: (params: URLSearchParams) => unknown = () => page([buildEmployee()]),
+) {
   window.history.replaceState(null, "", `/employees${search}`);
   listQueries = [];
   server.use(
@@ -47,7 +50,7 @@ function renderAt(search: string) {
     http.get("*/api/v1/employees", ({ request }) => {
       const params = new URL(request.url).searchParams;
       if (params.get("per_page") === "25") listQueries.push(params);
-      return HttpResponse.json(page([buildEmployee()]));
+      return HttpResponse.json(respond(params) as Record<string, unknown>);
     }),
     http.get("*/api/v1/organization/departments", () =>
       HttpResponse.json(page([{ public_id: "D1", name: "Engineering" }])),
@@ -68,8 +71,46 @@ function renderAt(search: string) {
 
 const lastQuery = () => listQueries[listQueries.length - 1];
 
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+});
+
 afterEach(() => {
   window.history.replaceState(null, "", "/");
+});
+
+// The empty state replaces the table and its pager, so the pager's own
+// "past the end" safeguard never ran and ?page=5 stayed under "No employees".
+describe("Employees list past its last page", () => {
+  it("asks again for page 1 and drops ?page= from the address", async () => {
+    renderAt("?page=5", (params) =>
+      params.get("page") === "5"
+        ? {
+            data: [],
+            meta: { current_page: 5, last_page: 1, per_page: 25, total: 13 },
+            links: { first: null, last: null, prev: null, next: null },
+          }
+        : page([buildEmployee()]),
+    );
+
+    await screen.findByText("Abebe Kebede");
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(listQueries.some((q) => q.get("page") === "5")).toBe(true);
+    expect(lastQuery().get("page")).toBe("1");
+    expect(screen.queryByText(/no employees found/i)).not.toBeInTheDocument();
+  });
+
+  it("leaves a filter with no matches on its empty state", async () => {
+    renderAt("?q=zzz", () => ({
+      data: [],
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 },
+      links: { first: null, last: null, prev: null, next: null },
+    }));
+
+    await waitFor(() => expect(lastQuery()).toBeDefined());
+    expect(await screen.findByText(/no employees found/i)).toBeInTheDocument();
+    expect(window.location.search).toBe("?q=zzz");
+  });
 });
 
 // Filters lived in component state, and the list offered no status,

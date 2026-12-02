@@ -8,7 +8,10 @@ import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { EmployeeAvatar } from "@/components/shared/employee-avatar";
 import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  PaginationControls,
+  usePageWithinRange,
+} from "@/components/shared/pagination-controls";
 import { useDirectory } from "@/features/directory/api";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
 import { useQueryPage } from "@/lib/hooks/useQueryPage";
@@ -25,6 +28,8 @@ export default function DirectoryPage() {
   const [page, setPage] = useQueryPage();
 
   const query = useDirectory({ search, page, per_page: 50 });
+
+  usePageWithinRange(query.data?.meta, setPage);
 
   const entries = query.data?.data ?? [];
 
