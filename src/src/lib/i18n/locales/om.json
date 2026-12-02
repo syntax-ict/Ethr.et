@@ -6997,6 +6997,8 @@
   "shifts_page.active": "Hojii irra",
   "shifts_page.active_desc": "Shiftiiwwan hojii ala ta'an galmee argamaa wajjin hin walsimsiifaman",
   "shifts_page.after_break": "yeroo boqonnaa daqiiqaa :count booda",
+  "shifts_page.after_break_and_gap": "yeroo boqonnaa daqiiqaa :break fi yeroo gidduu kaffaltii hin qabne daqiiqaa :gap booda",
+  "shifts_page.after_gap": "yeroo gidduu kaffaltii hin qabne daqiiqaa :count booda",
   "shifts_page.assignment_plural": "ramaddiiwwan",
   "shifts_page.assignment_singular": "ramaddii",
   "shifts_page.assignments": "Ramaddiiwwan",

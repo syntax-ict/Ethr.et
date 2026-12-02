@@ -213,6 +213,52 @@ describe("Shifts page", () => {
     );
   });
 
+  describe("worked-hours preview in the shift dialog", () => {
+    async function openCreate() {
+      serve();
+      const user = userEvent.setup();
+      renderPage(<ShiftsPage />);
+      await screen.findByText("Morning");
+      await user.click(screen.getByRole("button", { name: /New Shift/ }));
+      const dialog = await screen.findByRole("dialog");
+      return { user, dialog };
+    }
+
+    it("names only the break while the second segment is off", async () => {
+      const { dialog } = await openCreate();
+
+      expect(within(dialog).getByText(/Worked:/).textContent).toContain(
+        "8h (after a 60 min break)",
+      );
+    });
+
+    it("names the unpaid gap when there is no break", async () => {
+      const { user, dialog } = await openCreate();
+
+      await user.click(
+        within(dialog).getByRole("switch", { name: /Second segment/ }),
+      );
+      await user.clear(within(dialog).getByLabelText("Break length"));
+      await user.type(within(dialog).getByLabelText("Break length"), "0");
+
+      expect(within(dialog).getByText(/Worked:/).textContent).toContain(
+        "8h (after a 60 min unpaid gap)",
+      );
+    });
+
+    it("names both the break and the unpaid gap", async () => {
+      const { user, dialog } = await openCreate();
+
+      await user.click(
+        within(dialog).getByRole("switch", { name: /Second segment/ }),
+      );
+
+      expect(within(dialog).getByText(/Worked:/).textContent).toContain(
+        "7h (after a 60 min break and a 60 min unpaid gap)",
+      );
+    });
+  });
+
   it("shows shift times as HH:MM, not as the column's HH:MM:SS", async () => {
     serve();
     renderPage(<ShiftsPage />);
