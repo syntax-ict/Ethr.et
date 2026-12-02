@@ -167,7 +167,7 @@ describe("checks before approval", () => {
       ),
     ).toHaveTextContent("360.00 ETB in all");
     expect(
-      screen.getByText(/stays on the loan or cost-sharing balance/),
+      screen.getByText(/The rest stays on the balance/),
     ).toBeInTheDocument();
     expect(screen.getByRole("listitem")).toHaveTextContent(
       "360.00 ETB not taken (loan 360.00 ETB, cost sharing 0.00 ETB)",

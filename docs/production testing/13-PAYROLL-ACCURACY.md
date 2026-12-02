@@ -188,7 +188,7 @@ Counted in `api/tests/Accuracy/Payroll/cases/` on 2026-12-01. Five cases were ad
 | On Undecided rules, compared except the withheld fields | 5: GP-PAG-003, GP-PAG-008, GP-PEN-007, GP-PRO-009, GP-RUN-003 |
 | Run level (`run` is `approve`) | 9 |
 | Stated expected values, over 239 employee entries | 3,930 |
-| Register rules, and rules cited by at least one case | 117 and 89 |
+| Register rules, and rules cited by at least one case | 128 and 89 |
 | Cited rules by state | 45 Decided, 37 Implemented, 7 Undecided |
 
 By file: `alw` 9, `cs` 8, `floor` 4, `format` 1, `late` 12, `leave` 6, `loan` 6, `ot` 8, `pag` 9, `pen` 9, `pro` 11, `run` 3, `sal` 8, `sick` 5, `tax` 15. The file names are the themes of the rule ids: allowances, cost sharing, lateness, unpaid leave, loans, overtime, Pagume, pension, proration, run and bank file, salary, sick leave, income tax.
@@ -330,7 +330,7 @@ Built from the case files and the register on 2026-11-28, in the register's orde
 | PYR-BANK-05 | Undecided | on an Undecided rule: GP-RUN-003 | `cases/run.php` |
 | PYR-BANK-06 | Undecided | on an Undecided rule: GP-RUN-003 | `cases/run.php` |
 
-Rules with no case, from the table: 28 of 117. Fifteen are Decided rules that are exempt with a reason: refusals (PYR-PER-02, PYR-LEAVE-04, PYR-SICK-04, PYR-CS-02, PYR-RUN-02, PYR-BANK-01), run lifecycle (PYR-RUN-04 to PYR-RUN-06), a stored label (PYR-PER-05), an organisation's own tax ladder (PYR-TAX-05), absences that move no money (PYR-ABS-01), flags (PYR-OT-05), PYR-RUN-01 (checked by the preview check, which is a persistence check) and PYR-RST-04 (a restated figure, now read from the payslip PDF by the restated checks, not by a golden case). Twelve are Implemented with no case yet: PYR-PER-04, PYR-PER-06, PYR-SAL-08, PYR-RATE-03, PYR-ALW-06, PYR-TAX-06, PYR-PEN-04, PYR-PEN-06, PYR-PEN-13, PYR-LOAN-06, PYR-RUN-03 and PYR-RUN-07. One is Undecided with no case: PYR-PEN-14.
+Rules with no case, from the table: 39 of 128 (28 of 117, and the 11 rows added on 2026-12-01). Fifteen are Decided rules that are exempt with a reason: refusals (PYR-PER-02, PYR-LEAVE-04, PYR-SICK-04, PYR-CS-02, PYR-RUN-02, PYR-BANK-01), run lifecycle (PYR-RUN-04 to PYR-RUN-06), a stored label (PYR-PER-05), an organisation's own tax ladder (PYR-TAX-05), absences that move no money (PYR-ABS-01), flags (PYR-OT-05), PYR-RUN-01 (checked by the preview check, which is a persistence check) and PYR-RST-04 (a restated figure, now read from the payslip PDF by the restated checks, not by a golden case). Twelve are Implemented with no case yet: PYR-PER-04, PYR-PER-06, PYR-SAL-08, PYR-RATE-03, PYR-ALW-06, PYR-TAX-06, PYR-PEN-04, PYR-PEN-06, PYR-PEN-13, PYR-LOAN-06, PYR-RUN-03 and PYR-RUN-07. One is Undecided with no case: PYR-PEN-14. The eleven rows added on 2026-12-01 from the payroll-parts mutation triage have no golden case: eight Implemented (PYR-ALW-08, PYR-OT-06, PYR-PEN-16, PYR-PEN-17, PYR-PEN-18, PYR-CS-08, PYR-CS-09, PYR-ROUND-06), pinned instead by the unit tests of #996 where a unit test reaches them, and three Undecided (PYR-ALW-09, PYR-CS-10, PYR-ROUND-07).
 
 ## 12. What the cases do not cover
 
