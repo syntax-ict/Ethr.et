@@ -21,6 +21,41 @@ by hand from the law and do not move at all.
 | 2026-11-04 | A fixed allowance is paid for the days of the period the person was employed, as basic is: a hire on the 25th of a 31-day month gets 7/31 of it. It was paid in full. Percentage allowances already followed prorated basic; unpaid leave reduces neither | 1.5 (no new field: each allowance line's `amount_cents` is the prorated amount) | Anyone who joined or left during a period while a fixed allowance applied: that allowance falls to their share of the period. Everyone else is unchanged | Owner decision 2026-11-04 (A-Z review D-F3) | none moved; new test in `PayrollAllowanceTest` |
 | 2026-11-04 | Unpaid leave that runs past the period edge counts the person's own scheduled working days (rotation, then shift, then the organisation's week) instead of the organisation's week | unchanged | People whose schedule differs from the organisation's week, with unpaid leave crossing the period start or end: a Saturday shift is now deducted for Saturdays, a four-day shift no longer for its rest day. Leave inside the period was already deducted by the request's own day count, which now uses the same rule when filed | A-Z review E-06, decided 2026-11-04 | none: G1 to G8 and C1 to C6 have no such leave |
 | 2026-11-06 | Sick leave follows Labour Proclamation Art. 85: within twelve months of the first day of sickness, the first month is paid in full, the next two at half the daily rate and the last three not at all; a request past six months is refused. A month is `payroll.working_days_per_month` of the person's working days, so a month of sick leave costs exactly a month's basic. It was one paid bucket of 30 days | 1.7 (new step `sick_leave`) | Anyone with more than a month of sick leave within twelve months: their pay falls by half the daily rate per half-pay day and the full rate per unpaid day. Sick leave of a month or less is unchanged, as is everyone else | A-Z review E-08, decided 2026-11-04; the counting rules (working days, the period anchored on the first sick day) want the accountant's confirmation | none: G1 to G8 and C1 to C6 have no sick leave; `SickLeaveArt85Test` added |
+| 2026-12-01 | Unpaid leave, sick leave and lateness are each rounded once, half up, from the monthly basic: `Cents::mulDiv(basic, thousandths, working days × 1000)` and `Cents::mulDiv(minutes, basic, working days × hours per day × 60)`. They took the rounded daily rate and rounded again, so a deduction could be a cent or more off (up to half a cent a day) | 1.12 (`deduction_rounding` = `once_from_monthly`; `daily_rate_cents` stays as a display figure) | Anyone with unpaid leave, half-pay or unpaid sick days or deducted lateness whose monthly basic does not divide exactly by the working days: their deduction moves by up to a cent for each day, and basic, tax, pension and net follow. At basic 10,000.00 and 22 working days: 3 days of unpaid leave 136,365 to 136,364, 3 half-pay sick days 68,183 to 68,182, 240 minutes 22,728 to 22,727. Released runs are frozen (`payroll_entries_amounts_frozen`); a reprocess uses today's rules (PYR-RUN-04) | Ruled by the owner through the development session on 2026-12-01 after an independent review (PYR-ROUND-04, ROUND-05); no accountant has signed | GP-LEAVE-005, GP-LEAVE-006, GP-SICK-005, GP-LATE-007, GP-LATE-011; SickLeaveArt85Test, PayrollUnpaidLeaveTest |
+| 2026-12-01 | The one-third lateness ceiling is a third of the monthly basic in force for the period, not of the basic left after proration and leave, and lateness is never more than the basic left. The old base made a joiner's or leaver's ceiling small, and nothing stopped a ceiling above the basic left, which would have made basic and pension negative | 1.12 (`ceiling_base` = `monthly_basic`, `limited_to_basic_left`; `third_of_basic_cents` keeps its name and now holds a third of the monthly basic) | Organisations that switched lateness deductions on, for people who joined or left in the period or took leave, and for anyone with a loan or cost sharing close to the old ceiling: the ceiling rises, so more of the decided lateness is deducted. A late joiner can no longer go below 0. The register example: lateness 2,359 to 5,495 cents | Ruled by the owner through the development session on 2026-12-01 after an independent review (PYR-LATE-06); no accountant has signed | GP-LATE-007, GP-LATE-012 |
+| 2026-12-01 | Net pay is never below zero. Tax and employee pension are never reduced; cost sharing, then loans, are taken only as far as net stays at 0 or more, loans are cut first and the newest first, and what is not taken stays on the balance (no catch-up, the loan runs longer). The payslip and the pre-approval checks say what was not taken. The one-third limit is not applied to loans or cost sharing (Art. 59(2) of Proclamation 1156/2019, written consent). The engine had no floor and wrote a negative net and a negative bank amount | 1.12 (per loan `due_cents`, `not_taken_cents`; `loan_deductions` and `cost_sharing` carry `not_taken_cents` and `not_taken_reason` = `net_pay_floor`; `net_calculation` carries the total) | Anyone whose loan instalment and cost sharing together were more than gross less tax and pension, including a person hired after the period with a loan (PYR-PRO-04): their loan or cost sharing deduction falls to what net can give, their balance falls less, and their net is 0 instead of negative. The register example: net −36,000 to 0 cents, loan 300,000 to 264,000. Production read-only SQL for how many payslips this touches is the lead's, before deploy | Ruled by the owner through the development session on 2026-12-01 after an independent review (PYR-NET-02); no accountant has signed | GP-LOAN-005, GP-FLOOR-001 to GP-FLOOR-004; NetPayFloorTest; PayrollCharacterisationTest C5 |
+
+## Also in calculation log 1.12 (2026-12-01)
+
+- The run register's lateness ceiling banner reads `third_of_basic_cents`, so
+  from 1.12 it measures against a third of the MONTHLY basic (PYR-LATE-06). It
+  flags fewer late joiners and leavers than before: a ceiling that was small
+  because the basic was prorated is no longer small.
+- The pay-difference replay (`counterfactual()`) keeps the lateness ceiling on the
+  loan amount DUE (taken plus `not_taken_cents`), as the original run did. The
+  deduction line and the floor keep the amount taken; no balance moves in a pay
+  difference.
+- A loan with no start date is cut in the order of the day it was recorded, then
+  its id. (`employee_loans.start_date` is NOT NULL today, so no stored loan is in
+  that case.)
+- The attendance-inputs check treats a lateness deduction held at the basic left
+  (`limited_to_basic_left`) like one held at the cap: more decided minutes after
+  processing do not refuse approval.
+
+- The top of the log carries `deduction_rounding` = `once_from_monthly`; an entry
+  calculated before 1.12 has none and rounded the daily rate first.
+- The `lateness` step carries `ceiling_base` (`monthly_basic`) and
+  `limited_to_basic_left`. `third_of_basic_cents` is now a third of the monthly
+  basic. A run register that reads it for its ceiling banner reads the new base.
+- `loan_deductions` carries `not_taken_cents` and `not_taken_reason`; each line
+  carries `due_cents` and `not_taken_cents`, and its `deduction_cents` is what
+  was taken, which approval repays and a void restores. `cost_sharing` carries
+  `due_cents`, `not_taken_cents` and `not_taken_reason`; `cost_sharing_cents` is
+  what was taken. `net_calculation` carries `not_taken_cents`.
+- `daily_rate_cents` stays in the `unpaid_leave` and `sick_leave` steps. No
+  deduction reads it. The frontend's calculation-log dialog prints the
+  deduction and the number of days, never the rate, so no screen shows a
+  product of the two.
 
 ## Also in calculation log 1.4
 

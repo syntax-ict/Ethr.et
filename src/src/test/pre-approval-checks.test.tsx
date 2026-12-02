@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import {
+  DeductionsNotTakenBanner,
   MissingTinBanner,
   NoAttendanceBanner,
   PayChangesBanner,
@@ -142,6 +143,41 @@ describe("checks before approval", () => {
     );
   });
 
+  it("says who was not taken in full, how much, and that it stays on the balance", () => {
+    render(
+      <DeductionsNotTakenBanner
+        notTaken={{
+          count: 1,
+          total_cents: 36_000,
+          employees: [
+            {
+              ...ABEBE,
+              loan_cents: 36_000,
+              cost_sharing_cents: 0,
+              not_taken_cents: 36_000,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        /1 employee\(s\) have a loan instalment or cost sharing/,
+      ),
+    ).toHaveTextContent("360.00 ETB in all");
+    expect(
+      screen.getByText(/The rest stays on the balance/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "360.00 ETB not taken (loan 360.00 ETB, cost sharing 0.00 ETB)",
+    );
+    expect(screen.getByRole("link", { name: "Abebe Kebede" })).toHaveAttribute(
+      "href",
+      "/employees/01HZEMP0000000000000000001",
+    );
+  });
+
   it("shows nothing when every list is empty", () => {
     const { container } = render(
       <>
@@ -160,6 +196,9 @@ describe("checks before approval", () => {
         />
         <MissingTinBanner missing={{ count: 0, employees: [] }} />
         <NoAttendanceBanner none={{ count: 0, employees: [] }} />
+        <DeductionsNotTakenBanner
+          notTaken={{ count: 0, total_cents: 0, employees: [] }}
+        />
       </>,
     );
 

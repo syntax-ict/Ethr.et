@@ -37585,6 +37585,55 @@
                                                 "employees"
                                             ]
                                         },
+                                        "deductions_not_taken": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer"
+                                                },
+                                                "total_cents": {
+                                                    "type": "integer"
+                                                },
+                                                "employees": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "employee_public_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "employee_name": {
+                                                                "type": "string"
+                                                            },
+                                                            "loan_cents": {
+                                                                "type": "integer"
+                                                            },
+                                                            "cost_sharing_cents": {
+                                                                "type": "integer"
+                                                            },
+                                                            "not_taken_cents": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "employee_public_id",
+                                                            "employee_name",
+                                                            "loan_cents",
+                                                            "cost_sharing_cents",
+                                                            "not_taken_cents"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "count",
+                                                "total_cents",
+                                                "employees"
+                                            ]
+                                        },
                                         "reconciliation": {
                                             "type": "object",
                                             "properties": {
@@ -37664,6 +37713,7 @@
                                         "shared_bank_accounts",
                                         "missing_tin",
                                         "no_attendance",
+                                        "deductions_not_taken",
                                         "reconciliation"
                                     ]
                                 }

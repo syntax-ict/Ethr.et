@@ -89,8 +89,8 @@ it('pays the second and third months at half pay', function () {
 
     expect($step['half_pay_days'])->toEqual((float) $june)
         ->and($step['unpaid_days'])->toEqual(0.0)
-        // Half of the daily rate, 22,727, for each day.
-        ->and($step['deduction_cents'])->toBe((int) round(22727 * $june / 2));
+        // Half pay for each day, rounded once: 500,000 x june / 44 (PYR-ROUND-04).
+        ->and($step['deduction_cents'])->toBe((int) round(500000 * $june / 44));
 });
 
 it('leaves the fourth to sixth months unpaid', function () {
@@ -105,7 +105,7 @@ it('leaves the fourth to sixth months unpaid', function () {
 
     expect($step['unpaid_days'])->toEqual((float) $june)
         ->and($step['half_pay_days'])->toEqual(0.0)
-        ->and($step['deduction_cents'])->toBe(22727 * $june);
+        ->and($step['deduction_cents'])->toBe((int) round(500000 * $june / 22));
 });
 
 it('starts a new twelve months, at full pay, after the last period ends', function () {

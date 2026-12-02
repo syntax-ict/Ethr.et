@@ -15,6 +15,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSetting;
 use App\Models\AuditLog;
 use App\Models\Employee;
+use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
@@ -50,6 +51,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class PayrollEngine
 {
+    /** Why a loan instalment or cost sharing was not taken in full: net pay would have fallen below 0 (PYR-NET-02). */
+    public const NOT_TAKEN_NET_FLOOR = 'net_pay_floor';
+
     /** @var array<int, int> tenant id => the organisation's daily overtime limit, in minutes */
     private array $dailyOvertimeLimits = [];
 
@@ -930,11 +934,22 @@ final class PayrollEngine
     }
 
     /**
+     * Where a loan stands in the order loans are cut: by start date, and a loan
+     * with no start date by the day it was recorded, then by id (PYR-NET-02).
+     *
+     * @return array{0: string, 1: int}
+     */
+    public static function loanOrderKey(EmployeeLoan $loan): array
+    {
+        return [($loan->start_date ?? $loan->created_at)?->format('Y-m-d') ?? '', (int) $loan->id];
+    }
+
+    /**
      * Cost sharing under a logged rate: a percentage of the given gross, never
      * above what was outstanding when the month was calculated. The same
      * arithmetic as CostSharingService::calculateDeduction().
      *
-     * @param  array{loan_cents: int, cost_sharing_rate: float|null, cost_sharing_outstanding_cents: int|null}  $override
+     * @param  array{loan_cents: int, loan_not_taken_cents: int, cost_sharing_rate: float|null, cost_sharing_outstanding_cents: int|null}  $override
      */
     private function overriddenCostSharing(array $override, int $grossCents): int
     {
@@ -1011,6 +1026,7 @@ final class PayrollEngine
         $deductions = isset($steps['loan_deductions'], $steps['cost_sharing'])
             ? [
                 'loan_cents' => (int) ($steps['loan_deductions']['loan_deduction_cents'] ?? 0),
+                'loan_not_taken_cents' => (int) ($steps['loan_deductions']['not_taken_cents'] ?? 0),
                 'cost_sharing_rate' => isset($steps['cost_sharing']['rate_percent']) ? (float) $steps['cost_sharing']['rate_percent'] : null,
                 'cost_sharing_outstanding_cents' => isset($steps['cost_sharing']['outstanding_before_cents']) ? (int) $steps['cost_sharing']['outstanding_before_cents'] : null,
             ]
@@ -1180,12 +1196,20 @@ final class PayrollEngine
 
         // Since 1.11: on a working day overtime starts at the later of the
         // shift's end and the check-in, not at the shift's end (AR-OT-01).
+        // Since 1.12: unpaid leave, sick leave and lateness are each rounded
+        // once from the monthly basic (PYR-ROUND-04), the lateness ceiling is
+        // a third of the monthly basic and lateness never exceeds the basic
+        // left (PYR-LATE-06), and net pay is never below 0 (PYR-NET-02).
         $log = [
-            'version' => '1.11',
+            'version' => '1.12',
             'calculated_at' => now()->toIso8601String(),
             // Since 1.4: every amount is an exact fraction rounded once, half
             // away from zero (App\Support\Cents), not a float passed to round().
             'rounding' => Cents::ROUNDING,
+            // Since 1.12: which way leave and lateness were rounded, so a
+            // reader can tell an entry calculated before 1.12 (it has none,
+            // and rounded the daily rate first) from one calculated after.
+            'deduction_rounding' => 'once_from_monthly',
             // Since 1.5: every statutory parameter applied, the organisation
             // type it was resolved for, and the row each value came from.
             'statutory_rules' => $rules->toLog(),
@@ -1275,11 +1299,12 @@ final class PayrollEngine
         // the contractual daily rate (full monthly basic / working days) for each
         // unpaid working day in the period. Paid leave has no effect on pay.
         $unpaidLeaveDays = $this->gatherUnpaidLeaveDays($employee, $periodStart, $periodEnd);
+        // A display figure since 1.12: no deduction reads it (PYR-ROUND-04).
         $dailyRate = Cents::mulDiv($basicSalary, 1, $workingDaysPerMonth);
         // Leave days are counted in halves and occasionally finer; thousandths
-        // carry any of them exactly.
+        // carry any of them exactly. One rounding, from the monthly basic.
         $unpaidLeaveDeduction = $unpaidLeaveDays > 0
-            ? min(Cents::mulDiv($dailyRate, (int) round($unpaidLeaveDays * 1000), 1000), $proratedBasic)
+            ? min(Cents::mulDiv($basicSalary, (int) round($unpaidLeaveDays * 1000), $workingDaysPerMonth * 1000), $proratedBasic)
             : 0;
         $proratedBasic -= $unpaidLeaveDeduction;
 
@@ -1304,7 +1329,7 @@ final class PayrollEngine
         $halfPayWithheld = 1000 * ((int) $halfPay['denominator'] - (int) $halfPay['numerator']) / (int) $halfPay['denominator'];
         $sickThousandths = (int) round($sick['unpaid'] * 1000 + $sick['half'] * $halfPayWithheld);
         $sickDeduction = $sickThousandths > 0
-            ? min(Cents::mulDiv($dailyRate, $sickThousandths, 1000), $proratedBasic)
+            ? min(Cents::mulDiv($basicSalary, $sickThousandths, $workingDaysPerMonth * 1000), $proratedBasic)
             : 0;
         $proratedBasic -= $sickDeduction;
 
@@ -1325,8 +1350,8 @@ final class PayrollEngine
         if ($this->latenessDeductionEnabled($employee->tenant_id)) {
             $lateness = $this->decidedLateness($employee, $periodStart, $periodEnd);
             $minutesPerDay = $rules->int('payroll.hours_per_day') * 60;
-            $minuteRate = $dailyRate / $minutesPerDay;
-            $uncapped = Cents::mulDiv($lateness['minutes'], $dailyRate, $minutesPerDay);
+            $minuteRate = $basicSalary / ($workingDaysPerMonth * $minutesPerDay);
+            $uncapped = Cents::mulDiv($lateness['minutes'], $basicSalary, $workingDaysPerMonth * $minutesPerDay);
             // Art. 59 limits what may be deducted from a month's wage to a third,
             // and reads as one total, not a third per kind (decided 2026-10-28,
             // docs/APPROVAL-ENGINE-DESIGN.md). Loans and cost sharing were
@@ -1335,18 +1360,23 @@ final class PayrollEngine
             // are fixed. Cost sharing is a share of gross, not known yet, so it
             // is estimated on basic here, and the run register flags any payslip
             // whose actual total still passes the third.
-            // The share is `payroll.deduction_cap_ratio`, one third in law.
+            // The share is `payroll.deduction_cap_ratio`, one third in law, of
+            // the monthly basic in force for the period: not prorated and not
+            // after leave (PYR-LATE-06, since 1.12).
             $capRatio = $rules->list('payroll.deduction_cap_ratio');
-            $third = intdiv($proratedBasic * (int) $capRatio['numerator'], (int) $capRatio['denominator']);
+            $third = intdiv($basicSalary * (int) $capRatio['numerator'], (int) $capRatio['denominator']);
             $otherDeductions = $deductionOverride !== null
-                ? $deductionOverride['loan_cents'] + $this->overriddenCostSharing($deductionOverride, $proratedBasic)
+                ? $deductionOverride['loan_cents'] + $deductionOverride['loan_not_taken_cents'] + $this->overriddenCostSharing($deductionOverride, $proratedBasic)
                 : $this->loanService->calculateMonthlyDeduction($employee)
                     + $this->costSharingService->calculateDeduction(
                         $this->costSharingService->getActiveObligation($employee),
                         $proratedBasic,
                     );
             $cap = max(0, $third - $otherDeductions);
-            $latenessDeduction = min($uncapped, $cap);
+            // Never more than the basic that is left, or a late joiner's basic
+            // and pension would go negative (PYR-LATE-06).
+            $basicLeft = $proratedBasic;
+            $latenessDeduction = min($uncapped, $cap, $basicLeft);
             $proratedBasic -= $latenessDeduction;
 
             $log['steps'][] = [
@@ -1354,10 +1384,12 @@ final class PayrollEngine
                 'deducted_minutes' => $lateness['minutes'],
                 'minute_rate_cents' => round($minuteRate, 4),
                 'uncapped_cents' => $uncapped,
+                'ceiling_base' => 'monthly_basic',
                 'third_of_basic_cents' => $third,
                 'other_deductions_cents' => $otherDeductions,
                 'cap_cents' => $cap,
                 'capped' => $uncapped > $cap,
+                'limited_to_basic_left' => min($uncapped, $cap) > $basicLeft,
                 'deduction_cents' => $latenessDeduction,
                 'basic_after_lateness_cents' => $proratedBasic,
                 'corrections' => $lateness['corrections'],
@@ -1470,36 +1502,12 @@ final class PayrollEngine
             'rule' => $pensionRule->toLog(),
         ];
 
-        // Each loan is charged its instalment or what it still owes, whichever
-        // is less, and itemised so approval can draw each balance down by
-        // exactly what this payslip withheld.
-        $loanDeduction = 0;
-        $loanLines = [];
-        foreach ($deductionOverride !== null ? [] : $this->loanService->getActiveLoans($employee) as $loan) {
-            $deduction = $this->loanService->deductionFor($loan);
-            if ($deduction <= 0) {
-                continue;
-            }
-
-            $loanDeduction += $deduction;
-            $loanLines[] = [
-                'loan_id' => $loan->public_id,
-                'monthly_deduction_cents' => $loan->monthly_deduction_cents,
-                'remaining_before_cents' => $loan->remaining_cents,
-                'deduction_cents' => $deduction,
-                'remaining_after_cents' => $loan->remaining_cents - $deduction,
-            ];
-        }
-
-        if ($deductionOverride !== null) {
-            $loanDeduction = $deductionOverride['loan_cents'];
-        }
-
-        $log['steps'][] = [
-            'step' => 'loan_deductions',
-            'loan_deduction_cents' => $loanDeduction,
-            'loans' => $loanLines,
-        ];
+        // Net pay is never below 0 (PYR-NET-02, since 1.12). Tax and employee
+        // pension are never reduced; cost sharing, then loans, take only what
+        // is left, and loans give way first. What is not taken stays on the
+        // balance: the instalment is not changed and nothing is caught up. The
+        // amount taken is the figure approval repays and a void restores.
+        $netRoom = max(0, $grossSalary - $incomeTax - $pension['employee_cents']);
 
         // Cost sharing is a percentage of prorated gross, so it is computed after
         // gross is final and recorded before the net roll-up. The log carries the
@@ -1507,19 +1515,76 @@ final class PayrollEngine
         // trace to explain *why* a figure is what it is, and a bare deduction
         // cannot be re-derived once the row's balance has moved on.
         $costSharing = $deductionOverride !== null ? null : $this->costSharingService->getActiveObligation($employee);
-        $costSharingDeduction = $deductionOverride !== null
+        $costSharingDue = $deductionOverride !== null
             ? $this->overriddenCostSharing($deductionOverride, $grossSalary)
             : $this->costSharingService->calculateDeduction($costSharing, $grossSalary);
+        $costSharingDeduction = min($costSharingDue, $netRoom);
         $costSharingOutstandingBefore = $deductionOverride !== null
             ? $deductionOverride['cost_sharing_outstanding_cents']
             : $costSharing?->outstanding_cents;
+        $loanRoom = $netRoom - $costSharingDeduction;
+
+        // Each loan is charged its instalment or what it still owes, whichever
+        // is less, and itemised so approval can draw each balance down by
+        // exactly what this payslip withheld. When the room runs out the
+        // newest loan is cut first (by start date, then id): the room is given
+        // out oldest first.
+        $loanDeduction = 0;
+        $loanLines = [];
+        $loanDue = [];
+        foreach ($deductionOverride !== null ? [] : $this->loanService->getActiveLoans($employee) as $loan) {
+            $due = $this->loanService->deductionFor($loan);
+            if ($due > 0) {
+                $loanDue[] = ['loan' => $loan, 'due' => $due];
+            }
+        }
+        $oldestFirst = $loanDue;
+        usort($oldestFirst, static fn (array $a, array $b): int => self::loanOrderKey($a['loan']) <=> self::loanOrderKey($b['loan']));
+        $loanLeft = $loanRoom;
+        $taken = [];
+        foreach ($oldestFirst as $entry) {
+            $taken[$entry['loan']->id] = min($entry['due'], $loanLeft);
+            $loanLeft -= $taken[$entry['loan']->id];
+        }
+        $loanNotTaken = 0;
+        foreach ($loanDue as $entry) {
+            $loan = $entry['loan'];
+            $deduction = $taken[$loan->id];
+            $loanDeduction += $deduction;
+            $loanNotTaken += $entry['due'] - $deduction;
+            $loanLines[] = [
+                'loan_id' => $loan->public_id,
+                'monthly_deduction_cents' => $loan->monthly_deduction_cents,
+                'remaining_before_cents' => $loan->remaining_cents,
+                'due_cents' => $entry['due'],
+                'deduction_cents' => $deduction,
+                'not_taken_cents' => $entry['due'] - $deduction,
+                'remaining_after_cents' => $loan->remaining_cents - $deduction,
+            ];
+        }
+
+        if ($deductionOverride !== null) {
+            $loanDeduction = min($deductionOverride['loan_cents'], $loanRoom);
+            $loanNotTaken = $deductionOverride['loan_cents'] - $loanDeduction;
+        }
+
+        $log['steps'][] = [
+            'step' => 'loan_deductions',
+            'loan_deduction_cents' => $loanDeduction,
+            'not_taken_cents' => $loanNotTaken,
+            'not_taken_reason' => $loanNotTaken > 0 ? self::NOT_TAKEN_NET_FLOOR : null,
+            'loans' => $loanLines,
+        ];
 
         $log['steps'][] = [
             'step' => 'cost_sharing',
             'obligation_id' => $costSharing?->public_id,
             'gross_cents' => $grossSalary,
             'rate_percent' => $costSharing?->deduction_rate_percent,
+            'due_cents' => $costSharingDue,
             'cost_sharing_cents' => $costSharingDeduction,
+            'not_taken_cents' => $costSharingDue - $costSharingDeduction,
+            'not_taken_reason' => $costSharingDue > $costSharingDeduction ? self::NOT_TAKEN_NET_FLOOR : null,
             'outstanding_before_cents' => $costSharingOutstandingBefore,
             // What approving this run leaves owing; the row itself moves only then.
             'outstanding_after_cents' => $costSharingOutstandingBefore !== null
@@ -1534,6 +1599,7 @@ final class PayrollEngine
             'step' => 'net_calculation',
             'gross_cents' => $grossSalary,
             'total_deductions_cents' => $totalDeductions,
+            'not_taken_cents' => $loanNotTaken + ($costSharingDue - $costSharingDeduction),
             'net_cents' => $netSalary,
         ];
 

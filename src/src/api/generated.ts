@@ -33813,6 +33813,17 @@ export interface operations {
                                 days: number;
                             }[];
                         };
+                        deductions_not_taken: {
+                            count: number;
+                            total_cents: number;
+                            employees: {
+                                employee_public_id: string | null;
+                                employee_name: string;
+                                loan_cents: number;
+                                cost_sharing_cents: number;
+                                not_taken_cents: number;
+                            }[];
+                        };
                         reconciliation: {
                             mode: string;
                             lateness_deduction_enabled: boolean;
