@@ -21,7 +21,7 @@ A number for one of them says nothing about the others. A conformance figure of 
 | Layer | What it does | Measure | Status |
 |---|---|---|---|
 | Rule register | Every rule with an id, a source and a state: Decided, Implemented or Undecided | all | Built: [ATTENDANCE-RULES.md](../ATTENDANCE-RULES.md) |
-| Golden cases | Hand-typed expected values, run through the engine | Conformance | Built: 101 cases, sections 3 to 5 |
+| Golden cases | Hand-typed expected values, run through the engine | Conformance | Built: 102 cases, sections 3 to 5 |
 | Independent oracle | A second implementation of the rules, written from the register alone, run on the same cases | Conformance | Built: section 3a |
 | Generated run | Seeded employee-months, engine against oracle, every field of every day | Conformance | Built: section 3b |
 | Properties | Replay, zone, delayed arrival and method do not change the answer; invariants on every day | Robustness | Built: section 3c (methods through the engine, not through each HTTP channel: that is the simulated month) |
@@ -176,7 +176,7 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-ABS-02 | Decided | GC-ABS-003, GC-OT-007, GC-REST-003 | 05 ABS-001 | `cases/expected-days.php`, `cases/overtime.php` |
 | AR-ABS-03 | Decided | GC-ABS-002, GC-ABS-007, GC-OT-006, GC-OT-009 | 05 ABS-001; 05 HOL-003 | `cases/expected-days.php`, `cases/overtime.php` |
 | AR-ABS-04 | Decided | GC-ABS-001, GC-ABS-006, GC-ABS-007 | 05 ABS-001; 05 HOL-003 | `cases/expected-days.php` |
-| AR-ABS-05 | Decided | GC-ABS-008 | register only | `cases/expected-days.php` |
+| AR-ABS-05 | Decided | GC-ABS-008, GC-ABS-009 | register only | `cases/expected-days.php` |
 | AR-AUTO-01 | Decided | GC-AUTO-001, GC-AUTO-002, GC-AUTO-005, GC-AUTO-006 | 05 AUTO-001 | `cases/day.php` |
 | AR-AUTO-02 | Decided | GC-AUTO-003, GC-AUTO-004 | 05 AUTO-002 | `cases/day.php` |
 | AR-AUTO-03 | Decided | GC-AUTO-005, GC-AUTO-006 | register only | `cases/day.php` |
@@ -224,4 +224,4 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-STATUS-07 | Undecided | GC-STATUS-005 | register only | `cases/status.php` |
 | AR-STATUS-08 | Implemented | GC-REST-003 | register only | `cases/overtime.php` |
 
-Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-CLOCK-06 (undecided), AR-CLOCK-07 (undecided), AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-MIN-08 (undecided), AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10 (undecided), AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-12 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-AUTO-04 (undecided).
+Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-CLOCK-06 (undecided), AR-CLOCK-07 (undecided), AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-MIN-08 (undecided), AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10 (undecided), AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-12 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-AUTO-04 (undecided), AR-STATUS-09, AR-MIN-11, AR-ABS-09, AR-ABS-10 (undecided).
