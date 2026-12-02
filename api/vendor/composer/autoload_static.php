@@ -1796,6 +1796,7 @@ class ComposerStaticInit4084be8d735b2ecc40754476bcec958c
         'App\\Services\\Leave\\LeaveHolidayRecount' => __DIR__ . '/../..' . '/app/Services/Leave/LeaveHolidayRecount.php',
         'App\\Services\\Leave\\LeaveRecallService' => __DIR__ . '/../..' . '/app/Services/Leave/LeaveRecallService.php',
         'App\\Services\\Leave\\LeaveYear' => __DIR__ . '/../..' . '/app/Services/Leave/LeaveYear.php',
+        'App\\Services\\Leave\\SeniorityFloor' => __DIR__ . '/../..' . '/app/Services/Leave/SeniorityFloor.php',
         'App\\Services\\Leave\\SickLeaveTiers' => __DIR__ . '/../..' . '/app/Services/Leave/SickLeaveTiers.php',
         'App\\Services\\Letters\\EmploymentLetters' => __DIR__ . '/../..' . '/app/Services/Letters/EmploymentLetters.php',
         'App\\Services\\MfaService' => __DIR__ . '/../..' . '/app/Services/MfaService.php',

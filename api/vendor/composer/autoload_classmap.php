@@ -1134,6 +1134,7 @@ return array(
     'App\\Services\\Leave\\LeaveHolidayRecount' => $baseDir . '/app/Services/Leave/LeaveHolidayRecount.php',
     'App\\Services\\Leave\\LeaveRecallService' => $baseDir . '/app/Services/Leave/LeaveRecallService.php',
     'App\\Services\\Leave\\LeaveYear' => $baseDir . '/app/Services/Leave/LeaveYear.php',
+    'App\\Services\\Leave\\SeniorityFloor' => $baseDir . '/app/Services/Leave/SeniorityFloor.php',
     'App\\Services\\Leave\\SickLeaveTiers' => $baseDir . '/app/Services/Leave/SickLeaveTiers.php',
     'App\\Services\\Letters\\EmploymentLetters' => $baseDir . '/app/Services/Letters/EmploymentLetters.php',
     'App\\Services\\MfaService' => $baseDir . '/app/Services/MfaService.php',

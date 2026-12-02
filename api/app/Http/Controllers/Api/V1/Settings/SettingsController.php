@@ -17,6 +17,7 @@ use App\Http\Requests\Settings\UpdateSsoRequest;
 use App\Http\Requests\Settings\UpdateSubdomainRequest;
 use App\Models\ApiKey;
 use App\Models\AuditLog;
+use App\Models\LeaveType;
 use App\Models\SsoSetting;
 use App\Models\Tenant;
 use App\Rules\PasswordPolicy;
@@ -216,8 +217,20 @@ class SettingsController extends Controller
             $stored = data_get($currentSettings, 'password_policy', []);
             $incoming['password_policy'] = array_merge(is_array($stored) ? $stored : [], $incoming['password_policy']);
         }
+        $leaveYearBefore = LeaveYear::forTenant($tenant);
         $newSettings = array_merge($currentSettings, $incoming);
         $tenant->update(['settings' => $newSettings]);
+
+        // The reading history of a leave type is in leave year numbers: a switch of calendar must not leave it in the old ones.
+        $leaveYearAfter = LeaveYear::forTenant($tenant);
+        if ($leaveYearBefore->kind !== $leaveYearAfter->kind) {
+            foreach (LeaveType::withTrashed()->get() as $leaveType) {
+                $leaveType->rebaseSeniorityHistory($leaveYearBefore->current(), $leaveYearAfter->current());
+                if ($leaveType->isDirty()) {
+                    $leaveType->save();
+                }
+            }
+        }
 
         AuditLog::record('settings.updated', $tenant);
 
