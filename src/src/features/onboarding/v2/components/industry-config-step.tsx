@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, X, Check, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -416,33 +417,33 @@ export function IndustryConfigStep({ onApplied }: { onApplied?: () => void }) {
                   {t("setup2.org_type", "Type of organisation")}
                 </h3>
                 {Object.entries(grouped).map(([group, items]) => (
-                  <div
-                    key={group}
-                    role="radiogroup"
-                    aria-label={t(
-                      `setup2.group_${group}`,
-                      group.replace(/_/g, " "),
-                    )}
-                  >
+                  <div key={group}>
                     <p className="mb-2 text-xs font-medium text-muted-foreground">
                       {t(`setup2.group_${group}`, group.replace(/_/g, " "))}
                     </p>
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <RadioGroup
+                      variant="cards"
+                      aria-label={t(
+                        `setup2.group_${group}`,
+                        group.replace(/_/g, " "),
+                      )}
+                      value={
+                        (items ?? []).find((ind) => ind.key === selected)
+                          ?.key ?? ""
+                      }
+                      onValueChange={(next) => {
+                        const ind = (items ?? []).find((i) => i.key === next);
+                        if (ind) chooseIndustry(ind.key);
+                      }}
+                      className="sm:grid-cols-2 lg:grid-cols-3"
+                    >
                       {(items ?? []).map((ind) => {
                         const isSel = selected === ind.key;
                         return (
-                          <button
+                          <RadioGroupItem
                             key={ind.key}
-                            type="button"
-                            role="radio"
-                            aria-checked={isSel}
-                            onClick={() => chooseIndustry(ind.key)}
-                            className={cn(
-                              "flex min-h-11 items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                              isSel
-                                ? "border-primary bg-primary/5 text-foreground"
-                                : "border-border text-foreground hover:bg-muted/50",
-                            )}
+                            value={ind.key}
+                            className="min-h-11 justify-between rounded-md border px-3 py-2 data-[state=unchecked]:hover:bg-muted/50"
                           >
                             <span className={cn(isSel && "font-medium")}>
                               {localizedField(ind, "label", locale)}
@@ -453,10 +454,10 @@ export function IndustryConfigStep({ onApplied }: { onApplied?: () => void }) {
                                 aria-hidden="true"
                               />
                             )}
-                          </button>
+                          </RadioGroupItem>
                         );
                       })}
-                    </div>
+                    </RadioGroup>
                   </div>
                 ))}
                 {ofSignupType.length > 0 && (

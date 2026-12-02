@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -845,29 +846,26 @@ export default function UsersSettingsPage() {
                   <Label id="edit-source-label">
                     {t("users_page.role_source", "Where the role comes from")}
                   </Label>
-                  <div
-                    role="radiogroup"
+                  <RadioGroup
+                    variant="segmented"
                     aria-labelledby="edit-source-label"
-                    className="mt-1 flex flex-wrap gap-2"
+                    value={String(editForm.follows)}
+                    onValueChange={(next) =>
+                      setEditForm({ ...editForm, follows: next === "true" })
+                    }
+                    className="mt-1"
                   >
                     {[true, false].map((follows) => (
-                      <Button
+                      <RadioGroupItem
                         key={String(follows)}
-                        type="button"
-                        size="sm"
-                        role="radio"
-                        aria-checked={editForm.follows === follows}
-                        variant={
-                          editForm.follows === follows ? "default" : "outline"
-                        }
-                        onClick={() => setEditForm({ ...editForm, follows })}
+                        value={String(follows)}
                       >
                         {follows
                           ? t("users_page.follows_title", "Follows position")
                           : t("users_page.set_by_hand", "Set by hand")}
-                      </Button>
+                      </RadioGroupItem>
                     ))}
-                  </div>
+                  </RadioGroup>
                   {editForm.follows && editUser.title_preview && (
                     <p className="mt-2 text-xs text-muted-foreground">
                       {editUser.title_preview.position

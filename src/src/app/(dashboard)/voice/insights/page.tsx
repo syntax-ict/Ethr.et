@@ -26,7 +26,7 @@ import { toast } from "sonner";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { usePermissions } from "@/lib/hooks/usePermissions";
-import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { ChartCard, ChartTable, StatCard } from "@/components/dashboard";
@@ -434,31 +434,27 @@ function ConcernQueue() {
           <Inbox className="h-4 w-4 text-primary" aria-hidden="true" />
           {t("voice.concerns", "Concerns")}
         </CardTitle>
-        <div
-          role="radiogroup"
-          className="inline-flex rounded-lg border bg-muted/40 p-0.5"
+        <RadioGroup
+          variant="segmented"
+          aria-label={t("voice.concerns", "Concerns")}
+          value={status}
+          onValueChange={(next) => {
+            const option = filters.find((f) => f.value === next);
+            if (!option) return;
+            queryFilters.set({ concern: option.value });
+            setPage(1);
+          }}
         >
           {filters.map((f) => (
-            <button
+            <RadioGroupItem
               key={f.value}
-              type="button"
-              role="radio"
-              aria-checked={status === f.value}
-              onClick={() => {
-                queryFilters.set({ concern: f.value });
-                setPage(1);
-              }}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                status === f.value
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+              value={f.value}
+              className="px-2.5 py-1 text-xs"
             >
               {f.label}
-            </button>
+            </RadioGroupItem>
           ))}
-        </div>
+        </RadioGroup>
       </CardHeader>
       <CardContent>
         {isLoading ? (
