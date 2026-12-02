@@ -170,6 +170,9 @@ final class PayrollFixture
             self::attendance($tenant, $employee, $period, $row['inputs'] ?? [], $state);
 
             foreach ($row['loans'] ?? [] as $loanKey => $loan) {
+                if (array_key_exists('recorded', $loan)) {
+                    throw FixtureError::notCoverable('a loan with no start date cannot be built: employee_loans.start_date is NOT NULL');
+                }
                 $made = EmployeeLoan::factory()->create([
                     'tenant_id' => $tenant->id,
                     'employee_id' => $employee->id,
@@ -177,6 +180,7 @@ final class PayrollFixture
                     'remaining_cents' => $loan['remaining_cents'],
                     'monthly_deduction_cents' => $loan['instalment_cents'],
                     'status' => $loan['status'],
+                    'start_date' => $loan['start_date'] ?? $period['start'],
                 ]);
                 $loans[$key][$loanKey] = $made->public_id;
             }

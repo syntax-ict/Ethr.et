@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Landmark, Receipt, TrendingUp, UserX } from "lucide-react";
+import { Landmark, Receipt, TrendingUp, UserX, Wallet } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
 import { HowItWorks } from "@/components/patterns/SettingRow";
 import { formatETB } from "@/lib/utils/currency";
 import type {
+  DeductionsNotTaken,
   MissingTin,
   NoAttendance,
   PayChanges,
@@ -331,6 +332,58 @@ export function NoAttendanceBanner({ none }: { none: NoAttendance }) {
               "payroll_checks.no_attendance_employee",
               ":days expected workday(s)",
               { days: e.days },
+            )}
+          </li>
+        )}
+      />
+    </CheckBanner>
+  );
+}
+
+/** People whose loan instalment or cost sharing was not taken in full, so net pay stays at zero or more. */
+export function DeductionsNotTakenBanner({
+  notTaken,
+}: {
+  notTaken: DeductionsNotTaken;
+}) {
+  const { t } = useT();
+  if (notTaken.count === 0) return null;
+
+  return (
+    <CheckBanner
+      label={t(
+        "payroll_checks.not_taken_title",
+        "Deductions not taken in full",
+      )}
+      icon={<Wallet className="h-4 w-4" />}
+    >
+      <p className="font-medium">
+        {t(
+          "payroll_checks.not_taken_summary",
+          ":count employee(s) have a loan instalment or cost sharing that was not taken in full, :total in all.",
+          { count: notTaken.count, total: formatETB(notTaken.total_cents) },
+        )}
+      </p>
+      <p>
+        {t(
+          "payroll_checks.not_taken_hint",
+          "Net pay cannot be below zero. The rest stays on the balance and is not caught up later. Check each before approving.",
+        )}
+      </p>
+      <ShortList
+        items={notTaken.employees}
+        render={(e, i) => (
+          <li key={e.employee_public_id ?? i}>
+            <PersonName person={e} />
+            {": "}
+            {t(
+              "payroll_checks.not_taken_employee",
+              ":amount not taken (loan :loan, cost sharing :share)",
+              {
+                amount: formatETB(e.not_taken_cents),
+                loan: formatETB(e.loan_cents),
+                share: formatETB(e.cost_sharing_cents),
+              },
             )}
           </li>
         )}

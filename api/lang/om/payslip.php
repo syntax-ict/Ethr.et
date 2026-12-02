@@ -30,6 +30,8 @@ return [
     'bank' => 'Baankii',
     'account' => 'Lakk. herregaa',
     'pay_date' => 'Guyyaa kaffaltii',
+    'not_taken_loan' => 'Kaffaltiin liqii guutummaatti hin hir\'atamne: mindaan qulqulluu zeeroo gadi ta\'uu hin danda\'u. Haftee irratti hafa.',
+    'not_taken_cost_sharing' => 'Qooddachuun baasii guutummaatti hin hir\'atamne: mindaan qulqulluu zeeroo gadi ta\'uu hin danda\'u. Haftee irratti hafa.',
     'allowance_types' => [
         'fixed' => 'Abbaltii kaffalamaa',
         'percentage' => 'Abbaltii dhibbeentaa',

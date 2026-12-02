@@ -34,7 +34,8 @@ final class PayslipCalculator
         'PYR-LOAN-01' => 'D', 'PYR-LOAN-02' => 'D', 'PYR-LOAN-03' => 'D', 'PYR-LOAN-04' => 'D', 'PYR-LOAN-05' => 'I',
         'PYR-CS-01' => 'D', 'PYR-CS-03' => 'I', 'PYR-CS-04' => 'D', 'PYR-CS-05' => 'I', 'PYR-CS-06' => 'I',
         'PYR-CS-07' => 'I',
-        'PYR-NET-01' => 'D', 'PYR-ROUND-01' => 'D', 'PYR-ROUND-02' => 'D', 'PYR-ROUND-03' => 'I',
+        'PYR-NET-01' => 'D', 'PYR-NET-02' => 'D', 'PYR-ROUND-01' => 'D', 'PYR-ROUND-02' => 'D', 'PYR-ROUND-03' => 'I',
+        'PYR-ROUND-04' => 'D', 'PYR-ROUND-05' => 'D', 'PYR-LATE-06' => 'D', 'PYR-PAG-05' => 'D',
         'PYR-RST-01' => 'D', 'PYR-RST-02' => 'D', 'PYR-RST-03' => 'D', 'PYR-BANK-02' => 'D', 'PYR-BANK-03' => 'D',
     ];
 
@@ -303,25 +304,19 @@ final class PayslipCalculator
             }
         }
 
-        // Proration (PYR-PRO-02, PYR-PAG-05).
-        if ($r->flag('pagume_after_proration') === true && $dailyMode && $P > 0) {
-            $bp = Exact::mulDivHalfUp($B, $de, $days);
-            $prorated = Exact::mulDivHalfUp($bp, 12 * $P, 365)
-                + ($O > 0 ? Exact::mulDivHalfUp($bp, $O, $days) : 0);
-        } else {
-            $prorated = Exact::mulDivHalfUp($periodBasic, $de, $days);
-        }
+        // Proration, after the Pagume step (PYR-PRO-02, PYR-PAG-05).
+        $prorated = Exact::mulDivHalfUp($periodBasic, $de, $days);
+        self::mark($t, 'PYR-PAG-05');
 
+        // The daily rate is a figure to show; no deduction below reads it (PYR-ROUND-04).
         $daily = Exact::mulDivHalfUp($B, 1, $wd);
-        $once = $r->flag('round_deductions_once') === true;
-        self::mark($t, 'PYR-RATE-01', 'PYR-ROUND-01', 'PYR-ROUND-03');
+        self::mark($t, 'PYR-RATE-01', 'PYR-ROUND-01', 'PYR-ROUND-03', 'PYR-ROUND-04');
 
         // Unpaid leave (PYR-LEAVE-02, -03, -05, -06).
         $th = (int) ($inputs['unpaid_leave_thousandths'] ?? 0);
         $unpaid = 0;
         if ($th > 0) {
-            $raw = $once ? Exact::mulDivHalfUp($B, $th, $wd * 1000) : Exact::mulDivHalfUp($daily, $th, 1000);
-            $unpaid = min($raw, $prorated);
+            $unpaid = min(Exact::mulDivHalfUp($B, $th, Exact::mul($wd, 1000)), $prorated);
         }
         $afterUnpaid = $prorated - $unpaid;
         self::mark($t, 'PYR-LEAVE-01', 'PYR-LEAVE-02', 'PYR-LEAVE-03', 'PYR-LEAVE-05', 'PYR-LEAVE-06');
@@ -336,20 +331,19 @@ final class PayslipCalculator
         );
         $sick = 0;
         if ($thSick > 0) {
-            $raw = $once ? Exact::mulDivHalfUp($B, $thSick, $wd * 1000) : Exact::mulDivHalfUp($daily, $thSick, 1000);
-            $sick = min($raw, $afterUnpaid);
+            $sick = min(Exact::mulDivHalfUp($B, $thSick, Exact::mul($wd, 1000)), $afterUnpaid);
         }
         $afterSick = $afterUnpaid - $sick;
         self::mark($t, 'PYR-SICK-01', 'PYR-SICK-02', 'PYR-SICK-03');
 
         // Loans and cost sharing as they stand (needed by the ceiling, PYR-LATE-04).
-        $loanDed = [];
+        $loanDue = [];
         $L = 0;
         foreach ($e['loans'] ?? [] as $key => $loan) {
             $d = ($loan['status'] ?? 'active') === 'active'
                 ? max(0, min((int) $loan['instalment_cents'], (int) $loan['remaining_cents']))
                 : 0;
-            $loanDed[$key] = $d;
+            $loanDue[$key] = $d;
             $L += $d;
         }
         $cs = null;
@@ -371,28 +365,19 @@ final class PayslipCalculator
         if ($ctx['late_on']) {
             $lateStep = 1;
             $minutes = (int) ($inputs['lateness_minutes'] ?? 0);
-            $down = $r->flag('lateness_rounds_down') === true;
-            $num = $once ? $B : $daily;
-            $den = $once ? Exact::mul($wd, $hours * 60) : $hours * 60;
-            $lateUncapped = $down ? Exact::mulDivDown($num, $minutes, $den) : Exact::mulDivHalfUp($num, $minutes, $den);
-            $cBase = $afterSick;
-            if ($r->flag('ceiling_base') === 'prorated_basic') {
-                $cBase = $prorated;
-            } elseif ($r->flag('ceiling_base') === 'monthly_basic') {
-                $cBase = $B;
-            }
+            $lateUncapped = Exact::mulDivHalfUp($B, $minutes, Exact::mul($wd, $hours * 60));
             [$cn, $cd] = $stat['deduction_cap_ratio'];
-            $lateCeiling = Exact::mulDivDown($cBase, $cn, $cd);
+            $lateCeiling = Exact::mulDivDown($B, $cn, $cd);
             $C = 0;
             if ($cs !== null && $afterSick > 0 && (int) $cs['outstanding_cents'] > 0) {
                 $C = min(Exact::mulDivDown($afterSick, $csRate, 10000), (int) $cs['outstanding_cents']);
             }
             $lateLC = $L + $C;
             $lateCap = max(0, $lateCeiling - $lateLC);
-            $lateDed = min($lateUncapped, $lateCap);
+            $lateDed = min($lateUncapped, $lateCap, $afterSick);
             $afterLate = $afterSick - $lateDed;
             $basic = $afterLate;
-            self::mark($t, 'PYR-LATE-02', 'PYR-LATE-03', 'PYR-LATE-04', 'PYR-LATE-05');
+            self::mark($t, 'PYR-LATE-02', 'PYR-LATE-03', 'PYR-LATE-04', 'PYR-LATE-05', 'PYR-LATE-06', 'PYR-ROUND-05');
         }
 
         // Overtime (PYR-OT-*).
@@ -457,23 +442,56 @@ final class PayslipCalculator
         self::mark($t, 'PYR-PEN-01', 'PYR-PEN-02', 'PYR-PEN-03', 'PYR-PEN-04', 'PYR-PEN-05', 'PYR-PEN-06',
             'PYR-PEN-09', 'PYR-PEN-10', 'PYR-PEN-12', 'PYR-PEN-13', 'PYR-PEN-15', 'PYR-PEN-07', 'PYR-PEN-08');
 
-        // Cost sharing on gross (PYR-CS-01).
+        // What net can give to cost sharing and loans together: tax and the
+        // employee pension are never reduced (PYR-NET-02).
+        $room = max(0, $gross - $tax - $penEmp);
+
+        // Cost sharing on gross (PYR-CS-01), taken only as far as the room goes.
         $csDed = 0;
         $csAfter = new NoOpinion('no cost-sharing obligation');
         $csAfterApproval = new NoOpinion('no cost-sharing obligation');
         if ($cs !== null) {
             $out0 = (int) $cs['outstanding_cents'];
             if ($gross > 0 && $out0 > 0) {
-                $csDed = min(Exact::mulDivDown($gross, $csRate, 10000), $out0);
+                $csDed = min(Exact::mulDivDown($gross, $csRate, 10000), $out0, $room);
             }
             $csAfter = $out0 - $csDed;
             $csAfterApproval = $ctx['approve'] ? max(0, $out0 - $csDed) : new NoOpinion('not an approved run');
             self::mark($t, 'PYR-CS-01', 'PYR-CS-04', 'PYR-CS-07');
         }
 
-        $total = $tax + $penEmp + $L + $csDed;
+        // Loans take what is left after cost sharing. When it runs out the newest
+        // loan is cut first, by start date and then by order of creation: the room
+        // is handed out from the oldest (PYR-NET-02).
+        $left = $room - $csDed;
+        $loanDed = [];
+        $keys = array_keys($e['loans'] ?? []);
+        $placed = [];
+        foreach ($keys as $i => $key) {
+            $placed[$key] = $i;
+        }
+        while (count($loanDed) < count($keys)) {
+            $pick = null;
+            $pickStart = '';
+            foreach ($keys as $key) {
+                if (isset($loanDed[$key])) {
+                    continue;
+                }
+                // A loan with no start date is ordered by the day it was recorded.
+                $start = (string) ($e['loans'][$key]['start_date'] ?? $e['loans'][$key]['recorded'] ?? $ctx['start']);
+                if ($pick === null || strcmp($start, $pickStart) < 0 || ($start === $pickStart && $placed[$key] < $placed[$pick])) {
+                    $pick = $key;
+                    $pickStart = $start;
+                }
+            }
+            $loanDed[$pick] = min($loanDue[$pick], $left);
+            $left -= $loanDed[$pick];
+        }
+        $Lout = array_sum($loanDed);
+
+        $total = $tax + $penEmp + $Lout + $csDed;
         $net = $gross - $total;
-        self::mark($t, 'PYR-NET-01', 'PYR-LOAN-02', 'PYR-LOAN-03', 'PYR-LOAN-04', 'PYR-ROUND-02');
+        self::mark($t, 'PYR-NET-01', 'PYR-NET-02', 'PYR-LOAN-02', 'PYR-LOAN-03', 'PYR-LOAN-04', 'PYR-ROUND-02');
 
         // Assemble in the order of the case format.
         $out['in_run'] = 1;
@@ -517,10 +535,10 @@ final class PayslipCalculator
             $out['loan.'.$key] = $loanDed[$key];
             $out['loan.'.$key.'.remaining_after'] = (int) $loan['remaining_cents'] - $loanDed[$key];
         }
-        $out['loans'] = $L;
+        $out['loans'] = $Lout;
         $out['cost_sharing'] = $csDed;
         $out['cost_sharing_outstanding_after'] = $csAfter;
-        $out['other_deductions'] = $L + $csDed;
+        $out['other_deductions'] = $Lout + $csDed;
         $out['total_deductions'] = $total;
         $out['net'] = $net;
         foreach ($e['loans'] ?? [] as $key => $loan) {
