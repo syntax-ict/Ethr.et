@@ -29,8 +29,10 @@ final class DayReader
         $trace->decided('AR-MIN-12');
         $breakMinutes = $shift === null ? 0 : $shift['break'];
 
-        // Spans that cover time: a closed record with a span, less its own recorded absences (AR-SPLIT-14: an absence
-        // is not coverage, on a split shift or any other). An open record covers nothing (AR-MIN-05, AR-MIN-14).
+        // Spans that cover time: a closed record with a span, less, on a split shift only, its own recorded absences
+        // that touch the scheduled gap (AR-SPLIT-14, the ones AR-SPLIT-02 subtracts). Every other absence stays
+        // coverage (AR-MIN-04, AR-BREAK-01). An open record covers nothing (AR-MIN-05, AR-MIN-14).
+        $scheduledGap = $shift === null ? null : Shifts::gap($shift, $date, $tz);
         $spans = [];
         $segments = [];
         $open = false;
@@ -39,7 +41,13 @@ final class DayReader
                 $open = true;
             } elseif ($r['out'] > $r['in']) {
                 $spans[$i] = [$r['in'], $r['out']];
-                $segments[$i] = self::subtract([[$r['in'], $r['out']]], $r['absences'] ?? []);
+                $touching = [];
+                foreach ($r['absences'] ?? [] as [$from, $to]) {
+                    if ($scheduledGap !== null && $from < $scheduledGap[1] && $to > $scheduledGap[0]) {
+                        $touching[] = [$from, $to];
+                    }
+                }
+                $segments[$i] = self::subtract([[$r['in'], $r['out']]], $touching);
             }
         }
         if ($open) {
@@ -81,7 +89,6 @@ final class DayReader
 
         // AR-SPLIT-14: the scheduled gap, and every absence that overlaps it, as AR-SPLIT-02 has it, clipped to what the spans cover.
         $deduct = [];
-        $scheduledGap = $shift === null ? null : Shifts::gap($shift, $date, $tz);
         // AR-SPLIT-14: the scheduled gap is never a gap between sessions for the break; the break is taken once on top of it.
         $gapMinutes = intdiv(self::length($scheduledGap === null ? $gaps : self::subtract($gaps, [$scheduledGap])), 60);
         if ($scheduledGap !== null) {

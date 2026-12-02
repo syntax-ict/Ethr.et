@@ -92,6 +92,10 @@ declare(strict_types=1);
  *   post  the absence is not coverage: 450 + 90 = 540 covered, nothing of the gap is left to take: 540.
  *         Late 0 + the return 14:30 - 14:00 = 30. Early 0. U 0 (12:00 to 14:30 is the gap and the late
  *         return, 18:00 to 18:30 is outside the halves): missed 30. The plan said 540, 30, 30: equal.
+ * GC-DAYMIN-014, S1, live in 08:25, out 12:00, in 15:00 (a 180 minute lunch, rejoined: AR-BREAK-01), out 17:30.
+ *   One record 08:25 to 17:30 with an absence 12:00 to 15:00. Pre: 545 - 60 = 485 (AR-MIN-04), late 0, early 0.
+ *   Post: an absence on an ordinary shift stays coverage, so the day is the record: covered 545, no gap between
+ *   sessions, break once: 485; missed 0; share 485.
  * GC-DAYMIN-010 (R8b, shares 89 and 271 of a day of 360) is NOT written: it needs records stored with
  *   seconds (08:30:40, 17:30:50), and this format cuts every punch to the minute where it enters
  *   (AR-CLOCK-06), for the engine and the oracle alike, so the same punches give 90 and 270. It needs a
@@ -249,6 +253,11 @@ return [
         [$in('08:30'), $manual('13:00', '17:30')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 0, 'worked' => 0], ['late' => 270, 'early' => 0, 'worked' => 210]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 270, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 0], ['share' => 270]]]]]),
+
+    ...$pair('GC-DAYMIN-014', ['AR-MIN-04', 'AR-BREAK-01', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18'], 'S1',
+        [$in('08:25'), $out('12:00'), $in('15:00'), $out('17:30')],
+        ['live' => 1, 'conflicts' => 0, 'days' => [$d => ['live' => 1, 'late' => 0, 'early' => 0, 'worked' => 485]]],
+        ['live' => 1, 'conflicts' => 0, 'days' => [$e => ['live' => 1, 'worked_day' => 485, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 485]]]]]),
 
     // The boundary: the GC-DAYMIN-001 punches the day before the date and on it.
     ...$pair('GC-DAYMIN-013', ['AR-MIN-12', 'AR-MIN-18', 'AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
