@@ -99,6 +99,7 @@ function renderPage({ calendar = false } = {}) {
 }
 
 afterEach(() => {
+  window.history.replaceState(null, "", "/");
   vi.useRealTimers();
   localStorage.removeItem("ethr.calendar");
 });
@@ -168,6 +169,38 @@ describe("the team leave tab", () => {
     // (10 November is Hidar 1).
     expect(screen.getByText("Hidar")).toBeInTheDocument();
     expect(screen.getByTitle("Hidar 1, 2019")).toHaveTextContent("1");
+  });
+});
+
+// A stale ?page=5 over an empty page drew the empty state in place of the
+// pager, so nothing stepped the page back and the address kept ?page=5.
+describe("my leave list past its last page", () => {
+  it("asks again for page 1 and drops ?page= from the address", async () => {
+    serveLeave();
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get("*/api/v1/leave/my", ({ request }) => {
+        const wanted = new URL(request.url).searchParams.get("page");
+        asked.push(wanted);
+        const onFirst = wanted === null || wanted === "1";
+        return HttpResponse.json({
+          data: onFirst ? [teamRequest("Abebe Kebede", "approved")] : [],
+          meta: {
+            current_page: onFirst ? 1 : 5,
+            last_page: 1,
+            per_page: 25,
+            total: 1,
+          },
+          links: { first: null, last: null, prev: null, next: null },
+        });
+      }),
+    );
+    window.history.replaceState(null, "", "/leave?page=5");
+    renderPage();
+
+    await waitFor(() => expect(asked).toContain("5"));
+    await waitFor(() => expect(window.location.search).toBe(""));
+    await waitFor(() => expect(asked.slice(-1)[0] ?? "1").toBe("1"));
   });
 });
 

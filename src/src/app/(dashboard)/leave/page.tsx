@@ -34,7 +34,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { PageActions } from "@/components/shared/page-actions";
-import { PaginationControls } from "@/components/shared/pagination-controls";
+import {
+  PaginationControls,
+  usePageWithinRange,
+} from "@/components/shared/pagination-controls";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -333,6 +336,9 @@ function MyLeaveTab() {
   } = useMyLeaveRequests({
     page,
   });
+  // The empty state replaces the pager, so a page past the end is stepped
+  // back here, and reads as loading until the list is fetched again.
+  const pastEnd = usePageWithinRange(requests?.meta, setPage);
   const cancelLeave = useCancelLeave();
 
   return (
@@ -427,7 +433,7 @@ function MyLeaveTab() {
           <CardTitle>{t("leave_page.my_requests")}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {requestsLoading ? (
+          {requestsLoading || pastEnd ? (
             <div className="space-y-3 p-4">
               {Array.from({ length: 3 }).map((_, i) => (
                 <Skeleton key={i} className="h-12 w-full" />
@@ -532,6 +538,9 @@ function TeamLeaveTab() {
   } as {
     page: number;
   });
+  // The empty state replaces the pager, so a page past the end is stepped
+  // back here, and reads as loading until the list is fetched again.
+  const pastEnd = usePageWithinRange(data?.meta, setPage);
   const approveLeave = useApproveLeave();
   const rejectLeave = useRejectLeave();
   const recallLeave = useRecallLeave();
@@ -642,7 +651,7 @@ function TeamLeaveTab() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {isLoading ? (
+            {isLoading || pastEnd ? (
               <div className="space-y-3 p-4">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <Skeleton key={i} className="h-12 w-full" />
