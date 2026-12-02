@@ -47,6 +47,7 @@ final class RunRegisterService
      *     missing_tin: array{count: int, employees: list<array{employee_public_id: string|null, employee_name: string}>},
      *     no_attendance: array{count: int, employees: list<array{employee_public_id: string|null, employee_name: string, days: int}>},
      *     deductions_not_taken: array{count: int, total_cents: int, employees: list<array{employee_public_id: string|null, employee_name: string, loan_cents: int, cost_sharing_cents: int, not_taken_cents: int}>},
+     *     pagume_gap: array{count: int, ethiopian_year: int|null, start: string|null, end: string|null, dates: list<string>},
      * }
      */
     public function register(PayrollRun $run, bool $checks = true): array
@@ -84,6 +85,7 @@ final class RunRegisterService
             'missing_tin' => $preApproval->missingTin($entries),
             'no_attendance' => $preApproval->noAttendance($run, $entries, $rows),
             'deductions_not_taken' => $preApproval->deductionsNotTaken($entries),
+            'pagume_gap' => $preApproval->pagumeGap($run),
         ];
     }
 

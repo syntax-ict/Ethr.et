@@ -10,6 +10,7 @@ return [
     'cannot_reprocess' => 'Raawwii kaffaltii mindaa haqame qofatu irra deebi\'amee hojjetamuu danda\'a.',
     'balances_changed' => 'Hafteen liqii ykn qooddachuu baasii erga raawwiin kun herregamee booda jijjiirameera. Raawwii sana haqaatii yeroo sana irra deebi\'aa hojjedhaa.',
     'no_rule_in_force' => 'Guyyaa kanatti :code dhaaf seerri dirqamaa hojii irra jiru hin jiru. Kaffaltiin mindaa hojjechuu dura bulchaan waltajjii tokko dabaluu qaba.',
+    'pagume_only_period' => 'Guyyoonni :start irraa hanga :end jiran hundi Qaammee dha. Seera ji\'a guutuu jalatti Qaammeen yeroo kaffaltii mataa isaa hin qabu. Qaammee yeroo kaffaltii Hagayyaa ykn Fulbaanaa keessatti dabalaa.',
     'bank_export_not_approved' => 'Faayiliin baankii raawwii kaffaltii mindaa raggaasifameef qofa baafamuu danda\'a.',
     'self_approval' => 'Raawwii kaffaltii mindaa kana isin hojjettaniittu, kanaaf raggaasisaan biraa dhaabbata keessan keessaa raggaasisuu qaba.',
     'fiscal_year_start_month' => 'Ji\'a Jalqaba Bara Maallaqaa',
