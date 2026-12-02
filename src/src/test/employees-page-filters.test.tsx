@@ -58,6 +58,14 @@ function renderAt(
     http.get("*/api/v1/organization/branches", () =>
       HttpResponse.json(page([{ public_id: "B1", name: "Bole" }])),
     ),
+    http.get("*/api/v1/organization/positions", () =>
+      HttpResponse.json(
+        page([
+          { public_id: "P1", title: "Accountant", is_active: true },
+          { public_id: "P2", title: "Driver", is_active: true },
+        ]),
+      ),
+    ),
   );
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -221,6 +229,94 @@ describe("Employees list filters", () => {
     await waitFor(() => expect(lastQuery()).toBeDefined());
     expect(lastQuery().get("filter[missing]")).toBeNull();
     expect(screen.queryByText(/Showing current employees/)).toBeNull();
+  });
+
+  describe("position", () => {
+    it("sends the chosen position and writes it to the address", async () => {
+      renderAt("");
+      await screen.findByText("Abebe Kebede");
+
+      fireEvent.click(screen.getByRole("combobox", { name: "Position" }));
+      fireEvent.click(await screen.findByRole("option", { name: "Driver" }));
+
+      await waitFor(() => expect(window.location.search).toBe("?position=P2"));
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBe("P2"),
+      );
+    });
+
+    it("reads the position from the address, selects it and sends it", async () => {
+      renderAt("?position=P1");
+
+      await screen.findByText("Abebe Kebede");
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBe("P1"),
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("combobox", { name: "Position" }),
+        ).toHaveTextContent("Accountant"),
+      );
+    });
+
+    it("treats a position the organisation does not have as All positions", async () => {
+      renderAt("?position=GONE");
+
+      await screen.findByText("Abebe Kebede");
+      await waitFor(() =>
+        expect(
+          screen.getByRole("combobox", { name: "Position" }),
+        ).toHaveTextContent("All positions"),
+      );
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBeNull(),
+      );
+    });
+
+    it("returns to page 1 when the position changes", async () => {
+      renderAt("?page=3");
+      await screen.findByText("Abebe Kebede");
+
+      fireEvent.click(screen.getByRole("combobox", { name: "Position" }));
+      fireEvent.click(await screen.findByRole("option", { name: "Driver" }));
+
+      await waitFor(() => expect(window.location.search).toBe("?position=P2"));
+      expect(new URLSearchParams(window.location.search).has("page")).toBe(
+        false,
+      );
+    });
+
+    it("is cleared with the other filters", async () => {
+      renderAt("?position=P1&sort=-name");
+      await screen.findByText("Abebe Kebede");
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBe("P1"),
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /clear filters/i }));
+
+      await waitFor(() => expect(window.location.search).toBe("?sort=-name"));
+      await waitFor(() =>
+        expect(lastQuery().get("filter[position_id]")).toBeNull(),
+      );
+    });
+
+    it("exports the list narrowed to the position", async () => {
+      let exported: URLSearchParams | undefined;
+      server.use(
+        http.get("*/api/v1/employees/export", ({ request }) => {
+          exported = new URL(request.url).searchParams;
+          return HttpResponse.json({ csv: "name\n", count: 1 });
+        }),
+      );
+      renderAt("?position=P1");
+
+      await screen.findByText("Abebe Kebede");
+      fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+      await waitFor(() => expect(exported).toBeDefined());
+      expect(exported!.get("filter[position_id]")).toBe("P1");
+    });
   });
 
   it("clears the filters but keeps the sort", async () => {
