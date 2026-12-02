@@ -163,3 +163,19 @@ it('is on the register endpoint', function () {
         ->assertJsonPath('pagume_gap.start', '2026-09-06')
         ->assertJsonPath('pagume_gap.end', '2026-09-10');
 });
+
+it('lists the uncovered days of every Pagume a long run touches', function () {
+    $tenant = createTenant();
+    actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    $run = gapRun($tenant, '2026-09-11', '2027-09-05');
+
+    $gap = gapOf($run);
+
+    expect($gap['count'])->toBe(11)
+        ->and($gap['ethiopian_year'])->toBe(2018)
+        ->and($gap['start'])->toBe('2026-09-06')
+        ->and($gap['end'])->toBe('2027-09-11')
+        ->and($gap['dates'])->toHaveCount(11)
+        ->and($gap['dates'][0])->toBe('2026-09-06')
+        ->and($gap['dates'][5])->toBe('2027-09-06');
+});

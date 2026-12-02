@@ -787,7 +787,7 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
       {register?.deductions_not_taken && run.status !== "voided" && (
         <DeductionsNotTakenBanner notTaken={register.deductions_not_taken} />
       )}
-      {register?.pagume_gap && run.status !== "voided" && (
+      {register?.pagume_gap && run.status === "completed" && (
         <PagumeGapBanner gap={register.pagume_gap} />
       )}
 

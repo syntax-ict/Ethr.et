@@ -407,6 +407,15 @@ export function PagumeGapBanner({ gap }: { gap: PagumeGap }) {
   return <PagumeGapDetails gap={gap} start={gap.start} end={gap.end} />;
 }
 
+/** Whether the days run one after another from `start` to `end`, with no day missing. */
+function isContiguous(dates: string[], start: string, end: string): boolean {
+  const span =
+    (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) /
+      86_400_000 +
+    1;
+  return dates.length >= 2 && dates.length === span;
+}
+
 function PagumeGapDetails({
   gap,
   start,
@@ -421,19 +430,24 @@ function PagumeGapDetails({
 
   return (
     <CheckBanner
-      label={t("payroll_checks.pagume_gap_title", "Pagume no run covers")}
+      label={t(
+        "payroll_checks.pagume_gap_title",
+        "Pagume not covered by any run",
+      )}
       icon={<CalendarX className="h-4 w-4" />}
     >
       <p className="font-medium">
-        {t(
-          "payroll_checks.pagume_gap_summary",
-          "No run covers Pagume :from to :to (:dates). Those days are unpaid unless this run or the next one includes them.",
-          {
-            from: formatDate(start),
-            to: formatDate(end),
-            dates: gap.dates.map(formatDate).join(", "),
-          },
-        )}
+        {isContiguous(gap.dates, start, end)
+          ? t(
+              "payroll_checks.pagume_gap_summary",
+              "No run covers :from to :to. These days are unpaid unless this run or the next one includes them.",
+              { from: formatDate(start), to: formatDate(end) },
+            )
+          : t(
+              "payroll_checks.pagume_gap_summary_days",
+              "No run covers these days: :dates. They are unpaid unless this run or the next one includes them.",
+              { dates: gap.dates.map(formatDate).join(", ") },
+            )}
       </p>
     </CheckBanner>
   );

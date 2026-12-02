@@ -141,12 +141,7 @@ final class PayrollEngine
         // in reserve(): process() calls begin() directly. Resolved from the
         // rules in force, as prepare() does, so a missing rule fails this
         // request by name rather than the job later.
-        $this->refusePagumeOnly(
-            $this->statutoryRules->for(Tenant::findOrFail($tenantId), $periodStart)->string('pagume.proration'),
-            $this->calendar->pagumeDaysInRange($periodStart, $periodEnd)['days'],
-            $periodStart,
-            $periodEnd,
-        );
+        $this->refusePagumeOnlyFor($tenantId, $periodStart, $periodEnd);
 
         $run = PayrollRun::create([
             'tenant_id' => $tenantId,
@@ -502,6 +497,12 @@ final class PayrollEngine
                 throw PayrollRunRefused::notCompleted();
             }
 
+            // A run for a Pagume-only period under full_month (PYR-PAG-06) that
+            // was computed before the refusal existed, or before the strategy
+            // was switched, is not approved. Nothing is written yet. It can
+            // still be voided.
+            $this->refusePagumeOnlyFor($locked->tenant_id, Carbon::parse($locked->period_start), Carbon::parse($locked->period_end));
+
             // Under the lock, so a salary moved after the run was calculated is
             // refused here and not only in a request that raced past the check.
             if ($this->inputsChangedSince($locked)) {
@@ -692,6 +693,30 @@ final class PayrollEngine
      * computeEntry() also serve counterfactual(), and a stored full_month
      * entry for such a period must still be replayed.
      *
+     * @throws PayrollRunRefused
+     */
+    /**
+     * The same refusal for a run that already exists, so the approval can ask
+     * before it writes anything (PYR-PAG-06).
+     *
+     * @throws PayrollRunRefused
+     */
+    public function assertPagumePeriodAllowed(PayrollRun $run): void
+    {
+        $this->refusePagumeOnlyFor($run->tenant_id, Carbon::parse($run->period_start), Carbon::parse($run->period_end));
+    }
+
+    private function refusePagumeOnlyFor(int $tenantId, Carbon $periodStart, Carbon $periodEnd): void
+    {
+        $this->refusePagumeOnly(
+            $this->statutoryRules->for(Tenant::findOrFail($tenantId), $periodStart)->string('pagume.proration'),
+            $this->calendar->pagumeDaysInRange($periodStart, $periodEnd)['days'],
+            $periodStart,
+            $periodEnd,
+        );
+    }
+
+    /**
      * @throws PayrollRunRefused
      */
     private function refusePagumeOnly(string $pagumenStrategy, int $pagumeDays, Carbon $periodStart, Carbon $periodEnd): void

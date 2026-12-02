@@ -344,7 +344,8 @@ final class PreApprovalChecks
      * out is named here, and nothing is blocked.
      *
      * `start` and `end` are the first and last day no run covers, `dates` every
-     * such day, and `ethiopian_year` the year whose Pagume it is. Empty when the
+     * such day over every Pagume next to the run, and `ethiopian_year` the year
+     * of the first Pagume that has one. Empty when the
      * checks are off, or when no Pagume next to the run has a day left out.
      *
      * @return array{count: int, ethiopian_year: int|null, start: string|null, end: string|null, dates: list<string>}
@@ -390,10 +391,12 @@ final class PreApprovalChecks
                 }
 
                 if ($left !== []) {
-                    $year = (int) $candidate;
-                    $dates = $left;
-
-                    break;
+                    if ($dates === []) {
+                        $year = (int) $candidate;
+                    }
+                    foreach ($left as $uncovered) {
+                        $dates[] = $uncovered;
+                    }
                 }
             }
         }

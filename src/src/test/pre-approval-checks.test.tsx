@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { CalendarProvider } from "@/lib/calendar/calendar-context";
 import {
   DeductionsNotTakenBanner,
   MissingTinBanner,
@@ -23,6 +24,17 @@ const ABEBE = {
   employee_name: "Abebe Kebede",
 };
 const SARA = { employee_public_id: null, employee_name: "Sara Tesfaye" };
+
+function ethiopian({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return (
+    <QueryClientProvider client={client}>
+      <CalendarProvider>{children}</CalendarProvider>
+    </QueryClientProvider>
+  );
+}
 
 describe("checks before approval", () => {
   it("says whose net pay moved, by how much, and what moved most", () => {
@@ -188,7 +200,7 @@ describe("checks before approval", () => {
     );
   });
 
-  it("names the Pagume days no run covers and says they are unpaid", () => {
+  it("names the days no run covers, in the Gregorian calendar", () => {
     localStorage.setItem("ethr.calendar", "gregorian");
     render(
       <PagumeGapBanner
@@ -205,14 +217,79 @@ describe("checks before approval", () => {
     localStorage.removeItem("ethr.calendar");
 
     expect(
-      screen.getByRole("region", { name: "Pagume no run covers" }),
+      screen.getByRole("region", { name: "Pagume not covered by any run" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /^No run covers Pagume .+ to .+ \(.+, .+\)\. Those days/,
-      ),
-    ).toHaveTextContent(
-      /Those days are unpaid unless this run or the next one includes them\.$/,
+    const text = screen.getByText(/^No run covers /).textContent ?? "";
+    expect(text).toMatch(
+      /^No run covers .+ to .+\. These days are unpaid unless this run or the next one includes them\.$/,
+    );
+    expect(text).not.toContain("(");
+  });
+
+  it("prints the Ethiopian month name once per date and never doubles Pagume", () => {
+    render(
+      <PagumeGapBanner
+        gap={{
+          count: 5,
+          ethiopian_year: 2018,
+          start: "2026-09-06",
+          end: "2026-09-10",
+          dates: [
+            "2026-09-06",
+            "2026-09-07",
+            "2026-09-08",
+            "2026-09-09",
+            "2026-09-10",
+          ],
+        }}
+      />,
+      { wrapper: ethiopian },
+    );
+
+    const text = screen.getByText(/^No run covers /).textContent ?? "";
+    expect(text).toBe(
+      "No run covers Pagume 1, 2018 to Pagume 5, 2018. These days are unpaid unless this run or the next one includes them.",
+    );
+    expect(text).not.toContain("Pagume Pagume");
+  });
+
+  it("lists a single day by its date", () => {
+    render(
+      <PagumeGapBanner
+        gap={{
+          count: 1,
+          ethiopian_year: 2018,
+          start: "2026-09-10",
+          end: "2026-09-10",
+          dates: ["2026-09-10"],
+        }}
+      />,
+      { wrapper: ethiopian },
+    );
+
+    const text = screen.getByText(/^No run covers /).textContent ?? "";
+    expect(text).toBe(
+      "No run covers these days: Pagume 5, 2018. They are unpaid unless this run or the next one includes them.",
+    );
+  });
+
+  it("lists the days one by one when the gap has a hole", () => {
+    render(
+      <PagumeGapBanner
+        gap={{
+          count: 3,
+          ethiopian_year: 2018,
+          start: "2026-09-06",
+          end: "2026-09-10",
+          dates: ["2026-09-06", "2026-09-07", "2026-09-10"],
+        }}
+      />,
+      { wrapper: ethiopian },
+    );
+
+    const text = screen.getByText(/^No run covers /).textContent ?? "";
+    expect(text).toBe(
+      "No run covers these days: Pagume 1, 2018, Pagume 2, 2018, Pagume 5, 2018. They are unpaid unless this run or the next one includes them.",
     );
   });
 
