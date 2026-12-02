@@ -82,6 +82,43 @@ function renderExplorer() {
   );
 }
 
+describe("audit trail identifiers", () => {
+  beforeEach(() => localStorage.setItem("ethr.calendar", "gregorian"));
+  afterEach(() => localStorage.removeItem("ethr.calendar"));
+
+  it("puts the full id in the text, not only in a title a keyboard cannot reach", async () => {
+    mockMe("Africa/Addis_Ababa");
+    server.use(
+      http.get("*/audit-logs", () =>
+        HttpResponse.json({
+          data: [
+            {
+              created_at: WRITE_AT,
+              action: "employee.updated",
+              auditable_type: "App\\Models\\Employee",
+              auditable_public_id: "01HZEMPLOYEE0000000000001",
+              user: {
+                name: "Abebe Kebede",
+                public_id: "01HZUSER000000000000001",
+              },
+              ip_address: "196.189.0.1",
+            },
+          ],
+          meta: { current_page: 1, last_page: 1, total: 1 },
+        }),
+      ),
+    );
+    renderExplorer();
+
+    const name = await screen.findByText("Abebe Kebede");
+    expect(name).toHaveAttribute("title", "01HZUSER000000000000001");
+    expect(name).toHaveTextContent("Abebe Kebede (01HZUSER000000000000001)");
+    expect(
+      screen.getByText("(01HZEMPLOYEE0000000000001)", { exact: false }),
+    ).toHaveClass("sr-only");
+  });
+});
+
 describe("audit trail timestamps", () => {
   // These are about the zone, so they read Gregorian dates. Since 2026-10-20
   // the date part follows the reader's calendar, which defaults to Ethiopian;

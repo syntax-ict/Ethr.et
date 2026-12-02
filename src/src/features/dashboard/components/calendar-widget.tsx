@@ -82,24 +82,28 @@ function GregorianGrid({
           const isToday = isCurrentMonth && day === today;
 
           return (
-            <button
-              type="button"
+            <div
               key={day}
               title={holidayName ?? undefined}
+              aria-current={isToday ? "date" : undefined}
               className={cn(
-                "relative mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-sm transition-colors",
+                "relative mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-sm",
                 isToday
                   ? "bg-interactive-primary font-semibold text-primary-foreground shadow-sm"
                   : holidayName
                     ? "bg-brand-accent/10 font-medium text-brand-accent"
-                    : "text-foreground hover:bg-muted",
+                    : "text-foreground",
               )}
             >
               {day}
+              {holidayName && <span className="sr-only">{holidayName}</span>}
               {holidayName && !isToday && (
-                <Star className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 fill-brand-accent text-brand-accent" />
+                <Star
+                  aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 fill-brand-accent text-brand-accent"
+                />
               )}
-            </button>
+            </div>
           );
         })}
       </div>
@@ -151,24 +155,28 @@ function EthiopianGrid({
           const isToday = isCurrentMonth && day === ethToday.day;
 
           return (
-            <button
-              type="button"
+            <div
               key={day}
               title={holidayName ?? undefined}
+              aria-current={isToday ? "date" : undefined}
               className={cn(
-                "relative mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-sm transition-colors",
+                "relative mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-sm",
                 isToday
                   ? "bg-interactive-primary font-semibold text-primary-foreground shadow-sm"
                   : holidayName
                     ? "bg-brand-accent/10 font-medium text-brand-accent"
-                    : "text-foreground hover:bg-muted",
+                    : "text-foreground",
               )}
             >
               {day}
+              {holidayName && <span className="sr-only">{holidayName}</span>}
               {holidayName && !isToday && (
-                <Star className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 fill-brand-accent text-brand-accent" />
+                <Star
+                  aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 fill-brand-accent text-brand-accent"
+                />
               )}
-            </button>
+            </div>
           );
         })}
       </div>

@@ -256,6 +256,10 @@ function CaseCard({
             <Input
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
+              aria-label={t(
+                "employee.retirement.note_placeholder",
+                "Add a review note...",
+              )}
               placeholder={t(
                 "employee.retirement.note_placeholder",
                 "Add a review note...",
