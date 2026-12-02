@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\UserRole;
 use App\Jobs\RunScheduledReportsJob;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\SavedReport;
@@ -54,6 +55,8 @@ function rhAbsences(object $tenant): void
         $first ??= $employee;
     }
     AttendanceRecord::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $first->id, 'date' => '2026-09-01']);
+    // Tracked since before the span (AR-ABS-11), or the first punch would start it.
+    AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), ['tenant_id' => $tenant->id, 'attendance_start_date' => '2026-07-01']));
 }
 
 const RH_SPAN = ['from' => '2026-07-16', 'to' => '2026-10-15'];

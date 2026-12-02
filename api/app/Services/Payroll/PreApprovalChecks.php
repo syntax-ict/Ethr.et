@@ -415,8 +415,9 @@ final class PreApprovalChecks
      * no attendance at all in it. "Expected" is what the run's absence step
      * already worked out and logged: a workday, employed, not a holiday or a
      * rest day, not on approved leave (PayrollEngine::unexplainedAbsencesFor).
-     * That step flags nobody where the organisation records no attendance,
-     * so neither does this. An entry from before the step logged its days is
+     * That step flags nobody where the organisation records no attendance
+     * and nobody before its attendance start date (AbsenceWindow), so neither
+     * does this. An entry from before the step logged its days is
      * left out.
      *
      * @param  Collection<int, PayrollEntry>  $entries

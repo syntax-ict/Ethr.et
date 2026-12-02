@@ -10,6 +10,7 @@ use App\Support\TenantTime;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasPublicId;
 use App\Traits\NeverDelete;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -171,6 +172,21 @@ class AttendanceRecord extends Model
     public function corrections(): HasMany
     {
         return $this->hasMany(AttendanceCorrection::class);
+    }
+
+    /**
+     * Attendance in the sense of AR-ABS-04 and AR-ABS-10: a record that is not
+     * voided and holds a punch. One definition for payroll, the timesheet, the
+     * absence report and AbsenceWindow.
+     *
+     * @param  Builder<AttendanceRecord>  $query
+     * @return Builder<AttendanceRecord>
+     */
+    public function scopeAttended(Builder $query): Builder
+    {
+        return $query
+            ->where('status', '!=', AttendanceStatus::VOIDED)
+            ->where(fn (Builder $q) => $q->whereNotNull('check_in')->orWhereNotNull('check_out'));
     }
 
     public function workedMinutes(): int

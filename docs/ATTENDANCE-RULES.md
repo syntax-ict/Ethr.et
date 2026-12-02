@@ -126,7 +126,8 @@ All times below are wall-clock times in the organisation's zone unless a row say
 | AR-ABS-07 | Half a day of approved leave makes the whole day on leave. | none | Undecided |
 | AR-ABS-08 | How a record on a day of approved leave is rated: as a working day (late, early, overtime from the shift's end) or as a day off (the whole span overtime, as AR-OT-02). | none | Undecided |
 | AR-ABS-09 | The timesheet's code M, a missing punch: a workday with a record that has a punch, and an exception that nobody has settled, a missed punch (a record left open more than 14 hours) or an automatic check-out. Its hours cannot be trusted, so it reads M, counts in `missing_days` and still counts as present. When reconciliation lists several exceptions for one day, the timesheet keeps one: a missed punch, then an automatic check-out, then an absence, then any other (an unresolved conflict, overtime to approve, a correction waiting), and among equals the first listed, which is the first by type name. A day with a missed punch and an unresolved conflict reads M, not the conflict's letter. No document defines the code or the ranking. | `api/app/Services/Attendance/TimesheetLedger.php` (`workdayCode()`, `exceptionsByEmployee()`, `rank()`); [MUTATION-DAYS-TRIAGE-2026-12-01](audit/MUTATION-DAYS-TRIAGE-2026-12-01.md) | Implemented |
-| AR-ABS-10 | What "attendance recorded in the period" (AR-ABS-05) means for the month in progress. The code looks at the period up to yesterday only, so a record made today does not count, and an organisation whose only record in the period is today's has no absences on the earlier empty workdays. A record dated after the period does not count either (GC-ABS-009). Read literally, AR-ABS-05 says "in the period", which would count today's record and make those earlier workdays absent. Whether the period for this test ends yesterday or at its own end is not stated. | [MUTATION-DAYS-TRIAGE-2026-12-01](audit/MUTATION-DAYS-TRIAGE-2026-12-01.md) | Undecided |
+| AR-ABS-10 | Attendance recorded (AR-ABS-05) means a record that is not voided and holds a punch, of anyone in the organisation, dated on a day of the span being read that is over: up to yesterday in the organisation's time zone, or the whole span once it has ended. A record dated today does not count until today is over (AR-ABS-04). A record dated outside the span never counts. Absences are counted only from AR-ABS-11's date. | Owner ruling 2026-12-01, made through the session after independent review; BASELINE 25cs | Decided |
+| AR-ABS-11 | No workday before the organisation's attendance start date is absent; it reads no code. HR sets the date in the attendance settings. Until it is set, it is the date of the organisation's first record that is not voided and holds a punch. Hire dates and the product's go-live do not set it. | Owner ruling 2026-12-01, made through the session after independent review; BASELINE 25cs | Decided |
 
 ## 9. Overtime
 
@@ -208,11 +209,10 @@ These are the Undecided rows, in the order they matter to pay. Each needs the ow
 16. **AR-DAY-13**, how long an idempotency key holds.
 17. **AR-BREAK-06**, a terminal's break buttons.
 18. **AR-DAY-11**, what a punch is told. No pay figure reads it.
-19. **AR-ABS-10**, whether a record made today counts as attendance recorded in the month so far. It decides whether the month's earlier empty workdays show as absences on the first day an organisation uses attendance.
 
 Items 12 to 18 were added on 2026-12-01 from the triage of the first mutation run ([MUTATION-ENGINE-TRIAGE-2026-11-30](audit/MUTATION-ENGINE-TRIAGE-2026-11-30.md)), where they were found as gaps while writing cases.
 
-Item 19 was added on 2026-12-01 from the triage of the days group ([MUTATION-DAYS-TRIAGE-2026-12-01](audit/MUTATION-DAYS-TRIAGE-2026-12-01.md)).
+AR-ABS-10 was added here as item 19 on 2026-12-01, from the triage of the days group ([MUTATION-DAYS-TRIAGE-2026-12-01](audit/MUTATION-DAYS-TRIAGE-2026-12-01.md)). It was ruled the same day and is Decided (BASELINE 25cs), so it is no longer listed.
 
 Two rows were Undecided in the first edition and are not: AR-MIN-07 (early arrival) and AR-OT-09 (no overtime floor) follow from rules already Decided, which an independent review found on 2026-11-28 (BASELINE 25bq).
 
