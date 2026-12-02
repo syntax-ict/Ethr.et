@@ -90,9 +90,9 @@ Hamle for `government`), not from this profile.
 | `custom` | annual, sick, unpaid | Meskerem (1) | none |
 
 Labour Proclamation 1156/2019 does not govern civil servants; the Federal Civil
-Servants Proclamation 1353/2024 (which repealed 1064/2017) and regional civil service laws do. So the
+Servants Proclamation No. 1353/2025 (Federal Negarit Gazette 31st Year No. 13, 9 January 2025; the Ministry of Justice lists it as 1353/2024; it repealed 1064/2017) and regional civil service laws do. So the
 public profile is not presented as compliant: its leave values are ETHR's general
-`LeaveTypeCatalog` defaults, and the plan says so in a review note.
+`LeaveTypeCatalog` defaults, which are the Labour Proclamation's, and the plan says so in a review note. 1353 gives different values (annual leave from 20 working days, sick leave four months on full pay and two on half, paternity 10 working days). The owner ruled on 2026-12-02 that an organisation of kind `government` should get them; no counsel has signed, and it is not built ([`LEAVE-RULES.md`](LEAVE-RULES.md), LVR-FCS-01 to LVR-FCS-10).
 
 ## Review notes — what a template does not decide for you
 
