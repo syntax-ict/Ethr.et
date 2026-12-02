@@ -118,15 +118,18 @@ import en from "@/lib/i18n/locales/en.json";
  *    `compliance-card.tsx`, a list item with a badge, not a banner; and the
  *    wizard's leave prompt in `device-setup-wizard.tsx`, an inline
  *    `alertdialog` with its own buttons, not a message.
- * 16. A `<Label>` with no attributes at all (W-14). Clicking its text does
- *    nothing and a screen reader may not name the control beside it. A label
- *    for one control carries `htmlFor` and the control an `id` (or it is a
+ * 16. A form-kit `<Label>` with neither `htmlFor` nor an `id`, whatever else
+ *    it carries, a class included (W-14). Clicking its text does nothing and
+ *    a screen reader may not name the control beside it. A label for one
+ *    control carries `htmlFor` and the control an `id` (or it is a
  *    `FormField`); a label for a group (working days, a row of departments)
  *    carries an `id` and the group `role="group"` with `aria-labelledby`.
- *    About 35 controls on 16 screens on 2026-11-18; 3 after (2026-12-02). The
- *    3 are in two files another open pull request is changing, and get their
- *    labels afterwards: `reconcile-panel.tsx` (period start and end) and
- *    `builder-tab.tsx` (the template name). Lower the ceiling to 0 then.
+ *    About 35 controls on 16 screens on 2026-11-18; 4 after (2026-12-02). The
+ *    4: `reconcile-panel.tsx` (period start and end) and `builder-tab.tsx`
+ *    (the template name), in files another open pull request is changing,
+ *    which get their labels afterwards; and `devices/[id]/device-detail.tsx`,
+ *    left on purpose, a caption over a read-only `<code>` address with no
+ *    control to tie to. Lower the ceiling to 1 then.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -250,14 +253,21 @@ function countRawFieldErrors(file: string, src: string): number {
 }
 
 /**
- * `<Label>` written with no attributes at all: no `htmlFor`, no `id`, no class.
- * A label that names a control carries `htmlFor`; one that names a group
- * carries an `id` for `aria-labelledby`. A bare one ties to nothing. A mention
- * in a comment is not a tag.
+ * A `<Label>` of the form kit (`components/ui/label`) with neither `htmlFor`
+ * nor an `id`, whatever other attributes it carries (a class does not tie it to
+ * anything). A label that names a control carries `htmlFor`; one that names a
+ * group carries an `id` for `aria-labelledby`. A mention in a comment is not a
+ * tag, and the SVG `Label` components of the marketing art are another
+ * component, so a file that does not import the form kit's is skipped.
  */
+const LABEL_ID_ATTRIBUTE = /\sid=/;
+function isUntiedLabel(tag: string): boolean {
+  return !tag.includes("htmlFor") && !LABEL_ID_ATTRIBUTE.test(tag);
+}
 function countBareLabels(src: string): number {
+  if (!src.includes("@/components/ui/label")) return 0;
   return openingTags(src, "Label").filter((t) => {
-    if (t.text !== "<Label>") return false;
+    if (!isUntiedLabel(t.text)) return false;
     const lineStart = src.lastIndexOf("\n", t.start) + 1;
     return !COMMENT_LINE.test(src.slice(lineStart, t.end));
   }).length;
@@ -353,7 +363,7 @@ const CEILINGS = {
   handMadeEmpty: 6,
   rawFieldError: 66,
   tintedCallouts: 13,
-  bareLabel: 3,
+  bareLabel: 4,
 };
 
 function walk(dir: string): string[] {
@@ -619,11 +629,11 @@ describe("design ratchets", () => {
     ).toBeLessThanOrEqual(CEILINGS.tintedCallouts);
   });
 
-  it(`has no more than ${CEILINGS.bareLabel} bare <Label> elements`, () => {
+  it(`has no more than ${CEILINGS.bareLabel} <Label> elements with no htmlFor and no id`, () => {
     const { total, byFile } = tallyFiles((_file, src) => countBareLabels(src));
     expect(
       total,
-      `A <Label> with no htmlFor and no id grew past the ceiling of ${CEILINGS.bareLabel}. Use FormField, or put htmlFor on the label and a matching id on the control (SelectTrigger for a Select). A label for a group takes an id and the group takes role="group" with aria-labelledby. Files:\n${byFile.join("\n")}`,
+      `A <Label> with no htmlFor and no id (a class does not tie it) grew past the ceiling of ${CEILINGS.bareLabel}. One is left on purpose: the caption over a read-only address in devices/[id]/device-detail.tsx. Use FormField, or put htmlFor on the label and a matching id on the control (SelectTrigger for a Select). A label for a group takes an id and the group takes role="group" with aria-labelledby. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.bareLabel);
   });
 
@@ -645,5 +655,14 @@ describe("design ratchets", () => {
       LOCAL_SHARED_COPY.test("  export const StatCard = () => null;"),
     ).toBe(true);
     expect(LOCAL_SHARED_COPY.test("const Fieldset = 1;")).toBe(false);
+    const kit = 'import { Label } from "@/components/ui/label";\n';
+    expect(countBareLabels(kit + '<Label className="a">x</Label>')).toBe(1);
+    expect(countBareLabels(kit + '<Label\n  className="a"\n>x</Label>')).toBe(
+      1,
+    );
+    expect(countBareLabels(kit + '<Label\n  htmlFor="a"\n>x</Label>')).toBe(0);
+    expect(countBareLabels(kit + '<Label\n  id="a"\n>x</Label>')).toBe(0);
+    expect(countBareLabels(kit + '<Label data-valid="a">x</Label>')).toBe(1);
+    expect(countBareLabels("<Label x={1}>svg</Label>")).toBe(0);
   });
 });
