@@ -21,7 +21,7 @@ A number for one of them says nothing about the others. A conformance figure of 
 | Layer | What it does | Measure | Status |
 |---|---|---|---|
 | Rule register | Every rule with an id, a source and a state: Decided, Implemented or Undecided | all | Built: [ATTENDANCE-RULES.md](../ATTENDANCE-RULES.md) |
-| Golden cases | Hand-typed expected values, run through the engine | Conformance | Built: 125 cases, sections 3 to 5 |
+| Golden cases | Hand-typed expected values, run through the engine | Conformance | Built: 127 cases, sections 3 to 5 |
 | Independent oracle | A second implementation of the rules, written from the register alone, run on the same cases | Conformance | Built: section 3a |
 | Generated run | Seeded employee-months, engine against oracle, every field of every day | Conformance | Built: section 3b |
 | Properties | Replay, zone, delayed arrival and method do not change the answer; invariants on every day | Robustness | Built: section 3c (methods through the engine, not through each HTTP channel: that is the simulated month) |
