@@ -10060,8 +10060,7 @@
                                             "minimum": 0
                                         },
                                         "absent": {
-                                            "type": "integer",
-                                            "minimum": 0
+                                            "type": "integer"
                                         },
                                         "late": {
                                             "type": "integer",
@@ -46007,8 +46006,7 @@
                                                                 "minimum": 0
                                                             },
                                                             "absent": {
-                                                                "type": "integer",
-                                                                "minimum": 0
+                                                                "type": "integer"
                                                             },
                                                             "late": {
                                                                 "type": "integer",
