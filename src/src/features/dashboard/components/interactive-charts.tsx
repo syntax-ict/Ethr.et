@@ -186,8 +186,13 @@ function OrganisationAttendance({ view }: { view: ChartView }) {
     );
   }
 
+  const pictureName = [
+    t("dashboard.analytics_overview", "Analytics Overview"),
+    t("dashboard.chart_attendance", "Attendance"),
+  ].join(", ");
+
   return (
-    <ChartPicture className={CHART_HEIGHT}>
+    <ChartPicture className={CHART_HEIGHT} label={pictureName}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={days}
@@ -281,8 +286,13 @@ function HeadcountByDepartment({ view }: { view: ChartView }) {
     );
   }
 
+  const pictureName = [
+    t("dashboard.analytics_overview", "Analytics Overview"),
+    t("dashboard.chart_workforce", "Workforce"),
+  ].join(", ");
+
   return (
-    <ChartPicture className={CHART_HEIGHT}>
+    <ChartPicture className={CHART_HEIGHT} label={pictureName}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={departments}
@@ -401,7 +411,13 @@ function TeamAttendanceTrend({ view }: { view: ChartView }) {
       <ChartLegend
         items={series.map((s) => ({ label: s.label, color: s.color }))}
       />
-      <ChartPicture className="h-56">
+      <ChartPicture
+        className="h-56"
+        label={[
+          t("dashboard.analytics_overview", "Analytics Overview"),
+          t("dashboard.team_this_week", "Your team this week"),
+        ].join(", ")}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
