@@ -278,17 +278,7 @@ export function PayrollScheduleCard() {
                 "payroll_config.run_day_details",
                 "1 to 28, so it exists in every month.",
               )}
-              error={
-                errors.run_day && (
-                  <p
-                    id="run_day-error"
-                    role="alert"
-                    className="text-xs font-medium text-destructive"
-                  >
-                    {errors.run_day}
-                  </p>
-                )
-              }
+              error={errors.run_day}
             >
               <Input
                 id="run_day"
@@ -299,10 +289,6 @@ export function PayrollScheduleCard() {
                 value={form.run_day}
                 onChange={(e) => update("run_day", e.target.value)}
                 aria-required="true"
-                aria-invalid={errors.run_day ? true : undefined}
-                aria-describedby={
-                  errors.run_day ? "run_day-error run_day-desc" : "run_day-desc"
-                }
                 className="w-32"
               />
             </SettingRow>
@@ -396,17 +382,7 @@ export function PayrollScheduleCard() {
                 "payroll_config.working_days_per_month_details",
                 "Used for a day of unpaid leave, an hour of overtime and sick-leave pay. 22 for a five-day week, 26 for a six-day week.",
               )}
-              error={
-                errors.working_days_per_month && (
-                  <p
-                    id="working_days_per_month-error"
-                    role="alert"
-                    className="text-xs font-medium text-destructive"
-                  >
-                    {errors.working_days_per_month}
-                  </p>
-                )
-              }
+              error={errors.working_days_per_month}
             >
               <InputWithUnit
                 id="working_days_per_month"
@@ -420,12 +396,6 @@ export function PayrollScheduleCard() {
                   update("working_days_per_month", e.target.value)
                 }
                 aria-required="true"
-                aria-invalid={errors.working_days_per_month ? true : undefined}
-                aria-describedby={
-                  errors.working_days_per_month
-                    ? "working_days_per_month-error working_days_per_month-desc"
-                    : "working_days_per_month-desc"
-                }
               />
             </SettingRow>
             <SettingRow
@@ -435,17 +405,7 @@ export function PayrollScheduleCard() {
                 "payroll_config.retirement_age_help",
                 "Retirement cases are dated from this age.",
               )}
-              error={
-                errors.retirement_age && (
-                  <p
-                    id="retirement_age-error"
-                    role="alert"
-                    className="text-xs font-medium text-destructive"
-                  >
-                    {errors.retirement_age}
-                  </p>
-                )
-              }
+              error={errors.retirement_age}
             >
               <InputWithUnit
                 id="retirement_age"
@@ -457,12 +417,6 @@ export function PayrollScheduleCard() {
                 value={form.retirement_age}
                 onChange={(e) => update("retirement_age", e.target.value)}
                 aria-required="true"
-                aria-invalid={errors.retirement_age ? true : undefined}
-                aria-describedby={
-                  errors.retirement_age
-                    ? "retirement_age-error retirement_age-desc"
-                    : "retirement_age-desc"
-                }
               />
             </SettingRow>
           </>

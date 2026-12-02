@@ -1,7 +1,8 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
-import { Loader2, GitCommit, ArrowRight, AlertCircle } from "lucide-react";
+import { Loader2, GitCommit, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
@@ -157,8 +158,7 @@ export function LifecycleTab({
       </CardHeader>
       <CardContent>
         {isTerminal && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-status-warning/30 bg-status-warning/5 p-3">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
+          <Alert variant="warning" className="mb-4">
             <div>
               <p className="text-sm font-medium">
                 {t(
@@ -172,7 +172,7 @@ export function LifecycleTab({
                 record.
               </p>
             </div>
-          </div>
+          </Alert>
         )}
 
         <div className="space-y-4">

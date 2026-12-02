@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -125,9 +126,7 @@ function AdmsBody({
           {t("device_setup.adms_no_token")}
         </p>
         {setup.allowlistEmpty && (
-          <p className="rounded-lg border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft">
-            {t("adms_setup.no_allowlist")}
-          </p>
+          <Alert variant="warning">{t("adms_setup.no_allowlist")}</Alert>
         )}
       </div>
     </>

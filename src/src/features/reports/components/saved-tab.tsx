@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import {
   Loader2,
@@ -286,15 +287,12 @@ export function ScheduleDialog({
 
         <div className="space-y-4">
           {fixedDates && (
-            <p
-              role="note"
-              className="rounded-md border border-warning-edge bg-warning-soft px-3 py-2 text-xs text-warning-on-soft"
-            >
+            <Alert variant="warning" role="note" className="text-xs">
               {t(
                 "reports_page.fixed_dates_notice",
                 "This report has fixed dates, so every email will carry the same dates. A report saved with a period, such as last month, follows the calendar.",
               )}
-            </p>
+            </Alert>
           )}
           <div>
             <Label>{t("reports_page.frequency")}</Label>

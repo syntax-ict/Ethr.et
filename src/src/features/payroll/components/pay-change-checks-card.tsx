@@ -163,17 +163,7 @@ export function PayChangeChecksCard() {
                 "payroll_checks.percent_help",
                 "Of the employee's last released net pay.",
               )}
-              error={
-                errors.percent && (
-                  <p
-                    id="pay_change_alert_percent-error"
-                    role="alert"
-                    className="text-xs font-medium text-destructive"
-                  >
-                    {errors.percent}
-                  </p>
-                )
-              }
+              error={errors.percent}
             >
               <InputWithUnit
                 id="pay_change_alert_percent"
@@ -183,12 +173,6 @@ export function PayChangeChecksCard() {
                 max={PERCENT.max}
                 value={form.percent}
                 onChange={(e) => update("percent", e.target.value)}
-                aria-invalid={errors.percent ? true : undefined}
-                aria-describedby={
-                  errors.percent
-                    ? "pay_change_alert_percent-error pay_change_alert_percent-desc"
-                    : "pay_change_alert_percent-desc"
-                }
               />
             </SettingRow>
             <SettingRow
@@ -198,17 +182,7 @@ export function PayChangeChecksCard() {
                 "payroll_checks.min_help",
                 "So a large percent of a small payslip is not listed.",
               )}
-              error={
-                errors.minBirr && (
-                  <p
-                    id="pay_change_alert_min_birr-error"
-                    role="alert"
-                    className="text-xs font-medium text-destructive"
-                  >
-                    {errors.minBirr}
-                  </p>
-                )
-              }
+              error={errors.minBirr}
             >
               <InputWithUnit
                 id="pay_change_alert_min_birr"
@@ -218,12 +192,6 @@ export function PayChangeChecksCard() {
                 max={MIN_BIRR_MAX}
                 value={form.minBirr}
                 onChange={(e) => update("minBirr", e.target.value)}
-                aria-invalid={errors.minBirr ? true : undefined}
-                aria-describedby={
-                  errors.minBirr
-                    ? "pay_change_alert_min_birr-error pay_change_alert_min_birr-desc"
-                    : "pay_change_alert_min_birr-desc"
-                }
               />
             </SettingRow>
           </>

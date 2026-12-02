@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -126,7 +127,7 @@ export function DeleteTenantDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+          <Alert variant="destructive" icon={false} role="status">
             <div className="flex items-start gap-2">
               <AlertTriangle
                 className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
@@ -161,7 +162,7 @@ export function DeleteTenantDialog({
                 "If the organisation may ask for a copy of its data, use Backup Data first.",
               )}
             </p>
-          </div>
+          </Alert>
 
           <FormField
             id="delete-reason"

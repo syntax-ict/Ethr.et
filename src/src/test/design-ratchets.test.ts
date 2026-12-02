@@ -14,8 +14,8 @@ import en from "@/lib/i18n/locales/en.json";
  * 1. Text below 12px (any `text-[Npx]` under 12, such as `text-[9px]`,
  *    `text-[10px]`, `text-[11px]`). The type scale's floor is 12px; density
  *    comes from row height and padding, not smaller type. 82 on 2026-11-30,
- *    1 after S5 (marketing `product-flow.tsx`). SVG chart ticks (chart-theme
- *    fontSize 11) are attributes, not classes, and are not measured.
+ *    1 after S5, 0 once `product-flow.tsx` moved to `text-caption`. SVG chart
+ *    ticks (chart-theme fontSize 11) are attributes, not classes, and are not measured.
  * 2. Native `confirm()`. It cannot be translated, styled or keyboard-tested,
  *    and six of today's calls are literal English. `ConfirmDialog` (and the
  *    `useConfirm` hook the plan introduces) is the replacement.
@@ -94,12 +94,30 @@ import en from "@/lib/i18n/locales/en.json";
  *    A message under one input is `FormField`'s `error` prop, so the input gets
  *    `aria-invalid` and `aria-describedby`; a failure of the whole form is
  *    `FormErrorSummary` (S4c, 2026-12-01). 100 on main, 80
- *    after. What remains: the auth forms (sign-in must not change; they wire
+ *    after, 78 measured once the callout slice (15) merged with it. 66 on
+ *    2026-12-02: `SettingRow` renders its own `error` and wires the control,
+ *    so 12 hand-written lines in settings, payroll and device rows went. What
+ *    remains: the auth forms (sign-in must not change; they wire
  *    `aria-invalid` by hand), the kiosk screens, required asterisks and
  *    destructive figures, failures inside a table or a tinted box (another
- *    slice), group or status-line errors that name no single control, and the
- *    settings rows (`SettingRow`, payroll, devices, roles) that already carry
- *    an `id`, `role="alert"` and `aria-describedby` by hand.
+ *    slice), group or status-line errors that name no single control, and
+ *    the roles page, which still carries an `id`, `role="alert"` and
+ *    `aria-describedby` by hand.
+ * 15. A hand-tinted callout: a `div`, `p`, `section`, `aside` or `li` whose
+ *    opening tag pairs a soft or status tint (`bg-…-soft`, `bg-destructive/5`,
+ *    `bg-status-…/10`) with a `border` or a `rounded-*` corner. A callout is an
+ *    `Alert` (variant, `AlertTitle`, `AlertDescription`, `action`, `dismiss`),
+ *    which owns the live role, the icon and the edge tokens (S4d, 2026-12-01).
+ *    Not counted: `rounded-full` pills, `inline-flex` chips, and the fixed-size
+ *    icon tiles (`h-N w-N`), none of which is a message. 91 on 2026-12-01
+ *    (main at 4c410cdb57), 13 after. The 13: the sign-in side, which keeps its
+ *    own template by owner rule (`login-form.tsx` 3, `mfa-form.tsx` 1,
+ *    `otp-form.tsx` 3, `register-form.tsx` 1); the public site
+ *    (`contact-content.tsx`, `legal-document.tsx`); `FormErrorSummary`, which
+ *    takes focus and is the form lane's; one row per alert in
+ *    `compliance-card.tsx`, a list item with a badge, not a banner; and the
+ *    wizard's leave prompt in `device-setup-wizard.tsx`, an inline
+ *    `alertdialog` with its own buttons, not a message.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -294,15 +312,15 @@ const NOT_APPLICATION_HELP = [
 ];
 
 const LOCAL_SHARED_COPY =
-  /^s*(?:exports+)?(?:function|const)s+(?:Field|StatCard|StatusCard|Metric|Stat|Tile)/;
+  /^\s*(?:export\s+)?(?:function|const)\s+(?:Field|StatCard|StatusCard|Metric|Stat|Tile)\b/;
 
 const CEILINGS = {
-  sub12pxText: 1,
+  sub12pxText: 0,
   nativeConfirm: 0,
   discardedErrors: 0,
   silentLoadFailures: 0,
   gluedSentences: 0,
-  rawSpinner: 221,
+  rawSpinner: 220,
   rawButton: 104,
   helpTextLength: 0,
   localStatusMaps: 2,
@@ -310,7 +328,8 @@ const CEILINGS = {
   localSharedCopies: 3,
   h1ClassVariants: 9,
   handMadeEmpty: 6,
-  rawFieldError: 80,
+  rawFieldError: 66,
+  tintedCallouts: 13,
 };
 
 function walk(dir: string): string[] {
@@ -524,7 +543,7 @@ describe("design ratchets", () => {
   it(`has no more than ${CEILINGS.handMadeEmpty} hand-made empty states`, () => {
     const { total, byFile } = tallyFiles(
       (_file, src) =>
-        [...src.matchAll(/className="([^"]*)"/g)].filter(([, classes]) => {
+        [...src.matchAll(/\bclassName="([^"]*)"/g)].filter(([, classes]) => {
           const has = (re: RegExp) => re.test(classes);
           return (
             has(/(?:^|\s)text-center(?:\s|$)/) &&
@@ -546,5 +565,53 @@ describe("design ratchets", () => {
       total,
       `A <p> or <span> with text-destructive grew past the ceiling of ${CEILINGS.rawFieldError}. A message under one input is FormField's error prop (aria-invalid and aria-describedby come with it); a failed submit is FormErrorSummary. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.rawFieldError);
+  });
+
+  it(`has no more than ${CEILINGS.tintedCallouts} hand-tinted callouts outside components/ui`, () => {
+    // The rule is stated in the doc comment (14). A tint is a soft token or a
+    // /5, /10 or /15 wash of a status colour; a shape is a border or a rounded
+    // corner. Pills, chips and fixed-size icon tiles are not messages.
+    const TINT =
+      /\bbg-(?:(?:neutral|info|success|warning|destructive|danger)-soft|destructive\/(?:5|10|15)|status-[a-z]+\/(?:5|10|15))/;
+    const SHAPE =
+      /\bborder\b|\bborder-[a-z]|\brounded(?:-(?:sm|md|lg|xl|2xl|3xl))?\b/;
+    const isCallout = (tag: string): boolean =>
+      TINT.test(tag) &&
+      SHAPE.test(tag) &&
+      !/\brounded-full\b|\binline-flex\b/.test(tag) &&
+      !(/\bh-\d+\b/.test(tag) && /\bw-\d+\b/.test(tag)) &&
+      !/\bborder-0\b/.test(tag);
+    const { total, byFile } = tallyFiles((file, src) => {
+      if (/(^|\/)components\/ui\//.test(file)) return 0;
+      return ["div", "p", "section", "aside", "li"].reduce(
+        (n, name) =>
+          n + openingTags(src, name).filter((t) => isCallout(t.text)).length,
+        0,
+      );
+    });
+    expect(
+      total,
+      `A tinted box that is a message grew past the ceiling of ${CEILINGS.tintedCallouts}. Render it with <Alert variant=... /> (AlertTitle, AlertDescription, action, dismiss) so it carries the live role, the icon and the edge tokens. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.tintedCallouts);
+  });
+
+  it("keeps its own counting patterns intact", () => {
+    const self = readFileSync(
+      join(SRC, "test", "design-ratchets.test.ts"),
+      "utf8",
+    );
+    const controlBytes = [...self].filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code < 32 && ch !== "\n" && ch !== "\r" && ch !== "\t";
+    }).length;
+    expect(
+      controlBytes,
+      "This file holds a control byte. A pattern written through a JavaScript string loses its backslashes (a word boundary becomes a backspace), and the ratchet that uses it then counts nothing while still passing.",
+    ).toBe(0);
+    expect(LOCAL_SHARED_COPY.test("function Field({ label }) {")).toBe(true);
+    expect(
+      LOCAL_SHARED_COPY.test("  export const StatCard = () => null;"),
+    ).toBe(true);
+    expect(LOCAL_SHARED_COPY.test("const Fieldset = 1;")).toBe(false);
   });
 });
