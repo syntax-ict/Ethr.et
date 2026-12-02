@@ -50,6 +50,7 @@ import {
 import { parseWorkingDays, toHHMM } from "@/features/shifts/dates";
 import {
   formatMinutesAsHours,
+  shiftGapMinutes,
   shiftSegments,
   shiftWorkedMinutes,
   validateSplit,
@@ -168,6 +169,34 @@ export default function ShiftsPage() {
       return;
     }
     toast.error(apiErrorMessage(err, t("shifts_page.save_failed")));
+  }
+
+  // The preview's hours and the words after them come from one shift, so what
+  // is named as taken off is exactly what was taken off.
+  const previewShift = {
+    ...form,
+    split_out_time: form.split_enabled ? form.split_out_time : null,
+    split_in_time: form.split_enabled ? form.split_in_time : null,
+  };
+  const previewGap = shiftGapMinutes(previewShift);
+  const previewBreak = Number(form.break_minutes) || 0;
+  let previewTakenOff: string | null = null;
+  if (previewBreak > 0 && previewGap > 0) {
+    previewTakenOff = t(
+      "shifts_page.after_break_and_gap",
+      "after a :break min break and a :gap min unpaid gap",
+      { break: previewBreak, gap: previewGap },
+    );
+  } else if (previewGap > 0) {
+    previewTakenOff = t(
+      "shifts_page.after_gap",
+      "after a :count min unpaid gap",
+      { count: previewGap },
+    );
+  } else if (previewBreak > 0) {
+    previewTakenOff = t("shifts_page.after_break", "after a :count min break", {
+      count: previewBreak,
+    });
   }
 
   const splitErrors = form.split_enabled
@@ -628,27 +657,9 @@ export default function ShiftsPage() {
                 <p className="text-sm text-muted-foreground -mt-2">
                   {t("shifts_page.worked_label")}:{" "}
                   <strong>
-                    {workedHours(
-                      {
-                        ...form,
-                        split_out_time: form.split_enabled
-                          ? form.split_out_time
-                          : null,
-                        split_in_time: form.split_enabled
-                          ? form.split_in_time
-                          : null,
-                      },
-                      form.break_minutes,
-                    )}
+                    {workedHours(previewShift, form.break_minutes)}
                   </strong>
-                  {form.break_minutes > 0 &&
-                    ` (${t(
-                      "shifts_page.after_break",
-                      "after a :count min break",
-                      {
-                        count: form.break_minutes,
-                      },
-                    )})`}
+                  {previewTakenOff && ` (${previewTakenOff})`}
                 </p>
               )}
 
