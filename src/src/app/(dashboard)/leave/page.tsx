@@ -70,6 +70,7 @@ import { useConfirm } from "@/components/shared/use-confirm";
 import { ReasonDialog } from "@/components/shared/reason-dialog";
 import { ChangeLeaveDialog } from "@/features/leave/components/change-leave-dialog";
 import { useCurrentUser } from "@/features/auth/api";
+import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { useQueryTab } from "@/lib/hooks/useQueryTab";
 import { LeaveCharts } from "@/features/leave/components/leave-charts";
 import { toast } from "sonner";
@@ -301,7 +302,7 @@ function MyLeaveTab() {
   const { t } = useT();
   const { formatDate } = useDateFormatters();
   const { requestConfirm, confirmDialog } = useConfirm();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage();
   const {
     data: balances,
     isLoading: balancesLoading,
@@ -507,7 +508,7 @@ function MyLeaveTab() {
 function TeamLeaveTab() {
   const { t } = useT();
   const { formatDate } = useDateFormatters();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage("team_page");
   const [view, setView] = useState<"list" | "calendar">("list");
   const { data, isLoading, isError, refetch } = useTeamLeaveRequests({
     page,

@@ -32,11 +32,12 @@ import { PaginationControls } from "@/components/shared/pagination-controls";
 import { ReconcilePanel } from "@/features/payroll/components/reconcile-panel";
 import { PayDifferencesPanel } from "@/features/payroll/components/pay-differences-panel";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
+import { useQueryPage } from "@/lib/hooks/useQueryPage";
 
 export default function PayrollPage() {
   const { t, locale } = useT();
   const { calendar, formatDate } = useCalendar();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useQueryPage();
   const [dialogOpen, setDialogOpen] = useState(false);
   const { data, isLoading, isError, refetch } = usePayrollRuns({ page });
   const { can } = usePermissions();

@@ -229,7 +229,7 @@ the list pages through `PaginationControls` instead of fetching every page.
 | W-09 | Fixed | #802 | `@custom-variant dark (&:where(.dark, .dark *))` in `globals.css` |
 | W-10 | Open | | No skip link on the marketing, auth, kiosk or offline roots; none found in the code |
 | W-11 | Partly | #959 | Public site values (name, tagline, contact email and phone, address) now come from a build-time snapshot, so the contact details are in the static HTML. The metrics band, testimonial and trusted-by strip are not covered (the first two are unpublished; trusted-by has its own endpoint) |
-| W-12 | Partly | #861 | `useQueryTab` writes `?tab=` back. Page numbers, analytics and report filters, and the register and onboarding steps are still in component state; no `useQueryPage` exists |
+| W-12 | Partly | #861, #1012 | `useQueryTab` writes `?tab=` back, and `useQueryPage` puts the page number in `?page=` on employees, directory, payroll runs, users, admin tenants and both leave lists (`?team_page=` on the team tab); notifications already did. Analytics period, the report builder, the reconcile period, and the register and onboarding steps are still in component state |
 | W-13 | Open | | The hand-built radio and tab groups are still in `otp-form`, `vacancies`, `lifecycle-tab` and the rest; the new segmented `RadioGroup` (#950) is used only by the settings pages |
 | W-14 | Partly | #801 | The three loan labels are tied to their controls. The other sites (employee detail, leave, reconcile, attendance, corrections, the admin screens and the rest) are not changed |
 | W-15 | Partly | #801 | The shared search box has a screen-reader label. The heat map and calendar day buttons, the kiosk PIN, the note inputs and the audit explorer ids are not changed |
