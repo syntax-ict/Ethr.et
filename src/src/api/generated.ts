@@ -10333,6 +10333,8 @@ export interface components {
             lateness_deduction_basis: string | null;
             /** @enum {string} */
             reconciliation_mode: "advisory" | "required" | "off";
+            attendance_start_date: string | null;
+            attendance_start_date_effective: string | null;
             confidence_threshold: number;
             reminders_enabled: boolean;
             reminder_lead_minutes: number;
@@ -13923,6 +13925,8 @@ export interface components {
             lateness_deduction_basis?: string | null;
             /** @enum {string} */
             reconciliation_mode?: "off" | "advisory" | "required";
+            /** Format: date */
+            attendance_start_date?: string | null;
             confidence_threshold?: number;
             reminders_enabled?: boolean;
             reminder_lead_minutes?: number;
@@ -18995,7 +18999,7 @@ export interface operations {
                         } | {
                             date: string;
                             /** @enum {string} */
-                            status: "upcoming" | "absent" | "weekend" | "holiday" | "on_leave" | "not_employed";
+                            status: "absent" | "upcoming" | "not_tracked" | "weekend" | "holiday" | "on_leave" | "not_employed";
                             check_in: null;
                             check_out: null;
                             worked_minutes: null;

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Employee;
 
-use App\Enums\AttendanceStatus;
 use App\Enums\ExpectedDay;
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\CurrentTenant;
 use App\Support\TenantTime;
@@ -37,10 +37,15 @@ use Illuminate\Support\Facades\Gate;
  *     ]
  *   }
  *
- * A day with no record is `absent` only when it was a workday that has
- * passed. Otherwise it says why not: `weekend` (a rest day by the person's
- * shift or the organisation's working week), `holiday`, `on_leave`,
- * `not_employed`, or `upcoming` for a workday still ahead.
+ * A day with no record is `absent` only when it was a workday inside
+ * AbsenceWindow (AR-ABS-10, AR-ABS-11): a day that is over, in an
+ * organisation that recorded attendance, and not before its attendance start
+ * date. A record that is voided or holds no punch is no record (AR-ABS-04).
+ * Otherwise a day says why not: `weekend` (a rest day by the person's shift or
+ * the organisation's working week), `holiday`, `on_leave`, `not_employed`,
+ * `upcoming` for a workday that is today or still ahead (today is not over),
+ * or `not_tracked` for a past workday that attendance was not being recorded
+ * for.
  */
 class EmployeeAttendanceTimelineController extends Controller
 {
@@ -70,7 +75,7 @@ class EmployeeAttendanceTimelineController extends Controller
             ->where('employee_id', $employee->id)
             ->whereDate('date', '>=', $from->toDateString())
             ->whereDate('date', '<=', $to->toDateString())
-            ->where('status', '!=', AttendanceStatus::VOIDED)
+            ->attended()
             ->orderBy('date')
             ->get();
 
@@ -79,6 +84,7 @@ class EmployeeAttendanceTimelineController extends Controller
         // workday that has passed with no record is an absence.
         $expected = $this->expectedDays->forEmployee($employee, $from, $to);
         $today = TenantTime::today(app(CurrentTenant::class)->get())->toDateString();
+        $window = app(AbsenceWindow::class)->for($employee->tenant_id, $from, $to);
 
         $byDate = $records->keyBy(fn ($r) => Carbon::parse($r->date)->toDateString());
 
@@ -119,7 +125,11 @@ class EmployeeAttendanceTimelineController extends Controller
                 ];
             } else {
                 $status = match ($kind) {
-                    ExpectedDay::WORKDAY => $key > $today ? 'upcoming' : 'absent',
+                    ExpectedDay::WORKDAY => match (true) {
+                        AbsenceWindow::contains($window, $key) => 'absent',
+                        $key >= $today => 'upcoming',
+                        default => 'not_tracked',
+                    },
                     ExpectedDay::REST_DAY => 'weekend',
                     ExpectedDay::HOLIDAY => 'holiday',
                     ExpectedDay::ON_LEAVE => 'on_leave',

@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\AttendanceStatus;
 use App\Enums\UserRole;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSetting;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
@@ -114,4 +116,54 @@ test('only days already over can be absences', function () {
 test('a run from before the step existed reports no absences', function () {
     expect(RunRegisterService::absences([['employee_public_id' => 'x', 'employee_name' => 'A', 'unexplained_absence_days' => null]]))
         ->toBe(['count' => 0, 'days' => 0, 'employees' => []]);
+});
+
+test('a voided test punch does not make everyone absent', function () {
+    $tenant = createTenant();
+    $finance = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01', 'salary_cents' => 1_000_000]);
+    AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'date' => '2026-06-10',
+        'status' => AttendanceStatus::VOIDED,
+    ]);
+
+    expect(app(RunRegisterService::class)->register(runJune($tenant, $finance))['absences']['count'])->toBe(0)
+        ->and(app(PayrollEngine::class)->unexplainedAbsences($employee, Carbon::parse('2026-06-01'), Carbon::parse('2026-06-30')))->toBe([]);
+});
+
+test('an organisation that starts attendance mid-month is not absent before it', function () {
+    $tenant = createTenant();
+    $finance = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01', 'salary_cents' => 1_000_000]);
+
+    // First punch on Monday 15 June; nothing on Wednesday 17 June.
+    foreach (CarbonPeriod::create('2026-06-15', '2026-06-30') as $day) {
+        if ($day->isWeekend() || $day->format('Y-m-d') === '2026-06-17') {
+            continue;
+        }
+        AttendanceRecord::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'date' => $day->format('Y-m-d')]);
+    }
+
+    $dates = app(RunRegisterService::class)->register(runJune($tenant, $finance))['absences']['employees'][0]['dates'];
+
+    expect($dates)->toBe(['2026-06-17']);
+});
+
+test('HR\'s attendance start date moves where absences begin', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01', 'salary_cents' => 1_000_000]);
+    AttendanceRecord::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'date' => '2026-06-15']);
+    AttendanceSetting::create(array_merge(AttendanceSetting::defaults(), [
+        'tenant_id' => $tenant->id,
+        'attendance_start_date' => '2026-06-10',
+    ]));
+    $from = Carbon::parse('2026-06-01');
+    $to = Carbon::parse('2026-06-17');
+
+    expect(app(PayrollEngine::class)->unexplainedAbsences($employee, $from, $to))
+        ->toBe(['2026-06-10', '2026-06-11', '2026-06-12', '2026-06-16', '2026-06-17'])
+        ->and(app(PayrollEngine::class)->unexplainedAbsencesFor(collect([$employee]), $from, $to)[$employee->id])
+        ->toBe(['2026-06-10', '2026-06-11', '2026-06-12', '2026-06-16', '2026-06-17']);
 });

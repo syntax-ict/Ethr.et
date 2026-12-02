@@ -46,10 +46,13 @@ final class DayClassifier
     }
 
     /**
-     * AR-ABS-04 and AR-ABS-05. `$now` is the moment the day is read, or null
-     * when the case gives none (then no day has passed).
+     * AR-ABS-04, AR-ABS-10 and AR-ABS-11. `$now` is the moment the day is read,
+     * or null when the case gives none (then no day has passed).
+     * `$recordedInSpan` is AR-ABS-10: a record that is not voided and holds a
+     * punch, of anyone in the organisation, on a day of the span that is over.
+     * `$start` is AR-ABS-11's attendance start date, or null when there is none.
      */
-    public function absent(string $date, string $class, bool $hasRecord, bool $organisationRecordsAttendance, ?int $now, DateTimeZone $tz, Trace $trace): bool
+    public function absent(string $date, string $class, bool $hasRecord, bool $recordedInSpan, ?string $start, ?int $now, DateTimeZone $tz, Trace $trace): bool
     {
         // AR-STATUS-06 (Implemented): absence is worked out on reading, never stored.
         $trace->implemented('AR-STATUS-06');
@@ -58,8 +61,14 @@ final class DayClassifier
             return false;
         }
         $trace->decided('AR-ABS-04');
-        if (! $organisationRecordsAttendance) {
+        if (! $recordedInSpan) {
             $trace->decided('AR-ABS-05');
+            $trace->decided('AR-ABS-10');
+
+            return false;
+        }
+        if ($start === null || $date < $start) {
+            $trace->decided('AR-ABS-11');
 
             return false;
         }
