@@ -164,3 +164,22 @@ it('still refuses a check-out no live punch could close, and one equal to the ch
 
     expect(AttendanceRecord::where('employee_id', $employee->id)->exists())->toBeFalse();
 })->with(['next morning, 23 hours on' => '07:00', 'the same minute' => '08:00']);
+
+/*
+ * AR-NIGHT-04, ruled 2026-12-01: more than 14 hours is refused, exactly 14 is
+ * accepted, so a typed entry and a live check-out (AR-NIGHT-05) agree.
+ */
+it('accepts a typed night of exactly 14 hours and refuses one minute more', function () {
+    ['tenant' => $tenant, 'employee' => $employee] = manualTimingSetup();
+
+    manualTimingPost($tenant, $employee, '2026-10-07', '19:00', '09:01')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['check_out']);
+    expect(AttendanceRecord::where('employee_id', $employee->id)->exists())->toBeFalse();
+
+    manualTimingPost($tenant, $employee, '2026-10-07', '19:00', '09:00')->assertCreated();
+
+    $record = AttendanceRecord::where('employee_id', $employee->id)->sole();
+    expect($record->check_in->utc()->format('Y-m-d H:i'))->toBe('2026-10-07 16:00')
+        ->and($record->check_out->utc()->format('Y-m-d H:i'))->toBe('2026-10-08 06:00');
+});

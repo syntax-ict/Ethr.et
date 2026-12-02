@@ -4,6 +4,7 @@ import {
   addis,
   addisDate,
   as,
+  cutToMinute,
   employeeId,
   hikvisionPunch,
   live,
@@ -135,9 +136,7 @@ test("a check-out with no check-in waits on the device, and replays once the day
       rows = live(await recordsOf(page, person, date, date));
     }
     expect(rows, "still one record for the day").toHaveLength(1);
-    expect(
-      Math.abs(new Date(rows[0].check_out!).getTime() - checkOutAt.getTime()),
-    ).toBeLessThan(2000);
+    expect(new Date(rows[0].check_out!).getTime()).toBe(cutToMinute(checkOutAt));
 
     // It has left the list, and a second replay of the same id changes nothing.
     const after = await api(page, "GET", `/devices/${deviceId}/quarantine`);

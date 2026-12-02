@@ -39,6 +39,8 @@ return [
     // 2026-11-28 when the register was made computable for the oracle.
     $case('GC-OT-010', 'AR-OT-01', '05 PUNCH-012', 'S1', [$in('08:25'), $out('16:00'), $in('17:45'), $out('20:00')], ['live' => 2, 'overtime' => ['normal' => 135]]),
     $case('GC-OT-011', 'AR-OT-01', 'register', 'S1', [$in('18:00'), $out('20:00')], ['live' => 1, 'overtime' => ['normal' => 120]]),
+    // Ruled 2026-12-01 (AR-CLOCK-07): each punch is cut, then the span is split: 17:45 to 22:00 is 255 normal minutes, no night.
+    $case('GC-OT-016', ['AR-CLOCK-07', 'AR-CLOCK-04', 'AR-OT-01'], 'register', 'S1', [$in('17:45:30'), $out('22:00:40')], ['live' => 1, 'overtime' => ['normal' => 255]]),
 
     // The night window's two edges (AR-OT-03).
     $case('GC-OT-012', 'AR-OT-03', 'register', 'S1', [$in('08:30'), $out('22:01')], ['live' => 1, 'overtime' => ['normal' => 270, 'night' => 1]]),

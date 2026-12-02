@@ -93,8 +93,8 @@ final class Resolver
                 continue;
             }
             $end = $this->shiftEnd($r['wd']);
-            // AR-AUTO-02: a check-in after the end is not closed; exactly at the end is AR-NIGHT-05.
-            $afterEnd = $this->readings->flag('auto_at_end_open') ? $r['in'] >= $end : $r['in'] > $end;
+            // AR-AUTO-02, AR-NIGHT-05: a check-in at or after the end is not closed.
+            $afterEnd = $r['in'] >= $end;
             if ($afterEnd || ! $this->readings->atMost($runAt - $r['in'], self::AUTO_MAX_AGE) || $runAt < $end + $minutesAfterEnd * 60) {
                 continue;
             }
@@ -139,16 +139,22 @@ final class Resolver
         $open = $this->openOn($wd, $ts);
         if ($open !== null) {
             $r = $this->records[$open];
-            if ($r['method'] !== $method && $this->readings->atMost(abs($ts - $r['in']), self::MERGE)) {
-                $this->hit($wd, 'AR-DAY-03');
-                $this->records[$open]['in'] = min($r['in'], $ts);
 
-                return null;
+            // AR-DAY-02: a duplicate is a tap by the same method in the same cut minute as one that method
+            // already made on the day's record, whichever tap opened it or survived a merge.
+            foreach ($r['taps'] as [$tapMethod, $tapTs]) {
+                if ($tapMethod === $method && $tapTs === $ts) {
+                    $this->hit($wd, 'AR-DAY-02');
+
+                    return 'duplicate';
+                }
             }
 
-            if ($r['method'] === $method && abs($ts - $r['in']) < 60) {
-                // AR-DAY-03: a repeat adds no record and no time; what the person is told is not stated.
+            if ($this->readings->atMost(abs($ts - $r['in']), self::MERGE)) {
+                // AR-DAY-03: within 5 minutes it is one arrival: the earliest check-in is kept, no new record.
                 $this->hit($wd, 'AR-DAY-03');
+                $this->records[$open]['in'] = min($r['in'], $ts);
+                $this->records[$open]['taps'][] = [$method, $ts];
 
                 return null;
             }
@@ -175,6 +181,7 @@ final class Resolver
                 $this->hit($wd, 'AR-BREAK-01');
                 $this->records[$closed]['absences'][] = [$this->records[$closed]['out'], $ts];
                 $this->records[$closed]['out'] = null;
+                $this->records[$closed]['taps'][] = [$method, $ts];
                 $this->records[$closed]['breaks'][] = 'out';
                 $this->records[$closed]['breaks'][] = 'in';
 
@@ -199,9 +206,9 @@ final class Resolver
             return 'ok';
         }
 
-        // AR-AUTO-03: the person's own later check-out replaces an automatic one.
+        // AR-AUTO-03: the person's own later check-out replaces an automatic one, unless a later record exists (AR-AUTO-04 c).
         foreach ($this->records as $i => $r) {
-            if ($r['auto'] && $ts > $r['out'] && ($r['wd'] >= $wd || $this->withinCloseWindow($r, $ts))) {
+            if ($r['auto'] && $ts > $r['out'] && ! $this->laterRecordExists($r) && ($r['wd'] >= $wd || $this->withinCloseWindow($r, $ts))) {
                 $this->hit($r['wd'], 'AR-AUTO-03');
                 $this->records[$i]['out'] = $ts;
                 $this->records[$i]['auto'] = false;
@@ -239,10 +246,11 @@ final class Resolver
                 return 'ok';
             }
 
-            // Yesterday's open record. AR-NIGHT-03 needs a shift end; with no shift, AR-NIGHT-05.
+            // Yesterday's open record. AR-NIGHT-03 needs a shift end; with no shift the 14 hours of
+            // AR-NIGHT-02 decide, as for a check-out (AR-NIGHT-05, ruled 2026-12-01).
             $closes = $this->shift !== null
                 ? $this->readings->inside($ts - $this->shiftEnd($r['wd']), self::CLOSE_AFTER_END)
-                : ($this->readings->flag('auto_noshift_closes') && $this->readings->inside($ts - $r['in'], self::MAX_OPEN));
+                : $this->readings->inside($ts - $r['in'], self::MAX_OPEN);
             if ($closes) {
                 $this->hit($r['wd'], 'AR-NIGHT-03');
                 $this->records[$open]['out'] = $ts;
@@ -251,6 +259,22 @@ final class Resolver
             }
 
             return $this->checkIn($ts, $method);
+        }
+
+        // AR-AUTO-04 a: an Automatic punch after an automatic check-out replaces it, inside the window of
+        // AR-AUTO-04 b (6 hours after the shift's end, inclusive). An automatic check-out is not a punch,
+        // so AR-DAY-04's 5 minutes do not apply to it. Not when a later record exists (c).
+        if ($this->shift !== null) {
+            foreach ($this->records as $i => $r) {
+                if ($r['auto'] && $ts > $r['out'] && ! $this->laterRecordExists($r)
+                    && $this->readings->inside($ts - $this->shiftEnd($r['wd']), self::CLOSE_AFTER_END)) {
+                    $this->hit($r['wd'], 'AR-AUTO-04');
+                    $this->records[$i]['out'] = $ts;
+                    $this->records[$i]['auto'] = false;
+
+                    return 'ok';
+                }
+            }
         }
 
         foreach ($this->records as $r) {
@@ -267,7 +291,8 @@ final class Resolver
 
     private function manual(int $in, int $out, string $method): ?string
     {
-        if ($out - $in >= self::MAX_OPEN) {
+        // AR-NIGHT-04: more than 14 hours is refused, exactly 14 is not.
+        if ($out - $in > self::MAX_OPEN) {
             $this->hit($this->workDateOf($in), 'AR-NIGHT-04');
 
             return 'refused:span_too_long';
@@ -405,6 +430,18 @@ final class Resolver
         return $best;
     }
 
+    /** @param array<string, mixed> $r */
+    private function laterRecordExists(array $r): bool
+    {
+        foreach ($this->records as $other) {
+            if ($other['in'] > $r['in']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Seconds of the absence from `$from` to `$to` that fall inside the split shift's gap (AR-SPLIT-07); 0 with no second segment. */
     private function absenceInGap(string $wd, int $from, int $to): int
     {
@@ -430,6 +467,7 @@ final class Resolver
             'in' => $in,
             'out' => $out,
             'method' => $method,
+            'taps' => [[$method, $in]],
             'wd' => $wd,
             'conflict' => $conflict,
             'breaks' => [],

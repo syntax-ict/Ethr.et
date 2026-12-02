@@ -47,6 +47,21 @@ return [
         'days' => [$d => ['live' => 1, 'status' => 'present', 'early' => 0, 'worked' => 485, 'check_in' => '08:25', 'check_out' => '17:30']],
     ]),
 
+    // Ruled 2026-12-01 (AR-CLOCK-06): each punch is cut to the minute, then the gap is taken. Out 10:00:50 and
+    // back 13:01:10 are 10:00 and 13:01: a break of 181 minutes, so a second record and a conflict, where
+    // the seconds used to make it 180 and reopen the day.
+    $case('GC-BREAK-008', ['AR-CLOCK-06', 'AR-BREAK-02'], 'register', [$in('08:25'), $out('10:00:50'), $in('13:01:10')], [
+        'conflicts' => 1,
+        'days' => [$d => ['live' => 2]],
+    ]),
+
+    // Ruled 2026-12-01 (AR-BREAK-01 with AR-CLOCK-06): out 10:00:20 and back 10:00:50 are both 10:00, a gap of 0
+    // minutes, which is inside the 180: the day reopens, with a break of no minutes.
+    $case('GC-BREAK-009', ['AR-BREAK-01', 'AR-CLOCK-06'], 'register', [$in('08:25'), $out('10:00:20'), $in('10:00:50')], [
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:25', 'check_out' => null, 'breaks' => ['out', 'in']]],
+    ]),
+
     // Duplicates and the same arrival seen twice.
     $case('GC-DAY-001', ['AR-DAY-02'], '05 PUNCH-008', [$in('08:25', 'mobile'), $in('08:50', 'kiosk')], [
         'outcomes' => ['ok', 'duplicate'],
@@ -104,6 +119,49 @@ return [
         'days' => [$d => ['live' => 1, 'check_in' => '08:25', 'check_out' => '17:30']],
     ]),
 
+    // Ruled 2026-12-01 (AR-DAY-12): "within 5 minutes" includes exactly 5 minutes, measured between the cut minutes.
+    // An Automatic punch exactly 5 minutes after the check-in is a repeat of the arrival, not a check-out.
+    $case('GC-DAY-022', ['AR-DAY-12', 'AR-DAY-06', 'AR-CLOCK-06'], 'register', [$in('08:00:30'), $auto('08:05:10')], [
+        'outcomes' => ['ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
+    ]),
+    $case('GC-DAY-023', ['AR-DAY-12', 'AR-DAY-06', 'AR-CLOCK-06'], 'register', [$in('08:00:00'), $auto('08:05:59')], [
+        'outcomes' => ['ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
+    ]),
+    // One minute past the window the Automatic punch is a check-out.
+    $case('GC-DAY-024', ['AR-DAY-12', 'AR-DAY-06'], 'register', [$in('08:00:00'), $auto('08:06:00')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '08:06']],
+    ]),
+
+    // Ruled 2026-12-01 (AR-DAY-02): "under one minute" is the same cut minute. A same-method tap that straddles a
+    // minute boundary is a repeat of the arrival (AR-DAY-03), answered "already checked in", not a duplicate.
+    $case('GC-DAY-025', ['AR-DAY-02', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('07:55:39'), $in('07:56:14')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_in' => '07:55', 'check_out' => null]],
+    ]),
+    $case('GC-DAY-026', ['AR-DAY-02', 'AR-CLOCK-06'], 'register', [$in('07:55:10'), $in('07:55:50')], [
+        'outcomes' => ['ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '07:55', 'check_out' => null]],
+    ]),
+
+    // Ruled 2026-12-01 (AR-DAY-02): a duplicate is judged per method, from every tap on the day's record, not from
+    // the tap that survived a merge. The kiosk tap and the phone tap merge; a later kiosk or phone tap in the
+    // same cut minute as its own method's earlier tap is a duplicate.
+    $case('GC-DAY-027', ['AR-DAY-02', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10', 'kiosk'), $in('08:00:40', 'mobile'), $in('08:00:55', 'kiosk')], [
+        'outcomes' => ['ok', 'ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
+    ]),
+    $case('GC-DAY-028', ['AR-DAY-02', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10', 'kiosk'), $in('08:00:40', 'mobile'), $in('08:00:58', 'mobile')], [
+        'outcomes' => ['ok', 'ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
+    ]),
+    // A queued phone tap and a live phone tap are two methods: in one minute they are a repeat of the arrival.
+    $case('GC-DAY-029', ['AR-DAY-02', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10', 'offline_mobile'), $in('08:00:40', 'mobile')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
+    ]),
     // Automatic check-out at the end of the shift (05 AUTO-001, AUTO-002).
     $case('GC-AUTO-001', ['AR-AUTO-01', 'AR-MIN-04'], '05 AUTO-001', [$in('08:30')], [
         'days' => [$d => ['live' => 1, 'check_out' => '17:30', 'worked' => 480, 'metadata' => ['auto_checkout' => true]]],
@@ -116,12 +174,49 @@ return [
     ], ['setup' => ['auto_checkout' => 120], 'auto_run_at' => '20:35']),
 
     // Added 2026-11-28 after the independent review of the oracle (BASELINE 25bq).
-    // Whether a check-in exactly at the shift's end is "after" it is not stated
-    // (AR-NIGHT-05). The first draft asserted "closed at 17:30" from a literal
-    // reading; the engine and the oracle both leave it open. Kept, undecided.
+    // Ruled 2026-12-01 (AR-NIGHT-05): a check-in at or after the shift's end is not closed
+    // automatically. It was marked undecided with check_out 17:30, a literal reading that
+    // neither the engine nor the oracle shared; the ruling is the engine's behaviour, so the
+    // value is now null.
     $case('GC-AUTO-004', ['AR-NIGHT-05', 'AR-AUTO-02'], 'register', [$in('17:30:00')], [
-        'days' => [$d => ['live' => 1, 'check_out' => '17:30']],
-    ], ['setup' => ['auto_checkout' => 120], 'auto_run_at' => '20:00', 'undecided' => true]),
+        'days' => [$d => ['live' => 1, 'check_out' => null]],
+    ], ['setup' => ['auto_checkout' => 120], 'auto_run_at' => '20:00']),
+    // Ruled 2026-12-01 (AR-NIGHT-05, AR-AUTO-02): the record from 17:30 stays open through the job, and an
+    // Automatic punch at 23:45 then closes it.
+    $case('GC-AUTO-007', ['AR-NIGHT-05', 'AR-AUTO-02', 'AR-DAY-06'], 'register', [$in('17:30:00'), $auto('23:45')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_in' => '17:30', 'check_out' => '23:45']],
+    ], ['setup' => ['auto_checkout' => 120], 'auto_runs' => ['20:00']]),
+    // Ruled 2026-12-01 (AR-NIGHT-05): a record with no shift is never closed automatically by the job.
+    $case('GC-AUTO-008', ['AR-NIGHT-05', 'AR-AUTO-01', 'AR-SHIFT-06'], 'register', [$in('08:30')], [
+        'days' => [$d => ['live' => 1, 'status' => 'pending', 'check_out' => null]],
+    ], ['shift' => null, 'setup' => ['auto_checkout' => true], 'auto_run_at' => '23:00']),
+    // Ruled 2026-12-01 (AR-AUTO-04 a, d): the job closed the day at 17:30; an Automatic punch at 17:33 replaces
+    // that check-out, and AR-DAY-04's 5 minutes do not apply to an automatic check-out. The cleared mark (d) is asserted in AutoCheckoutReplacementTest: the engine removes the key, which a hand value cannot tell from false.
+    $case('GC-AUTO-009', ['AR-AUTO-04', 'AR-AUTO-03', 'AR-DAY-04'], 'register', [$in('08:30'), $auto('17:33')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_out' => '17:33']],
+    ], ['setup' => ['auto_checkout' => 0], 'auto_runs' => ['17:31']]),
+    // Ruled 2026-12-01 (AR-AUTO-04 b): exactly 6 hours after the shift's end (23:30:00 on S1) is still inside.
+    $case('GC-AUTO-010', ['AR-AUTO-04', 'AR-NIGHT-05', 'AR-MIN-04'], 'register', [$in('08:30'), $auto('23:30:00')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_out' => '23:30', 'worked' => 840, 'overtime' => ['normal' => 270, 'night' => 90]]],
+    ], ['setup' => ['auto_checkout' => 120], 'auto_runs' => ['19:35']]),
+    // Ruled 2026-12-01 (AR-AUTO-04 b): one minute later the window has closed; the Automatic punch is a new arrival
+    // beside the automatically closed record, a second record and a conflict.
+    $case('GC-AUTO-011', ['AR-AUTO-04', 'AR-NIGHT-05', 'AR-BREAK-02'], 'register', [$in('08:30'), $auto('23:31')], [
+        'outcomes' => ['ok', 'ok'],
+        'live' => 2,
+        'conflicts' => 1,
+        'days' => [$d => ['records' => [['check_in' => '08:30', 'check_out' => '17:30'], ['check_in' => '23:31', 'check_out' => null]]]],
+    ], ['setup' => ['auto_checkout' => 120], 'auto_runs' => ['19:35']]),
+    // Ruled 2026-12-01 (AR-AUTO-04 c): with a later record of the person's on the day, the automatic check-out is
+    // not replaced and the check-out is refused.
+    $case('GC-AUTO-012', ['AR-AUTO-04', 'AR-DAY-05'], 'register', [$in('08:30'), $manual('20:00', '21:00'), $out('22:00')], [
+        'outcomes' => ['ok', 'ok', 'refused:no_open_check_in'],
+        'live' => 2,
+        'days' => [$d => ['records' => [['check_in' => '08:30', 'check_out' => '17:30'], ['check_in' => '20:00', 'check_out' => '21:00']]]],
+    ], ['setup' => ['auto_checkout' => 120], 'auto_runs' => ['19:35']]),
     // A record left open overnight does not absorb the next morning's arrival (AR-DAY-09).
     $case('GC-DAY-012', 'AR-DAY-09', 'register', [$in('19:00'), $in('+1 08:25')], [
         'outcomes' => ['ok', 'ok'],
@@ -150,9 +245,12 @@ return [
         'conflicts' => 1,
         'days' => [$d => ['live' => 2]],
     ]),
+    // Changed 2026-12-01 by AR-CLOCK-06: the punches are cut to the minute (17:21:19 is 17:21, 07:21:23 is 07:21,
+    // 08:23:06 is 08:23), so the entry is worth 2 minutes, not 1, and the day 483, 481 or 540, not 482, 481 or 539.
+    // The asserted fields (live, conflicts) do not move.
     // Two records that overlap on one day: a far entry kept by AR-DAY-07 and AR-DAY-08
-    // beside a live record. Per record, AR-MIN-04 gives the entry 1 worked minute
-    // (61 less the 60 minute break) and the live record 481, or 541 if the break is
+    // beside a live record. Per record, AR-MIN-04 gives the entry 2 worked minutes
+    // (07:21 to 08:23 is 62, less the 60 minute break) and the live record 481, or 541 if the break is
     // taken once a day (AR-MIN-08); the case format compares a records list whole, so
     // they are not asserted here. What the DAY is worth is AR-MIN-09, which is
     // Undecided, so worked_day is not asserted either.
