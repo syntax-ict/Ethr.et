@@ -118,6 +118,15 @@ import en from "@/lib/i18n/locales/en.json";
  *    `compliance-card.tsx`, a list item with a badge, not a banner; and the
  *    wizard's leave prompt in `device-setup-wizard.tsx`, an inline
  *    `alertdialog` with its own buttons, not a message.
+ * 16. A `<Label>` with no attributes at all (W-14). Clicking its text does
+ *    nothing and a screen reader may not name the control beside it. A label
+ *    for one control carries `htmlFor` and the control an `id` (or it is a
+ *    `FormField`); a label for a group (working days, a row of departments)
+ *    carries an `id` and the group `role="group"` with `aria-labelledby`.
+ *    About 35 controls on 16 screens on 2026-11-18; 3 after (2026-12-02). The
+ *    3 are in two files another open pull request is changing, and get their
+ *    labels afterwards: `reconcile-panel.tsx` (period start and end) and
+ *    `builder-tab.tsx` (the template name). Lower the ceiling to 0 then.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -240,6 +249,20 @@ function countRawFieldErrors(file: string, src: string): number {
   );
 }
 
+/**
+ * `<Label>` written with no attributes at all: no `htmlFor`, no `id`, no class.
+ * A label that names a control carries `htmlFor`; one that names a group
+ * carries an `id` for `aria-labelledby`. A bare one ties to nothing. A mention
+ * in a comment is not a tag.
+ */
+function countBareLabels(src: string): number {
+  return openingTags(src, "Label").filter((t) => {
+    if (t.text !== "<Label>") return false;
+    const lineStart = src.lastIndexOf("\n", t.start) + 1;
+    return !COMMENT_LINE.test(src.slice(lineStart, t.end));
+  }).length;
+}
+
 function tallyFiles(count: (file: string, src: string) => number): {
   total: number;
   byFile: string[];
@@ -330,6 +353,7 @@ const CEILINGS = {
   handMadeEmpty: 6,
   rawFieldError: 66,
   tintedCallouts: 13,
+  bareLabel: 3,
 };
 
 function walk(dir: string): string[] {
@@ -593,6 +617,14 @@ describe("design ratchets", () => {
       total,
       `A tinted box that is a message grew past the ceiling of ${CEILINGS.tintedCallouts}. Render it with <Alert variant=... /> (AlertTitle, AlertDescription, action, dismiss) so it carries the live role, the icon and the edge tokens. Files:\n${byFile.join("\n")}`,
     ).toBeLessThanOrEqual(CEILINGS.tintedCallouts);
+  });
+
+  it(`has no more than ${CEILINGS.bareLabel} bare <Label> elements`, () => {
+    const { total, byFile } = tallyFiles((_file, src) => countBareLabels(src));
+    expect(
+      total,
+      `A <Label> with no htmlFor and no id grew past the ceiling of ${CEILINGS.bareLabel}. Use FormField, or put htmlFor on the label and a matching id on the control (SelectTrigger for a Select). A label for a group takes an id and the group takes role="group" with aria-labelledby. Files:\n${byFile.join("\n")}`,
+    ).toBeLessThanOrEqual(CEILINGS.bareLabel);
   });
 
   it("keeps its own counting patterns intact", () => {

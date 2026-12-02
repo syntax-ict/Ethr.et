@@ -164,14 +164,14 @@ export default function LeavePage() {
           </DialogHeader>
           <form onSubmit={handleSubmitLeave} className="space-y-4">
             <div>
-              <Label>{t("leave_page.leave_type")}</Label>
+              <Label htmlFor="leave-type">{t("leave_page.leave_type")}</Label>
               <Select
                 value={leaveForm.leave_type_public_id}
                 onValueChange={(v) =>
                   setLeaveForm((p) => ({ ...p, leave_type_public_id: v }))
                 }
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger id="leave-type" className="mt-1">
                   <SelectValue
                     placeholder={t("leave_page.select_leave_type")}
                   />
@@ -187,8 +187,11 @@ export default function LeavePage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>{t("leave_page.start_date")}</Label>
+                <Label htmlFor="leave-start-date">
+                  {t("leave_page.start_date")}
+                </Label>
                 <DualCalendarDateInput
+                  id="leave-start-date"
                   value={leaveForm.start_date}
                   onChange={(v) =>
                     setLeaveForm((p) => ({ ...p, start_date: v }))
@@ -198,8 +201,11 @@ export default function LeavePage() {
                 />
               </div>
               <div>
-                <Label>{t("leave_page.end_date")}</Label>
+                <Label htmlFor="leave-end-date">
+                  {t("leave_page.end_date")}
+                </Label>
                 <DualCalendarDateInput
+                  id="leave-end-date"
                   value={leaveForm.end_date}
                   onChange={(v) => setLeaveForm((p) => ({ ...p, end_date: v }))}
                   required
@@ -208,8 +214,11 @@ export default function LeavePage() {
               </div>
             </div>
             <div>
-              <Label>{t("attendance.corrections.reason")}</Label>
+              <Label htmlFor="leave-reason">
+                {t("attendance.corrections.reason")}
+              </Label>
               <Textarea
+                id="leave-reason"
                 value={leaveForm.reason}
                 onChange={(e) =>
                   setLeaveForm((p) => ({ ...p, reason: e.target.value }))
