@@ -27,7 +27,7 @@ final class LeaveCases
      * values carry the arithmetic.
      */
     public const DEFAULTS = [
-        'org' => ['leave_year' => 'gregorian', 'working_week' => [1, 2, 3, 4, 5], 'holidays' => []],
+        'org' => ['leave_year' => 'gregorian', 'working_week' => [1, 2, 3, 4, 5], 'holidays' => [], 'sick_probation_unpaid' => false],
         'type' => [
             'code' => 'acc_days', 'default_days' => 16, 'accrual' => 'monthly',
             'seniority_every_years' => 0, 'seniority_extra_days' => 0, 'seniority_first_step_after_years' => 0,
@@ -38,6 +38,7 @@ final class LeaveCases
         'employee' => [
             'hire_date' => '2020-01-01', 'termination_date' => null, 'gender' => 'male',
             'shift' => null, 'rotation' => null, 'assignments' => null,
+            'status' => 'confirmed', 'probation_end_date' => null,
         ],
         'holiday' => ['branch' => null, 'recurring' => false, 'active' => true, 'ethiopian' => false],
         'now' => '2026-12-01 09:00',
@@ -230,7 +231,7 @@ final class LeaveCases
             }
         }
         foreach ($case['act'] ?? [] as $act) {
-            if (! in_array($act['do'] ?? null, ['accrue', 'carry', 'terminate', 'file', 'approve', 'reject', 'cancel', 'recall', 'add_holiday', 'roll_forward', 'import'], true)) {
+            if (! in_array($act['do'] ?? null, ['accrue', 'carry', 'terminate', 'file', 'approve', 'reject', 'cancel', 'recall', 'add_holiday', 'roll_forward', 'import', 'set_working_days', 'set_probation_setting'], true)) {
                 $fail('unknown act '.json_encode($act));
             }
         }

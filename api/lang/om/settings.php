@@ -32,6 +32,7 @@ return [
         'device_silence_adms_minutes' => 'daqiiqaa callisuu meeshaa',
         'device_silence_push_grace_minutes' => 'daqiiqaa obsaa callisuu meeshaa',
         'invitation_reminders' => 'yaadachiisota affeerraa',
+        'sick_leave_probation_unpaid' => 'boqonnaan dhukkubaa yeroo qormaataa kaffaltii malee dha',
         'password_policy' => 'imaammata jecha iccitii',
         'activation_code_hours' => 'yeroo koodii hojjechiisuu',
         'password_policy_min_length' => 'dheerina gad aanaa',

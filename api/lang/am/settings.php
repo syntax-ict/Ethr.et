@@ -32,6 +32,7 @@ return [
         'device_silence_adms_minutes' => 'የመሣሪያ ዝምታ ደቂቃዎች',
         'device_silence_push_grace_minutes' => 'የመሣሪያ ዝምታ የእፎይታ ደቂቃዎች',
         'invitation_reminders' => 'የግብዣ ማስታወሻዎች',
+        'sick_leave_probation_unpaid' => 'በሙከራ ጊዜ የሕመም ፈቃድ ያለ ክፍያ ነው',
         'password_policy' => 'የይለፍ ቃል ደንቦች',
         'activation_code_hours' => 'የማግበሪያ ኮድ የአገልግሎት ጊዜ',
         'password_policy_min_length' => 'ዝቅተኛ ርዝመት',

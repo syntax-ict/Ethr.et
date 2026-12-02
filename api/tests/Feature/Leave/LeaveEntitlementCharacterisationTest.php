@@ -66,7 +66,7 @@ test('sick-leave tiers are one month full, two half, three unpaid within twelve 
         $dates[] = $day->copy()->addDays($i)->format('Y-m-d');
     }
 
-    $tiers = array_values(app(SickLeaveTiers::class)->tiersOf($employee, 22, $dates));
+    $tiers = array_values(array_column(app(SickLeaveTiers::class)->tiersOf($employee, $dates), 'tier'));
 
     expect($tiers[21])->toBe(SickLeaveTiers::FULL)
         ->and($tiers[22])->toBe(SickLeaveTiers::HALF)
@@ -80,18 +80,20 @@ test('a sick-leave period opens a new twelve months after the last one closes', 
     $tenant = createTenant();
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2020-01-01']);
 
-    $tiers = app(SickLeaveTiers::class)->tiersOf($employee, 1, ['2025-01-01', '2025-06-01', '2026-01-01']);
+    // A month is no longer an argument (it is the period's own): 23 days make the 23rd one half pay.
+    $first = array_map(fn (int $i): string => Carbon::parse('2025-01-01')->addDays($i)->format('Y-m-d'), range(0, 22));
+    $byDate = array_map(fn (array $day): string => $day['tier'], app(SickLeaveTiers::class)->tiersOf($employee, [...$first, '2026-01-01']));
 
-    expect($tiers['2025-01-01'])->toBe(SickLeaveTiers::FULL)
-        ->and($tiers['2025-06-01'])->toBe(SickLeaveTiers::HALF)
-        ->and($tiers['2026-01-01'])->toBe(SickLeaveTiers::FULL);
+    expect($byDate['2025-01-01'])->toBe(SickLeaveTiers::FULL)
+        ->and($byDate['2025-01-23'])->toBe(SickLeaveTiers::HALF)
+        ->and($byDate['2026-01-01'])->toBe(SickLeaveTiers::FULL);
 });
 
 test('a person with no sick leave may take six months of it', function () {
     $tenant = createTenant();
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2020-01-01']);
 
-    $standing = app(SickLeaveTiers::class)->standing($employee, 22, Carbon::parse('2026-06-01'));
+    $standing = app(SickLeaveTiers::class)->standing($employee, Carbon::parse('2026-06-01'));
 
     expect($standing['days_allowed'])->toBe(132)
         ->and($standing['days_taken'])->toBe(0)
