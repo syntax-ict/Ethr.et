@@ -443,7 +443,7 @@ export function IndustryConfigStep({ onApplied }: { onApplied?: () => void }) {
                           <RadioGroupItem
                             key={ind.key}
                             value={ind.key}
-                            className="min-h-11 justify-between rounded-md border px-3 py-2 hover:bg-muted/50"
+                            className="min-h-11 justify-between rounded-md border px-3 py-2 data-[state=unchecked]:hover:bg-muted/50"
                           >
                             <span className={cn(isSel && "font-medium")}>
                               {localizedField(ind, "label", locale)}

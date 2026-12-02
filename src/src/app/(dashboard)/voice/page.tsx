@@ -248,7 +248,7 @@ function PulseCard() {
             <RadioGroupItem
               key={s}
               value={String(s)}
-              className="flex-col gap-1.5 rounded-xl border text-center text-xs font-medium text-muted-foreground hover:bg-muted data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary"
+              className="flex-col gap-1.5 rounded-xl border text-center text-xs font-medium text-muted-foreground data-[state=unchecked]:hover:bg-muted data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary"
             >
               <Icon className="h-7 w-7" aria-hidden="true" />
               {faceLabel(s)}
