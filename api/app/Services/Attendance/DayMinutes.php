@@ -77,28 +77,36 @@ final class DayMinutes
 
         $gap = $shift !== null && $shift->isSplit() ? $this->scheduledGap($shift, $workDate, $zone, $sorted) : [];
 
-        // Closed spans, read from the clip; an open record is a point.
+        // Closed spans, read from the clip and, on a split shift, without the absences of the
+        // record's own break list that touch the gap (R3c); an open record is a point.
+        $gapStart = $gapEnd = null;
+        if ($shift !== null && $shift->isSplit()) {
+            [[, $gapOut], [$gapIn]] = $shift->segmentsOn($workDate, $zone);
+            $gapStart = $gapOut->getTimestamp();
+            $gapEnd = $gapIn->getTimestamp();
+        }
         $closed = [];
         $points = [];
         $spanOf = [];
         foreach ($sorted as $record) {
+            $spanOf[$record->id] = [];
             if ($record->check_in === null) {
                 continue;
             }
             $in = $record->check_in->getTimestamp();
             if ($record->check_out === null) {
                 $points[] = [$in, $in];
-                $spanOf[$record->id] = null;
 
                 continue;
             }
             $out = $record->check_out->getTimestamp();
             $from = $clipAt === null ? $in : max($in, $clipAt);
             if ($out > $from) {
-                $closed[] = [$from, $out];
-                $spanOf[$record->id] = [$from, $out];
-            } else {
-                $spanOf[$record->id] = null;
+                // R3c, split shifts only: an absence that touches the scheduled gap is not coverage (AR-SPLIT-02).
+                // On any other shift an absence stays coverage (AR-MIN-04, AR-BREAK-01).
+                $pieces = $gapStart === null ? [[$from, $out]] : self::subtract([[$from, $out]], self::union(AttendanceRecord::absencesIn((array) ($record->metadata ?? []), $gapStart, $gapEnd)));
+                $spanOf[$record->id] = $pieces;
+                array_push($closed, ...$pieces);
             }
         }
 
@@ -107,6 +115,25 @@ final class DayMinutes
         $holes = self::holes($blocks);
         // At work: the closed spans, and an open session from its check-in on.
         $presence = self::union([...$closed, ...array_map(static fn (array $p): array => [$p[0], PHP_INT_MAX], $points)]);
+        // R4b: from an open check-in to the next record's check-in is neither worked nor missed;
+        // it still counts toward the break, as a gap between sessions.
+        $stretches = [];
+        foreach ($points as [$at]) {
+            $next = null;
+            foreach ($union as [$a, $b]) {
+                if ($a <= $at && $at < $b) {
+                    $next = false;
+                    break;
+                }
+                if ($a > $at) {
+                    $next = $a;
+                    break;
+                }
+            }
+            if (is_int($next)) {
+                $stretches[] = [$at, $next];
+            }
+        }
 
         $covered = self::seconds(self::subtract($union, $gap));
         $creditSeconds = self::seconds(self::subtract($holes, $gap));
@@ -114,14 +141,13 @@ final class DayMinutes
         $worked = max(0, intdiv($covered - $spend, 60));
 
         $shares = $this->shares($sorted, $spanOf, $gap, $spend);
-
         if ($dayOff || $shift === null) {
             return ['worked' => $worked, 'late' => 0, 'early' => 0, 'missed' => 0, 'settled' => $settled, 'shares' => $shares, 'shift' => $shift];
         }
 
         $late = $this->late($sorted, $shift, $workDate, $zone, $presence);
         $early = $settled ? $this->early($sorted, $shift, $workDate, $zone) : 0;
-        $missed = $late['minutes'] + $early + $this->uncovered($shift, $workDate, $zone, $holes, $gap, $break, $late['returnSpan']);
+        $missed = $late['minutes'] + $early + $this->uncovered($shift, $workDate, $zone, self::subtract($holes, self::union($stretches)), $gap, $break, $late['returnSpan']);
 
         return ['worked' => $worked, 'late' => $late['minutes'], 'early' => $early, 'missed' => $missed, 'settled' => $settled, 'shares' => $shares, 'shift' => $shift];
     }
@@ -139,10 +165,13 @@ final class DayMinutes
 
     /**
      * Each record's minutes that no earlier record covers, less the break taken
-     * from the earliest record first (R8).
+     * from the earliest record first (R8). Cut on running totals (R8b): record i
+     * shows floor(seconds covered up to and including it, less the break taken
+     * so far) less the same up to the record before, so the shares always add up
+     * to the day, seconds or not.
      *
      * @param  Collection<int, AttendanceRecord>  $sorted
-     * @param  array<int, array{0: int, 1: int}|null>  $spanOf
+     * @param  array<int, list<array{0: int, 1: int}>>  $spanOf  each record's covered pieces
      * @param  list<array{0: int, 1: int}>  $gap
      * @return array<int, int>
      */
@@ -150,21 +179,21 @@ final class DayMinutes
     {
         $shares = [];
         $covered = [];
-        $remaining = $spendSeconds;
+        $before = 0;
 
         foreach ($sorted as $record) {
-            $span = $spanOf[$record->id] ?? null;
-            if ($span === null) {
+            $pieces = $spanOf[$record->id] ?? [];
+            if ($pieces === []) {
                 $shares[$record->id] = 0;
 
                 continue;
             }
 
-            $new = self::seconds(self::subtract(self::subtract([$span], $covered), $gap));
-            $covered = self::union([...$covered, $span]);
-            $take = min($new, $remaining);
-            $remaining -= $take;
-            $shares[$record->id] = intdiv($new - $take, 60);
+            $covered = self::union([...$covered, ...$pieces]);
+            $total = self::seconds(self::subtract($covered, $gap));
+            $upTo = intdiv($total - min($spendSeconds, $total), 60);
+            $shares[$record->id] = $upTo - $before;
+            $before = $upTo;
         }
 
         return $shares;
@@ -244,7 +273,10 @@ final class DayMinutes
             return ['minutes' => $arrival, 'returnSpan' => null];
         }
 
-        return ['minutes' => $arrival + intdiv($returned - $inAt, 60), 'returnSpan' => [$inAt, $returned]];
+        // R3b: late only past the second segment's start plus grace, and then from the start itself.
+        $late = $returned > $inAt + (int) $shift->grace_minutes * 60 ? intdiv($returned - $inAt, 60) : 0;
+
+        return ['minutes' => $arrival + $late, 'returnSpan' => [$inAt, $returned]];
     }
 
     /**

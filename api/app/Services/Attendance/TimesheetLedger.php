@@ -67,6 +67,7 @@ final class TimesheetLedger
         private readonly SickLeaveTiers $sickLeave,
         private readonly DayMinutes $dayMinutes,
         private readonly DayReading $reading,
+        private readonly DecidedLateness $decided,
     ) {}
 
     /**
@@ -120,6 +121,7 @@ final class TimesheetLedger
         // week that starts before the period is counted whole.
         $windowStart = $from->copy()->startOfWeek(Carbon::MONDAY);
         $windowEnd = $to->copy()->endOfWeek(Carbon::SUNDAY);
+        $fromWeek = $windowStart->format('Y-m-d');
 
         $kinds = $this->expectedDays->between($employees, $from, $to);
         $leave = $this->expectedDays->leaveBetween($employees, $from, $to);
@@ -137,16 +139,30 @@ final class TimesheetLedger
             ->select(['id', 'public_id', 'tenant_id', 'employee_id', 'shift_id', 'date', 'check_in', 'check_out', 'status'])
             ->where('tenant_id', $tenantId)
             ->whereIn('employee_id', $ids)
-            ->whereDate('date', '>=', $windowStart->format('Y-m-d'))
+            // One work date before the first week: a record that runs into the first Monday is read from (F7).
+            ->whereDate('date', '>=', $windowStart->copy()->subDay()->format('Y-m-d'))
             ->whereDate('date', '<=', $windowEnd->format('Y-m-d'))
             ->where('status', '!=', AttendanceStatus::VOIDED)
             ->with('shift')
             ->get();
 
+        // A day read as a day with more than one record reads each record's own break list too (R3c).
+        $perDay = [];
+        foreach ($records as $record) {
+            if ($record->date !== null && $this->reading->appliesTo($record) && ($record->check_in !== null || $record->check_out !== null)) {
+                $perDay[$record->employee_id.'|'.$record->date->format('Y-m-d')][] = $record->id;
+            }
+        }
         $splitIds = $records
             ->filter(fn (AttendanceRecord $r): bool => $r->shift?->isSplit() === true)
             ->pluck('id')
             ->all();
+        foreach ($perDay as $ofDay) {
+            if (count($ofDay) > 1) {
+                array_push($splitIds, ...$ofDay);
+            }
+        }
+        $splitIds = array_values(array_unique($splitIds));
 
         if ($splitIds !== []) {
             $metadataById = AttendanceRecord::query()
@@ -208,7 +224,7 @@ final class TimesheetLedger
             );
 
             $recordsByDay = $records
-                ->filter(fn (AttendanceRecord $r): bool => $r->date !== null)
+                ->filter(fn (AttendanceRecord $r): bool => $r->date !== null && $r->date->format('Y-m-d') >= $fromWeek)
                 ->groupBy(fn (AttendanceRecord $r): string => $r->date->format('Y-m-d'));
 
             // A record that overlaps another's punches is one shift recorded
@@ -233,14 +249,16 @@ final class TimesheetLedger
                     $zone,
                     AbsenceWindow::contains($window, $day),
                     $clips[$day] ?? null,
+                    in_array($day, $tally['old_dates'], true),
                 );
             }
 
             $totals = $this->totals($cells, $tally);
 
-            $decided = PayrollEngine::decidedLatenessOf($decidedByEmployee->get($id, collect()));
+            $decided = $this->decided->of($decidedByEmployee->get($id, collect()));
             $totals['lateness_deduct_minutes'] = $decided['minutes'];
             $totals['lateness_corrections'] = $decided['corrections'];
+            $totals['lateness_capped_days'] = $decided['capped_days'];
 
             if ($withPay) {
                 $sick = $this->sickLeave->inPeriod($employee, $from, $to);
@@ -267,6 +285,7 @@ final class TimesheetLedger
      * @param  array<string, true>  $duplicates  public ids of records overtime passes over as one shift recorded twice
      * @param  array<string, int>  $overtime  minutes by overtime type on $day
      * @param  array{type: string, state: string}|null  $exception
+     * @param  bool  $readsBefore  the date is read as before because a record of it overlaps one dated before the rule (R6b)
      * @param  int|null  $clipAt  the latest check-out of an earlier work date's records, before which a day read as a day does not count its spans (R6)
      * @return array{code: TimesheetCode|null, kind: ExpectedDay, worked: bool, late: bool, early: bool, worked_minutes: int, scheduled_minutes: int, late_minutes: int, early_minutes: int, missed_minutes: int, overtime: array<string, int>, records: list<string>, locked: bool, exception: array{type: string, state: string}|null}
      */
@@ -283,6 +302,7 @@ final class TimesheetLedger
         string $zone,
         bool $absenceCountable,
         ?int $clipAt = null,
+        bool $readsBefore = false,
     ): array {
         $attended = $records->filter(fn (AttendanceRecord $r): bool => $r->check_in !== null || $r->check_out !== null);
         $worked = $attended->isNotEmpty();
@@ -290,7 +310,7 @@ final class TimesheetLedger
         // The cell's kind is the day-off answer: the engine makes no query of its own.
         $dayOff = $kind === ExpectedDay::REST_DAY || $kind === ExpectedDay::HOLIDAY;
 
-        if ($this->reading->appliesOn($day)) {
+        if ($this->reading->appliesOn($day) && ! $readsBefore) {
             // From the date the reading is `day` (R1 to R4, R7): the day's own
             // minutes, from all its records, whatever overlaps what.
             $figures = $this->dayMinutes->read($attended, $zone, $dayOff, $clipAt);
@@ -374,7 +394,7 @@ final class TimesheetLedger
 
         $last = [];
         foreach ($records as $record) {
-            if ($record->date !== null && $record->check_in !== null && $record->check_out !== null) {
+            if ($record->date !== null && $record->check_in !== null && $record->check_out !== null && $this->reading->appliesTo($record)) {
                 $date = $record->date->format('Y-m-d');
                 $last[$date] = max($last[$date] ?? 0, $record->check_out->getTimestamp());
             }
@@ -554,7 +574,7 @@ final class TimesheetLedger
 
             // A day read as a day is the sum of its records' shares (R8), a
             // second route to the figure the cell took from the union.
-            $workedMinutes += $this->reading->appliesOn($day)
+            $workedMinutes += $this->reading->appliesOn($day) && ! in_array($day, $tally['old_dates'] ?? [], true)
                 ? array_sum($this->dayMinutes->read($attended, $zone, $kind === ExpectedDay::REST_DAY || $kind === ExpectedDay::HOLIDAY, $clips[$day] ?? null)['shares'])
                 : (int) $attended
                     ->reject(fn (AttendanceRecord $r): bool => isset($duplicates[$r->public_id]))

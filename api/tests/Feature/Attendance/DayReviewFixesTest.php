@@ -160,17 +160,25 @@ describe('F2, R3c: a recorded absence inside a record is not coverage', function
         expect($cell['late_minutes'])->toBe(30)->and($cell['missed_minutes'])->toBe(30)->and($cell['worked_minutes'])->toBe(540);
     });
 
-    it('does not count an absence in the middle of a record as worked when the day has a second record', function () {
+    it('keeps a lunch absence as coverage on an ordinary shift: a rejoined record reads 485 after the date, as the record alone', function () {
         ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();
-        rvwRecord($tenant, $employee, $s1, '2027-01-13', '08:30', '17:30', AttendanceStatus::PRESENT, ['metadata' => ['breaks' => [
+        rvwRecord($tenant, $employee, $s1, '2027-01-13', '08:25', '17:30', AttendanceStatus::PRESENT, ['metadata' => ['breaks' => [
             ['type' => 'out', 'at' => rvwAt('2027-01-13', '12:00')->toIso8601String()],
-            ['type' => 'in', 'at' => rvwAt('2027-01-13', '13:30')->toIso8601String()],
+            ['type' => 'in', 'at' => rvwAt('2027-01-13', '15:00')->toIso8601String()],
+        ]]]);
+
+        expect(rvwCell($tenant, $employee, '2027-01-13')['worked_minutes'])->toBe(485);
+    });
+
+    it('keeps the absence as coverage on an ordinary shift when the day has a second record', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();
+        rvwRecord($tenant, $employee, $s1, '2027-01-13', '08:25', '17:30', AttendanceStatus::PRESENT, ['metadata' => ['breaks' => [
+            ['type' => 'out', 'at' => rvwAt('2027-01-13', '12:00')->toIso8601String()],
+            ['type' => 'in', 'at' => rvwAt('2027-01-13', '15:00')->toIso8601String()],
         ]]]);
         rvwRecord($tenant, $employee, $s1, '2027-01-13', '17:30', '19:00', AttendanceStatus::PRESENT, ['source' => AttendanceSource::MANUAL]);
 
-        $cell = rvwCell($tenant, $employee, '2027-01-13');
-
-        expect($cell['worked_minutes'])->toBe(540)->and($cell['missed_minutes'])->toBe(30);
+        expect(rvwCell($tenant, $employee, '2027-01-13')['worked_minutes'])->toBe(575);
     });
 });
 
@@ -186,7 +194,7 @@ describe('F12, R3d: the scheduled gap is never a gap for the break', function ()
 });
 
 describe('F5, R8b: shares are cut on running totals', function () {
-    it('adds the shares up to the day when the punches carry seconds', function () {
+    it('GC-DAYMIN-010: adds the shares up to the day when the punches carry seconds', function () {
         ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();
         $a = rvwRecord($tenant, $employee, $s1, '2027-01-13', '08:30', '10:00');
         $b = rvwRecord($tenant, $employee, $s1, '2027-01-13', '13:00', '17:30');
@@ -257,7 +265,7 @@ describe('F7: every reader looks back one work date for the clip', function () {
         $payroll = app(PayrollEngine::class)->gatherOvertimeByType($employee->fresh(), $start, Carbon::parse('2027-01-17'), app(StatutoryRules::class)->for($tenant, $start));
 
         expect($row['cells']['2027-01-11']['worked_minutes'])->toBe(210)
-            ->and($row['totals']['overtime_clipped'])->toBe([['record' => $entry->public_id, 'kept' => AttendanceRecord::query()->where('date', '2027-01-10')->value('public_id'), 'date' => '2027-01-11']])
+            ->and($row['totals']['overtime_clipped'])->toBe([['record' => $entry->public_id, 'kept' => AttendanceRecord::query()->whereDate('date', '2027-01-10')->value('public_id'), 'date' => '2027-01-11']])
             ->and($payroll['clipped'])->toBe($row['totals']['overtime_clipped'])
             ->and($payroll['by_day'])->not->toHaveKey('2027-01-10')
             ->and(array_keys($row['cells']))->not->toContain('2027-01-10');
@@ -455,6 +463,7 @@ describe('F4: a list does not run a query per row after the date', function () {
 
         rvwPerson($tenant, $s1, 1);
         rvwPerson($tenant, $s1, 2);
+        rvwQueries($tenant, $paths); // the first request of a process pays for what it caches
         $few = rvwQueries($tenant, $paths);
         foreach (range(3, 8) as $n) {
             rvwPerson($tenant, $s1, $n);
@@ -481,11 +490,29 @@ describe('F4: a list does not run a query per row after the date', function () {
         };
 
         rvwPerson($tenant, $s1, 1);
+        $count(); // the first call of a process pays for what it caches
         $few = $count();
         foreach (range(2, 7) as $n) {
             rvwPerson($tenant, $s1, $n);
         }
 
         expect($count())->toBe($few);
+    });
+});
+
+describe('R6b: a work date with a record in an overlap pair across the date is read as before as a whole', function () {
+    it('reads 2027-01-01 per record when its entry overlaps the night record of 2026-12-31', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();
+        $night = Shift::factory()->create([
+            'tenant_id' => $tenant->id, 'name' => 'S5', 'start_time' => '22:00', 'end_time' => '06:00',
+            'crosses_midnight' => true, 'working_days' => '1,2,3,4,5',
+        ]);
+        rvwRecord($tenant, $employee, $night, '2026-12-31', '22:00', '+1 06:30');
+        rvwRecord($tenant, $employee, $s1, '2027-01-01', '06:00', '18:00', AttendanceStatus::PRESENT, ['source' => AttendanceSource::MANUAL]);
+        rvwRecord($tenant, $employee, $s1, '2027-01-01', '19:00', '20:00', AttendanceStatus::PRESENT, ['source' => AttendanceSource::MANUAL]);
+
+        $cell = rvwCell($tenant, $employee, '2027-01-01');
+
+        expect($cell['worked_minutes'])->toBe(660)->and($cell['check_ok'])->toBeTrue();
     });
 });

@@ -5295,6 +5295,7 @@
   "payroll_reconciliation.type_early_leave": "ቀድሞ መውጣት",
   "payroll_reconciliation.type_integrity_flag": "ለግምገማ የተጠቆመ ምዝገባ",
   "payroll_reconciliation.type_late_arrival": "ማርፈድ",
+  "payroll_reconciliation.type_lateness_above_day": "የተወሰነ የመዘግየት ቅነሳ ከቀኑ ከጎደሉ ደቂቃዎች በላይ ነው",
   "payroll_reconciliation.type_missed_punch": "መውጫ የለም",
   "payroll_reconciliation.type_overtime_unapproved": "ከፀደቀው በላይ ትርፍ ሰዓት",
   "payroll_reconciliation.type_unexplained_absence": "ቀሪ፣ ምንም መዝገብ የለም",

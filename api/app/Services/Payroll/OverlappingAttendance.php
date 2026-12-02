@@ -160,8 +160,10 @@ final class OverlappingAttendance
                 $groupEnd = $item['out'] ?? null;
             }
 
+            // R6b: only a record of a work date read as a day is read from; a pair whose earlier record is
+            // before the date is the earlier reading's (`skipped()`).
             foreach ($items as $item) {
-                if ($reach === null || $item['out'] > $reach) {
+                if ($item['reads'] && ($reach === null || $item['out'] > $reach)) {
                     $reach = $item['out'];
                     $holder = $item['id'];
                 }

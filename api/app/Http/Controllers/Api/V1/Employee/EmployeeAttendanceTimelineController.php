@@ -17,6 +17,7 @@ use App\Support\TenantTime;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -77,7 +78,8 @@ class EmployeeAttendanceTimelineController extends Controller
 
         $records = AttendanceRecord::query()
             ->where('employee_id', $employee->id)
-            ->whereDate('date', '>=', $from->toDateString())
+            // One work date before the first day, to read the first from an earlier record's check-out (R6, F7).
+            ->whereDate('date', '>=', $from->copy()->subDay()->toDateString())
             ->whereDate('date', '<=', $to->toDateString())
             ->attended()
             ->with('shift')
@@ -111,7 +113,7 @@ class EmployeeAttendanceTimelineController extends Controller
                 $worked = $checkIn && $checkOut ? $checkIn->diffInMinutes($checkOut) : null;
                 // From the work date read as a day, the day's own minutes from all its records, the break once.
                 $worked = $this->reading->appliesOn($key)
-                    ? (int) $this->dayMinutes->read($recordsByDate->get($key, collect()), $zone, true)['worked']
+                    ? (int) $this->dayMinutes->read($recordsByDate->get($key, collect()), $zone, true, $this->clipBefore($recordsByDate, $key))['worked']
                     : $worked;
                 $status = $record->status->value;
 
@@ -178,5 +180,27 @@ class EmployeeAttendanceTimelineController extends Controller
             'totals' => $totals,
             'days' => $days,
         ]);
+    }
+
+    /**
+     * The latest check-out among the records of the work date before $day, when that date is read as a day too (R6, R6b).
+     *
+     * @param  Collection<string, Collection<int, AttendanceRecord>>  $byDate
+     */
+    private function clipBefore($byDate, string $day): ?int
+    {
+        $before = Carbon::parse($day)->subDay()->toDateString();
+        if (! $this->reading->appliesOn($before)) {
+            return null;
+        }
+
+        $latest = null;
+        foreach ($byDate->get($before, collect()) as $record) {
+            if ($record->check_out !== null) {
+                $latest = max($latest ?? 0, $record->check_out->getTimestamp());
+            }
+        }
+
+        return $latest;
     }
 }

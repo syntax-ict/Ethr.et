@@ -53,7 +53,7 @@ final class DayLatenessCap
         $day = $record->date->format('Y-m-d');
         $dayOff = $this->engine->isDayOff($record, $zone);
 
-        return $this->minutes->read($this->recordsOfDay($record), $zone, $dayOff, $this->clipAt($record, $day));
+        return $this->minutes->read($this->recordsOfDay($record), $zone, $dayOff, $this->clipFor((int) $record->tenant_id, (int) $record->employee_id, $day));
     }
 
     /** The day's missed minutes now, from all its records. */
@@ -66,7 +66,7 @@ final class DayLatenessCap
      * What the day's OTHER records already carry: the approved deductions on
      * them and, when asked, the pending lateness decisions filed against them.
      * The record's own is left out: a new decision for it replaces its
-     * approved one, and its pending one is refused before the cap is asked.
+     * approved one, and its own pending one is refused by the check that follows the cap (StoreCorrectionRequest).
      */
     public function taken(AttendanceRecord $record, bool $withPending): int
     {
@@ -109,14 +109,23 @@ final class DayLatenessCap
             ->get();
     }
 
-    /** The latest check-out among the employee's records of the days before (R6), or null. */
-    private function clipAt(AttendanceRecord $record, string $day): ?int
+    /**
+     * The latest check-out among the person's records of the work date before
+     * (R6, F7: one work date back, whatever reads the day), counting only dates
+     * read as a day (R6b), or null.
+     */
+    public function clipFor(int $tenantId, int $employeeId, string $day): ?int
     {
+        $from = $this->reading->from();
+        if ($from === null) {
+            return null;
+        }
+
         $latest = AttendanceRecord::query()
-            ->where('tenant_id', $record->tenant_id)
-            ->where('employee_id', $record->employee_id)
+            ->where('tenant_id', $tenantId)
+            ->where('employee_id', $employeeId)
             ->whereDate('date', '<', $day)
-            ->whereDate('date', '>=', $record->date->copy()->subDays(2)->format('Y-m-d'))
+            ->whereDate('date', '>=', max($from, Carbon::parse($day)->subDay()->format('Y-m-d')))
             ->attended()
             ->whereNotNull('check_out')
             ->max('check_out');

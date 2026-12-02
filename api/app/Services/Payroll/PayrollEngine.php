@@ -23,6 +23,8 @@ use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
 use App\Services\Attendance\AbsenceWindow;
+use App\Services\Attendance\DayReading;
+use App\Services\Attendance\DecidedLateness;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\Attendance\ShiftMatcher;
 use App\Services\Calendar\EthiopianCalendar;
@@ -1310,7 +1312,9 @@ final class PayrollEngine
             'deduction_rounding' => 'once_from_monthly',
             // Since 1.5: every statutory parameter applied, the organisation
             // type it was resolved for, and the row each value came from.
-            'statutory_rules' => $rules->toLog(),
+            // Since 1.15 `attendance.day_reading` is logged as its rows (the reading changes inside a period that
+            // straddles its date), not as the value at the period's first day.
+            'statutory_rules' => $this->logRules($rules),
             // Since 1.3: the loan and cost-sharing deductions below are what
             // the payslip withholds, and PayrollBalanceService draws the
             // balances down by exactly those figures when the run is approved.
@@ -1528,6 +1532,8 @@ final class PayrollEngine
                 'deduction_cents' => $latenessDeduction,
                 'basic_after_lateness_cents' => $proratedBasic,
                 'corrections' => $lateness['corrections'],
+                // Since 1.15: the days whose decisions came to more than the day still misses (R2b).
+                'capped_days' => $lateness['capped_days'],
             ];
         }
 
@@ -1964,7 +1970,8 @@ final class PayrollEngine
         $records = AttendanceRecord::query()
             ->withoutGlobalScope('tenant')
             ->where('employee_id', $employee->id)
-            ->whereDate('date', '>=', $windowStart->format('Y-m-d'))
+            // One work date before the first week: a record that runs into the first Monday is read from (F7).
+            ->whereDate('date', '>=', $windowStart->copy()->subDay()->format('Y-m-d'))
             ->whereDate('date', '<=', $windowEnd->format('Y-m-d'))
             ->whereNotNull('check_in')
             ->whereNotNull('check_out')
@@ -1991,6 +1998,31 @@ final class PayrollEngine
             $periodEnd,
             $rules,
         );
+    }
+
+    /**
+     * The statutory rules as the calculation log carries them. `attendance.day_reading` changes at a date
+     * that can fall inside the period, so it is logged as its two rows, not as the value at the period's
+     * first day; with no row on file it is left out.
+     *
+     * @return array{organization_type: string|null, sector: string|null, rules: array<string, mixed>}
+     */
+    private function logRules(StatutoryRuleSet $rules): array
+    {
+        $log = $rules->toLog();
+        unset($log['rules'][DayReading::CODE]);
+
+        $from = app(DayReading::class)->from();
+        if ($from !== null) {
+            $entry = $this->statutoryRules->platform(Carbon::parse($from))->describe(DayReading::CODE);
+            $log['rules'][DayReading::CODE] = [
+                ...($entry ?? []),
+                'value' => ['per_record_until' => Carbon::parse($from)->subDay()->format('Y-m-d'), 'day_from' => $from],
+            ];
+            ksort($log['rules']);
+        }
+
+        return $log;
     }
 
     /**
@@ -2085,7 +2117,7 @@ final class PayrollEngine
      * records (an approved lateness correction writes them on the record),
      * and the corrections that decided them.
      *
-     * @return array{minutes: int, corrections: list<string>}
+     * @return array{minutes: int, corrections: list<string>, capped_days: list<array{date: string, decided: int, missed: int, deducted: int}>}
      */
     private function decidedLateness(Employee $employee, Carbon $periodStart, Carbon $periodEnd): array
     {
@@ -2096,9 +2128,10 @@ final class PayrollEngine
             ->whereDate('date', '<=', $periodEnd->format('Y-m-d'))
             ->where('status', '!=', AttendanceStatus::VOIDED)
             ->whereNotNull('metadata->pay_deduct_minutes')
-            ->get(['metadata']);
+            ->get(['id', 'tenant_id', 'employee_id', 'date', 'metadata']);
 
-        return self::decidedLatenessOf($records);
+        // From the work date read as a day, at most the day's missed minutes (R2b).
+        return app(DecidedLateness::class)->of($records);
     }
 
     /**

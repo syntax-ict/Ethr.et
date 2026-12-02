@@ -8,7 +8,6 @@ use App\Models\AttendanceRecord;
 use App\Models\Tenant;
 use App\Services\Payroll\OverlappingAttendance;
 use App\Support\TenantTime;
-use Illuminate\Support\Collection;
 use WeakMap;
 
 /**
@@ -60,71 +59,75 @@ final class RecordDayShares
             }
             $this->known[$record] = false;
             if ($this->reading->appliesTo($record)) {
-                $wanted[$record->tenant_id][$record->employee_id][] = $record;
+                $wanted[(int) $record->tenant_id][] = $record;
             }
         }
 
-        foreach ($wanted as $tenantId => $byEmployee) {
-            foreach ($byEmployee as $employeeId => $list) {
-                $this->read((int) $tenantId, (int) $employeeId, $list);
-            }
+        // One query for a page (all its people and days), and the tenant read once.
+        foreach ($wanted as $tenantId => $list) {
+            $this->read($tenantId, $list);
         }
     }
 
     /** @param  list<AttendanceRecord>  $list */
-    private function read(int $tenantId, int $employeeId, array $list): void
+    private function read(int $tenantId, array $list): void
     {
-        $dates = array_map(fn (AttendanceRecord $r): string => $r->date->format('Y-m-d'), $list);
-        sort($dates);
-
-        // The day before the first is read too: a record may be read from its check-out (R6).
+        // The work date before each is read too: a record may be read from its check-out (R6, F7).
         $all = AttendanceRecord::query()
             ->where('tenant_id', $tenantId)
-            ->where('employee_id', $employeeId)
-            ->whereDate('date', '>=', date('Y-m-d', (int) strtotime($dates[0].' -2 days')))
-            ->whereDate('date', '<=', $dates[count($dates) - 1])
+            ->where(function ($query) use ($list): void {
+                $seen = [];
+                foreach ($list as $record) {
+                    $date = $record->date->format('Y-m-d');
+                    $key = $record->employee_id.'|'.$date;
+                    if (isset($seen[$key])) {
+                        continue;
+                    }
+                    $seen[$key] = true;
+                    $query->orWhere(fn ($pair) => $pair
+                        ->where('employee_id', $record->employee_id)
+                        ->whereDate('date', '>=', $record->date->copy()->subDay()->format('Y-m-d'))
+                        ->whereDate('date', '<=', $date));
+                }
+            })
             ->attended()
             ->with('shift')
             ->get();
 
-        $reads = fn (AttendanceRecord $r): bool => $this->reading->appliesTo($r);
-        $plan = OverlappingAttendance::dayPlan($all->filter(fn (AttendanceRecord $r): bool => $r->check_in !== null && $r->check_out !== null), $reads);
-        $byId = $all->keyBy('id');
         $zone = TenantTime::zone(Tenant::query()->find($tenantId));
-
-        $reach = [];
-        foreach ($all as $r) {
-            if ($r->check_out !== null) {
-                $reach[$r->date->format('Y-m-d')] = max($reach[$r->date->format('Y-m-d')] ?? 0, $r->check_out->getTimestamp());
-            }
-        }
-        ksort($reach);
-
-        $byDate = $all->groupBy(fn (AttendanceRecord $r): string => $r->date->format('Y-m-d'));
+        $reads = fn (AttendanceRecord $r): bool => $this->reading->appliesTo($r);
+        $byId = $all->keyBy('id');
+        $byEmployee = $all->groupBy('employee_id');
+        $plans = [];
         $shares = [];
-        foreach ($list as $record) {
-            $date = $record->date->format('Y-m-d');
-            if (! isset($shares[$date])) {
-                $clip = null;
-                foreach ($reach as $d => $timestamp) {
-                    if ($d >= $date) {
-                        break;
-                    }
-                    $clip = max($clip ?? $timestamp, $timestamp);
-                }
-                /** @var Collection<int, AttendanceRecord> $day */
-                $day = $byDate->get($date, collect());
-                $shares[$date] = $this->minutes->read($day, $zone, true, $clip)['shares'];
-            }
 
+        foreach ($list as $record) {
+            $employeeId = (int) $record->employee_id;
             $mine = $byId->get($record->id);
             if ($mine === null) {
                 continue;
             }
 
+            $mineAll = $byEmployee->get($employeeId, collect());
+            $plans[$employeeId] ??= OverlappingAttendance::dayPlan($mineAll->filter(fn (AttendanceRecord $r): bool => $r->check_in !== null && $r->check_out !== null), $reads);
+            $plan = $plans[$employeeId];
+
+            $date = $record->date->format('Y-m-d');
+            $key = $employeeId.'|'.$date;
+            if (! isset($shares[$key])) {
+                $clip = null;
+                foreach ($mineAll as $r) {
+                    if ($r->check_out !== null && $r->date->format('Y-m-d') < $date && $reads($r)) {
+                        $clip = max($clip ?? 0, $r->check_out->getTimestamp());
+                    }
+                }
+                $day = $mineAll->filter(fn (AttendanceRecord $r): bool => $r->date->format('Y-m-d') === $date)->values();
+                $shares[$key] = $this->minutes->read($day, $zone, true, $clip)['shares'];
+            }
+
             $holder = $plan['skipped'][$record->id] ?? null;
             $this->known[$record] = new DayShare(
-                $shares[$date][$record->id] ?? 0,
+                $shares[$key][$record->id] ?? 0,
                 $holder !== null ? 0 : (isset($plan['spans'][$record->id]) ? $mine->overtimeMinutes($plan['spans'][$record->id]) : null),
                 $holder === null ? null : $byId->get($holder)?->public_id,
             );

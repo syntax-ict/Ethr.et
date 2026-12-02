@@ -350,15 +350,15 @@ class ApprovalController extends Controller
 
         $approving = $action['action'] === 'approve';
 
-        $refusal = $this->correctionDecisions->refusal($correction, $user, $approving);
-        if ($refusal !== null) {
-            return ['status' => 'error', 'detail' => $refusal->detail];
+        if ($approving) {
+            $refusal = $this->correctionDecisions->approveChecked($correction, $user);
+
+            return $refusal !== null ? ['status' => 'error', 'detail' => $refusal->detail] : ['status' => 'approved'];
         }
 
-        if ($approving) {
-            $this->correctionDecisions->approve($correction, $user);
-
-            return ['status' => 'approved'];
+        $refusal = $this->correctionDecisions->refusal($correction, $user, false);
+        if ($refusal !== null) {
+            return ['status' => 'error', 'detail' => $refusal->detail];
         }
 
         $this->correctionDecisions->reject($correction, $user, (string) ($action['reason'] ?? 'Batch rejected'));

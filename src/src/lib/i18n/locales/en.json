@@ -5295,6 +5295,7 @@
   "payroll_reconciliation.type_early_leave": "Left early",
   "payroll_reconciliation.type_integrity_flag": "Punch flagged for review",
   "payroll_reconciliation.type_late_arrival": "Late arrival",
+  "payroll_reconciliation.type_lateness_above_day": "Decided lateness above the day's missed minutes",
   "payroll_reconciliation.type_missed_punch": "Check-out missing",
   "payroll_reconciliation.type_overtime_unapproved": "Overtime past what was approved",
   "payroll_reconciliation.type_unexplained_absence": "Absent, nothing on record",

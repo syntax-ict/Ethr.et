@@ -24,8 +24,9 @@ use App\Models\Tenant;
 use App\Models\UnmatchedDevicePunch;
 use App\Models\User;
 use App\Services\Attendance\AttendanceEngine;
-use App\Services\Attendance\DayLatenessCap;
+use App\Services\Attendance\DayMinutes;
 use App\Services\Attendance\DayReading;
+use App\Services\Attendance\DecidedLateness;
 use App\Services\Attendance\ExpectedDays;
 use App\Support\AttendanceRules;
 use App\Support\TenantTime;
@@ -75,6 +76,8 @@ final class AttendanceReconciliation
 
     public const TYPE_CONFLICT = 'unresolved_conflict';
 
+    public const TYPE_LATENESS_ABOVE_DAY = 'lateness_above_day';
+
     public const STATE_OPEN = 'open';
 
     public const STATE_PENDING = 'pending';
@@ -90,7 +93,8 @@ final class AttendanceReconciliation
         private readonly StatutoryRules $statutoryRules,
         private readonly ExpectedDays $expectedDays,
         private readonly DayReading $reading,
-        private readonly DayLatenessCap $dayCap,
+        private readonly DayMinutes $dayMinutes,
+        private readonly DecidedLateness $decided,
     ) {}
 
     /** The organisation's mode: `off`, `advisory` or `required`. */
@@ -238,6 +242,8 @@ final class AttendanceReconciliation
         $overtimeRequests = $this->pendingOvertime($tenantId, $ids, $first, $last);
         $records = $this->recordsToReview($tenantId, $ids, $first, $last, $today, $lateness);
         $daysOff = $lateness ? $this->daysOff($employees, $records, $first, $last) : [];
+        $dayItems = $lateness ? $this->dayExceptions($tenantId, $employees, $claims['by_record'], $first, $last, $today, $zone) : [];
+        $cappedItems = $lateness ? $this->cappedDays($tenantId, $employees, $first, $last) : [];
         $integrity = $this->openIntegrity($tenantId, $ids, $first, $last);
         $conflicts = $this->openConflicts($tenantId, $ids, $first, $last);
 
@@ -273,11 +279,18 @@ final class AttendanceReconciliation
                 $exceptions[] = self::item(self::TYPE_ABSENCE, $day, $request === null ? self::STATE_OPEN : self::STATE_PENDING, null, null, $request);
             }
 
-            $dayDone = [];
+            foreach ($dayItems[$employee->id] ?? [] as $item) {
+                $exceptions[] = $item;
+            }
+            foreach ($cappedItems[$employee->id] ?? [] as $item) {
+                $exceptions[] = $item;
+            }
+
             foreach ($records[$employee->id] ?? [] as $record) {
                 $exception = $this->recordException($record, $claims['by_record'][$record->id] ?? [], $lateness, $zone, isset($daysOff[$employee->id][$record->date->format('Y-m-d')]));
+                // A late or early exception of a day read as a day is the day's (dayExceptions), not the record's.
                 if ($exception !== null && in_array($exception['type'], [self::TYPE_LATE, self::TYPE_EARLY], true) && $this->reading->appliesTo($record)) {
-                    $exception = $this->dayException($record, $exception, $claims['by_record'], $dayDone);
+                    continue;
                 }
                 if ($exception !== null) {
                     $exceptions[] = $exception;
@@ -403,52 +416,119 @@ final class AttendanceReconciliation
     }
 
     /**
-     * From the work date read as a day (AR-MIN-08, R10), a day is ONE late or
-     * early exception, whatever its records, and none when the day's missed
-     * minutes come to 0: the first late or early record of the day stands for
-     * it, with the day's minutes, and a lateness decision on any of the day's
-     * records settles it.
+     * From the work date read as a day (AR-MIN-08, R10, R10b), a day with missed minutes above 0 is ONE late or
+     * early exception, whatever its records' statuses (an inner gap alone counts), and a day with 0 is none. The
+     * day is read from records loaded once for the whole period, no query per day. The first late or early record
+     * of the day stands for it, else the day's first record; a lateness decision on any of the day's records
+     * settles it.
      *
-     * @param  array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}  $exception  the record's own
+     * @param  Collection<int, Employee>  $employees
      * @param  array<int, list<AttendanceCorrection>>  $byRecord  newest first
-     * @param  array<string, true>  $done  the days of this person already answered, by date
-     * @return array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}|null
+     * @return array<int, list<array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}>> by employee id
      */
-    private function dayException(AttendanceRecord $record, array $exception, array $byRecord, array &$done): ?array
+    private function dayExceptions(int $tenantId, Collection $employees, array $byRecord, string $first, string $last, string $today, string $zone): array
     {
-        $day = $exception['date'];
-        if (isset($done[$day])) {
-            return null;
-        }
-        $done[$day] = true;
-
-        $figures = $this->dayCap->read($record);
-        if ($figures['missed'] <= 0) {
-            return null;
+        $from = $this->reading->from();
+        $start = $from === null ? null : max($first, $from);
+        $end = min($last, $today);
+        if ($start === null || $start > $end || $employees->isEmpty()) {
+            return [];
         }
 
-        $ids = $this->dayCap->recordsOfDay($record)->pluck('id')->all();
-        $latest = collect($ids)
-            ->flatMap(fn (int $id): array => $byRecord[$id] ?? [])
-            ->filter(fn (AttendanceCorrection $c): bool => $c->kind === CorrectionKind::LATENESS)
-            ->sortByDesc(fn (AttendanceCorrection $c): int => (int) $c->id)
-            ->first();
+        $rows = AttendanceRecord::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('employee_id', $employees->pluck('id')->all())
+            ->whereDate('date', '>=', Carbon::parse($start)->subDay()->format('Y-m-d'))
+            ->whereDate('date', '<=', $end)
+            ->attended()
+            ->with('shift')
+            ->get()
+            ->groupBy('employee_id');
+        $off = [];
+        foreach ($this->expectedDays->between($employees->filter(fn (Employee $e): bool => $rows->has($e->id))->values(), Carbon::parse($start), Carbon::parse($end)) as $day => $kinds) {
+            foreach ($kinds as $employeeId => $kind) {
+                $off[$employeeId][$day] = $kind === ExpectedDay::REST_DAY || $kind === ExpectedDay::HOLIDAY;
+            }
+        }
 
-        $state = match ($latest?->status) {
-            CorrectionStatus::PENDING => self::STATE_PENDING,
-            CorrectionStatus::APPROVED, CorrectionStatus::APPLIED => self::STATE_RESOLVED,
-            default => self::STATE_OPEN,
-        };
+        $items = [];
+        foreach ($rows as $employeeId => $records) {
+            $byDate = $records->groupBy(fn (AttendanceRecord $r): string => $r->date->format('Y-m-d'))->sortKeys();
+            foreach ($byDate as $date => $ofDay) {
+                if ($date < $start) {
+                    continue;
+                }
+                $clip = null;
+                foreach ($byDate as $before => $earlier) {
+                    if ($before < $date && $before >= $from) {
+                        foreach ($earlier as $r) {
+                            $clip = $r->check_out === null ? $clip : max($clip ?? 0, $r->check_out->getTimestamp());
+                        }
+                    }
+                }
+                $figures = $this->dayMinutes->read($ofDay->values(), $zone, $off[$employeeId][$date] ?? false, $clip);
+                if ($figures['missed'] <= 0) {
+                    continue;
+                }
 
-        return self::item(
-            $figures['late'] > 0 ? self::TYPE_LATE : self::TYPE_EARLY,
-            $day,
-            $state,
-            $figures['missed'],
-            (string) $record->public_id,
-            $latest === null || $state === self::STATE_OPEN ? null : ['correction', (string) $latest->public_id],
-            $record->source->value,
-        );
+                $rated = $ofDay->first(fn (AttendanceRecord $r): bool => in_array($r->status, [AttendanceStatus::LATE, AttendanceStatus::EARLY_LEAVE], true)) ?? $ofDay->first();
+                $latest = $ofDay->flatMap(fn (AttendanceRecord $r): array => $byRecord[$r->id] ?? [])
+                    ->filter(fn (AttendanceCorrection $c): bool => $c->kind === CorrectionKind::LATENESS)
+                    ->sortByDesc(fn (AttendanceCorrection $c): int => (int) $c->id)
+                    ->first();
+                $state = match ($latest?->status) {
+                    CorrectionStatus::PENDING => self::STATE_PENDING,
+                    CorrectionStatus::APPROVED, CorrectionStatus::APPLIED => self::STATE_RESOLVED,
+                    default => self::STATE_OPEN,
+                };
+
+                $items[$employeeId][] = self::item(
+                    $figures['late'] > 0 ? self::TYPE_LATE : self::TYPE_EARLY,
+                    (string) $date,
+                    $state,
+                    $figures['missed'],
+                    (string) $rated->public_id,
+                    $latest === null || $state === self::STATE_OPEN ? null : ['correction', (string) $latest->public_id],
+                    $rated->source->value,
+                );
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Days whose approved lateness decisions came to more than the day still misses (R2b): payroll deducts the
+     * day's missed minutes only, and HR is told.
+     *
+     * @param  Collection<int, Employee>  $employees
+     * @return array<int, list<array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}>> by employee id
+     */
+    private function cappedDays(int $tenantId, Collection $employees, string $first, string $last): array
+    {
+        $from = $this->reading->from();
+        if ($from === null || $last < $from || $employees->isEmpty()) {
+            return [];
+        }
+
+        $decided = AttendanceRecord::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('employee_id', $employees->pluck('id')->all())
+            ->whereDate('date', '>=', max($first, $from))
+            ->whereDate('date', '<=', $last)
+            ->where('status', '!=', AttendanceStatus::VOIDED)
+            ->whereNotNull('metadata->pay_deduct_minutes')
+            ->get(['id', 'tenant_id', 'employee_id', 'date', 'metadata'])
+            ->groupBy('employee_id');
+
+        $items = [];
+        foreach ($decided as $employeeId => $records) {
+            foreach ($this->decided->of($records)['capped_days'] as $day) {
+                $items[$employeeId][] = self::item(self::TYPE_LATENESS_ABOVE_DAY, $day['date'], self::STATE_OPEN, $day['decided'] - $day['deducted'], null, null);
+            }
+        }
+
+        return $items;
     }
 
     /**

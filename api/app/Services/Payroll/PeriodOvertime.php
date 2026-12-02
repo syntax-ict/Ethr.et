@@ -40,7 +40,7 @@ final class PeriodOvertime
      * @param  array<string, bool>  $holidayDates  Y-m-d => true, for the person's branch, whole weeks
      * @param  array<string, bool>  $rotationRestDays  Y-m-d => rest day, where a rotation governs the day
      * @param  list<int>  $workingWeek  ISO weekdays, the organisation's, for a record with no shift
-     * @return array{buckets: array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}, by_day: array<string, int>, by_day_type: array<string, array<string, int>>, skipped: list<array{record: string, kept: string, date: string}>, clipped: list<array{record: string, kept: string, date: string}>}
+     * @return array{buckets: array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}, by_day: array<string, int>, by_day_type: array<string, array<string, int>>, skipped: list<array{record: string, kept: string, date: string}>, clipped: list<array{record: string, kept: string, date: string}>, old_dates: list<string>}
      */
     public function tally(
         Collection $records,
@@ -61,15 +61,30 @@ final class PeriodOvertime
         $lastPaid = $periodEnd->format('Y-m-d');
 
         // Before the reading changes, the old grouping; from it, the day plan.
-        $reads = fn (AttendanceRecord $record): bool => $this->reading->appliesTo($record);
-        $overlapping = OverlappingAttendance::skipped($records->reject($reads));
+        // The first Monday of the weeks read: a record loaded only to be read from (the work date before,
+        // F7) is looked at for the clip and counted nowhere.
+        $firstMonday = $periodStart->copy()->startOfWeek(Carbon::MONDAY)->format('Y-m-d');
+        $inView = $records->filter(fn (AttendanceRecord $record): bool => $record->date->format('Y-m-d') >= $firstMonday);
+
+        // R6b: a record of a day read as a day whose times overlap a record of an earlier reading is read
+        // with that record as before (the longest of the pair pays): the pair is the earlier reading's.
+        $day = fn (AttendanceRecord $record): bool => $this->reading->appliesTo($record);
+        $older = $inView->reject($day);
+        $boundary = $inView->filter(fn (AttendanceRecord $record): bool => $day($record) && $older->contains(
+            fn (AttendanceRecord $other): bool => $other->check_in !== null && $other->check_out !== null && $record->check_in !== null && $record->check_out !== null
+                && $record->check_in->lt($other->check_out) && $other->check_in->lt($record->check_out),
+        ));
+        // And the whole work date is read as before (R6b), not only the record in the pair.
+        $oldDates = $boundary->map(fn (AttendanceRecord $record): string => $record->date->format('Y-m-d'))->unique()->values()->all();
+        $reads = fn (AttendanceRecord $record): bool => $day($record) && ! in_array($record->date->format('Y-m-d'), $oldDates, true);
+        $overlapping = OverlappingAttendance::skipped($inView->reject($reads));
         $plan = OverlappingAttendance::dayPlan($records, $reads);
         $overlapping += $plan['skipped'];
         $byId = $records->keyBy('id');
         $skipped = [];
         $clipped = [];
 
-        foreach ($records as $record) {
+        foreach ($inView as $record) {
             $date = Carbon::parse($record->date);
             $day = $date->format('Y-m-d');
             $paid = $day >= $firstPaid && $day <= $lastPaid;
@@ -108,6 +123,6 @@ final class PeriodOvertime
         ksort($byDay);
         ksort($byDayType);
 
-        return ['buckets' => $buckets, 'by_day' => $byDay, 'by_day_type' => $byDayType, 'skipped' => $skipped, 'clipped' => $clipped];
+        return ['buckets' => $buckets, 'by_day' => $byDay, 'by_day_type' => $byDayType, 'skipped' => $skipped, 'clipped' => $clipped, 'old_dates' => $oldDates];
     }
 }
