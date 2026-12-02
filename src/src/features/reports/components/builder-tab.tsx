@@ -644,8 +644,11 @@ export function SaveReportDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>{t("reports_page.template_name")}</Label>
+            <Label htmlFor="report-template-name">
+              {t("reports_page.template_name")}
+            </Label>
             <Input
+              id="report-template-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("reports_page.template_name_placeholder")}

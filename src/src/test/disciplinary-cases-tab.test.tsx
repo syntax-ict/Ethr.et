@@ -171,6 +171,9 @@ describe("<DisciplinaryCasesTab>", () => {
     renderTab();
     await screen.findByText("Misconduct");
 
+    expect(screen.getByLabelText("Add an investigation note...")).toBe(
+      screen.getByPlaceholderText("Add an investigation note..."),
+    );
     await userEvent.type(
       screen.getByPlaceholderText("Add an investigation note..."),
       "Interviewed the cashier.",

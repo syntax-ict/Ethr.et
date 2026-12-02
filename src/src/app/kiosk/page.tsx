@@ -539,6 +539,7 @@ export default function KioskPage() {
               value={adminPin}
               onChange={(e) => setAdminPin(e.target.value.replace(/\D/g, ""))}
               placeholder={t("kiosk_page.admin_pin_placeholder")}
+              aria-label={t("kiosk_page.admin_pin_placeholder")}
               maxLength={8}
               className="text-center text-2xl tracking-[0.5em] font-mono"
               autoFocus

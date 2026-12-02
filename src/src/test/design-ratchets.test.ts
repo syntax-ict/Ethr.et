@@ -124,12 +124,11 @@ import en from "@/lib/i18n/locales/en.json";
  *    control carries `htmlFor` and the control an `id` (or it is a
  *    `FormField`); a label for a group (working days, a row of departments)
  *    carries an `id` and the group `role="group"` with `aria-labelledby`.
- *    About 35 controls on 16 screens on 2026-11-18; 4 after (2026-12-02). The
- *    4: `reconcile-panel.tsx` (period start and end) and `builder-tab.tsx`
- *    (the template name), in files another open pull request is changing,
- *    which get their labels afterwards; and `devices/[id]/device-detail.tsx`,
- *    left on purpose, a caption over a read-only `<code>` address with no
- *    control to tie to. Lower the ceiling to 1 then.
+ *    About 35 controls on 16 screens on 2026-11-18; 1 after (2026-12-02). The
+ *    1 is `devices/[id]/device-detail.tsx`, left on purpose, a caption over a
+ *    read-only `<code>` address with no control to tie to. The reconcile
+ *    panel (period start and end) and the report builder (template name)
+ *    labels are tied.
  */
 
 const SRC = join(process.cwd(), "src");
@@ -363,7 +362,7 @@ const CEILINGS = {
   handMadeEmpty: 6,
   rawFieldError: 66,
   tintedCallouts: 13,
-  bareLabel: 4,
+  bareLabel: 1,
 };
 
 function walk(dir: string): string[] {
