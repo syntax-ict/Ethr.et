@@ -164,10 +164,9 @@ Sign **one** of the two.
 > employees on their behalf, as a processor, and its own customers' account and billing data,
 > as a controller. The data is stored in Ethiopia.
 >
-> We wish to register in both capacities before we process personal data for any customer. We
-> respectfully ask the Authority for the registration procedure, the forms, the documents to
-> submit and the fee, or, if the directive on registration is not yet issued, how we should
-> proceed meanwhile.
+> We wish to register in both capacities, as the Proclamation requires. We respectfully ask the
+> Authority for the registration procedure, the forms, the documents to submit and the fee, or,
+> if the directive on registration is not yet issued, how we should proceed meanwhile.
 >
 > Our record of processing is ready to submit.
 >
