@@ -145,7 +145,8 @@ describe('the receipt', function () {
             ->toContain('2,500.00 ETB')
             ->toContain('VAT (15%)')
             ->toContain('375.00 ETB')
-            ->toContain('2,875.00 ETB');
+            ->toContain('2,875.00 ETB')
+            ->toContain('This is a statement of account, not a tax invoice. Syntax Technology issues the VAT invoice from its registered sales system.');
     });
 
     it('shows no VAT line on an invoice that charged none', function () {
@@ -161,7 +162,8 @@ describe('the receipt', function () {
         ])->render();
 
         expect($html)->not->toContain('VAT (')
-            ->not->toContain('TIN:');
+            ->not->toContain('TIN:')
+            ->not->toContain('not a tax invoice');
     });
 });
 
