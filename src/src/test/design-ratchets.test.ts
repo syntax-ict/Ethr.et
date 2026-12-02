@@ -137,9 +137,8 @@ import en from "@/lib/i18n/locales/en.json";
  *    few is `RadioGroup variant="segmented"` (`variant="cards"` for bordered
  *    cards); panels below a list are `Tabs`.
  *    21 across 15 files on 2026-12-02, 14 after the first batch, 2 after the
- *    second. The 2: `login/otp/otp-form.tsx` (sign-in changes only by the
- *    owner's decision) and `attendance/mobile/page.tsx` (the punch screen's
- *    check-in and check-out toggle).
+ *    second, 1 after the punch screen's toggle moved. The one left:
+ *    `login/otp/otp-form.tsx` (sign-in changes only by the owner's decision).
  */
 
 const SRC = join(process.cwd(), "src");
@@ -374,7 +373,7 @@ const CEILINGS = {
   rawFieldError: 66,
   tintedCallouts: 13,
   bareLabel: 1,
-  handBuiltRadio: 2,
+  handBuiltRadio: 1,
 };
 
 /** `role="radio"` and `role="tab"` written by hand, as plain text. */
