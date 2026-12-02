@@ -144,8 +144,18 @@ describe("<CalculationLogDialog>", () => {
       month_days: 22,
       deduction_cents: 148601,
       groups: [
-        { month_days: 22, half_pay_days: 0, unpaid_days: 2, rule: "payroll_days" },
-        { month_days: 26, half_pay_days: 4, unpaid_days: 0, rule: "weekly_days" },
+        {
+          month_days: 22,
+          half_pay_days: 0,
+          unpaid_days: 2,
+          rule: "payroll_days",
+        },
+        {
+          month_days: 26,
+          half_pay_days: 4,
+          unpaid_days: 0,
+          rule: "weekly_days",
+        },
         { month_days: 22, probation_days: 3, rule: "probation" },
       ],
     });
