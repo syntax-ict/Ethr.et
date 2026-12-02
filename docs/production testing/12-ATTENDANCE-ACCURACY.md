@@ -21,7 +21,7 @@ A number for one of them says nothing about the others. A conformance figure of 
 | Layer | What it does | Measure | Status |
 |---|---|---|---|
 | Rule register | Every rule with an id, a source and a state: Decided, Implemented or Undecided | all | Built: [ATTENDANCE-RULES.md](../ATTENDANCE-RULES.md) |
-| Golden cases | Hand-typed expected values, run through the engine | Conformance | Built: 102 cases, sections 3 to 5 |
+| Golden cases | Hand-typed expected values, run through the engine | Conformance | Built: 125 cases, sections 3 to 5 |
 | Independent oracle | A second implementation of the rules, written from the register alone, run on the same cases | Conformance | Built: section 3a |
 | Generated run | Seeded employee-months, engine against oracle, every field of every day | Conformance | Built: section 3b |
 | Properties | Replay, zone, delayed arrival and method do not change the answer; invariants on every day | Robustness | Built: section 3c (methods through the engine, not through each HTTP channel: that is the simulated month) |
@@ -127,7 +127,7 @@ A case is a PHP array in `api/tests/Accuracy/cases/*.php`. The files hold data o
 | `rule` | One or more ids from the register |
 | `source` | The QA pack case it was typed from, or `register` for a boundary the register implies |
 | `zone`, `shift` | The organisation's zone (default `Africa/Addis_Ababa`); `S1` 08:30 to 17:30, `S2` 22:00 to 06:00 every day, `S3` 08:00 to 17:00, or `null` for no shift |
-| `setup` | Extras: `holiday`, `holiday_elsewhere`, `leave`, `hire_date`, `peer` (a second person's record, which makes the organisation one that records attendance), `auto_checkout` |
+| `setup` | Extras: `holiday`, `holiday_elsewhere`, `leave`, `hire_date`, `peer` (a second person's record, which makes the organisation one that records attendance: true for the case's day, a date, or a list of dates), `peer_voided` (a voided record with punches, which is no attendance: true or a date), `attendance_start` (HR's attendance start date, AR-ABS-11), `auto_checkout` |
 | `punches` | In order: type (`in`, `out`, `auto`, `manual`), local time (`08:46`, `08:45:30`, `+1 06:05` for the next day), method |
 | `now` | When the day is read, for absence |
 | `expect` | Hand values: punch `outcomes`, `live` records, `conflicts`, and per work date the status, late, early, worked, check-in, check-out, `overtime` buckets, `class` and timesheet `code` |
@@ -168,15 +168,17 @@ Real punches from a customer's terminal are not in the repository and do not ent
 
 ## 8. Traceability
 
-Generated from the case files and the register on 2026-11-28, regenerated on 2026-11-30 after the sixteen cases of the mutation triage. The State column is the rule's state in the register: a case on an Implemented rule shows the behaviour is stable, not that it was chosen. A case on an Undecided rule is not asserted.
+Generated from the case files and the register on 2026-11-28, regenerated on 2026-11-30 after the sixteen cases of the mutation triage; the AR-ABS-04, AR-ABS-10 and AR-ABS-11 rows were edited by hand on 2026-12-01 for the four cases `GC-ABS-010` to `013`. The State column is the rule's state in the register: a case on an Implemented rule shows the behaviour is stable, not that it was chosen. A case on an Undecided rule is not asserted.
 
 | Rule | State | Golden cases | QA pack case | File |
 |---|---|---|---|---|
 | AR-ABS-01 | Decided | GC-ABS-001, GC-ABS-002, GC-ABS-003, GC-ABS-004, GC-ABS-005 | 05 ABS-001 | `cases/expected-days.php` |
 | AR-ABS-02 | Decided | GC-ABS-003, GC-OT-007, GC-REST-003 | 05 ABS-001 | `cases/expected-days.php`, `cases/overtime.php` |
 | AR-ABS-03 | Decided | GC-ABS-002, GC-ABS-007, GC-OT-006, GC-OT-009 | 05 ABS-001; 05 HOL-003 | `cases/expected-days.php`, `cases/overtime.php` |
-| AR-ABS-04 | Decided | GC-ABS-001, GC-ABS-006, GC-ABS-007 | 05 ABS-001; 05 HOL-003 | `cases/expected-days.php` |
+| AR-ABS-04 | Decided | GC-ABS-001, GC-ABS-006, GC-ABS-007, GC-ABS-010 | 05 ABS-001; 05 HOL-003 | `cases/expected-days.php` |
 | AR-ABS-05 | Decided | GC-ABS-008, GC-ABS-009 | register only | `cases/expected-days.php` |
+| AR-ABS-10 | Decided | GC-ABS-009, GC-ABS-010, GC-ABS-011, GC-ABS-013 | register only | `cases/expected-days.php` |
+| AR-ABS-11 | Decided | GC-ABS-011, GC-ABS-012 | register only | `cases/expected-days.php` |
 | AR-AUTO-01 | Decided | GC-AUTO-001, GC-AUTO-002, GC-AUTO-005, GC-AUTO-006 | 05 AUTO-001 | `cases/day.php` |
 | AR-AUTO-02 | Decided | GC-AUTO-003, GC-AUTO-004 | 05 AUTO-002 | `cases/day.php` |
 | AR-AUTO-03 | Decided | GC-AUTO-005, GC-AUTO-006 | register only | `cases/day.php` |

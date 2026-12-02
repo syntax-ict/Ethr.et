@@ -35,6 +35,8 @@ import { toast } from "sonner";
 import { SettingRow } from "@/components/patterns/SettingRow";
 import { SettingsSection } from "@/components/patterns/SettingsSection";
 import { InputWithUnit } from "@/components/shared/input-with-unit";
+import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
+import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { ErrorState } from "@/components/shared/error-state";
@@ -130,6 +132,7 @@ function parseNetworks(text: string): string[] {
 export default function AttendanceSettingsPage() {
   const { t } = useT();
   const { can } = usePermissions();
+  const { formatDate } = useDateFormatters();
   const [form, setForm] = useState<AttendanceSettings | null>(null);
   // What the server last gave us; the header button is live only while the
   // form differs from it.
@@ -556,6 +559,44 @@ export default function AttendanceSettingsPage() {
                     )}
                   </RadioGroupItem>
                 </RadioGroup>
+              </SettingRow>
+              <SettingRow
+                id="attendance-start-date"
+                title={t(
+                  "attendance.settings_page.attendance_start_date",
+                  "Attendance start date",
+                )}
+                description={t(
+                  "attendance.settings_page.attendance_start_date_help",
+                  "Workdays before this date are never counted as absent. Leave it empty to use the date of the first recorded punch.",
+                )}
+                stacked
+              >
+                <div className="space-y-2">
+                  <DualCalendarDateInput
+                    id="attendance-start-date"
+                    value={form.attendance_start_date ?? ""}
+                    onChange={(iso) =>
+                      setField("attendance_start_date", iso === "" ? null : iso)
+                    }
+                  />
+                  <p className="text-caption text-muted-foreground">
+                    {baseline?.attendance_start_date_effective
+                      ? t(
+                          "attendance.settings_page.attendance_start_date_in_use",
+                          "In use now: :date",
+                          {
+                            date: formatDate(
+                              baseline.attendance_start_date_effective,
+                            ),
+                          },
+                        )
+                      : t(
+                          "attendance.settings_page.attendance_start_date_none",
+                          "No punch has been recorded yet, so no one is counted as absent.",
+                        )}
+                  </p>
+                </div>
               </SettingRow>
             </SettingsSection>
 

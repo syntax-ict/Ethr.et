@@ -22,6 +22,7 @@ use App\Models\OvertimeRequest;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
+use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\Attendance\ShiftMatcher;
 use App\Services\Calendar\EthiopianCalendar;
@@ -30,7 +31,6 @@ use App\Services\Holiday\HolidayService;
 use App\Services\Leave\LeaveDayCalculator;
 use App\Services\Leave\SickLeaveTiers;
 use App\Support\Cents;
-use App\Support\TenantTime;
 use App\Support\WorkingWeek;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,9 +80,6 @@ final class PayrollEngine
         private readonly StatutoryRules $statutoryRules,
         private readonly SickLeaveTiers $sickLeave,
     ) {}
-
-    /** @var array<string, bool> keyed by tenant id and period */
-    private array $attendanceInUse = [];
 
     /**
      * Create the run, then compute it, in one call.
@@ -1832,29 +1829,30 @@ final class PayrollEngine
      * leave nobody recorded, a punch a device missed, or work away from site,
      * and docking pay for it is a decision for a person, not a count.
      *
-     * Only days already over count. An organisation that recorded no
-     * attendance at all in the period is not using attendance, and every
-     * workday would read as absent, so nothing is flagged for it.
+     * Only days inside AbsenceWindow count (AR-ABS-10, AR-ABS-11): days
+     * already over, in an organisation that recorded attendance in the period
+     * (a record not voided and holding a punch), and not before the
+     * organisation's attendance start date. One voided test punch is not
+     * attendance, so it no longer makes everyone absent.
      *
      * @return list<string> Y-m-d
      */
     public function unexplainedAbsences(Employee $employee, Carbon $periodStart, Carbon $periodEnd): array
     {
-        $yesterday = TenantTime::today(app(CurrentTenant::class)->tenantFor($employee->tenant_id))->subDay()->format('Y-m-d');
-        $first = $periodStart->format('Y-m-d');
-        $last = min($periodEnd->format('Y-m-d'), $yesterday);
+        $window = app(AbsenceWindow::class)->for($employee->tenant_id, $periodStart, $periodEnd);
 
-        if ($last < $first || ! $this->attendanceInUse($employee->tenant_id, $first, $last)) {
+        if ($window === null) {
             return [];
         }
+
+        [$first, $last] = $window;
 
         $attended = AttendanceRecord::query()
             ->where('tenant_id', $employee->tenant_id)
             ->where('employee_id', $employee->id)
             ->whereDate('date', '>=', $first)
             ->whereDate('date', '<=', $last)
-            ->where('status', '!=', AttendanceStatus::VOIDED)
-            ->where(fn ($q) => $q->whereNotNull('check_in')->orWhereNotNull('check_out'))
+            ->attended()
             ->pluck('date')
             ->mapWithKeys(fn ($date): array => [Carbon::parse($date)->format('Y-m-d') => true])
             ->all();
@@ -1871,8 +1869,7 @@ final class PayrollEngine
 
     /**
      * unexplainedAbsences() for many employees of one organisation at once,
-     * by the same rule and the same two guards (only days already over; an
-     * organisation recording no attendance flags nothing). Each day is asked
+     * by the same rule and AbsenceWindow (AR-ABS-10, AR-ABS-11). Each day is asked
      * of ExpectedDays::onDate for everyone together, so the cost grows with
      * the period's days rather than its people: attendance reconciliation
      * reads a whole organisation inside one request. A run still asks per
@@ -1890,13 +1887,13 @@ final class PayrollEngine
         }
 
         $tenantId = $first->tenant_id;
-        $yesterday = TenantTime::today(app(CurrentTenant::class)->tenantFor($tenantId))->subDay()->format('Y-m-d');
-        $from = $periodStart->format('Y-m-d');
-        $last = min($periodEnd->format('Y-m-d'), $yesterday);
+        $window = app(AbsenceWindow::class)->for($tenantId, $periodStart, $periodEnd);
 
-        if ($last < $from || ! $this->attendanceInUse($tenantId, $from, $last)) {
+        if ($window === null) {
             return [];
         }
+
+        [$from, $last] = $window;
 
         $attended = [];
         AttendanceRecord::query()
@@ -1904,8 +1901,7 @@ final class PayrollEngine
             ->whereIn('employee_id', $employees->pluck('id')->all())
             ->whereDate('date', '>=', $from)
             ->whereDate('date', '<=', $last)
-            ->where('status', '!=', AttendanceStatus::VOIDED)
-            ->where(fn ($q) => $q->whereNotNull('check_in')->orWhereNotNull('check_out'))
+            ->attended()
             ->get(['employee_id', 'date'])
             ->each(function (AttendanceRecord $record) use (&$attended): void {
                 $attended[$record->employee_id][Carbon::parse($record->date)->format('Y-m-d')] = true;
@@ -1922,15 +1918,6 @@ final class PayrollEngine
         }
 
         return $absent;
-    }
-
-    public function attendanceInUse(int $tenantId, string $first, string $last): bool
-    {
-        return $this->attendanceInUse["{$tenantId}|{$first}|{$last}"] ??= AttendanceRecord::query()
-            ->where('tenant_id', $tenantId)
-            ->whereDate('date', '>=', $first)
-            ->whereDate('date', '<=', $last)
-            ->exists();
     }
 
     /**
