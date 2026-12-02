@@ -480,6 +480,16 @@ accuracy_gate() {
 # MUTATION_PARALLEL=1 adds `--parallel`, MUTATION_MIN adds `--min`. Output goes to
 # api/storage/logs/mutation-<group>-<suite>.log as well as the terminal; the score and
 # the surviving ("untested") mutants are re-printed at the end.
+#
+# Timeouts. The plugin stops a mutant's tests after 1.2 x the initial run and counts
+# that mutant as caught. The initial run is serial and the mutants run several at a
+# time, so a survivor with many covering tests could hit the limit and hide. The gate
+# sets MUTATION_TIMEOUT_FACTOR (default 2, so the limit is 2.4 x the initial run; 1
+# restores the plugin's own limit), which tests/Support/MutationTelemetry.php applies,
+# and MUTATION_RESULT_LOG (storage/logs/mutation-<group>-<suite>-results.txt), where
+# every untested and timeout mutant gets one line with its id, file, line, mutator,
+# duration and limit. The summary lists the timeouts and prints the share caught by a
+# failing test, which leaves timeouts out. BASELINE section 25ct.
 MUTATION_GROUP_NAMES=(engine shifts overtime days payroll-engine payroll-parts leave calendar)
 
 MUTATION_GROUP_engine=(
@@ -582,19 +592,63 @@ mutation_gate() {
         cd "$API_DIR" || return 1
         mkdir -p storage/logs
         local log="storage/logs/mutation-${group}-${suite}.log" rc
+        local results="storage/logs/mutation-${group}-${suite}-results.txt"
+        export MUTATION_TIMEOUT_FACTOR="${MUTATION_TIMEOUT_FACTOR:-2}"
+        export MUTATION_RESULT_LOG="$results"
+        : > "$results"
         printf 'Mutation: group %s, suite %s (%s)\n' "$group" "$suite" "$config"
         php -d memory_limit=-1 vendor/bin/pest -c "$config" "${args[@]}" 2>&1 | tee "$log"
         rc=${PIPESTATUS[0]}
 
         local plain pat='^[[:space:]]*(Mutations:|Score:|Duration:)'
-        plain="$(sed 's/\x1b\[[0-9;]*m//g' "$log")"
-        printf '\n--- mutation result (%s, %s) ---\n' "$group" "$suite"
-        printf '%s\n' "$plain" | grep -E "$pat" || printf 'No score line found, read the log above.\n'
+        plain="$(sed 's/\[[0-9;]*m//g' "$log")"
+        printf '
+--- mutation result (%s, %s) ---
+' "$group" "$suite"
+        printf '%s
+' "$plain" | grep -E "$pat" || printf 'No score line found, read the log above.
+'
+
+        # Every count comes from the plugin's own Mutations line; the results file
+        # supplies the timeout lines to show. Printed only when the line has a tested count.
+        local mline tested untested timeouts n pct summary
+        mline="$(printf '%s
+' "$plain" | grep -E '^[[:space:]]*Mutations:' | tail -1)"
+        tested="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) tested.*//p')"
+        untested="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) untested.*//p')"
+        timeouts="$(printf '%s' "$mline" | sed -nE 's/.*[^0-9]([0-9]+) timeout.*//p')"
+        : "${tested:=0}" "${untested:=0}" "${timeouts:=0}"
+        n=$((tested + untested + timeouts))
+        pct="n/a"
+        [[ $n -gt 0 ]] && pct="$(awk -v t="$tested" -v n="$n" 'BEGIN { printf "%.1f%%", 100 * t / n }')"
+        summary="$(
+            printf 'Timeout factor: %s (limit %s x the initial run; MUTATION_TIMEOUT_FACTOR=1 is the plugin default)
+'                 "$MUTATION_TIMEOUT_FACTOR" "$(awk -v f="$MUTATION_TIMEOUT_FACTOR" 'BEGIN { printf "%.1f", 1.2 * f }')"
+            printf 'Results file: %s: %s timeout lines, %s untested lines
+' "$results"                 "$(grep -c '^timeout ' "$results" 2>/dev/null || true)" "$(grep -c '^untested ' "$results" 2>/dev/null || true)"
+            printf 'Caught by a failing test: %s of %s = %s (timeouts are not survivors and not counted as caught here)
+' "$tested" "$n" "$pct"
+            if grep -q '^timeout ' "$results" 2>/dev/null; then
+                printf 'Timeouts, each one a mutant the tests did not finish on:
+'
+                grep '^timeout ' "$results"
+            fi
+        )"
+        printf '%s
+' "$summary"
         if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
             {
-                printf '### Accuracy mutation: %s, %s suite\n\n```\n' "$group" "$suite"
-                printf '%s\n' "$plain" | grep -E "$pat" || printf 'No score line found.\n'
-                printf '```\n'
+                printf '### Accuracy mutation: %s, %s suite
+
+```
+' "$group" "$suite"
+                printf '%s
+' "$plain" | grep -E "$pat" || printf 'No score line found.
+'
+                printf '%s
+' "$summary"
+                printf '```
+'
             } >> "$GITHUB_STEP_SUMMARY"
         fi
         return "$rc"
