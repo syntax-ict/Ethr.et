@@ -29,43 +29,61 @@ final class DayReader
         $trace->decided('AR-MIN-12');
         $breakMinutes = $shift === null ? 0 : $shift['break'];
 
-        // Spans that cover time: a closed record with a span. An open record covers nothing (AR-MIN-05, AR-MIN-14).
+        // Spans that cover time: a closed record with a span, less its own recorded absences (AR-SPLIT-14: an absence
+        // is not coverage, on a split shift or any other). An open record covers nothing (AR-MIN-05, AR-MIN-14).
         $spans = [];
+        $segments = [];
         $open = false;
         foreach ($mine as $i => $r) {
             if ($r['out'] === null) {
                 $open = true;
             } elseif ($r['out'] > $r['in']) {
                 $spans[$i] = [$r['in'], $r['out']];
+                $segments[$i] = self::subtract([[$r['in'], $r['out']]], $r['absences'] ?? []);
             }
         }
         if ($open) {
             $trace->decided('AR-MIN-14');
         }
 
-        $covered = self::union(array_values($spans));
-        // AR-MIN-14: the check-in of an open record closes the gap before it. The open record covers nothing, so it
-        // enters here as a point that ends a gap and no more.
-        $anchors = array_values($spans);
-        foreach ($mine as $r) {
-            if ($r['out'] === null) {
-                $anchors[] = [$r['in'], $r['in']];
+        $covered = self::union(array_merge([], ...array_values($segments)));
+        // AR-MIN-14: the check-in of an open record closes the gap before it, and it covers nothing, so it enters here
+        // as a point that ends a gap and no more. The stretch from an open check-in to the next session is a gap for
+        // the break and is not missed time (R4b): it is kept in $gaps and left out of $missedGaps.
+        $anchors = [];
+        foreach ($segments as $pieces) {
+            foreach ($pieces as $piece) {
+                $anchors[] = [$piece[0], $piece[1], false];
             }
         }
-        usort($anchors, static fn (array $a, array $b): int => $a <=> $b);
+        foreach ($mine as $r) {
+            if ($r['out'] === null) {
+                $anchors[] = [$r['in'], $r['in'], true];
+            }
+        }
+        usort($anchors, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
         $gaps = [];
+        $missedGaps = [];
         $reached = null;
-        foreach ($anchors as [$from, $to]) {
+        $reachedByOpen = false;
+        foreach ($anchors as [$from, $to, $isOpen]) {
             if ($reached !== null && $from > $reached) {
                 $gaps[] = [$reached, $from];
+                if (! $reachedByOpen) {
+                    $missedGaps[] = [$reached, $from];
+                }
+            }
+            if ($reached === null || $to >= $reached) {
+                $reachedByOpen = $isOpen;
             }
             $reached = max($reached ?? $to, $to);
         }
-        $gapMinutes = intdiv(self::length($gaps), 60);
 
         // AR-SPLIT-14: the scheduled gap, and every absence that overlaps it, as AR-SPLIT-02 has it, clipped to what the spans cover.
         $deduct = [];
         $scheduledGap = $shift === null ? null : Shifts::gap($shift, $date, $tz);
+        // AR-SPLIT-14: the scheduled gap is never a gap between sessions for the break; the break is taken once on top of it.
+        $gapMinutes = intdiv(self::length($scheduledGap === null ? $gaps : self::subtract($gaps, [$scheduledGap])), 60);
         if ($scheduledGap !== null) {
             $trace->decided('AR-SPLIT-14');
             $pieces = [$scheduledGap];
@@ -98,16 +116,16 @@ final class DayReader
 
                 continue;
             }
-            $fresh = self::subtract(self::subtract([$spans[$i]], $before), $deduct);
+            $fresh = self::subtract(self::subtract($segments[$i], $before), $deduct);
             $minutes = intdiv(self::length($fresh), 60);
             $take = min($breakLeft, $minutes);
             $share[$i] = $minutes - $take;
             $breakLeft -= $take;
-            $before = self::union([...$before, $spans[$i]]);
+            $before = self::union([...$before, ...$segments[$i]]);
         }
         $trace->decided('AR-MIN-16');
 
-        [$late, $early, $missed] = self::lateEarlyMissed($date, $class, $mine, $open, $gaps, $shift, $tz, $readings, $trace, $breakMinutes);
+        [$late, $early, $missed] = self::lateEarlyMissed($date, $class, $mine, $open, $gaps, $missedGaps, $shift, $tz, $readings, $trace, $breakMinutes);
         [$overtime, $perRecord, $countedOn] = self::overtime($date, $class, $mine, $spans, $shift, $tz, $rater, $trace);
 
         return [
@@ -128,11 +146,12 @@ final class DayReader
      * and what was missed. Zero on a day off (AR-MIN-06) and with no shift (AR-SHIFT-06).
      *
      * @param  array<int, array<string, mixed>>  $mine
-     * @param  list<array{0: int, 1: int}>  $gaps  between sessions
+     * @param  list<array{0: int, 1: int}>  $gaps  between sessions, the stretch after an open record included
+     * @param  list<array{0: int, 1: int}>  $missedGaps  the same without the stretch after an open record (R4b)
      * @param  array<string, mixed>|null  $shift
      * @return array{0: int|NoOpinion, 1: int|NoOpinion, 2: int|NoOpinion}
      */
-    private static function lateEarlyMissed(string $date, string $class, array $mine, bool $open, array $gaps, ?array $shift, DateTimeZone $tz, Readings $readings, Trace $trace, int $breakMinutes): array
+    private static function lateEarlyMissed(string $date, string $class, array $mine, bool $open, array $gaps, array $missedGaps, ?array $shift, DateTimeZone $tz, Readings $readings, Trace $trace, int $breakMinutes): array
     {
         if ($class === 'not_employed') {
             $why = new NoOpinion('not employed on this date');
@@ -172,7 +191,7 @@ final class DayReader
                 $short = intdiv($end - $last, 60);
                 $early = $short > $shift['early'] ? $short : 0;
             }
-            $uncovered = intdiv(self::length(self::intersect($gaps, [[$start, $end]])), 60);
+            $uncovered = intdiv(self::length(self::intersect($missedGaps, [[$start, $end]])), 60);
 
             return [$late, $early, $late + $early + max(0, $uncovered - $breakMinutes)];
         }
@@ -211,8 +230,8 @@ final class DayReader
         // AR-SPLIT-14: U is the uncovered time between sessions inside the two halves of the shift. Never the
         // scheduled gap (it lies between the halves), and never the stretch from split_in to the first coverage
         // after it: that is the late return, judged by the grace.
-        $uncovered = self::intersect($gaps, [[$start, $splitOut], [$splitIn, $end]]);
-        foreach ($gaps as [$from, $to]) {
+        $uncovered = self::intersect($missedGaps, [[$start, $splitOut], [$splitIn, $end]]);
+        foreach ($missedGaps as [$from, $to]) {
             if ($from < $splitIn && $to > $splitIn) {
                 $uncovered = self::subtract($uncovered, [[$splitIn, $to]]);
             }
