@@ -47,7 +47,7 @@ $shiftMatcherAssign = function (Tenant $tenant, Shift $shift, string $type, int 
 $shiftMatcherOn = fn (Employee $employee, string $day): ?string => (new ShiftMatcher(new ShiftRotationResolver))
     ->match($employee, Carbon::parse($day))?->name;
 
-// AR-SHIFT-01: own beats department beats branch. Three people, three levels.
+// AR-SHIFT-01: own beats department beats branch. Five people, four ways in.
 it('gives each person the shift of the first level that holds one (AR-SHIFT-01)', function () use ($shiftMatcherShift, $shiftMatcherAssign, $shiftMatcherOn) {
     $tenant = createTenant();
     $branch = Branch::factory()->create(['tenant_id' => $tenant->id]);
@@ -60,19 +60,24 @@ it('gives each person the shift of the first level that holds one (AR-SHIFT-01)'
 
     // A is in the department and the branch and has an assignment of their own.
     $a = Employee::factory()->create(['tenant_id' => $tenant->id, 'department_id' => $department->id, 'branch_id' => $branch->id]);
+    // B is in the department and the branch and has no assignment of their own.
+    $b = Employee::factory()->create(['tenant_id' => $tenant->id, 'department_id' => $department->id, 'branch_id' => $branch->id]);
     // C is in the department only, E in the branch only; neither has an assignment of their own.
     $c = Employee::factory()->create(['tenant_id' => $tenant->id, 'department_id' => $department->id, 'branch_id' => null]);
     $e = Employee::factory()->create(['tenant_id' => $tenant->id, 'department_id' => null, 'branch_id' => $branch->id]);
     // F is in neither and has no assignment at all.
     $f = Employee::factory()->create(['tenant_id' => $tenant->id, 'department_id' => null, 'branch_id' => null]);
 
-    // The department's and the branch's start later than A's own, so the latest start date is not what decides.
+    // The department's and the branch's start later than A's own, and the branch's later than the department's,
+    // so the latest start date is not what decides.
     $shiftMatcherAssign($tenant, $own, Employee::class, $a->id, '2026-01-01');
     $shiftMatcherAssign($tenant, $dept, Department::class, $department->id, '2026-06-01');
     $shiftMatcherAssign($tenant, $branchShift, Branch::class, $branch->id, '2026-09-01');
 
     // AR-SHIFT-01: their own beats a later department or branch assignment.
     expect($shiftMatcherOn($a, '2026-10-13'))->toBe('Own')
+        // AR-SHIFT-01: in both, the department's beats the branch's, though the branch's starts later.
+        ->and($shiftMatcherOn($b, '2026-10-13'))->toBe('Dept')
         // AR-SHIFT-01: with no assignment of their own, the department's.
         ->and($shiftMatcherOn($c, '2026-10-13'))->toBe('Dept')
         // AR-SHIFT-01: with no department, the branch's.
@@ -87,8 +92,9 @@ it('takes the latest start date within a level (AR-SHIFT-01)', function () use (
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id]);
     $older = $shiftMatcherShift($tenant, 'Older', '06:00');
     $newer = $shiftMatcherShift($tenant, 'Newer', '07:00');
-    $shiftMatcherAssign($tenant, $newer, Employee::class, $employee->id, '2026-06-01');
+    // The older start date is created first, so a matcher that took the first row it found would answer Older.
     $shiftMatcherAssign($tenant, $older, Employee::class, $employee->id, '2026-01-01');
+    $shiftMatcherAssign($tenant, $newer, Employee::class, $employee->id, '2026-06-01');
 
     expect($shiftMatcherOn($employee, '2026-10-13'))->toBe('Newer');
 });
@@ -133,7 +139,7 @@ it('falls back to the default outside its dates, and never ends without an end d
         ->and($shiftMatcherOn($open, '2027-03-01'))->toBe('Own');
 });
 
-// AR-SHIFT-02: with no assignment, the default shift. Only an active default shift counts.
+// AR-SHIFT-02: with no assignment, the default shift.
 it('gives a person with no assignment the default shift (AR-SHIFT-02)', function () use ($shiftMatcherShift, $shiftMatcherOn) {
     $tenant = createTenant();
     $person = Employee::factory()->create(['tenant_id' => $tenant->id]);
@@ -149,6 +155,48 @@ it('gives no shift when there is no assignment and no default (AR-SHIFT-02)', fu
     $tenant = createTenant();
     $person = Employee::factory()->create(['tenant_id' => $tenant->id]);
     $shiftMatcherShift($tenant, 'Plain', '06:00');
+
+    expect($shiftMatcherOn($person, '2026-10-13'))->toBeNull();
+});
+
+// AR-SHIFT-12: a default shift that is switched off is not the default, and a switched-off default rotation is not
+// the default either.
+it('does not count a switched-off default shift or default rotation as the default (AR-SHIFT-12)', function () use ($shiftMatcherShift, $shiftMatcherOn) {
+    // A default shift that is switched off, and an active shift that is not the default: no shift (AR-SHIFT-06).
+    $first = createTenant();
+    $nobody = Employee::factory()->create(['tenant_id' => $first->id]);
+    $shiftMatcherShift($first, 'Off default', '09:00', ['is_default' => true, 'is_active' => false]);
+    $shiftMatcherShift($first, 'Plain', '06:00');
+
+    expect($shiftMatcherOn($nobody, '2026-10-13'))->toBeNull();
+
+    // A switched-off default rotation, and an active default shift: the default shift applies.
+    $second = createTenant();
+    $person = Employee::factory()->create(['tenant_id' => $second->id]);
+    $fromRotation = $shiftMatcherShift($second, 'From rotation', '06:00', ['working_days' => '1,2,3,4,5,6,7']);
+    $shiftMatcherShift($second, 'Default', '09:00', ['is_default' => true, 'working_days' => '1,2,3,4,5,6,7']);
+    $rotation = ShiftRotation::factory()->create([
+        'tenant_id' => $second->id, 'cycle_days' => 1, 'is_active' => false, 'is_default' => true, 'anchor_date' => '2026-10-13',
+    ]);
+    ShiftRotationStep::factory()->create([
+        'tenant_id' => $second->id, 'shift_rotation_id' => $rotation->id, 'day_offset' => 0, 'shift_id' => $fromRotation->id,
+    ]);
+
+    expect($shiftMatcherOn($person, '2026-10-13'))->toBe('Default');
+});
+
+// AR-SHIFT-12: a step of the default rotation whose shift is switched off is a day with no shift.
+it('gives no shift on a step whose shift is switched off (AR-SHIFT-12)', function () use ($shiftMatcherShift, $shiftMatcherOn) {
+    $tenant = createTenant();
+    $person = Employee::factory()->create(['tenant_id' => $tenant->id]);
+    $off = $shiftMatcherShift($tenant, 'Off', '06:00', ['is_active' => false, 'working_days' => '1,2,3,4,5,6,7']);
+    $shiftMatcherShift($tenant, 'Default', '09:00', ['is_default' => true, 'working_days' => '1,2,3,4,5,6,7']);
+    $rotation = ShiftRotation::factory()->create([
+        'tenant_id' => $tenant->id, 'cycle_days' => 1, 'is_active' => true, 'is_default' => true, 'anchor_date' => '2026-10-13',
+    ]);
+    ShiftRotationStep::factory()->create([
+        'tenant_id' => $tenant->id, 'shift_rotation_id' => $rotation->id, 'day_offset' => 0, 'shift_id' => $off->id,
+    ]);
 
     expect($shiftMatcherOn($person, '2026-10-13'))->toBeNull();
 });

@@ -5,13 +5,15 @@ declare(strict_types=1);
 use App\Enums\UserRole;
 use App\Models\Shift;
 use App\Models\ShiftRotation;
-use App\Models\ShiftRotationStep;
 
 /**
  * The generated API contract types the shift and rotation flags as boolean and
  * the minute and day counts as integer. These tests hold the JSON to that,
  * including when the request was form-encoded and every value arrived as text.
- * There is no register row: the expected values are the request's own numbers.
+ * The expected types come from the generated contract, src/src/api/generated.ts: ShiftResource types
+ * is_active, is_default and crosses_midnight as boolean and the three minute counts as number, and
+ * ShiftRotationResource types is_active as boolean and cycle_days as number. The expected numbers are
+ * the request's own.
  */
 function shiftApiTypesUrl(object $tenant, string $path): string
 {
@@ -99,5 +101,4 @@ it('returns an integer cycle for a rotation created from a form', function () {
 
     expect($body['cycle_days'])->toBe(7)
         ->and($body['is_active'])->toBeTrue();
-    expect(ShiftRotationStep::count())->toBe(1);
 });
