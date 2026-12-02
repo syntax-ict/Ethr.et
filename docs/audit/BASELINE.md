@@ -6128,6 +6128,24 @@ Beside the 25, the other operands the list does not separate were tried and each
 
 **Not done.** The four CATCH scenarios not built (a negative percentage allowance and a negative cost-sharing balance need a register ruling, the two overflow corners need absurd figures) and the three that need the harness to read a new field are untouched, as are the 53 OUTSIDE and 7 NO-EFFECT survivors. Guide 13 (`docs/production testing/13-PAYROLL-ACCURACY.md`) has its counts and 19 traceability rows updated by hand; the table was not regenerated.
 
+### 25cu. The civil servants proclamation was readable, in Amharic: citations corrected, the ruling recorded, no value changed (2026-12-02)
+
+**What was wrong.** The repository cited the Federal Civil Servants Proclamation as 1353/2024 and said in several places that civil-service leave "is not confirmed", and the rulings file of 2026-12-01 said no text of it was readable. The law register already held articles of it, read on 2026-11-23.
+
+**What was read, and how.** On 2026-12-02 the development session read the Amharic from the text layer of two Gazette prints (Federal Negarit Gazette 31st Year No. 13, 9 January 2025, from an ethiolex.com copy, Arts. 33 and 56 to 70; and No. 34, 10 July 2024, from a moa.gov.et copy, Arts. 65(8) to 70). The Amharic extracts with PyMuPDF; `pdftotext` does not. The two prints agree on every article read. It was read by a language model from a text layer, not by counsel and not by a person who reads Amharic as a lawyer. The law is Proclamation No. 1353/2025; the Ministry of Justice lists it as 1353/2024.
+
+**The comparison with the repealed law.** A copy of Negarit Gazette No. 12 of 15 December 2017 (Proclamation 1064/2017, lawethiopia.com) was compared with the English of 1353: annual leave, first leave, postponement, maternity, paternity, sick leave, personal leave, unpaid leave and probation are word for word the old law's English. Only working hours changed (39 became 39 to 48). So the English of 1353 proves nothing about what the new law says, which is why the Amharic was read.
+
+**Where the languages differ.** Art. 66(2) and (3): Amharic six months in twelve and four months full plus two half; English eight months and six full plus two half. Art. 66(5)(b): the evidence rule. Art. 68: seven working days (Amharic) against seven days "and the like" (English). Art. 65(9): thirty days (Amharic), the number missing in the English. On the other figures the ruling uses they agree.
+
+**Which language is followed.** The Amharic (Federal Negarit Gazeta Establishment Proclamation No. 3/1995, Art. 2(4), as found on one unofficial copy; the official text was not opened).
+
+**The ruling.** Ruled by the owner through the development session on 2026-12-02; no counsel has signed. An organisation of the `federal_civil_service` framework gets its leave values from 1353 and not from 1156. Recorded in [`ACCURACY-RULINGS-DECIDED-2026-12-01.md`](ACCURACY-RULINGS-DECIDED-2026-12-01.md) (last section), with the twelve rulings on the open points.
+
+**What this pull request changes.** Documents and copy only, and one data-only migration (`2026_12_03_000002`) that rewrites `legal_reference` and `note` on the three platform `employment.framework` rows. The law register has the new rows and the table of differences; the leave register has LVR-FCS-01 to LVR-FCS-10 and moves item 10 of "Waiting for a decision" to ruled; the review note `onboarding.leave_public` says in three languages that the values shown are still the Labour Proclamation's and what 1353 gives. **It changes no leave value, no calculation and no behaviour:** an organisation of kind `government` is computed on the Labour Proclamation's values after it merges. Ruled, build pending (pull requests I-1 to I-3).
+
+**Not done.** A read of the Amharic by a person; counsel's signature; the Civil Service Commission directives; the regional laws; which print is authoritative.
+
 ### 25co. Three payroll rulings built: each deduction rounded once, the lateness ceiling a third of the monthly basic, net pay never below zero (2026-12-01)
 
 **What was ruled.** On 2026-12-01 the owner ruled, through the development session and after an independent stress test, on five of the ten items that waited in the payroll register: PYR-ROUND-04 (unpaid leave, sick leave and lateness each rounded once from the monthly basic), PYR-ROUND-05 (lateness rounded half up), PYR-LATE-06 (the one-third ceiling is a third of the monthly basic in force, and lateness is never more than the basic left), PYR-PAG-05 (Pagume before proration, which the code already did) and PYR-NET-02 (net pay is never below zero). No accountant has signed. The rows moved to Decided in [`PAYROLL-RULES.md`](../payroll/PAYROLL-RULES.md), the three that move a figure are entered in [`PAY-CHANGES.md`](../payroll/PAY-CHANGES.md), and the calculation log is 1.12.

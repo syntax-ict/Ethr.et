@@ -132,9 +132,9 @@ governs an organisation's staff (batch `2026.11.3`):
 |---|---|---|---|
 | `private` | `labour_proclamation` | Labour Proclamation No. 1156/2019, Art. 3 | no |
 | `ngo` | `labour_proclamation` | Labour Proclamation No. 1156/2019, Art. 3 | no |
-| `public_enterprise` | `labour_proclamation` | Labour Proclamation No. 1156/2019, Art. 3; Federal Civil Servants Proclamation No. 1353/2024, Art. 2 | no |
-| `government` | `federal_civil_service` | Federal Civil Servants Proclamation No. 1353/2024, Arts. 2 and 3 | no |
-| `regional_government` | `regional_civil_service` | Federal Civil Servants Proclamation No. 1353/2024, Arts. 2 and 3 | no |
+| `public_enterprise` | `labour_proclamation` | Labour Proclamation No. 1156/2019, Art. 3; Federal Civil Servants Proclamation No. 1353/2025, Art. 2 | no |
+| `government` | `federal_civil_service` | Federal Civil Servants Proclamation No. 1353/2025, Arts. 2 and 3 | no |
+| `regional_government` | `regional_civil_service` | Federal Civil Servants Proclamation No. 1353/2025, Arts. 2 and 3 | no |
 | `defence_police` | `unspecified` | Labour Proclamation No. 1156/2019, Art. 3(2)(e) | no |
 | `international_organization` | `unspecified` | none recorded | no |
 

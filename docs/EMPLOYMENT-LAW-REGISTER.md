@@ -23,7 +23,7 @@ The first decision for any lifecycle rule is which framework governs the employe
 | Framework | Instrument | Covers | Does not cover |
 |---|---|---|---|
 | Private-sector labour law | Labour Proclamation No. 1156/2019 (in force on publication, 5 Sep 2019; repeals 377/2003 and its amendments) | Contracts of employment with private employers, including recruitment (Art. 3) | Managerial employees, personal service, armed forces, police, state administration employees, judges, prosecutors, others under special laws (Art. 3) |
-| Federal civil service | Federal Civil Servants Proclamation No. 1353/2024 (repeals 1064/2017; in force on publication) | Federal government offices and their employees | Regional civil servants, which have their own regional laws |
+| Federal civil service | Federal Civil Servants Proclamation No. 1353/2025 (Federal Negarit Gazette 31st Year No. 13, 9 January 2025; repeals 1064/2017; see *Citation* below) | Federal government offices and their employees | Regional civil servants, which have their own regional laws |
 | Regional civil service (Amhara, first region) | Amhara National Regional State Civil Servants Revised Proclamation No. 171/2010 *(class 2/3, see below)* | Amhara regional civil servants | Federal and private employees |
 | Personal data, everyone | Personal Data Protection Proclamation No. 1321/2024 (in force on publication, 24 Jul 2024) | Private and public, federal and regional (Art. 3(3)) | |
 | Public-sector pension | Public Servants' Pension Proclamation No. 1267/2022 (repeals 714/2011) | Public servants, federal **and regional** ("Government" includes the regions, Art. 2(7)) | |
@@ -67,9 +67,13 @@ Every row is `advisory` and unconfirmed, and an organisation's own row replaces 
 | 39–41, 43–45 | Severance and compensation formulas; a worker who quits without notice may owe up to 30 days' wages | Calculator, handed to payroll | 1 | Not built. Never deduct without the legal basis and an authorised decision |
 | 163 | Limitation periods: 1 year general, 3 months reinstatement, 6 months wages and termination payments | A floor for keeping records, not a retention rule | 1 (as limitation) / 3 (as retention) | — |
 
-## Federal Civil Servants Proclamation No. 1353/2024
+## Federal Civil Servants Proclamation No. 1353/2025
 
-**Its effective date is uncertain inside its own text** (class 2): the cover reads 10 December 2024 while every page footer and the signature line read No. 34, 10 July 2024. Art. 157(5) keeps regulations and directives made under 1064/2017 in force until replaced; those directives were not read.
+**Citation.** Federal Civil Servants Proclamation No. 1353/2025 (Federal Negarit Gazette 31st Year No. 13, 9 January 2025; an earlier print is dated 10 July 2024 and the Ministry of Justice lists the law as 1353/2024). This register and the product said 1353/2024 until 2026-12-02, which is the Ministry's listing and not the number the later print gives.
+
+**The prints and the date.** Two prints are known: Gazette No. 34 of 10 July 2024 (a moa.gov.et copy) and No. 13 of 9 January 2025 (an ethiolex.com copy, and the justice.gov.et file read on 2026-11-23). The two agree on every article read. When read on 2026-11-23 the cover of the earlier print read 10 December 2024 while its page footers and signature line read No. 34, 10 July 2024. The product's framework rows start on 9 January 2025, the date of the later print. What stays open (class 2) is which print is authoritative and from what date the law is in force. Art. 157(5) keeps regulations and directives made under 1064/2017 in force until replaced; those directives were not read.
+
+**Which language is followed.** Where the Amharic and the English of 1353 disagree, the Amharic is followed. This is ruled by the owner through the development session on 2026-12-02; no counsel has signed. The ground is Federal Negarit Gazeta Establishment Proclamation No. 3/1995, Art. 2(4), as found on one unofficial copy (negarit-gazette.vercel.app); a second copy has a different article layout without the sentence, and the official text was not opened. The finding that explains the disagreement: the English of 1353's leave articles is word for word the English of the repealed Proclamation 1064/2017 (compared on 2026-12-02 against a copy of Negarit Gazette No. 12 of 15 December 2017), except working hours. So the English of those articles proves nothing about what the new law says.
 
 | Article | Requirement (paraphrased) | Product implication | Class | Product status |
 |---|---|---|---|---|
@@ -87,11 +91,51 @@ Every row is `advisory` and unconfirmed, and an organisation's own row replaces 
 | 141 | Retirement takes effect on the last day of the month of retirement age, with 3 months' written notice | Retirement notice at minus 3 months | 1 | Partial: `RetirementCase` exists |
 | 143 | Certificate of service; may be withheld until clearance if a training bond or debt is outstanding | Certificate tied to exit clearance | 1 | Not built |
 
+### Probation, working time and leave: read in Amharic on 2026-12-02
+
+Read in Amharic from the text layer of two Gazette prints by the development session on 2026-12-02 (Federal Negarit Gazette 31st Year No. 13, 9 January 2025, and No. 34, 10 July 2024); not read by counsel. The two prints agree on every article below. The class is **2** throughout: the text is primary, but it was read by a language model from a text layer and no person who reads Amharic as a lawyer has checked it, and where the languages disagree the choice of the Amharic rests on one unofficial copy of Proclamation 3/1995. A row where the languages differ is marked 2 / 3. An organisation whose framework is `federal_civil_service` gets these values by the owner's ruling of 2026-12-02 (no counsel has signed); **nothing here is built**. The matching rules are LVR-FCS-01 to LVR-FCS-10 in [`LEAVE-RULES.md`](LEAVE-RULES.md).
+
+| Article | Requirement (paraphrased) | Product implication | Class | Product status |
+|---|---|---|---|---|
+| 33(3) | Probation is six months on the post. It may be extended by three more months when performance is below what is required | Civil-service probation length and one extension; HR sets the date at hire today | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 56 | Regular hours are not fewer than 39 and not more than 48 a week, subject to a Council of Ministers regulation. This is the one leave-related article whose English changed from 1064/2017 (39 became 39 to 48) | The working-week limit for this framework | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 58(1), 58(2) | Overtime is paid, or compensatory rest is given, at the servant's choice. The Commission's directive sets the conditions, the rate and the compensatory rest | Overtime rules for this framework. The directive was not read | 2 (the directive: 3) | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 59(3) | Work on a weekly rest day is compensated with rest in the following week | Compensation by rest, not by pay | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 60(2), 60(3) | A newly employed servant has no right to annual leave before eleven months of service. Annual leave is not turned into money, except unused leave when service ends | Use is refused until eleven months (LVR-FCS-02); no payment in lieu except on leaving (LVR-FCS-04) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 61(1), 61(2), 61(3) | One year of service gives twenty working days. One working day more for each additional year; a year's leave may not exceed thirty working days. Earlier service in federal, city administration and regional offices counts | Annual leave 20 plus one a year to a total of 30; prior public service counts (LVR-FCS-01) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 62(1), 62(3) | Leave is given within the budget year by a programme. After eleven months, leave for the service given in that budget year is calculated in proportion | Proportional leave in the budget year of the first leave (LVR-FCS-02) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 62(4) | One who took leave before the budget year ended and left by choice repays the pay for the time not served | A repayment on leaving by choice | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 63(1), 63(2), 63(3) | The head may postpone leave for not more than two budget years; it must be given in the third. On request, only the first year's leave of what was postponed is paid in money. When leave is turned into money, a day's pay is the gross monthly salary divided by thirty days | Postponement for two budget years; payment of the first postponed year; the day value gross monthly salary / 30, not basic / M (LVR-FCS-03) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 64(1) | On the end of service, unused annual leave is paid, counting working days only | Payout on leaving in working days (LVR-FCS-04) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 65(3), 65(4) | Thirty consecutive days before the expected date of birth and ninety consecutive days from the birth: one hundred and twenty consecutive days with pay. An early birth moves the unused prenatal days after it | Maternity 30 plus 90 (LVR-FCS-05) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 65(5) | When the birth is later than the prenatal leave, the days until the birth are taken from her annual leave of that budget year, or of the next if none is left. The Labour Proclamation extends the leave instead | A late birth is covered from annual leave for a civil-service maternity type (LVR-FCS-05) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 65(7), 65(8), 65(9) | A pregnancy of six months ended before prenatal leave: sixty days. Ended after prenatal leave began: the ninety days. Ended between three and six months: thirty consecutive days with pay. The English of 65(9) omits the number | Loss of a pregnancy by its stage; recorded, not built until asked | 2 / 3 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 65(10) | Ten working days with pay when his spouse gives birth | Paternity 10 working days (LVR-FCS-06) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 66(4) | A servant still in probation gets one month of sick leave with pay on medical evidence | The probationer's paid month (LVR-FCS-10) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 66(5)(b) | A servant absent more than three consecutive days needs medical evidence; without it, not more than six days in a budget year | The evidence rule for sick leave (see the table of differences) | 2 / 3 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 66(6), 66(7) | A servant past probation who proves sickness while on annual leave has the annual leave interrupted, and it resumes when the sick leave ends | Any certified sickness interrupts annual leave (LVR-FCS-09) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 68 | For mourning, marriage and examinations, seven working days with pay in a budget year | One personal-leave pool of seven working days (LVR-FCS-07) | 2 / 3 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+| 70(1) | Unpaid special leave for good cause, not more than one year, where it does not harm the office | Unpaid special leave with a one-year limit (LVR-FCS-08) | 2 | Not built; the product computes these organisations on the Labour Proclamation's values (ruled 2026-12-02, build pending) |
+
+**Where the Amharic and the English of 1353 differ.** The Amharic is followed (ruled by the owner through the development session on 2026-12-02; no counsel has signed).
+
+| Article | Amharic (followed) | English |
+|---|---|---|
+| 66(2) | Not more than six months within twelve months from the first day of the sickness, or twelve months within four years | Eight months in a year, or twelve months in four years |
+| 66(3) | The first four months with full pay and the next two with half pay | Six months with full pay and two with half pay |
+| 66(5)(b) | Absent more than three consecutive days: medical evidence; without it, not more than six days in a budget year | A certificate for three consecutive days, or for more than six days in a budget year |
+| 68 | Seven working days with pay in a budget year, for mourning, marriage and examinations | Seven days; adds "and the like", which the Amharic does not have |
+| 65(9) | Thirty consecutive days with pay for a pregnancy ended between three and six months | The same provision with the number omitted |
+
+On every other figure the ruling uses (annual leave 20 plus one to thirty, eleven months, postponement, the day value of thirty, maternity 30 plus 90, paternity ten, unpaid leave one year, probation six months) the two languages agree.
+
 ## Absence from work, and returning with a reason
 
 *Read 2026-11-23, for the long-absence follow-up plan. Nothing in ETHR applies any row here yet. Each is to become a dated, advisory, unconfirmed rule in the `employment` domain, never a number in code, and each stays marked unconfirmed on screen until counsel signs the row.*
 
 **How these were read, which decides the class.** The Labour Proclamation rows come from a re-typeset copy of the Gazette on abyssinialaw.com, **English column only**: the Amharic was not readable, and the justice.gov.et and ILO copies could not be fetched. That is a secondary copy, so those rows are class 2 even where the wording is plain. The civil service rows come from the Gazette PDFs on justice.gov.et, **Amharic and English**, and are class 1 except where the two languages disagree.
+
+**The reading of 2026-12-02 (1353).** Read in Amharic from the text layer of two Gazette prints by the development session on 2026-12-02 (Federal Negarit Gazette 31st Year No. 13, 9 January 2025, and No. 34, 10 July 2024); not read by counsel. The sources: an ethiolex.com copy of Gazette No. 13 (Arts. 33 and 56 to 70); a moa.gov.et copy of Gazette No. 34 (Arts. 65(8) to 70); and, for the comparison only, a lawethiopia.com copy of Negarit Gazette No. 12 of 15 December 2017 (Proclamation 1064/2017, repealed). The Amharic extracts with PyMuPDF; `pdftotext` does not extract it. The English of 1353's leave articles is word for word the English of 1064/2017, except working hours, so it proves nothing about the new text. **Its limits:** a language model read a text layer, and no one who reads Amharic as a lawyer has checked it; only Arts. 33 and 56 to 70 were read in Amharic on 2026-12-02, not the whole proclamation; the two prints agree on every article read but only the second was read for Arts. 33 and 56 to 65(7); the Commission's directives were not read; the choice of the Amharic where the languages differ rests on Proclamation 3/1995, Art. 2(4), as found on one unofficial copy (negarit-gazette.vercel.app; a second copy, metaappz, has a different article layout without the sentence) and the official text was not opened. Because of this the 1353 rows added on 2026-12-02 are class 2, and 2 / 3 where the languages differ. The other 1353 rows keep the class they have in their own tables.
 
 **A correction worth keeping.** The absence ground usually quoted for private employers, *five consecutive working days, or ten in a month, or thirty in a year*, is **not in 1156/2019**. It appears to be the repealed 377/2003 wording (not verified). A feature built from memory would have encoded repealed law.
 
@@ -115,7 +159,7 @@ Every row is `advisory` and unconfirmed, and an organisation's own row replaces 
 
 **Arts. 77 and 79 have no row here.** Annual leave and its seniority step (Art. 77) and postponement of leave (Art. 79) were not read for this register. The product's rules for them are [`LVR-ENT-02`, `LVR-ENT-03`](LEAVE-RULES.md#2-entitlement) and [`LVR-CARRY-03`, `LVR-CARRY-04`](LEAVE-RULES.md#4-carry-over) in the leave rule register, all Undecided until counsel reads the articles.
 
-### Federal civil servants: Proclamation No. 1353/2024
+### Federal civil servants: Proclamation No. 1353/2025
 
 | Article | What it says (paraphrased) | Product implication | Class |
 |---|---|---|---|
@@ -127,9 +171,9 @@ Every row is `advisory` and unconfirmed, and an organisation's own row replaces 
 | 138(1) to (3) | Force majeure: tell the institution within one month; once verified, the post is held for three months. Detention over three months with evidence of acquittal: reinstated to any vacant post at the previous salary | Good causes with their own deadlines | 1 |
 | 98(1), 98(4) | Tardiness is named. Unjustified absence of three or more days, or not keeping office hours, is a rigorous offence where the servant has not reformed after simple penalties | The disciplinary route, separate from 138 | 1 |
 | 97, 99, 101, 102 | Penalty scale, committee, suspension, limitation: already in the table above. Add: the head may reject the committee's recommendation (99(3)); 102(4) makes the official liable after one year in the English and six months in the Amharic | Record the committee's recommendation beside the head's decision | 1 (102(4): 3) |
-| 66 | **The two languages disagree.** Amharic: six months in twelve from the first day of sickness (or twelve months in four years), the first four months on full pay and the next two on half. English: eight months, six on full pay and two on half. The English is word for word 1064/2017 Art. 43. Neither has an unpaid tier. A probationer has one month with pay | **Today these servants are computed on the Labour Proclamation tiers.** Which language prevails needs counsel before any row is confirmed | 3 |
-| 66(5), 67 | Tell the office as soon as possible. A certificate from a licensed medical institution is required for more than three consecutive days (Amharic), and uncertified sick days are limited to six in a budget year | Evidence rule differs from the private one | 1 / 3 |
-| 68, 69 | Seven days a year in total for mourning, a wedding and examinations. Paid leave for the time a court or other summons takes | Good causes | 1 |
+| 66(2), 66(3) | **The two languages disagree, and the Amharic is followed** (ruled by the owner through the development session on 2026-12-02; no counsel has signed). Amharic: after probation, not more than six months within twelve months from the first day of the sickness, taken together or apart, or twelve months within four years; the first four months on full pay and the next two on half pay. English: eight months in a year or twelve months in four years; six months on full pay and two on half. The English is word for word 1064/2017 Art. 43. Neither has an unpaid tier | **Today these servants are computed on the Labour Proclamation tiers** (1 month full, 2 half, 3 unpaid in twelve months). The ruling is that they get four months full and two half; ruled, build pending. Rule: LVR-SICK-12 | 2 / 3 (the Amharic read by the session, not by counsel; which language prevails rests on one unofficial copy) |
+| 66(5), 67 | Tell the office as soon as possible. For Art. 66(5)(b) see the table of differences below. Art. 67 was read on 2026-11-23 only | Evidence rule differs from the private one | 2 / 3 |
+| 68, 69 | Art. 68: seven working days a year in total for mourning, marriage and examinations in the Amharic (the English says seven days and adds "and the like"); see the table below. Art. 69: paid leave for the time a court or other summons takes (read 2026-11-23) | Good causes | 2 |
 | 11 | Salary is paid monthly to servants found on the job. Deductions only on written consent, a court order or a provision of law; under a court order or law, at most one third | The nearest text to "no work, no pay". No day-by-day deduction rule was found | 1 |
 
 ### What follows for the product
@@ -174,12 +218,12 @@ Proclamation No. 171/2010 was read **only from a secondary copy** (chilot.wordpr
 
 ## Federal discipline and grievance
 
-Proclamation 1353/2024 Arts. 96–106 and 130 now set the core rules (class 1). Council of Ministers Regulation No. 77/2002 is listed "In Force" on justice.gov.et, but it was made under Proclamation 262/2002, which has been repealed, and 1353 Art. 157(5) preserves only instruments made under 1064/2017. Whether 77/2002 still applies, or a Commission directive replaced it, is **class 3**.
+Proclamation 1353/2025 Arts. 96–106 and 130 now set the core rules (class 1). Council of Ministers Regulation No. 77/2002 is listed "In Force" on justice.gov.et, but it was made under Proclamation 262/2002, which has been repealed, and 1353 Art. 157(5) preserves only instruments made under 1064/2017. Whether 77/2002 still applies, or a Commission directive replaced it, is **class 3**.
 
 ## Could not verify
 
 - The base text of Electronic Signature Proclamation 1072/2018.
-- The effective date of 1353/2024 (July or December 2024).
+- Which Gazette print of 1353/2025 is authoritative (No. 13 of 9 January 2025 or No. 34 of 10 July 2024), and from what date the law is in force.
 - The current Amhara civil service law.
 - Whether Regulation 77/2002 still governs federal discipline; every Civil Service Commission directive on recruitment, promotion, discipline and transfer.
 - **Any statutory retention period for employment or applicant records.** None found in 1156, 1353 or 1321; only limitation periods and 1205 Art. 14's "as long as the paper equivalent". Tax and pension record-keeping periods were not checked.
@@ -188,7 +232,11 @@ Proclamation 1353/2024 Arts. 96–106 and 130 now set the core rules (class 1). 
 - Eight directives counted but not shown on the Ministry of Justice labour listing (29 counted, 21 listed).
 - **The Amharic text of 1156/2019**, anywhere. Every Labour Proclamation row in *Absence from work* rests on the English column of a re-typeset copy.
 - **Cassation Files 271726 and 249795.** Known only from two law firm reports; the decision date of 271726 was not given.
-- Whether the Amharic prevails where the two languages of 1353 disagree (Arts. 66, 102(4), 138(4)), and which Gazette print is authoritative (No. 9 of 10 December 2024 or No. 13 of 9 January 2025).
+- **Whether the Amharic of 1353 really prevails** is ruled, not verified: the owner ruled on 2026-12-02 that it is followed (Arts. 66, 102(4) and 138(4) included), no counsel has signed, and the ground is Proclamation 3/1995 Art. 2(4) as found on one unofficial copy. The official text of 3/1995 was not opened.
+- **Regional civil servants.** The leave values of any regional civil service law, and whether a region follows 1353. No ruling; nothing relies on them.
+- **The Civil Service Commission directives** that 1353 leaves the rates and conditions to (Art. 58(2) overtime and compensatory rest, and others). Not read.
+- **Twelve months in four years** (Art. 66(2)): how a period of four years is counted. The ruling is a line for the approver, with no refusal and no change to pay.
+- **A read of the Amharic by a person** who reads it as a lawyer, and counsel's signature on the 2026-12-02 ruling.
 - The medium of the 1353 Art. 138(4) call notices, and the hearing procedure: Art. 94(3) leaves procedure to a regulation that was not read.
 - Salary during a civil servant's detention, back pay on acquittal, and any day-by-day deduction for unauthorised absence.
 - Whether "five days" in 1156/2019 Art. 27(1)(b) and "fifteen days" in 1353 Art. 138(7) are working days or calendar days.
@@ -200,7 +248,7 @@ Proclamation 1353/2024 Arts. 96–106 and 130 now set the core rules (class 1). 
 | Instrument | Where |
 |---|---|
 | 1156/2019 | justice.gov.et/en/law/labour-proclamation/ and its Gazette PDF |
-| 1353/2024 | justice.gov.et/en/law/federal-civil-servants-proclamation-5/ and its Gazette PDF |
+| 1353/2025 (listed as 1353/2024) | justice.gov.et/en/law/federal-civil-servants-proclamation-5/ and its Gazette PDF |
 | 1321/2024 | justice.gov.et/en/law/personal-data-protection-proclamation/ and its Gazette PDF |
 | 1267/2022 | justice.gov.et/en/law/public-servants-pension-proclamation/ and its Gazette PDF |
 | 1268/2022 | justice.gov.et/en/law/private-organization-employees-pension-proclamation/ and its Gazette PDF |
@@ -210,6 +258,9 @@ Proclamation 1353/2024 Arts. 96–106 and 130 now set the core rules (class 1). 
 | Labour and employment listing | justice.gov.et/en/sector/labor-employment-sector-specific-regulations/ |
 | Amhara 171/2010 | chilot.wordpress.com (secondary host) |
 | 1156/2019, absence and leave articles (2026-11-23) | abyssinialaw.com/dds/new-labour-proclamation-proclamation-no-1156-2019/download (re-typeset Gazette copy, English column) |
+| 1353/2025, Gazette No. 13 and No. 34, Amharic text layers (2026-12-02) | ethiolex.com copy of Gazette No. 13 (Arts. 33, 56 to 70); moa.gov.et copy of Gazette No. 34 (Arts. 65(8) to 70) |
+| 1064/2017, Negarit Gazette No. 12 of 15 December 2017, for the comparison with the English of 1353 (2026-12-02) | lawethiopia.com copy |
+| Proclamation 3/1995 Art. 2(4), which language prevails (2026-12-02), one unofficial copy | negarit-gazette.vercel.app |
 | 1353, two prints (2026-11-23) | justice.gov.et/wp-content/uploads/2025/07/1353.pdf (English); justice.gov.et/wp-content/uploads/2025/01/አዋጅ-ቁጥር-1353-2017.pdf (Amharic and English, Gazette 31st Year No. 13) |
 | 1064/2017, for comparison only: repealed | justice.gov.et/wp-content/uploads/2025/02/አዋጅ-ቁጥር-1064-2010.pdf |
 | Cassation File 271726, as reported | dablolawfirm.com/ethiopian-cassation-court-clarifies-dismissal-rules-for-five-days-absence/ |
