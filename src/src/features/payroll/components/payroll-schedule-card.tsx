@@ -333,7 +333,7 @@ export function PayrollScheduleCard() {
               title={t("payroll_config.pagumen", "Pagume pay")}
               description={t(
                 "payroll_config.pagumen_help",
-                "How the 5 or 6 days of Pagume are paid.",
+                "Full month: Pagume is paid within Nehase or Meskerem. Daily rate: each Pagume day at 1/365 of a year's pay.",
               )}
               stacked
             >

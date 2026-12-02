@@ -456,6 +456,7 @@ class PayrollController extends Controller
             'missing_tin' => $register['missing_tin'],
             'no_attendance' => $register['no_attendance'],
             'deductions_not_taken' => $register['deductions_not_taken'],
+            'pagume_gap' => $register['pagume_gap'],
             'reconciliation' => $reconciled,
         ]);
     }

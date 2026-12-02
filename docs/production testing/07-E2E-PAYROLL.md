@@ -273,7 +273,7 @@ database trigger freezes a released or voided run's amounts.
 | PAY-024 | P2 | R | Rate limit | A third process or reprocess within the hour | 429 with `Retry-After` |
 | PAY-025 | P1 | R | Old ladder | Process a period starting before 2025-07-07 (if the organisation allows it; otherwise check the calculation log of a reprocessed old run) | Tax on the 979/2016 ladder, for example 5,000 taxable → 697.50 |
 | PAY-026 | P2 | R | Leavers | A test employee resigned mid-period | Included, prorated by days employed |
-| PAY-027 | P2 | R | Pagume | A period containing Pagume | Proration follows the Pagume setting |
+| PAY-027 | P2 | R | Pagume | A period containing Pagume | Proration follows the Pagume setting. Under `full_month` a period that is Pagume alone is refused (422, `pagume-only-period`, PYR-PAG-06); under `daily_rate` a fixed allowance follows the Pagume rule too (PYR-ALW-07) |
 | PAY-028 | P1 | R | G7 | Run B | E-PAY-7 exactly as in section 2 |
 | PAY-029 | P1 | R | Overtime pay | EMP worked 2 h after shift end on a normal day and 2 h on a rest day in P2 (with records) | Paid at 1.5 and 2.0 of the hourly rate (EMP's contract basic ÷ 22 ÷ 8); over the daily cap or without an approved request (when approval is required) the run shows a flag but still pays |
 | PAY-030 | P2 | R | Payroll plan gate | QA Isolation on Starter processes payroll | 403 plan feature (PLAN-001) |

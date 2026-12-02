@@ -33820,6 +33820,13 @@ export interface operations {
                                 not_taken_cents: number;
                             }[];
                         };
+                        pagume_gap: {
+                            count: number;
+                            ethiopian_year: number | null;
+                            start: string | null;
+                            end: string | null;
+                            dates: string[];
+                        };
                         reconciliation: {
                             mode: string;
                             lateness_deduction_enabled: boolean;

@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Landmark, Receipt, TrendingUp, UserX, Wallet } from "lucide-react";
+import {
+  CalendarX,
+  Landmark,
+  Receipt,
+  TrendingUp,
+  UserX,
+  Wallet,
+} from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { useT } from "@/lib/i18n/useT";
+import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { HowItWorks } from "@/components/patterns/SettingRow";
 import { formatETB } from "@/lib/utils/currency";
 import type {
   DeductionsNotTaken,
   MissingTin,
   NoAttendance,
+  PagumeGap,
   PayChanges,
   SharedBankAccounts,
 } from "../api";
@@ -388,6 +397,44 @@ export function DeductionsNotTakenBanner({
           </li>
         )}
       />
+    </CheckBanner>
+  );
+}
+
+/** Days of a Pagume next to this run that no live run covers, so nobody is paid for them. */
+export function PagumeGapBanner({ gap }: { gap: PagumeGap }) {
+  if (gap.count === 0 || gap.start === null || gap.end === null) return null;
+  return <PagumeGapDetails gap={gap} start={gap.start} end={gap.end} />;
+}
+
+function PagumeGapDetails({
+  gap,
+  start,
+  end,
+}: {
+  gap: PagumeGap;
+  start: string;
+  end: string;
+}) {
+  const { t } = useT();
+  const { formatDate } = useDateFormatters();
+
+  return (
+    <CheckBanner
+      label={t("payroll_checks.pagume_gap_title", "Pagume no run covers")}
+      icon={<CalendarX className="h-4 w-4" />}
+    >
+      <p className="font-medium">
+        {t(
+          "payroll_checks.pagume_gap_summary",
+          "No run covers Pagume :from to :to (:dates). Those days are unpaid unless this run or the next one includes them.",
+          {
+            from: formatDate(start),
+            to: formatDate(end),
+            dates: gap.dates.map(formatDate).join(", "),
+          },
+        )}
+      </p>
     </CheckBanner>
   );
 }

@@ -100,7 +100,12 @@ it('lists only the days no run covers when a run ends inside the Pagume', functi
     actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
     $run = gapRun($tenant, '2026-08-09', '2026-09-08');
 
-    expect(gapOf($run)['dates'])->toBe(['2026-09-09', '2026-09-10']);
+    $gap = gapOf($run);
+
+    expect($gap['dates'])->toBe(['2026-09-09', '2026-09-10'])
+        ->and($gap['count'])->toBe(2)
+        ->and($gap['start'])->toBe('2026-09-09')
+        ->and($gap['end'])->toBe('2026-09-10');
 });
 
 it('counts the days of another run that fill the gap', function () {

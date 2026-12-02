@@ -37634,6 +37634,45 @@
                                                 "employees"
                                             ]
                                         },
+                                        "pagume_gap": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer"
+                                                },
+                                                "ethiopian_year": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "start": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "end": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "dates": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "count",
+                                                "ethiopian_year",
+                                                "start",
+                                                "end",
+                                                "dates"
+                                            ]
+                                        },
                                         "reconciliation": {
                                             "type": "object",
                                             "properties": {
@@ -37714,6 +37753,7 @@
                                         "missing_tin",
                                         "no_attendance",
                                         "deductions_not_taken",
+                                        "pagume_gap",
                                         "reconciliation"
                                     ]
                                 }

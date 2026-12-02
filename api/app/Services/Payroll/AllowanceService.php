@@ -29,6 +29,14 @@ final class AllowanceService
      * a hire on the 25th was paid a whole month's transport). Unpaid leave
      * does not reduce them. Non-positive amounts are skipped.
      *
+     * Under `daily_rate`, in a period that holds Pagume days, a fixed
+     * allowance follows the basic's Pagume rule first (PYR-ALW-07, ruled by the
+     * owner through the development session on 2026-12-01; no accountant has
+     * signed): its Pagume days at monthly amount x 12 / 365 each, its other
+     * days at the monthly amount over the period's days, then the proration
+     * above on that figure. `$pagumeDays` is the period's Pagume days and
+     * `$pagumeDailyRate` says the organisation pays Pagume by the day.
+     *
      * @return array{
      *   items: list<array{name: string, type: string, amount_cents: int, taxable: bool}>,
      *   total_cents: int,
@@ -36,7 +44,7 @@ final class AllowanceService
      *   non_taxable_cents: int,
      * }
      */
-    public function resolve(Employee $employee, int $basicSalaryCents, int $employedDays = 1, int $periodDays = 1): array
+    public function resolve(Employee $employee, int $basicSalaryCents, int $employedDays = 1, int $periodDays = 1, int $pagumeDays = 0, bool $pagumeDailyRate = false): array
     {
         // The organisation's allowance rules, read once per instance (one
         // payroll job): a run of 500 read them 500 times (A-Z review I).
@@ -56,6 +64,11 @@ final class AllowanceService
 
         foreach ($rules as $rule) {
             $amount = $this->amountFor($rule, $basicSalaryCents);
+            if ($rule->type !== 'percentage' && $pagumeDailyRate && $pagumeDays > 0) {
+                $otherDays = $periodDays - $pagumeDays;
+                $amount = Cents::mulDiv($amount * 12, $pagumeDays, 365)
+                    + ($otherDays > 0 ? Cents::mulDiv($amount, $otherDays, $periodDays) : 0);
+            }
             if ($rule->type !== 'percentage' && $employedDays < $periodDays) {
                 $amount = Cents::mulDiv($amount, max(0, $employedDays), $periodDays);
             }

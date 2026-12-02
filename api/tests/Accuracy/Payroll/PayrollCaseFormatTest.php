@@ -114,4 +114,3 @@ it('accepts a period that is all Pagume under daily_rate', function (): void {
     expect($example)->not->toBeNull('the case GP-PAG-008 is missing');
     expect(PayrollCases::validate($example))->toBe([]);
 });
-

@@ -1,12 +1,22 @@
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import {
   DeductionsNotTakenBanner,
   MissingTinBanner,
   NoAttendanceBanner,
+  PagumeGapBanner,
   PayChangesBanner,
   SharedBankAccountsBanner,
 } from "@/features/payroll/components/pre-approval-checks";
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
 
 const ABEBE = {
   employee_public_id: "01HZEMP0000000000000000001",
@@ -178,6 +188,34 @@ describe("checks before approval", () => {
     );
   });
 
+  it("names the Pagume days no run covers and says they are unpaid", () => {
+    localStorage.setItem("ethr.calendar", "gregorian");
+    render(
+      <PagumeGapBanner
+        gap={{
+          count: 2,
+          ethiopian_year: 2018,
+          start: "2026-09-09",
+          end: "2026-09-10",
+          dates: ["2026-09-09", "2026-09-10"],
+        }}
+      />,
+      { wrapper },
+    );
+    localStorage.removeItem("ethr.calendar");
+
+    expect(
+      screen.getByRole("region", { name: "Pagume no run covers" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^No run covers Pagume .+ to .+ \(.+, .+\)\. Those days/,
+      ),
+    ).toHaveTextContent(
+      /Those days are unpaid unless this run or the next one includes them\.$/,
+    );
+  });
+
   it("shows nothing when every list is empty", () => {
     const { container } = render(
       <>
@@ -198,6 +236,15 @@ describe("checks before approval", () => {
         <NoAttendanceBanner none={{ count: 0, employees: [] }} />
         <DeductionsNotTakenBanner
           notTaken={{ count: 0, total_cents: 0, employees: [] }}
+        />
+        <PagumeGapBanner
+          gap={{
+            count: 0,
+            ethiopian_year: null,
+            start: null,
+            end: null,
+            dates: [],
+          }}
         />
       </>,
     );
