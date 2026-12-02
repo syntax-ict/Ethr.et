@@ -96,7 +96,9 @@ function GregorianGrid({
               )}
             >
               {day}
-              {holidayName && <span className="sr-only">{holidayName}</span>}
+              {holidayName && (
+                <span className="sr-only">{`, ${holidayName}`}</span>
+              )}
               {holidayName && !isToday && (
                 <Star
                   aria-hidden="true"
@@ -169,7 +171,9 @@ function EthiopianGrid({
               )}
             >
               {day}
-              {holidayName && <span className="sr-only">{holidayName}</span>}
+              {holidayName && (
+                <span className="sr-only">{`, ${holidayName}`}</span>
+              )}
               {holidayName && !isToday && (
                 <Star
                   aria-hidden="true"

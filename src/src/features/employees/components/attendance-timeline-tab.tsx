@@ -203,11 +203,13 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
           <DualCalendarDateInput
             value={range.from}
             onChange={(v) => setRange((r) => ({ ...r, from: v }))}
+            aria-label={t("audit_logs_page.from", "From")}
             className="w-80 max-w-full"
           />
           <DualCalendarDateInput
             value={range.to}
             onChange={(v) => setRange((r) => ({ ...r, to: v }))}
+            aria-label={t("audit_logs_page.to", "To")}
             className="w-80 max-w-full"
           />
         </div>

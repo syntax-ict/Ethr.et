@@ -86,9 +86,10 @@ describe("<CalendarWidget>", () => {
       const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-15`;
       renderWidget([{ date, name: "Test Holiday", name_am: null }]);
 
-      const found = await screen.findAllByText("Test Holiday");
-      const inDay = found.find((el) => el.classList.contains("sr-only"));
-      expect(inDay).toBeDefined();
+      await screen.findAllByText("Test Holiday");
+      // A separator keeps it from being read against the day number.
+      const inDay = screen.getByText(", Test Holiday");
+      expect(inDay).toHaveClass("sr-only");
       expect(inDay?.parentElement).toHaveAttribute("title", "Test Holiday");
     } finally {
       localStorage.removeItem("ethr.calendar");

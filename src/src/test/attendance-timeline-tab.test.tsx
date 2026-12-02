@@ -109,6 +109,13 @@ async function renderLongGrid() {
 }
 
 describe("<AttendanceTimelineTab> heat map", () => {
+  it("names the two range inputs", async () => {
+    await renderLongGrid();
+
+    expect(screen.getByLabelText("From")).toBeInTheDocument();
+    expect(screen.getByLabelText("To")).toBeInTheDocument();
+  });
+
   it("names each day by its date and the status words the legend uses", async () => {
     const { days } = await renderLongGrid();
 
