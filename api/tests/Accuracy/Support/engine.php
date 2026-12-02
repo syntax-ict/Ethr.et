@@ -22,10 +22,15 @@ use App\Models\Tenant;
 use App\Services\Attendance\AttendanceEngine;
 use App\Services\Attendance\AttendanceInput;
 use App\Services\Attendance\EnteredAttendance;
+use App\Services\Attendance\RecordDayShares;
 use App\Services\Attendance\TimesheetLedger;
 use App\Services\CurrentTenant;
+use App\Services\Holiday\HolidayService;
+use App\Services\Payroll\PeriodOvertime;
 use App\Services\Payroll\StatutoryRules;
+use App\Support\WorkingWeek;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 
 /*
@@ -316,9 +321,13 @@ function accuracyEngineAnswer(array $case, array $ctx, array $outcomes, array $d
     sort($sorted);
     $from = Carbon::parse($sorted[0]);
     $to = Carbon::parse($sorted[count($sorted) - 1]);
-    $ledger = app(TimesheetLedger::class)->build(
+    $row = app(TimesheetLedger::class)->build(
         collect([$employee->fresh()]), $from, $to, app(StatutoryRules::class)->for($tenant, $from),
-    )['employees'][$employee->id]['cells'];
+    )['employees'][$employee->id];
+    $ledger = $row['cells'];
+    $clipped = array_column($row['totals']['overtime_clipped'] ?? [], 'date');
+    $perRecordOvertime = accuracyRecordOvertime($tenant, $employee, $live, $from, $to);
+    $shares = app(RecordDayShares::class);
 
     foreach ($dates as $date) {
         $cell = $ledger[$date];
@@ -335,6 +344,16 @@ function accuracyEngineAnswer(array $case, array $ctx, array $outcomes, array $d
             'metadata' => (array) ($r->metadata ?? []),
         ])->all();
 
+        // From the work date read as a day: each record's share and the place, by check-in, of
+        // the record that carries its overtime (RecordDayShares, the seam the record resource reads).
+        $places = $onDay->values()->mapWithKeys(fn (AttendanceRecord $r, int $i): array => [$r->public_id => $i + 1])->all();
+        foreach ($onDay->values() as $i => $r) {
+            $share = $shares->of($r);
+            $records[$i]['share'] = $share?->worked;
+            $records[$i]['overtime_counted_on'] = $share?->countedOn === null ? null : ($places[$share->countedOn] ?? 'unknown');
+            $records[$i]['overtime'] = $perRecordOvertime[$r->id] ?? null;
+        }
+
         $overtime = array_filter($cell['overtime']);
         ksort($overtime);
 
@@ -347,6 +366,9 @@ function accuracyEngineAnswer(array $case, array $ctx, array $outcomes, array $d
             'worked_day' => $cell['worked_minutes'],
             'late_day' => $cell['late_minutes'],
             'early_day' => $cell['early_minutes'],
+            'missed_day' => $cell['missed_minutes'],
+            'cross_date_overlap' => in_array($date, $clipped, true),
+            'settled' => $onDay->every(fn (AttendanceRecord $r): bool => $r->check_in === null || $r->check_out !== null),
             'records' => $records,
         ];
         if (count($records) === 1) {
@@ -357,6 +379,65 @@ function accuracyEngineAnswer(array $case, array $ctx, array $outcomes, array $d
     }
 
     return $answer;
+}
+
+/**
+ * Each live record's own overtime by type, read from PeriodOvertime::tally (the seam payroll
+ * pays from): a record another carries pays nothing; when one record pays, it has the whole of
+ * the tally; when several pay, each is rated alone and the parts must add up to the tally,
+ * else the answer is null (no per-record figure the harness can read).
+ *
+ * @param  Collection<int, AttendanceRecord>  $live
+ * @return array<int, array<string, int>|null> record id => minutes by type
+ */
+function accuracyRecordOvertime(Tenant $tenant, Employee $employee, $live, Carbon $from, Carbon $to): array
+{
+    $closed = $live->filter(fn (AttendanceRecord $r): bool => $r->check_in !== null && $r->check_out !== null)->values();
+    if ($closed->isEmpty()) {
+        return [];
+    }
+
+    $holidays = app(HolidayService::class)->getHolidayDates($tenant->id, $from->copy()->startOfWeek(Carbon::MONDAY), $to->copy()->endOfWeek(Carbon::SUNDAY), $employee->branch_id);
+    $tally = fn ($records): array => app(PeriodOvertime::class)->tally(
+        $records, $holidays, [], WorkingWeek::of($tenant), $from->copy()->startOfDay(), $to->copy()->startOfDay(), app(StatutoryRules::class)->for($tenant, $from),
+    );
+    $clean = function (array $buckets): array {
+        $buckets = array_filter($buckets);
+        ksort($buckets);
+
+        return $buckets;
+    };
+
+    $all = $tally($closed);
+    $skipped = array_column($all['skipped'], 'record');
+    $paying = $closed->reject(fn (AttendanceRecord $r): bool => in_array($r->public_id, $skipped, true))->values();
+
+    $result = [];
+    foreach ($closed as $r) {
+        $result[$r->id] = in_array($r->public_id, $skipped, true) ? [] : null;
+    }
+    if ($paying->count() === 1) {
+        $result[$paying[0]->id] = $clean($all['buckets']);
+
+        return $result;
+    }
+
+    $sum = [];
+    foreach ($paying as $r) {
+        $own = $clean($tally(collect([$r]))['buckets']);
+        $result[$r->id] = $own;
+        foreach ($own as $type => $minutes) {
+            $sum[$type] = ($sum[$type] ?? 0) + $minutes;
+        }
+    }
+    ksort($sum);
+    if ($sum !== $clean($all['buckets'])) {
+        foreach ($paying as $r) {
+            $result[$r->id] = null;
+        }
+    }
+
+    return $result;
 }
 
 /**
@@ -403,6 +484,11 @@ function accuracyCompare(array $case, array $ctx, array $outcomes): array
         if (array_key_exists('code', $want) && $want['code'] !== $got['code']) {
             $say("{$date} timesheet code", $want['code'], $got['code']);
         }
+        foreach (['worked_day', 'late_day', 'early_day', 'missed_day', 'cross_date_overlap', 'settled'] as $key) {
+            if (array_key_exists($key, $want) && $want[$key] !== $got[$key]) {
+                $say("{$date} {$key}", $want[$key], $got[$key]);
+            }
+        }
         if (isset($want['overtime'])) {
             $wantOt = array_filter($want['overtime']);
             ksort($wantOt);
@@ -412,7 +498,7 @@ function accuracyCompare(array $case, array $ctx, array $outcomes): array
         }
 
         // Per record: the first live record unless the case lists them.
-        $records = $want['records'] ?? (array_intersect_key($want, array_flip(['status', 'late', 'early', 'worked', 'check_in', 'check_out', 'breaks', 'metadata'])) !== [] ? [$want] : []);
+        $records = $want['records'] ?? (array_intersect_key($want, array_flip(['status', 'late', 'early', 'worked', 'check_in', 'check_out', 'breaks', 'metadata', 'share', 'overtime_counted_on'])) !== [] ? [$want] : []);
         foreach ($records as $i => $rw) {
             $r = $got['records'][$i] ?? null;
             if ($r === null) {
@@ -439,6 +525,18 @@ function accuracyCompare(array $case, array $ctx, array $outcomes): array
                     if ($rw[$col] !== $seen) {
                         $say("{$label} {$col}", $rw[$col], $seen);
                     }
+                }
+            }
+            foreach (['share', 'overtime_counted_on'] as $key) {
+                if (array_key_exists($key, $rw) && $rw[$key] !== $r[$key]) {
+                    $say("{$label} {$key}", $rw[$key], $r[$key]);
+                }
+            }
+            if (array_key_exists('overtime', $rw)) {
+                $wantType = array_filter($rw['overtime']);
+                ksort($wantType);
+                if ($wantType !== $r['overtime']) {
+                    $say("{$label} overtime by type", $wantType, $r['overtime']);
                 }
             }
             if (isset($rw['breaks']) && $rw['breaks'] !== $r['breaks']) {
