@@ -84,7 +84,7 @@ class BlockImpersonatedActions
             ],
             SettingsController::class.'@update' => array_map(
                 static fn (string $key): string => 'settings.'.$key,
-                array_values(StatutorySettingsBridge::SETTINGS),
+                [...array_values(StatutorySettingsBridge::SETTINGS), 'sick_leave_probation_unpaid'],
             ),
             EmployeeController::class.'@store' => ['outside_employment_framework', 'employment_framework_note'],
             EmployeeController::class.'@update' => ['outside_employment_framework', 'employment_framework_note'],
@@ -98,7 +98,7 @@ class BlockImpersonatedActions
                 'organization_type',
                 ...array_map(
                     static fn (string $key): string => 'plan.settings.'.$key,
-                    array_values(StatutorySettingsBridge::SETTINGS),
+                    [...array_values(StatutorySettingsBridge::SETTINGS), 'sick_leave_probation_unpaid'],
                 ),
             ],
         ];

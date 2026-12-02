@@ -11817,6 +11817,9 @@
                                                             },
                                                             "next_tier": {
                                                                 "type": "string"
+                                                            },
+                                                            "month_days": {
+                                                                "type": "integer"
                                                             }
                                                         },
                                                         "required": [
@@ -11824,7 +11827,8 @@
                                                             "days_allowed",
                                                             "period_start",
                                                             "period_end",
-                                                            "next_tier"
+                                                            "next_tier",
+                                                            "month_days"
                                                         ]
                                                     }
                                                 },
@@ -25626,6 +25630,33 @@
                             "application/json": {
                                 "schema": {
                                     "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
+                                                    "const": "https://ethr.et/errors/sick-spans-probation"
+                                                },
+                                                "title": {
+                                                    "type": "string",
+                                                    "const": "Sick leave spans probation"
+                                                },
+                                                "status": {
+                                                    "type": "integer",
+                                                    "const": 422
+                                                },
+                                                "detail": {
+                                                    "type": "string",
+                                                    "const": "This sick leave runs across the last day of probation. File it as two requests, one up to that day and one after it."
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "title",
+                                                "status",
+                                                "detail"
+                                            ]
+                                        },
                                         {
                                             "type": "object",
                                             "properties": {
@@ -42093,12 +42124,23 @@
                                                 },
                                                 "leave_year_changeable": {
                                                     "type": "boolean"
+                                                },
+                                                "sick_probation_unpaid": {
+                                                    "type": "boolean"
+                                                },
+                                                "sick_probation_unpaid_from": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "working_days",
                                                 "leave_year",
-                                                "leave_year_changeable"
+                                                "leave_year_changeable",
+                                                "sick_probation_unpaid",
+                                                "sick_probation_unpaid_from"
                                             ]
                                         },
                                         "payroll": {
@@ -55333,6 +55375,9 @@
                             },
                             "next_tier": {
                                 "type": "string"
+                            },
+                            "month_days": {
+                                "type": "integer"
                             }
                         },
                         "required": [
@@ -55340,7 +55385,8 @@
                             "days_allowed",
                             "period_start",
                             "period_end",
-                            "next_tier"
+                            "next_tier",
+                            "month_days"
                         ]
                     }
                 },
@@ -55414,6 +55460,15 @@
                     "status": {
                         "type": "string"
                     },
+                    "statutory_tag": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "probation_unknown": {
+                        "type": "boolean"
+                    },
                     "approved_by": {
                         "type": [
                             "array",
@@ -55473,6 +55528,8 @@
                     "reason",
                     "attachment_path",
                     "status",
+                    "statutory_tag",
+                    "probation_unknown",
                     "approved_by",
                     "rejected_reason",
                     "created_at",
