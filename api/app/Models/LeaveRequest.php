@@ -41,6 +41,7 @@ class LeaveRequest extends Model
         'approved_by',
         'rejected_by',
         'rejected_reason',
+        'statutory_tag',
     ];
 
     protected $hidden = [

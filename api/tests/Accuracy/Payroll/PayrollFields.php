@@ -42,6 +42,7 @@ final class PayrollFields
             'daily_rate' => ['PYR-RATE-01', 'PYR-ROUND-04'],
             'unpaid_leave_deduction' => ['PYR-LEAVE-02', 'PYR-LEAVE-03', 'PYR-LEAVE-05'],
             'basic_after_unpaid_leave' => ['PYR-LEAVE-02'],
+            'sick_daily_rate' => ['PYR-RATE-01', 'PYR-SICK-02'],
             'sick_deduction' => ['PYR-SICK-02'],
             'basic_after_sick_leave' => ['PYR-SICK-02'],
             'lateness_step_logged' => ['PYR-LATE-01'],

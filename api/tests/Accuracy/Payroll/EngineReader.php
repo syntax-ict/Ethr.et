@@ -247,7 +247,8 @@ final class EngineReader
         $same('period_basic', $f['period_basic'], ['pagumen_proration.period_basic_cents' => $pagume['period_basic_cents']]);
         $f['prorated_basic'] = $proration['prorated_basic_cents'];
         $f['daily_rate'] = $unpaid['daily_rate_cents'];
-        $same('daily_rate', $f['daily_rate'], ['sick_leave.daily_rate_cents' => $sick['daily_rate_cents']]);
+        // Sick leave divides by the month of its own period (LVR-SICK-07), not the working days, so its rate is its own.
+        $f['sick_daily_rate'] = $sick['daily_rate_cents'];
         $f['unpaid_leave_deduction'] = $unpaid['deduction_cents'];
         $f['basic_after_unpaid_leave'] = $unpaid['basic_after_unpaid_leave_cents'];
         $f['sick_deduction'] = $sick['deduction_cents'];
@@ -374,8 +375,12 @@ final class EngineReader
         $check('pagumen_proration.pagume_days_in_period', $pagume['pagume_days_in_period'], $period['pagume_days']);
         $check('pagumen_proration.strategy', $pagume['strategy'], $expectedPagume);
         $check('unpaid_leave_days x 1000', (int) round($unpaid['unpaid_leave_days'] * 1000), (int) ($inputs['unpaid_leave_thousandths'] ?? 0));
-        $check('sick_leave.half_pay_days', (int) $sick['half_pay_days'], (int) ($inputs['sick_days']['half'] ?? 0));
-        $check('sick_leave.unpaid_days', (int) $sick['unpaid_days'], (int) ($inputs['sick_days']['unpaid'] ?? 0));
+        $sickMonth = (int) ($inputs['sick_groups'][0]['month_days'] ?? $inputs['sick_month_days'] ?? ($org['working_days_per_month'] ?? $statutory['working_days_per_month']));
+        $check('sick_leave.month_days', $sick['month_days'] ?? $sickMonth, $sickMonth);
+        $statedHalf = isset($inputs['sick_groups']) ? array_sum(array_column($inputs['sick_groups'], 'half')) : ($inputs['sick_days']['half'] ?? 0);
+        $statedUnpaid = isset($inputs['sick_groups']) ? array_sum(array_column($inputs['sick_groups'], 'unpaid')) : ($inputs['sick_days']['unpaid'] ?? 0);
+        $check('sick_leave.half_pay_days', (int) $sick['half_pay_days'], (int) $statedHalf);
+        $check('sick_leave.unpaid_days', (int) $sick['unpaid_days'], (int) $statedUnpaid);
         foreach (PayrollFields::OVERTIME_KINDS as $kind) {
             $check("overtime.by_type.{$kind}.minutes", $overtime['by_type'][$kind]['minutes'], (int) ($inputs['overtime_minutes'][$kind] ?? 0));
         }

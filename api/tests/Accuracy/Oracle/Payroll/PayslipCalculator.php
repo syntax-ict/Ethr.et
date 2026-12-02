@@ -223,7 +223,7 @@ final class PayslipCalculator
     {
         $names = [
             'in_run', 'salary_changed_in_period', 'monthly_basic', 'days_in_period', 'days_employed', 'period_basic',
-            'prorated_basic', 'daily_rate', 'unpaid_leave_deduction', 'basic_after_unpaid_leave', 'sick_deduction',
+            'prorated_basic', 'daily_rate', 'unpaid_leave_deduction', 'basic_after_unpaid_leave', 'sick_daily_rate', 'sick_deduction',
             'basic_after_sick_leave', 'lateness_step_logged', 'lateness_uncapped', 'lateness_ceiling',
             'lateness_loans_and_cost_sharing', 'lateness_cap', 'lateness_deduction', 'basic_after_lateness', 'basic',
             'overtime_normal', 'overtime_night', 'overtime_rest_day', 'overtime_holiday', 'overtime_holiday_night',
@@ -321,17 +321,33 @@ final class PayslipCalculator
         $afterUnpaid = $prorated - $unpaid;
         self::mark($t, 'PYR-LEAVE-01', 'PYR-LEAVE-02', 'PYR-LEAVE-03', 'PYR-LEAVE-05', 'PYR-LEAVE-06');
 
-        // Sick leave (PYR-SICK-02).
-        $sd = $inputs['sick_days'] ?? [];
+        // Sick leave (PYR-SICK-02). A month is the sick period's own M (LVR-SICK-07),
+        // not the working days, and a payslip can hold days of more than one period:
+        // each group's thousandths are scaled to the product of the months, so the
+        // deduction is still rounded once.
         [$hn, $hd] = $stat['sick_half_pay_ratio'];
-        $thSick = Exact::mulDivHalfUp(
-            Exact::mul((int) ($sd['unpaid'] ?? 0), 1000 * $hd) + Exact::mul((int) ($sd['half'] ?? 0), 1000 * ($hd - $hn)),
-            1,
-            $hd
-        );
+        $groups = $inputs['sick_groups'] ?? [[
+            'month_days' => $inputs['sick_month_days'] ?? $wd,
+            'half' => $inputs['sick_days']['half'] ?? 0,
+            'unpaid' => $inputs['sick_days']['unpaid'] ?? 0,
+        ]];
+        $common = 1;
+        foreach ($groups as $g) {
+            $common = Exact::mul($common, (int) $g['month_days']);
+        }
+        $sickNumerator = 0;
+        foreach ($groups as $g) {
+            $thG = Exact::mulDivHalfUp(
+                Exact::mul((int) $g['unpaid'], 1000 * $hd) + Exact::mul((int) $g['half'], 1000 * ($hd - $hn)),
+                1,
+                $hd
+            );
+            $sickNumerator += Exact::mul($thG, intdiv($common, (int) $g['month_days']));
+        }
+        $sickDaily = Exact::mulDivHalfUp($B, 1, (int) $groups[0]['month_days']);
         $sick = 0;
-        if ($thSick > 0) {
-            $sick = min(Exact::mulDivHalfUp($B, $thSick, Exact::mul($wd, 1000)), $afterUnpaid);
+        if ($sickNumerator > 0) {
+            $sick = min(Exact::mulDivHalfUp($B, $sickNumerator, Exact::mul($common, 1000)), $afterUnpaid);
         }
         $afterSick = $afterUnpaid - $sick;
         self::mark($t, 'PYR-SICK-01', 'PYR-SICK-02', 'PYR-SICK-03');
@@ -504,6 +520,7 @@ final class PayslipCalculator
         $out['daily_rate'] = $daily;
         $out['unpaid_leave_deduction'] = $unpaid;
         $out['basic_after_unpaid_leave'] = $afterUnpaid;
+        $out['sick_daily_rate'] = $sickDaily;
         $out['sick_deduction'] = $sick;
         $out['basic_after_sick_leave'] = $afterSick;
         $out['lateness_step_logged'] = $lateStep;
