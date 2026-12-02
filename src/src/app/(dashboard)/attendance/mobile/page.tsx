@@ -84,7 +84,7 @@ import {
   geofenceState,
   type GeofenceState,
 } from "@/lib/attendance/punch-assistant";
-import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 // quiet-on-error: the punch screen is offline-first and must work with no signal; today's shift line is advisory, so a failed lookup leaves it blank rather than putting an error between a person and the punch button.
 
@@ -924,31 +924,29 @@ export default function MobilePunchPage() {
       {/* Without the server's answer (offline, or no shift data), the
           employee says which punch this is. */}
       {!done && !shift && !shiftLoading && (
-        <div
-          role="radiogroup"
+        <RadioGroup
+          variant="segmented"
           aria-label={t("attendance.punch.type", "Punch type")}
-          className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted p-1"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border border-border"
+          value={manualType}
+          onValueChange={(next) => {
+            if (next === "check_in" || next === "check_out") {
+              setManualType(next);
+            }
+          }}
         >
           {(["check_in", "check_out"] as const).map((value) => (
-            <button
+            <RadioGroupItem
               key={value}
-              type="button"
-              role="radio"
-              aria-checked={manualType === value}
-              onClick={() => setManualType(value)}
-              className={cn(
-                "min-h-11 rounded-lg text-sm font-medium transition-colors",
-                manualType === value
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground",
-              )}
+              value={value}
+              className="min-h-11 rounded-lg data-[state=checked]:bg-card data-[state=checked]:shadow-xs"
             >
               {value === "check_in"
                 ? t("common.check_in")
                 : t("common.check_out")}
-            </button>
+            </RadioGroupItem>
           ))}
-        </div>
+        </RadioGroup>
       )}
 
       {/* The punch. */}
