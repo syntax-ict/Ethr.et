@@ -16,6 +16,7 @@ use App\Models\Shift;
 use App\Models\ShiftAssignment;
 use App\Models\Tenant;
 use App\Services\Attendance\ExpectedDays;
+use App\Services\CurrentTenant;
 use Carbon\Carbon;
 
 /*
@@ -357,4 +358,49 @@ test('a range gives each day the answer that day alone gives', function () {
     foreach ($range as $day => $kinds) {
         expect($kinds)->toBe($expected->onDate($people, Carbon::parse($day)), $day);
     }
+});
+
+// ── leaveBetween(): what a request's type adds to each day it covers ──
+
+test('leaveBetween names each covered day once, inside the period, with whether the type is paid (AR-ABS-01)', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $paid = LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'annual', 'is_paid' => true]);
+    $unpaid = LeaveType::factory()->create(['tenant_id' => $tenant->id, 'code' => 'unpaid', 'is_paid' => false]);
+    // Paid leave from Monday the 28th of September, so it starts before the period; unpaid leave on Tuesday the 6th.
+    LeaveRequest::factory()->approved()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'leave_type_id' => $paid->id,
+        'start_date' => '2026-09-28', 'end_date' => '2026-10-02', 'days' => 5,
+    ]);
+    LeaveRequest::factory()->approved()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'leave_type_id' => $unpaid->id,
+        'start_date' => '2026-10-06', 'end_date' => '2026-10-06', 'days' => 1,
+    ]);
+
+    $detail = app(ExpectedDays::class)->leaveBetween(collect([$employee]), Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31'))[$employee->id];
+
+    expect(array_keys($detail))->toBe(['2026-10-01', '2026-10-02', '2026-10-06'])
+        ->and($detail['2026-10-01'])->toBe(['kind' => 'leave', 'follows_art85' => false, 'type_code' => 'annual', 'half_day' => false, 'is_paid' => true])
+        ->and($detail['2026-10-06']['is_paid'])->toBeFalse()
+        ->and($detail['2026-10-06']['type_code'])->toBe('unpaid');
+});
+
+test('leaveBetween reads a request whose leave type is not visible as plain paid leave', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    // The type belongs to another organisation, so the tenant scope hides it from this one: the foreign key holds,
+    // and the request's type reads as gone.
+    $other = Tenant::factory()->create();
+    $hidden = LeaveType::factory()->create(['tenant_id' => $other->id, 'code' => 'hidden', 'is_paid' => false]);
+    app(CurrentTenant::class)->set($tenant);
+    LeaveRequest::factory()->approved()->create([
+        'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'leave_type_id' => $hidden->id,
+        'start_date' => '2026-10-12', 'end_date' => '2026-10-12', 'days' => 1,
+    ]);
+
+    $detail = app(ExpectedDays::class)->leaveBetween(collect([$employee]), Carbon::parse('2026-10-12'), Carbon::parse('2026-10-18'));
+
+    expect($detail[$employee->id])->toBe([
+        '2026-10-12' => ['kind' => 'leave', 'follows_art85' => false, 'type_code' => null, 'half_day' => false, 'is_paid' => true],
+    ]);
 });

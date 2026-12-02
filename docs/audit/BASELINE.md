@@ -6088,3 +6088,60 @@ Beside the 25, the other operands the list does not separate were tried and each
 **Undecided, items 11 to 13 of the waiting list:** PYR-CS-10 (the range of a cost-sharing rate), PYR-ALW-09 (whether an allowance rule may be negative), PYR-ROUND-07 (the largest figure payroll handles, and whether refusing the run past it is right).
 
 The register now has 128 rows, 16 of them Undecided. Guide 13's counts are updated. No case was added and no code changed.
+
+### 25cr. The days group: 28 surviving mutants now fail a test (2026-12-01)
+
+**Why.** The first mutation run ([25bz](#25bz-the-first-mutation-run-of-the-accuracy-suite-scores-and-1131-survivors-listed-2026-11-30)) left 51 mutants of `ExpectedDays.php` (14) and `TimesheetLedger.php` (37) that neither the accuracy suite nor the ordinary suite caught. [`MUTATION-DAYS-TRIAGE-2026-12-01.md`](MUTATION-DAYS-TRIAGE-2026-12-01.md) sorts them by reading the source, with the diff of each mutant, and gives the scenario for each group.
+
+**The triage.** 23 EQUIVALENT (no input to any public method changes a result, with the argument for each: memo keys that no branch id can collide with, a `?? false` that is never reached, `(int)` casts on a typed sum, a tripwire that a single mutant cannot trip), 13 KILLABLE-RULE, 7 KILLABLE-NO-RULE and 8 KILLABLE-GUARD. The 28 killable mutants fall into 16 groups.
+
+| File | EQUIVALENT | KILLABLE-RULE | KILLABLE-NO-RULE | KILLABLE-GUARD | Total |
+|---|---:|---:|---:|---:|---:|
+| `ExpectedDays.php` | 9 | 0 | 0 | 5 | 14 |
+| `TimesheetLedger.php` | 14 | 13 | 7 | 3 | 37 |
+| **Total** | **23** | **13** | **7** | **8** | **51** |
+
+**What was built (tests only, no application code changed).**
+- One golden case, `GC-ABS-009` (AR-ABS-05): a person with no punches on Tuesday 2026-10-13, read on Friday 2026-10-16, in an organisation whose only other record is dated 2026-10-15, after the day read. The day is not absent. To make the oracle agree, `tests/Accuracy/Oracle/CaseAdapter.php` now counts a peer as attendance in the period only when the peer is `true` or dated on one of the days read; before, any peer of any date counted. Every existing case uses `peer => true` or a peer on the day read, so none moved.
+- 14 new ordinary tests and assertions added to three existing ones, in `tests/Feature/Attendance/TimesheetLedgerTest.php` and `ExpectedDaysTest.php` (the mutation suite collects that directory). Expected values come from the register rule each names, worked by hand before the code ran; none was changed after a run.
+
+**Proof, by hand.** For each of the 28 ids the mutant's own diff from the run's detail output was applied to the application file, only the targeted test run, and the file restored (`git diff -- api/app` is empty). All 28 fail a test.
+
+| Id | File:line | Mutator | Test that failed |
+|---|---|---|---|
+| `6b4dd2fad04187a9` | `ExpectedDays.php:211` | RemoveNullSafeOperator | leaveBetween reads a request whose leave type is not visible as plain paid leave |
+| `00f9e21f701f0e30` | `ExpectedDays.php:213` | IdenticalToNotIdentical | leaveBetween names each covered day once, with whether the type is paid |
+| `e0bf59dd15439a73` | `ExpectedDays.php:213` | BooleanOrToBooleanAnd | the same, and the not-visible type test |
+| `eb4bc4066ac00bb7` | `ExpectedDays.php:213` | RemoveArrayItem | the same |
+| `d88b7b265922d86c` | `ExpectedDays.php:216` | MaxToMin | leaveBetween names each covered day once |
+| `be859acda24eca93` | `TimesheetLedger.php:102` | BooleanOrToBooleanAnd | returns the days and no rows when given no employees |
+| `b34e9c5f7eca5fba` | `TimesheetLedger.php:160` | MinToMax | golden case GC-ABS-009 |
+| `7863caa8089a0f1e` | `TimesheetLedger.php:167` | CoalesceRemoveLeft | a person with no branch beside a person in branch 1 |
+| `eb8eddc5dfae1d38` | `TimesheetLedger.php:167` | IncrementInteger | the same |
+| `c6f1dd9efd161ca5` | `TimesheetLedger.php:173` | BooleanAndToBooleanOr | no overtime day for a record never checked out |
+| `192f4783af3c45e9` | `TimesheetLedger.php:177` | CoalesceRemoveLeft | work on a rotation's rest day is rest day overtime |
+| `bcba67a04662d85a` | `TimesheetLedger.php:254` | NotIdenticalToIdentical | a record that holds no punch is not attended |
+| `ef0c102a1d33f361` | `TimesheetLedger.php:453` | NotIdenticalToIdentical | the same (`check_ok`) |
+| `cc39d06faaf95cfa` | `TimesheetLedger.php:269` | BooleanOrToBooleanAnd | a day that is late and leaves early counts as an early day |
+| `07d7034975df563c` | `TimesheetLedger.php:269` | IncrementInteger | the same |
+| `86270e599af3da42` | `TimesheetLedger.php:276` | FalseToTrue | no punch on a day off is rated late or early |
+| `1a5cebd2fb0a2778` | `TimesheetLedger.php:277` | FalseToTrue | the same |
+| `90d4285c8dba8c60` | `TimesheetLedger.php:356` | DecrementInteger | the minutes short of the schedule, day by day |
+| `a1a7644670d8518a` | `TimesheetLedger.php:356` | IncrementInteger | the same |
+| `b4aebbcf195b37ec` | `TimesheetLedger.php:390` | IncrementInteger | the same |
+| `5fd37721a5fa023e` | `TimesheetLedger.php:359` | DecrementInteger | a shift's scheduled minutes, in the cell and in the total |
+| `0b65329fc94014bb` | `TimesheetLedger.php:359` | IncrementInteger | the same |
+| `ae9ea23ba03bb20e` | `TimesheetLedger.php:364` | RemoveArrayItem | a shift recorded twice is counted once and listed as passed over |
+| `87191b29186a28bb` | `TimesheetLedger.php:378` | DecrementInteger | days employed run from the hire date to the end of the period |
+| `c141e37d29102529` | `TimesheetLedger.php:378` | IncrementInteger | the same |
+| `6533f28ea39c36c6` | `TimesheetLedger.php:406` | CoalesceRemoveLeft | each workday of an approved request is a leave day under its code |
+| `395c7e763f4302f6` | `TimesheetLedger.php:493` | CoalesceRemoveLeft | a missed punch is read before a conflict on the same day |
+| `8b0f1a24b13b8cdb` | `TimesheetLedger.php:494` | SmallerToGreaterOrEqual | the same |
+
+**Three behaviours with no register rule, pinned as they are** (each test carries the comment "Characterisation, no register rule" and what it pins): short minutes, the early count of a late day, and the M code with its ranking against a conflict. They are now Implemented rows in [`ATTENDANCE-RULES.md`](../ATTENDANCE-RULES.md): AR-MIN-11 (short minutes: scheduled less worked, never negative, an absent day in full, per day), AR-STATUS-09 (a late day that also leaves early is counted in both `late_days` and `early_days`, its letter is L) and AR-ABS-09 (the M code and the ranking missed punch, automatic check-out, absence, the rest). Implemented means the code does it and no document states it; none of the three was ruled.
+
+**One Undecided row.** AR-ABS-10: for the month in progress the code counts attendance only up to yesterday, so an organisation whose only record in the period is today's has no absences on the earlier workdays, while AR-ABS-05 says "in the period". It is item 19 of "Waiting for a decision". Guide 12 has its case count (102), the AR-ABS-05 row (GC-ABS-008, GC-ABS-009) and its list of rules with no case updated by hand; the table was not regenerated.
+
+**Not done, by design.** The 23 EQUIVALENT mutants get no test. The three memo mutants could be killed only by a call-count spy on `HolidayService`, which would pin an internal detail. `is_paid` in `leaveBetween()`'s answer is read by no caller; the test pins it, and deleting the key would be the other way to retire three of the mutants. The `ExpectedDays` branch for a request whose leave type is hidden by the tenant scope is reached in a test only through a type of another organisation: a hard delete cascades to the request, and SQLite ignores the foreign key switch inside the test's transaction.
+
+**Runs.** `./scripts/gates.sh accuracy`: 875 passed, 36 skipped (1408 assertions), including GoldenCasesTest and OracleCasesTest for GC-ABS-009 and RegisterConsistencyTest. `tests/Feature/Attendance` and `tests/Unit` together: 811 passed, 3 incomplete (the three known findings of [25ci](#25ci-seven-attendance-gaps-put-into-the-register-as-undecided-and-what-lateness-reads-after-a-shift-or-a-holiday-changes-2026-12-01)), 0 failed. Pint passes on the changed test files; the docs gate passes. The full backend suite and the frontend gates were not run in this worktree.
