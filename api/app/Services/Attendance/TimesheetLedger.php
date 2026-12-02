@@ -547,7 +547,7 @@ final class TimesheetLedger
      *
      * @param  array<string, array<string, mixed>>  $cells
      * @param  array<string, mixed>  $totals
-     * @param  array{buckets: array<string, int>}  $tally
+     * @param  array{buckets: array<string, int>, old_dates?: list<string>}  $tally
      * @param  array<string, array<int, ExpectedDay>>  $kinds  ExpectedDays::between(), day => employee id => kind
      * @param  Collection<string, Collection<int, AttendanceRecord>>  $recordsByDay
      * @param  array<string, true>  $duplicates

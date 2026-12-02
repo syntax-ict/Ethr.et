@@ -17,7 +17,6 @@ use App\Support\TenantTime;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -113,7 +112,7 @@ class EmployeeAttendanceTimelineController extends Controller
                 $worked = $checkIn && $checkOut ? $checkIn->diffInMinutes($checkOut) : null;
                 // From the work date read as a day, the day's own minutes from all its records, the break once.
                 $worked = $this->reading->appliesOn($key)
-                    ? (int) $this->dayMinutes->read($recordsByDate->get($key, collect()), $zone, true, $this->clipBefore($recordsByDate, $key))['worked']
+                    ? (int) $this->dayMinutes->read($recordsByDate->get($key, collect()), $zone, true, $this->clipBefore($recordsByDate->all(), $key))['worked']
                     : $worked;
                 $status = $record->status->value;
 
@@ -185,9 +184,9 @@ class EmployeeAttendanceTimelineController extends Controller
     /**
      * The latest check-out among the records of the work date before $day, when that date is read as a day too (R6, R6b).
      *
-     * @param  Collection<string, Collection<int, AttendanceRecord>>  $byDate
+     * @param  array<array-key, iterable<AttendanceRecord>>  $byDate
      */
-    private function clipBefore($byDate, string $day): ?int
+    private function clipBefore(array $byDate, string $day): ?int
     {
         $before = Carbon::parse($day)->subDay()->toDateString();
         if (! $this->reading->appliesOn($before)) {
@@ -195,7 +194,7 @@ class EmployeeAttendanceTimelineController extends Controller
         }
 
         $latest = null;
-        foreach ($byDate->get($before, collect()) as $record) {
+        foreach ($byDate[$before] ?? [] as $record) {
             if ($record->check_out !== null) {
                 $latest = max($latest ?? 0, $record->check_out->getTimestamp());
             }
