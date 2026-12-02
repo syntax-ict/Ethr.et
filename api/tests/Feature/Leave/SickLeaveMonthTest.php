@@ -11,12 +11,14 @@ use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\PayrollEntry;
+use App\Models\PayrollRule;
 use App\Models\Shift;
 use App\Models\ShiftAssignment;
 use App\Models\Tenant;
 use App\Services\Leave\LeaveYear;
 use App\Services\Leave\SickLeaveTiers;
 use App\Services\Payroll\PayrollEngine;
+use App\Services\Payroll\StatutoryRules;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -347,4 +349,53 @@ it('goes the whole real way: filed, approved and processed through the API, with
         ->and($rows[0]['month_days'])->toBe(26)
         ->and($rows[0]['first_day'])->toStartWith('2027-02-01')
         ->and(LeaveRequest::where('employee_id', $employee->id)->whereNotNull('statutory_tag')->count())->toBe(0);
+});
+
+/*
+ * The Pagume rule and the sick month in one entry (PYR-ALW-07 and LVR-SICK-07): a daily_rate
+ * period that holds the five Pagume days of 2026 (6 to 10 September) for a person with 13 half-pay
+ * sick days in a period whose month is 26. Worked by hand, basic 1,000,000, a fixed non-taxable
+ * allowance of 60,000, September has 30 days:
+ *   Pagume basic   = 1,000,000 x 12 x 5 / 365 = 164,383.56, so 164,384
+ *   other basic    = 1,000,000 x 25 / 30       = 833,333.33, so 833,333   -> period basic 997,717
+ *   sick deduction = 1,000,000 x (13 x 500) / 26,000 = 250,000            -> basic 747,717
+ *   allowance      = 60,000 x 12 x 5 / 365 = 9,863.01 -> 9,863, plus 60,000 x 25 / 30 = 50,000 -> 59,863
+ *   gross          = 747,717 + 59,863 = 807,580
+ */
+it('pays a Pagume period and a sick month of 26 in one entry, and replays it with no difference', function () {
+    [$tenant, $employee] = sickMonthSetup(false);
+    $tenant->update(['settings' => ['pagumen_proration_strategy' => 'daily_rate']]);
+    app(StatutoryRules::class)->forget();
+    PayrollRule::factory()->fixed(60_000)->create(['tenant_id' => $tenant->id, 'name' => 'Transport', 'is_taxable' => false]);
+    $calendar = LeaveType::factory()->create([
+        'tenant_id' => $tenant->id, 'code' => 'sick_cal', 'is_paid' => true, 'follows_art85' => true, 'counts_calendar_days' => true,
+    ]);
+    // 26 full-pay days 6 to 31 August, then 13 half-pay days 1 to 13 September, under a stored month of 26.
+    sickMonthLeave($tenant, $employee, $calendar, '2026-08-06', '2026-08-31', 26);
+    sickMonthLeave($tenant, $employee, $calendar, '2026-09-01', '2026-09-13', 13);
+    DB::table('sick_leave_periods')->insert([
+        'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'first_day' => '2026-08-06', 'calendar_days' => true,
+        'month_days' => 26, 'scheduled_days_28' => null, 'floor' => 22, 'rule' => 'weekly_days', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $finance = createUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+    $engine = app(PayrollEngine::class);
+
+    $run = $engine->process($tenant->id, Carbon::parse('2026-09-01'), Carbon::parse('2026-09-30'), $finance->id)->run;
+    $entry = PayrollEntry::where('payroll_run_id', $run->id)->sole();
+    $steps = collect($entry->calculation_log['steps']);
+
+    expect($entry->calculation_log['version'])->toBe('1.14')
+        ->and($steps->firstWhere('step', 'proration')['prorated_basic_cents'])->toBe(997_717)
+        ->and($steps->firstWhere('step', 'sick_leave')['deduction_cents'])->toBe(250_000)
+        ->and($steps->firstWhere('step', 'sick_leave')['month_days'])->toBe(26)
+        ->and($steps->firstWhere('step', 'allowances')['items'][0]['amount_cents'])->toBe(59_863)
+        ->and($entry->basic_salary_cents)->toBe(747_717)
+        ->and($entry->gross_cents)->toBe(807_580);
+
+    $result = $engine->counterfactual($entry);
+
+    expect($result['due']['gross_cents'])->toBe($result['paid']['gross_cents'])
+        ->and($result['due']['net_cents'])->toBe($result['paid']['net_cents'])
+        ->and($result['due']['basic_cents'])->toBe(747_717)
+        ->and($result['paid']['gross_cents'])->toBe(807_580);
 });

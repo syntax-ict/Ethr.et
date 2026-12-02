@@ -119,14 +119,14 @@ Leave is measured for conformance only: does the leave engine do what [LEAVE-RUL
 
 ### The cases by state
 
-Counted in `api/tests/Accuracy/Leave/cases/` on 2026-11-30 (after the import split, LVR-ACC-10).
+Counted in `api/tests/Accuracy/Leave/cases/` on 2026-12-02, on the tree that merges the sick-month build (counted with `LeaveCases::all()`: a case is Undecided when it says so, waiting when it has `waits_on` and a null `signed`, asserted otherwise).
 
 | State | Cases | What the test does |
 |---|---|---|
-| Asserted | 103 | Compares the engine with the hand value |
-| Waiting for a signature | 27 | Typed now and skipped until HR or counsel sign the expected value. The case carries `waits_on` (an item of the register's "Waiting for a decision" list) and `signed` null. The items are 1, 2, 3, 4, 7, 8 and 20 |
+| Asserted | 154 | Compares the engine with the hand value |
+| Waiting for a signature | 19 | Typed now and skipped until HR or counsel sign the expected value. The case carries `waits_on` (an item of the register's "Waiting for a decision" list) and `signed` null. The items are 2, 3, 8 and 20 (items 1, 4 and 7 were ruled on 2026-12-01) |
 | Undecided | 5 | Skipped, never asserted: GL-ACC-023, GL-REQ-014, GL-CARRY-008, GL-CARRY-009 and GL-RECALL-007 (GL-ACC-019 and GL-ACC-022 left this list when LVR-ACC-10 was decided on 2026-11-30) |
-| Total | 135 | |
+| Total | 178 | |
 
 A case that waits can state what each reading of the question gives (`readings`) and which one the engine follows (`ruling`). A signed case would carry the date, the role and the sign-off row in `signed`; none does.
 
