@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DualCalendarDateInput } from "@/components/shared/dual-calendar-date-input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -316,27 +317,23 @@ export function LifecycleTab({
               <Label id="transition_status_label">
                 {t("employee.lifecycle.new_status", "New Status")} *
               </Label>
-              <div
-                role="radiogroup"
+              <RadioGroup
+                variant="segmented"
                 aria-labelledby="transition_status_label"
                 aria-invalid={errors.to_status ? true : undefined}
-                className="mt-2 grid gap-2 sm:grid-cols-2"
+                value={selectedStatus ?? ""}
+                onValueChange={(next) => {
+                  const status = allowed.find((s) => s === next);
+                  if (status)
+                    setValue("to_status", status, { shouldValidate: true });
+                }}
+                className="mt-2 grid min-h-0 w-full items-stretch justify-stretch gap-2 rounded-none bg-transparent p-0 text-foreground sm:grid-cols-2"
               >
                 {allowed.map((status) => (
-                  <button
+                  <RadioGroupItem
                     key={status}
-                    type="button"
-                    role="radio"
-                    aria-checked={selectedStatus === status}
-                    onClick={() =>
-                      setValue("to_status", status, { shouldValidate: true })
-                    }
-                    className={cn(
-                      "flex items-center gap-2 rounded-lg border-2 p-3 text-left transition-colors",
-                      selectedStatus === status
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50",
-                    )}
+                    value={status}
+                    className="justify-start gap-2 whitespace-normal rounded-lg border-2 border-border p-3 text-left hover:border-primary/50 data-[state=checked]:border-primary data-[state=checked]:bg-primary/5 data-[state=checked]:shadow-none"
                   >
                     <div
                       className={cn(
@@ -347,9 +344,9 @@ export function LifecycleTab({
                     <span className="text-sm font-medium">
                       {STATUS_LABEL[status]}
                     </span>
-                  </button>
+                  </RadioGroupItem>
                 ))}
-              </div>
+              </RadioGroup>
               {errors.to_status?.message && (
                 <p
                   role="alert"
