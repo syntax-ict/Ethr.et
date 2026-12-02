@@ -992,6 +992,7 @@ return array(
     'App\\Services\\Analytics\\TrendForecaster' => $baseDir . '/app/Services/Analytics/TrendForecaster.php',
     'App\\Services\\Approval\\ApprovalEngine' => $baseDir . '/app/Services/Approval/ApprovalEngine.php',
     'App\\Services\\Approval\\DecidableApprovals' => $baseDir . '/app/Services/Approval/DecidableApprovals.php',
+    'App\\Services\\Attendance\\AbsenceWindow' => $baseDir . '/app/Services/Attendance/AbsenceWindow.php',
     'App\\Services\\Attendance\\AttendanceBaseline' => $baseDir . '/app/Services/Attendance/AttendanceBaseline.php',
     'App\\Services\\Attendance\\AttendanceEngine' => $baseDir . '/app/Services/Attendance/AttendanceEngine.php',
     'App\\Services\\Attendance\\AttendanceHealth' => $baseDir . '/app/Services/Attendance/AttendanceHealth.php',

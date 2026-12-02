@@ -35,8 +35,9 @@ use Illuminate\Support\Collection;
  * - the shift and its scheduled minutes: `ShiftMatcher`, `Shift`;
  * - late and early minutes: `AttendanceEngine`, the code that rated the punch;
  * - overtime by rate: `PeriodOvertime`, the arithmetic payroll pays from;
- * - an absence: a workday with no attended record, up to yesterday, in an
- *   organisation that records attendance at all (`PayrollEngine`'s own guard);
+ * - an absence: a workday with no attended record inside `AbsenceWindow`
+ *   (AR-ABS-10 and AR-ABS-11: a day already over, in an organisation that
+ *   records attendance, not before its attendance start date);
  * - what is still to fix: `AttendanceReconciliation`;
  * - a day already paid: `PayrollPeriodLock`.
  *
@@ -106,8 +107,6 @@ final class TimesheetLedger
         $tenantId = $first->tenant_id;
         $tenant = app(CurrentTenant::class)->tenantFor($tenantId);
         $zone = TenantTime::zone($tenant);
-        $today = TenantTime::today($tenant)->format('Y-m-d');
-        $yesterday = TenantTime::today($tenant)->subDay()->format('Y-m-d');
         $fromDay = $from->format('Y-m-d');
         $toDay = $to->format('Y-m-d');
         $ids = $employees->pluck('id')->all();
@@ -154,10 +153,8 @@ final class TimesheetLedger
 
         $exceptions = $this->exceptionsByEmployee($tenant, $from, $to);
 
-        // An organisation that recorded no attendance in the period is not
-        // using attendance, and every workday would read as absent.
-        $absenceCountable = $fromDay <= $yesterday
-            && $this->payroll->attendanceInUse($tenantId, $fromDay, min($toDay, $yesterday));
+        // AR-ABS-10 and AR-ABS-11: the days a missing record reads as absent.
+        $window = app(AbsenceWindow::class)->for($tenantId, $from, $to);
 
         $holidaysByBranch = [];
         $result = [];
@@ -202,7 +199,7 @@ final class TimesheetLedger
                     isset($closed[$id][$day]),
                     $exceptions[$employee->public_id][$day] ?? null,
                     $zone,
-                    $day <= $yesterday && $absenceCountable,
+                    AbsenceWindow::contains($window, $day),
                 );
             }
 

@@ -1654,6 +1654,7 @@ class ComposerStaticInit4084be8d735b2ecc40754476bcec958c
         'App\\Services\\Analytics\\TrendForecaster' => __DIR__ . '/../..' . '/app/Services/Analytics/TrendForecaster.php',
         'App\\Services\\Approval\\ApprovalEngine' => __DIR__ . '/../..' . '/app/Services/Approval/ApprovalEngine.php',
         'App\\Services\\Approval\\DecidableApprovals' => __DIR__ . '/../..' . '/app/Services/Approval/DecidableApprovals.php',
+        'App\\Services\\Attendance\\AbsenceWindow' => __DIR__ . '/../..' . '/app/Services/Attendance/AbsenceWindow.php',
         'App\\Services\\Attendance\\AttendanceBaseline' => __DIR__ . '/../..' . '/app/Services/Attendance/AttendanceBaseline.php',
         'App\\Services\\Attendance\\AttendanceEngine' => __DIR__ . '/../..' . '/app/Services/Attendance/AttendanceEngine.php',
         'App\\Services\\Attendance\\AttendanceHealth' => __DIR__ . '/../..' . '/app/Services/Attendance/AttendanceHealth.php',
