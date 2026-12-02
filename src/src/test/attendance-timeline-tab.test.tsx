@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -62,6 +62,151 @@ function renderTab() {
     wrapper: Wrapper,
   });
 }
+
+/**
+ * Ten days from Wednesday 7 Jan 2026: two blank cells pad the first week
+ * column. The statuses cover a translated one, a raw-code one and a rest day.
+ */
+function buildLongTimeline() {
+  const base = buildTimeline();
+  const statuses = [
+    "present",
+    "absent",
+    "late",
+    "half_day",
+    "weekend",
+    "weekend",
+    "present",
+    "present",
+    "on_leave",
+    "present",
+  ];
+  return {
+    ...base,
+    range: { from: "2026-01-07", to: "2026-01-16" },
+    days: statuses.map((status, i) => ({
+      date: `2026-01-${String(7 + i).padStart(2, "0")}`,
+      status,
+      check_in: null,
+      check_out: null,
+      worked_minutes: null,
+      source: null,
+      late_minutes: null,
+      is_weekend: status === "weekend",
+    })),
+  };
+}
+
+async function renderLongGrid() {
+  server.use(
+    http.get(TIMELINE_URL, () => HttpResponse.json(buildLongTimeline())),
+  );
+  renderTab();
+  const grid = await screen.findByRole("group", {
+    name: "Attendance Timeline",
+  });
+  return { grid, days: within(grid).getAllByRole("button") };
+}
+
+describe("<AttendanceTimelineTab> heat map", () => {
+  it("names the two range inputs", async () => {
+    await renderLongGrid();
+
+    expect(screen.getByLabelText("From")).toBeInTheDocument();
+    expect(screen.getByLabelText("To")).toBeInTheDocument();
+  });
+
+  it("names each day by its date and the status words the legend uses", async () => {
+    const { days } = await renderLongGrid();
+
+    expect(days).toHaveLength(10);
+    expect(
+      screen.getByRole("button", { name: "07 Jan 2026: Present" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "08 Jan 2026: Absent" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "15 Jan 2026: On leave" }),
+    ).toBeInTheDocument();
+    // No translated label for it: the code, without its underscore.
+    expect(
+      screen.getByRole("button", { name: "10 Jan 2026: half day" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves padding cells out of the buttons and out of the accessibility tree", async () => {
+    const { grid, days } = await renderLongGrid();
+
+    // Two cells before Wednesday, and two after the 16th (a Friday).
+    const padding = grid.querySelectorAll("span[aria-hidden='true']");
+    expect(padding).toHaveLength(2 + 2);
+    for (const cell of Array.from(padding)) {
+      expect(cell.tagName).toBe("SPAN");
+      expect(days).not.toContain(cell);
+    }
+  });
+
+  it("marks the selected day with aria-pressed", async () => {
+    const user = userEvent.setup();
+    const { days } = await renderLongGrid();
+    for (const day of days)
+      expect(day).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(screen.getByRole("button", { name: /^08 Jan 2026/ }));
+
+    expect(
+      screen.getByRole("button", { name: /^08 Jan 2026/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: /^07 Jan 2026/ }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("is one tab stop: the last day with data, then the selected day", async () => {
+    const user = userEvent.setup();
+    const { days } = await renderLongGrid();
+    const stops = () => days.filter((d) => d.tabIndex === 0);
+
+    expect(stops()).toHaveLength(1);
+    expect(stops()[0]).toHaveAccessibleName(/^16 Jan 2026/);
+
+    await user.click(screen.getByRole("button", { name: /^09 Jan 2026/ }));
+    expect(stops()).toHaveLength(1);
+    expect(stops()[0]).toHaveAccessibleName(/^09 Jan 2026/);
+  });
+
+  it("moves between days with the arrow keys, following the week columns", async () => {
+    const user = userEvent.setup();
+    await renderLongGrid();
+    await user.click(screen.getByRole("button", { name: /^09 Jan 2026/ }));
+
+    // Down is the next day in the column, Right the same weekday a week on.
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("button", { name: /^10 Jan 2026/ })).toHaveFocus();
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("button", { name: /^09 Jan 2026/ })).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("button", { name: /^16 Jan 2026/ })).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("button", { name: /^09 Jan 2026/ })).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(screen.getByRole("button", { name: /^16 Jan 2026/ })).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(screen.getByRole("button", { name: /^07 Jan 2026/ })).toHaveFocus();
+    // Off the edge: stays put.
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("button", { name: /^07 Jan 2026/ })).toHaveFocus();
+
+    const stops = within(
+      screen.getByRole("group", { name: "Attendance Timeline" }),
+    )
+      .getAllByRole("button")
+      .filter((d) => d.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toHaveFocus();
+  });
+});
 
 describe("<AttendanceTimelineTab>", () => {
   it("asks for the selected range and shows its totals", async () => {

@@ -80,6 +80,14 @@ describe("<RetirementTab>", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the review note field, which has a placeholder and no visible label", async () => {
+    server.use(http.get(CASES_URL, () => HttpResponse.json([buildCase()])));
+    renderTab();
+
+    const note = await screen.findByLabelText("Add a review note...");
+    expect(note.tagName).toBe("INPUT");
+  });
+
   it("hides the initiate action for a user without manage permission", async () => {
     canManage = false;
     server.use(http.get(CASES_URL, () => HttpResponse.json([])));
