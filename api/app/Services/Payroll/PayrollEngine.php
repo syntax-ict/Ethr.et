@@ -1100,8 +1100,13 @@ final class PayrollEngine
             ]
             : null;
 
+        // An entry is replayed with the fixed-allowance rule of its own log
+        // version, on both sides: below 1.13, or with no readable version, a
+        // fixed allowance has no Pagume step (PYR-ALW-07).
+        $storedVersion = $log['version'] ?? null;
+        $fixedFollowsPagume = is_string($storedVersion) && version_compare($storedVersion, '1.13', '>=');
         $compute = fn (Employee $who, ?int $salary): ?array => $this->computeEntry(
-            $who, $start, $end, $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules, $salary, $deductions,
+            $who, $start, $end, $pagumenStrategy, $pagume, $fiscalYearStartMonth, $pensionRule, $taxBasis, $rules, $salary, $deductions, $fixedFollowsPagume,
         );
         $summary = fn (?array $a, ?string $leaving, ?int $salary): array => [
             'gross_cents' => (int) ($a['gross_cents'] ?? 0),
@@ -1226,7 +1231,9 @@ final class PayrollEngine
      * counterfactual() alone: a figure to pay instead of the one in force.
      * `$deductionOverride` (loan_cents, cost_sharing_rate, cost_sharing_outstanding_cents)
      * likewise replaces today's loans and cost-sharing obligation with what
-     * an entry's log says the month deducted.
+     * an entry's log says the month deducted. `$fixedFollowsPagume` is false
+     * only when counterfactual() replays an entry calculated before log 1.13,
+     * which paid a fixed allowance without the Pagume step (PYR-ALW-07).
      *
      * @param  array<string, mixed>  $taxBasis
      * @param  array{days: int, ethiopian_year: int|null, pagume_length: int|null}  $pagume
@@ -1244,6 +1251,7 @@ final class PayrollEngine
         StatutoryRuleSet $rules,
         ?int $salaryOverride = null,
         ?array $deductionOverride = null,
+        bool $fixedFollowsPagume = true,
     ): ?array {
         $workingDaysPerMonth = $rules->int('payroll.working_days_per_month');
         $hoursPerDay = $rules->int('payroll.hours_per_day');
@@ -1514,7 +1522,7 @@ final class PayrollEngine
             'overlapping_records_skipped' => $overlappingSkipped,
         ];
 
-        $allowanceResult = $this->allowanceService->resolve($employee, $proratedBasic, $workedDays, $totalPeriodDays, $pagumeDaysInPeriod, $pagumenApplied);
+        $allowanceResult = $this->allowanceService->resolve($employee, $proratedBasic, $workedDays, $totalPeriodDays, $pagumeDaysInPeriod, $pagumenApplied && $fixedFollowsPagume);
         $allowances = $allowanceResult['items'];
         $totalAllowances = $allowanceResult['total_cents'];
         $nonTaxableAllowances = $allowanceResult['non_taxable_cents'];
@@ -1525,7 +1533,7 @@ final class PayrollEngine
             // whether it did (PYR-ALW-07). An entry before 1.13 has neither
             // and paid a fixed allowance without the Pagume step.
             'pagume_days' => $pagumeDaysInPeriod,
-            'fixed_follow_pagume' => $pagumenApplied,
+            'fixed_follow_pagume' => $pagumenApplied && $fixedFollowsPagume,
             'items' => $allowances,
             'total_allowances_cents' => $totalAllowances,
             'taxable_allowances_cents' => $allowanceResult['taxable_cents'],

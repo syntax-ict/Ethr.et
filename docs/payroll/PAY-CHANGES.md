@@ -33,11 +33,15 @@ by hand from the law and do not move at all.
   `fixed_follow_pagume` (whether a fixed allowance followed the Pagume rule). The
   items are unchanged. An entry calculated before 1.13 has neither field and paid a
   fixed allowance without the Pagume step; its stored payslip is not changed.
-- The pay-difference replay (`counterfactual()`) works both sides out with today's
-  code, so a pay difference on a Pagume entry calculated before 1.13 is a difference
-  of the person's pay and not of this change. What the replay reports as paid may
-  then differ from the stored payslip for that entry. The production count of such
-  entries is owed before deploy (BASELINE 25cs). Two production counts must both be 0 before this deploys: entries whose log has `pagumen_proration.applied` true in an organisation with an active fixed allowance rule, and runs that are Pagume-only under `full_month` and not approved. If the first is not 0, the paid side of a pay difference for such an entry will not match its payslip until an old-formula branch is built.
+- The pay-difference replay (`counterfactual()`) uses the fixed-allowance rule of the
+  entry's own log version, on both sides: an entry calculated before 1.13, or with no
+  readable version, is replayed without the Pagume step, so what it reports as paid
+  equals the stored payslip and the difference isolates the input that changed; an
+  entry at 1.13 or later is replayed with it. A preview, a run and a reprocess always
+  use it. No production count is a precondition of this deploy: the first (entries
+  paid by a fixed allowance in a Pagume period) is not needed because of this, and
+  the second (runs that are Pagume-only under `full_month` and not approved) is not
+  needed because approval of such a run is refused. Neither count was run.
 - `PreApprovalChecks::pagumeGap()` adds `pagume_gap` to the run register; it blocks
   nothing and changes no pay.
 
