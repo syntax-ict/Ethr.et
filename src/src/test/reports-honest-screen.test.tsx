@@ -94,16 +94,17 @@ describe("Reports builder, an out-of-date preview", () => {
       name: /Save as Template/,
     });
     expect(save).toBeEnabled();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    // Two statuses can be on the page: the run's own hidden line, and the
+    // stale-preview notice, which is the one asked about here.
+    const stale = /The settings have changed since this preview/;
+    expect(screen.queryByText(stale)).not.toBeInTheDocument();
 
     // A filter with a value changes what would be saved.
     await user.click(screen.getByRole("button", { name: "Add filter" }));
     await user.click(screen.getByRole("combobox", { name: /value: status/i }));
     await user.click(await screen.findByRole("option", { name: "Confirmed" }));
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "The settings have changed since this preview",
-    );
+    expect(screen.getByText(stale).closest("[role='status']")).not.toBeNull();
     expect(
       screen.getByRole("button", { name: /Save as Template/ }),
     ).toBeDisabled();
@@ -115,8 +116,33 @@ describe("Reports builder, an out-of-date preview", () => {
         screen.getByRole("button", { name: /Save as Template/ }),
       ).toBeEnabled(),
     );
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByText(stale)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Download CSV/ })).toBeEnabled();
+  });
+
+  it("announces a finished run as a line that was on the page before it", async () => {
+    server.use(
+      http.get("*/api/v1/reports/sources", () => HttpResponse.json(SOURCES)),
+      http.post("*/api/v1/reports/generate", () =>
+        HttpResponse.json(result({ source: "employees", total: 7 })),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<BuilderTab />, { wrapper: Wrap });
+
+    const run = await screen.findByRole("button", { name: /Run Preview/ });
+    const region = document.querySelector<HTMLElement>(
+      'p.sr-only[role="status"]',
+    );
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+
+    await user.click(run);
+
+    await waitFor(() =>
+      expect(region).toHaveTextContent("Generated 7 records"),
+    );
+    expect(document.querySelector('p.sr-only[role="status"]')).toBe(region);
   });
 });
 

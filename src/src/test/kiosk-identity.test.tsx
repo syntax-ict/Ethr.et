@@ -87,6 +87,77 @@ describe("who a punch went to", () => {
   });
 });
 
+/**
+ * A screen reader announces text that changes inside a live region already on
+ * the page, not a region that arrives together with its text. The result card
+ * and the refusal are mounted together with theirs, so two hidden regions stay
+ * mounted and carry one short line per punch.
+ */
+describe("what a punch announces", () => {
+  const hidden = (role: "status" | "alert") =>
+    document.querySelector<HTMLElement>(`p.sr-only[role="${role}"]`);
+
+  it("says who punched, in or out, and the time, once, and goes quiet when the result clears", async () => {
+    server.use(
+      http.post("*/kiosk/check-in", () =>
+        HttpResponse.json(
+          {
+            punch: "check_in",
+            check_in: "2026-11-01T05:30:00Z",
+            was_duplicate: false,
+            employee_name: "Abebe Kebede",
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    render(<KioskPage />);
+    await screen.findByRole("textbox", { name: /employee code/i });
+    const region = hidden("status");
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /employee code/i }),
+      "EMP-0001",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^record$/i }));
+
+    await waitFor(() =>
+      expect(region).toHaveTextContent(/^Welcome, Abebe Kebede\. Recorded at /),
+    );
+    // The same node, so the change was text arriving in a mounted region.
+    expect(hidden("status")).toBe(region);
+
+    // The auto-reset empties it; nothing new is announced.
+    await waitFor(() => expect(region).toBeEmptyDOMElement(), {
+      timeout: 7000,
+    });
+  }, 15000);
+
+  it("announces a refused punch as an alert that was already on the page", async () => {
+    server.use(
+      http.post("*/kiosk/check-in", () =>
+        HttpResponse.json({ detail: "Employee not found" }, { status: 404 }),
+      ),
+    );
+    render(<KioskPage />);
+    await screen.findByRole("textbox", { name: /employee code/i });
+    const region = hidden("alert");
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /employee code/i }),
+      "NOPE",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^record$/i }));
+
+    await waitFor(() => expect(region).toHaveTextContent(/\S/));
+    expect(hidden("alert")).toBe(region);
+  });
+});
+
 describe("self-service at the kiosk", () => {
   it("shows a person their week and leave after their code and PIN, and signs them out on Done", async () => {
     let ended = false;

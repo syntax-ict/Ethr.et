@@ -500,9 +500,13 @@ export default function KioskPage() {
                 autoFocus
               />
             </div>
-            {setupError && (
-              <p className="text-sm text-destructive">{t(setupError)}</p>
-            )}
+            {/* Stays mounted, so the message is text arriving in an alert;
+                `empty:m-0` keeps the empty one from adding a gap. */}
+            <div role="alert" className="empty:m-0">
+              {setupError && (
+                <p className="text-sm text-destructive">{t(setupError)}</p>
+              )}
+            </div>
             <Button
               onClick={() => authenticateToken(setupToken)}
               className="w-full"
@@ -544,11 +548,13 @@ export default function KioskPage() {
               className="text-center text-2xl tracking-[0.5em] font-mono"
               autoFocus
             />
-            {lockError && (
-              <p className="text-sm text-destructive text-center">
-                {lockError}
-              </p>
-            )}
+            <div role="alert" className="empty:m-0">
+              {lockError && (
+                <p className="text-sm text-destructive text-center">
+                  {lockError}
+                </p>
+              )}
+            </div>
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -659,6 +665,30 @@ export default function KioskPage() {
           </div>
         </div>
       </header>
+
+      {/* What a screen reader hears, once per punch. Both regions stay mounted
+          so the result is text arriving in a live region; the card below is
+          mounted together with its text and would not be announced. The time
+          is the one the server recorded, never the ticking clock, or the line
+          would change every second and be read again. The auto-reset empties
+          both, which announces nothing. */}
+      <p role="status" className="sr-only">
+        {mode === "success"
+          ? recordedAt
+            ? `${message}. ${t("kiosk_page.recorded_at", undefined, {
+                time: formatClockTime(
+                  recordedAt,
+                  DEFAULT_TIMEZONE,
+                  clock,
+                  locale,
+                ),
+              })}`
+            : message
+          : ""}
+      </p>
+      <p role="alert" className="sr-only">
+        {mode === "error" ? message : ""}
+      </p>
 
       {/* Main */}
       <main className="flex-1 flex flex-col items-center justify-center gap-8 p-6 md:flex-row">

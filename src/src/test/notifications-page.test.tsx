@@ -100,14 +100,52 @@ describe("notifications page", () => {
 
     await user.click(screen.getByRole("button", { name: "Unread" }));
     await waitFor(() => expect(window.location.search).toBe("?read=unread"));
-    expect(
-      await screen.findByText("No unread notifications"),
-    ).toBeInTheDocument();
+    // Shown, and spoken by the status line that was already on the page.
+    expect((await screen.findAllByText("No unread notifications")).length).toBe(
+      2,
+    );
     expect(asked.some((q) => q.includes("filter%5Bread%5D=false"))).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "All" }));
     await waitFor(() => expect(window.location.search).toBe(""));
     await screen.findByText("Notification n1");
+  });
+
+  it("announces an empty filter in a status line that was on the page before it", async () => {
+    server.use(
+      http.get("*/api/v1/notifications", ({ request }) => {
+        const unreadOnly =
+          new URL(request.url).searchParams.get("filter[read]") === "false";
+        return HttpResponse.json({
+          data: unreadOnly ? [] : [notification("n1", false)],
+          meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+          links: { first: null, last: null, prev: null, next: null },
+        });
+      }),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <NotificationsPage />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+
+    await screen.findByText("Notification n1");
+    const region = document.querySelector<HTMLElement>(
+      'p.sr-only[role="status"]',
+    );
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+
+    await user.click(screen.getByRole("button", { name: "Unread" }));
+
+    await waitFor(() =>
+      expect(region).toHaveTextContent("No unread notifications"),
+    );
+    expect(document.querySelector('p.sr-only[role="status"]')).toBe(region);
   });
 
   it("opens on the unread list when the address says so", async () => {
