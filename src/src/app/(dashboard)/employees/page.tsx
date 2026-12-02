@@ -63,7 +63,11 @@ import { employeeTemplateText } from "@/features/employees/components/import-col
 import { MAX_PEOPLE } from "@/features/onboarding/v2/parse-people";
 import { saveBlob, saveCsv } from "@/lib/utils/csv-export";
 import { XLSX_MIME } from "@/features/onboarding/v2/xlsx-grid";
-import { branchesApi, departmentsApi } from "@/features/organization/api";
+import {
+  branchesApi,
+  departmentsApi,
+  positionsApi,
+} from "@/features/organization/api";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
 import { useQueryPage } from "@/lib/hooks/useQueryPage";
 import { usePermissions } from "@/lib/hooks/usePermissions";
@@ -83,6 +87,7 @@ interface EmployeesViewState {
   status?: string;
   department?: string;
   branch?: string;
+  position?: string;
 }
 
 /** `EmployeeStatus`, in the order a person moves through them. */
@@ -116,6 +121,7 @@ const FILTER_DEFAULTS = {
   status: "all",
   department: "all",
   branch: "all",
+  position: "all",
   review: "",
   missing: "",
   sort: "name",
@@ -170,6 +176,16 @@ export default function EmployeesPage() {
   const missing = filters.values.missing;
   const { data: departments } = departmentsApi.useList();
   const { data: branches } = branchesApi.useList();
+  const { data: positions } = positionsApi.useList();
+  // A position the address names that the organisation does not have (a
+  // stale link, a deleted position) is "all", for the request and the
+  // dropdown alike. Until the list has loaded the address is taken as it is.
+  const position =
+    filters.values.position !== "all" &&
+    positions?.data &&
+    !positions.data.some((p) => p.public_id === filters.values.position)
+      ? "all"
+      : filters.values.position;
 
   /** Any change of search, filter or sort starts again at page 1. */
   function setFilters(patch: Partial<typeof FILTER_DEFAULTS>) {
@@ -194,6 +210,7 @@ export default function EmployeesPage() {
     status,
     department,
     branch,
+    position,
     reviewOnly,
     missing,
   ]);
@@ -216,7 +233,8 @@ export default function EmployeesPage() {
     missing !== "" ||
     status !== "all" ||
     department !== "all" ||
-    branch !== "all";
+    branch !== "all" ||
+    position !== "all";
 
   const listFilters = {
     nationalityReview: reviewOnly,
@@ -225,6 +243,7 @@ export default function EmployeesPage() {
     archived: archivedView || undefined,
     departmentId: department === "all" ? undefined : department,
     branchId: branch === "all" ? undefined : branch,
+    positionId: position === "all" ? undefined : position,
   };
 
   function applyView(state: EmployeesViewState) {
@@ -234,6 +253,7 @@ export default function EmployeesPage() {
       status: state.status ?? "all",
       department: state.department ?? "all",
       branch: state.branch ?? "all",
+      position: state.position ?? "all",
     });
     setColumnVisibility(state.columnVisibility);
   }
@@ -548,6 +568,14 @@ export default function EmployeesPage() {
                   : (branches?.data?.find((b) => b.public_id === branch)
                       ?.name ?? ""),
             },
+            {
+              label: t("common.position", "Position"),
+              value:
+                position === "all"
+                  ? ""
+                  : (positions?.data?.find((p) => p.public_id === position)
+                      ?.title ?? ""),
+            },
           ]}
         />
 
@@ -682,6 +710,27 @@ export default function EmployeesPage() {
               ))}
             </SelectContent>
           </Select>
+          <Select
+            value={position}
+            onValueChange={(v) => setFilters({ position: v })}
+          >
+            <SelectTrigger
+              className="w-full sm:w-48"
+              aria-label={t("common.position", "Position")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {t("employees.filter_all_positions", "All positions")}
+              </SelectItem>
+              {positions?.data?.map((p) => (
+                <SelectItem key={p.public_id} value={p.public_id}>
+                  {p.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </FilterBar>
 
         <DataTable
@@ -725,6 +774,7 @@ export default function EmployeesPage() {
                   status,
                   department,
                   branch,
+                  position,
                 })
               }
               onDelete={removeView}

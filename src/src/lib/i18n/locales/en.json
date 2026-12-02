@@ -3175,6 +3175,7 @@
   "employees.exported": "Exported :count employees",
   "employees.filter_all_branches": "All branches",
   "employees.filter_all_departments": "All departments",
+  "employees.filter_all_positions": "All positions",
   "employees.filter_all_statuses": "All statuses",
   "employees.filter_archived": "Archived",
   "employees.missing.bank": "bank account",

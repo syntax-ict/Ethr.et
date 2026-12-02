@@ -3175,6 +3175,7 @@
   "employees.exported": "Hojjettoonni :count baafamaniiru",
   "employees.filter_all_branches": "Dameewwan hunda",
   "employees.filter_all_departments": "Muummeewwan hunda",
+  "employees.filter_all_positions": "Gitoota hojii hunda",
   "employees.filter_all_statuses": "Haalota hunda",
   "employees.filter_archived": "Kuufaman",
   "employees.missing.bank": "herrega baankii",

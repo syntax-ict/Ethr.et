@@ -3175,6 +3175,7 @@
   "employees.exported": ":count ሰራተኞች ወጪ ተደርገዋል",
   "employees.filter_all_branches": "ሁሉም ቅርንጫፎች",
   "employees.filter_all_departments": "ሁሉም ክፍሎች",
+  "employees.filter_all_positions": "ሁሉም የስራ መደቦች",
   "employees.filter_all_statuses": "ሁሉም ሁኔታዎች",
   "employees.filter_archived": "ወደ ማህደር የተወሰዱ",
   "employees.missing.bank": "የባንክ ሒሳብ",
