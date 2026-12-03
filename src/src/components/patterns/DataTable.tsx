@@ -1,6 +1,12 @@
 "use client";
 
-import { Fragment, type ReactNode, useMemo, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  isValidElement,
+  useMemo,
+  useState,
+} from "react";
 import { buildCsv, saveCsv } from "@/lib/utils/csv-export";
 import {
   type ColumnDef,
@@ -62,6 +68,8 @@ export interface DataTableColumnMeta {
   /** Keep this column visible while the table scrolls horizontally */
   pinned?: "left" | "right";
   className?: string;
+  /** The name the Columns menu shows when `header` is not a plain string */
+  label?: string;
 }
 
 declare module "@tanstack/react-table" {
@@ -151,12 +159,30 @@ function hideBelowClass(
   return hideBelow ? HIDE_BELOW[hideBelow] : undefined;
 }
 
+/**
+ * The empty state's own title, for the hidden status line. A string, or an
+ * element carrying a string `title` prop (as `EmptyState` does); any other
+ * node cannot be read, so it is not announced.
+ */
+function emptyTitleText(node: ReactNode): string {
+  if (typeof node === "string") return node;
+  if (isValidElement<{ title?: unknown }>(node)) {
+    const title = node.props.title;
+    if (typeof title === "string") return title;
+  }
+  return "";
+}
+
 function pinnedClass(pinned?: "left" | "right"): string | undefined {
   if (!pinned) return undefined;
   return cn(
     "sticky z-10 bg-background",
     pinned === "left" ? "left-0" : "right-0",
   );
+}
+
+function subRowId(tableId: string, rowId: string): string {
+  return `${tableId}-subrow-${rowId}`.replace(/\s+/g, "-");
 }
 
 export function DataTable<TData>({
@@ -218,16 +244,14 @@ export function DataTable<TData>({
               type="button"
               className="flex h-5 w-5 items-center justify-center rounded hover:bg-muted"
               onClick={row.getToggleExpandedHandler()}
-              aria-label={
-                row.getIsExpanded()
-                  ? t("table.collapse_row", "Collapse row")
-                  : t("table.expand_row", "Expand row")
-              }
+              aria-label={t("table.expand_row", "Expand row")}
+              aria-expanded={row.getIsExpanded()}
+              aria-controls={subRowId(tableId, row.id)}
             >
               {row.getIsExpanded() ? (
-                <ChevronDown className="h-3.5 w-3.5" />
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
               )}
             </button>
           ) : null,
@@ -268,7 +292,7 @@ export function DataTable<TData>({
       cols = [selectColumn, ...cols];
     }
     return cols;
-  }, [columns, selectable, renderSubRow, t]);
+  }, [columns, selectable, renderSubRow, t, tableId]);
 
   const table = useReactTable({
     data,
@@ -323,7 +347,10 @@ export function DataTable<TData>({
 
   if (isError) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-border/60 py-16 text-center">
+      <div
+        role="alert"
+        className="flex flex-col items-center justify-center rounded-xl border border-border/60 py-16 text-center"
+      >
         <p className="text-sm font-medium text-foreground">
           {t("table.error_loading", "Something went wrong loading this data.")}
         </p>
@@ -341,28 +368,38 @@ export function DataTable<TData>({
     );
   }
 
-  if (!isLoading && data.length === 0) {
-    const empty = emptyState ?? (
-      <EmptyState
-        icon={Inbox}
-        title={t("common.no_results", "No results found")}
-      />
-    );
+  const isEmpty = !isLoading && data.length === 0;
+  const emptyContent = emptyState ?? (
+    <EmptyState
+      icon={Inbox}
+      title={t("common.no_results", "No results found")}
+    />
+  );
+  // Mounted in both branches below, as the first child, so it is the same
+  // node when a filter change empties the table and a screen reader hears it.
+  const emptyStatus = (
+    <p role="status" className="sr-only">
+      {isEmpty ? emptyTitleText(emptyContent) : ""}
+    </p>
+  );
 
-    if (!toolbarStart) return empty;
-
+  if (isEmpty) {
     return (
-      <div className={cn("space-y-3", className)}>
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          {toolbarStart}
-        </div>
-        {empty}
+      <div className={cn(toolbarStart && "space-y-3", className)}>
+        {emptyStatus}
+        {toolbarStart && (
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            {toolbarStart}
+          </div>
+        )}
+        {emptyContent}
       </div>
     );
   }
 
   return (
     <div className={cn("space-y-3", className)}>
+      {emptyStatus}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           {selectable && selectedIds.length > 0
@@ -394,9 +431,10 @@ export function DataTable<TData>({
                   onCheckedChange={(value) => column.toggleVisibility(!!value)}
                   onSelect={(e) => e.preventDefault()}
                 >
-                  {typeof column.columnDef.header === "string"
-                    ? column.columnDef.header
-                    : column.id}
+                  {columnMeta(column.columnDef).label ??
+                    (typeof column.columnDef.header === "string"
+                      ? column.columnDef.header
+                      : column.id)}
                 </DropdownMenuCheckboxItem>
               ))}
           </DropdownMenuContent>
@@ -404,6 +442,11 @@ export function DataTable<TData>({
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+        {isLoading && (
+          <div role="status">
+            <span className="sr-only">{t("common.loading", "Loading...")}</span>
+          </div>
+        )}
         <Table>
           <TableHeader className="sticky top-0 z-10 bg-muted/40">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -415,6 +458,15 @@ export function DataTable<TData>({
                   return (
                     <TableHead
                       key={header.id}
+                      aria-sort={
+                        canSort
+                          ? sortDir === "asc"
+                            ? "ascending"
+                            : sortDir === "desc"
+                              ? "descending"
+                              : "none"
+                          : undefined
+                      }
                       className={cn(
                         hideBelowClass(cm.hideBelow),
                         pinnedClass(cm.pinned),
@@ -432,11 +484,14 @@ export function DataTable<TData>({
                             header.getContext(),
                           )}
                           {sortDir === "asc" ? (
-                            <ArrowUp className="h-3 w-3" />
+                            <ArrowUp className="h-3 w-3" aria-hidden="true" />
                           ) : sortDir === "desc" ? (
-                            <ArrowDown className="h-3 w-3" />
+                            <ArrowDown className="h-3 w-3" aria-hidden="true" />
                           ) : (
-                            <ArrowUpDown className="h-3 w-3 opacity-40" />
+                            <ArrowUpDown
+                              className="h-3 w-3 opacity-40"
+                              aria-hidden="true"
+                            />
                           )}
                         </button>
                       ) : (
@@ -490,7 +545,10 @@ export function DataTable<TData>({
                       })}
                     </TableRow>
                     {renderSubRow && row.getIsExpanded() && (
-                      <TableRow className="hover:bg-transparent">
+                      <TableRow
+                        id={subRowId(tableId, row.id)}
+                        className="hover:bg-transparent"
+                      >
                         <TableCell colSpan={visibleColumnCount}>
                           {renderSubRow(row.original)}
                         </TableCell>

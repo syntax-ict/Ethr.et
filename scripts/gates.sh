@@ -490,6 +490,17 @@ accuracy_gate() {
 # every untested and timeout mutant gets one line with its id, file, line, mutator,
 # duration and limit. The summary lists the timeouts and prints the share caught by a
 # failing test, which leaves timeouts out. BASELINE section 25cx.
+#
+# Silent no-test runs. For each mutant the plugin filters the run to the tests that
+# covered the mutated line. A line covered by several hundred tests makes a filter
+# regular expression too large for PCRE; PHPUnit ignores that, Pest finds no test and
+# exits 0, and the mutant is counted as surviving without one test having run. Two
+# measures, both in MutationTelemetry.php: lines with more than 50 covering tests are
+# collapsed to one filter entry per test class (MUTATION_FILTER_CLASSES=0 turns that
+# off to measure the old behaviour), and the results file marks what still goes wrong:
+# an untested line ending no-tests-ran, and a tested-without-running line for a tested
+# mutant whose command never started. The summary prints those counts and the
+# "collapsed" line. A no-tests-ran count above 0 means the untested figure is too high.
 MUTATION_GROUP_NAMES=(engine shifts overtime days payroll-engine payroll-parts leave calendar)
 
 MUTATION_GROUP_engine=(
@@ -621,6 +632,9 @@ mutation_gate() {
                 "$MUTATION_TIMEOUT_FACTOR" "$(awk -v f="$MUTATION_TIMEOUT_FACTOR" 'BEGIN { printf "%.1f", 1.2 * f }')"
             printf 'Results file: %s: %s timeout lines, %s untested lines\n' "$results" \
                 "$(grep -c '^timeout ' "$results" 2>/dev/null || true)" "$(grep -c '^untested ' "$results" 2>/dev/null || true)"
+            printf 'Silent no-test runs: %s untested lines marked no-tests-ran (each one a survivor that ran no test), %s tested-without-running lines\n' \
+                "$(grep -c '^untested .* no-tests-ran$' "$results" 2>/dev/null || true)" "$(grep -c '^tested-without-running ' "$results" 2>/dev/null || true)"
+            grep '^collapsed ' "$results" 2>/dev/null || printf 'No collapsed line: class-level filtering did not run (MUTATION_FILTER_CLASSES=0, or no coverage report).\n'
             printf 'Caught by a failing test: %s of %s = %s (timeouts are not survivors and not counted as caught here)\n' "$tested" "$n" "$pct"
             if grep -q '^timeout ' "$results" 2>/dev/null; then
                 printf 'Timeouts, each one a mutant the tests did not finish on:\n'
