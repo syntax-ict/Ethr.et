@@ -284,10 +284,12 @@ describe("Reports builder, column order", () => {
 
     // Untick Name, then tick it again: the same set of columns, Name last.
     await user.click(screen.getByRole("checkbox", { name: "Name" }));
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    // The stale-preview notice, not the run's hidden status line.
+    const stale = /The settings have changed since this preview/;
+    expect(screen.getByText(stale)).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Name" }));
 
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByText(stale)).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Save as Template/ }),
     ).toBeEnabled();
