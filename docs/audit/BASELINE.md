@@ -6032,6 +6032,63 @@ The three shift cases are recorded as findings (`markTestIncomplete` with the fi
 
 **Not verified.** Whether the serial coverage pass credits these files to each mutant was shown only through the count above, which the filter fault limits.
 
+### 25cy. The shifts group: 37 surviving mutants now fail a test, and seven register rows (2026-12-02)
+
+**Why.** The first mutation run ([25bz](#25bz-the-first-mutation-run-of-the-accuracy-suite-scores-and-1131-survivors-listed-2026-11-30)) and its re-run at the longer limit (25cx) left 132 mutants of the shift classes (`Shift`, `ShiftMatcher`, `ShiftRotation`, `ShiftRotationStep`, `ShiftRotationResolver`) that the accuracy suite did not catch, 99 of which the ordinary suite did not catch either. [`MUTATION-SHIFTS-TRIAGE-2026-12-02.md`](MUTATION-SHIFTS-TRIAGE-2026-12-02.md) sorts the 99 by reading the source against the diff of each mutant: 39 EQUIVALENT, 25 KILLABLE-RULE, 7 KILLABLE-NO-RULE and 28 KILLABLE-GUARD, in 19 scenario groups. It also reads the five mutants that timed out in that run: none is an infinite loop.
+
+**Register.** The triage found no place where the code contradicts a row. Eight gaps were written down; six became rows in [`ATTENDANCE-RULES.md`](../ATTENDANCE-RULES.md), and a seventh row came from an author who found that AR-SHIFT-02 was silent on a switched-off default. The rows: AR-SHIFT-07 (an assignment governs from its start date to its end date, both included), AR-SHIFT-08 (a rotation's position is the whole days from the anchor modulo the cycle, counted backwards before the anchor), AR-SHIFT-09 (a fixed shift has no shift on its rest days as the coverage list and the timesheet read them), AR-SHIFT-12 (a switched-off default shift or rotation is not the default) and AR-MIN-12 (scheduled minutes are never below 0), all Implemented. Two are Undecided, for the owner: **AR-SHIFT-10**, a shift whose start and end are the same time (the code reads 24 hours; creating one through the API is refused, but an update that sends only one of the two times is not compared with the stored other and can store one), and **AR-SHIFT-11**, which date anchors a default rotation that has no anchor date (the code uses the day it was created, read in UTC, so one made between 00:00 and 03:00 in Addis Ababa is anchored a day early). They are items 19 and 20 of "Waiting for a decision". Rows 60, 63 and 65 of the triage, which turn on AR-SHIFT-10, have no test.
+
+**What was built (tests only; `git diff -- api/app` is empty).** `ShiftMatcherTest` (11 tests), `ShiftModelRulesTest` (7), `ShiftApiTypesTest` (4), `DefaultRotationRestDayOvertimeTest` (1), one test added to `TimesheetLedgerTest`, and two golden cases, `GC-SPLIT-023` and `GC-SPLIT-024`, on two new named fixtures, `SP4` (the first segment ends 12:30) and `SP5` (the split times stored with seconds, as MariaDB returns them). Every expected value was typed by hand from the register row it cites, by authors who read the register and the scenario but not what the code returns; none was changed after a run, and none failed on the current code. The guide's case count is now 154 unique ids in `api/tests/Accuracy/cases/` (the figure had said 125 and was stale). Review by Opus found nothing blocking; its should-fix points were checked against the code and applied: the "latest start wins" test created its rows in the winning order, "department beats branch" was not tested, the default-rotation rest-day tests could not tell a rest position from "always rest", and four register rows were worded wider or narrower than the code.
+
+**Proof, by hand.** For each of the 37 mutants below, and for the four mutants that timed out in the run and are not equivalent (`ShiftMatcher.php` lines 380 and 381, `ShiftRotation.php` line 47, `Shift.php` line 46), the mutant's own diff from the run's detail output was applied to the application file, only the new test files were run, and the file was restored. Each fails at least one test.
+
+| Row | Id | File:line | Mutator | Killed by |
+|---:|---|---|---|---|
+| 1 | `c068c300c351e402` | `SM:54` | RemoveArrayItem | ShiftMatcherTest: gives each person the shift of the first level that holds one (AR-SHIFT-01) |
+| 2 | `ae0239be1eaf2d26` | `SM:81` | IdenticalToNotIdentical | DefaultRotationRestDayOvertimeTest, TimesheetLedgerTest (AR-SHIFT-03, AR-OT-02) |
+| 4 | `4422f2c0ae8bf856` | `SM:124` | IdenticalToNotIdentical | DefaultRotationRestDayOvertimeTest, TimesheetLedgerTest (AR-SHIFT-03, AR-OT-02) |
+| 7 | `b12d47bdd9f59087` | `SM:323` | BooleanAndToBooleanOr | ShiftMatcherTest: no shift on the rest days of a fixed shift (AR-SHIFT-09) |
+| 15 | `da091d32605ee0cf` | `SM:380` | RemoveArrayItem | ShiftMatcherTest: gives each person the shift of the first level that holds one (AR-SHIFT-01) |
+| 19 | `56c537ee1dbea912` | `SM:381` | RemoveArrayItem | ShiftMatcherTest: gives each person the shift of the first level that holds one (AR-SHIFT-01) |
+| 21 | `0ad1f979a5794fd6` | `SM:386` | ForeachEmptyIterable | ShiftMatcherTest: gives each person the shift of the first level that holds one (AR-SHIFT-01) |
+| 22 | `2d2c3d2045f359ac` | `SM:387` | RemoveMethodCall | ShiftMatcherTest: gives each person the shift of the first level that holds one (AR-SHIFT-01) |
+| 23 | `622c5f91f1351a8f` | `SM:409` | IdenticalToNotIdentical | ShiftMatcherTest: gives each person the shift of the first level that holds one (AR-SHIFT-01) |
+| 24 | `e204e9b891145d1c` | `SM:409` | BooleanAndToBooleanOr | ShiftMatcherTest: gives each person the shift of the first level that holds one (AR-SHIFT-01) |
+| 25 | `07346b872e8b7f03` | `SM:411` | SmallerOrEqualToSmaller | ShiftMatcherTest: governs from its start date to its end date (AR-SHIFT-07) |
+| 26 | `78a4dacd88da9440` | `SM:412` | GreaterOrEqualToGreater | ShiftMatcherTest: governs from its start date to its end date (AR-SHIFT-07) |
+| 27 | `19c8147204a0cbf4` | `SM:412` | GreaterOrEqualToSmaller | ShiftMatcherTest: governs from its start date to its end date (AR-SHIFT-07) |
+| 32 | `f381d2b0f4b70e01` | `SM:457` | TrueToFalse | ShiftMatcherTest: the default shift and default rotation tests (AR-SHIFT-02, AR-SHIFT-12) |
+| 33 | `d6f2f5a566f082f1` | `SM:458` | TrueToFalse | ShiftMatcherTest: the default shift and default rotation tests (AR-SHIFT-02, AR-SHIFT-12) |
+| 34 | `ee615b52b9145ab0` | `SM:464` | TernaryNegated | ShiftMatcherTest: the default shift and default rotation tests (AR-SHIFT-02, AR-SHIFT-12) |
+| 35 | `e683d453dc82f607` | `SM:464` | IdenticalToNotIdentical | ShiftMatcherTest: the default shift and default rotation tests (AR-SHIFT-02, AR-SHIFT-12) |
+| 36 | `5e2505e27724908e` | `SM:495` | AlwaysReturnNull | ShiftMatcherTest: the default shift and default rotation tests (AR-SHIFT-02, AR-SHIFT-12) |
+| 37 | `af4b640306de2e2f` | `SM:497` | TrueToFalse | ShiftMatcherTest: the default shift and default rotation tests (AR-SHIFT-02, AR-SHIFT-12) |
+| 38 | `f2488de1a5432cfd` | `SM:498` | TrueToFalse | ShiftMatcherTest: the default shift and default rotation tests (AR-SHIFT-02, AR-SHIFT-12) |
+| 46 | `096fcdbb0b85f2db` | `SR:43` | AlwaysReturnEmptyArray | ShiftMatcherTest: the default shift and default rotation tests (AR-SHIFT-02, AR-SHIFT-12) |
+| 43 | `48be12c06d04cda0` | `SRR:56` | FalseToTrue | ShiftModelRulesTest: counts a rotation position backwards (AR-SHIFT-08) |
+| 47 | `3c10b591b8fbf177` | `SR:44` | RemoveArrayItem | ShiftApiTypesTest: booleans and integers in the API |
+| 48 | `e1c95b4b2058cdb7` | `SR:45` | RemoveArrayItem | ShiftApiTypesTest: booleans and integers in the API |
+| 51 | `4da9545f1995f97b` | `SH:45` | AlwaysReturnEmptyArray | ShiftApiTypesTest: booleans and integers in the API |
+| 52 | `f549394b4d4a0927` | `SH:47` | RemoveArrayItem | ShiftApiTypesTest: booleans and integers in the API |
+| 53 | `a0e8d96941b33da2` | `SH:48` | RemoveArrayItem | ShiftApiTypesTest: booleans and integers in the API |
+| 54 | `8b0fd81697048d81` | `SH:49` | RemoveArrayItem | ShiftApiTypesTest: booleans and integers in the API |
+| 55 | `59b74e1af6133b4d` | `SH:50` | RemoveArrayItem | ShiftApiTypesTest: booleans and integers in the API |
+| 56 | `a06306736ea20382` | `SH:51` | RemoveArrayItem | ShiftApiTypesTest: booleans and integers in the API |
+| 57 | `90c02cb1272c33b8` | `SH:63` | RemoveMethodCall | ShiftModelRulesTest: stores crosses_midnight from the times (AR-SHIFT-04) |
+| 61 | `6df72f26558afa71` | `SH:71` | DecrementInteger | ShiftModelRulesTest: crossesMidnight on 08:30 to 08:35 and 08:35 to 08:31 (AR-SHIFT-04) |
+| 62 | `4febcfd9cdcc04d7` | `SH:71` | DecrementInteger | ShiftModelRulesTest: crossesMidnight on 08:30 to 08:35 and 08:35 to 08:31 (AR-SHIFT-04) |
+| 84 | `69fe557bcae8e3c5` | `SH:184` | DecrementInteger | ShiftModelRulesTest: schedules 0 minutes when the break is as long as the window (AR-MIN-12) |
+| 85 | `fd3ce88bedda22e2` | `SH:184` | IncrementInteger | ShiftModelRulesTest: schedules 0 minutes when the break is as long as the window (AR-MIN-12) |
+| 86 | `d1e14a7dc75c92fd` | `SH:189` | DecrementInteger | golden cases GC-SPLIT-023 and GC-SPLIT-024 (AR-SPLIT-02) |
+| 87 | `7bdb5eff41a193be` | `SH:189` | IncrementInteger | golden cases GC-SPLIT-023 and GC-SPLIT-024 (AR-SPLIT-02) |
+
+**Not tested, by decision.** The 39 EQUIVALENT mutants get no test (each has its argument in the triage). The remaining GUARD mutants (about twenty) pin paths the API and the database cannot reach, or a cost: a rest-day list's shape, the memo of the defaults, a cycle of 0 days, a shift with no times, seconds in a shift's times, one split time alone, split times reversed, a split time at a night shift's start, and an assignment row holding both a shift and a rotation. Rows 60, 63 and 65 wait on AR-SHIFT-10.
+
+**Runs.** `./scripts/gates.sh accuracy`: 1,027 passed, 24 skipped (1,528 assertions). `tests/Feature/Attendance`, `tests/Feature/Payroll` and `tests/Unit` together: 1,346 passed, 3 incomplete (the known three), 0 failed. Pint passes on the changed files and the docs gate passes.
+
+**Measured on CI.** [Run 46887604196](https://github.com/syntax-ict/Ethr.et/actions/runs/46887604196), this branch plus the timeout headroom of 25cx. Accuracy suite: 135 untested, 0 timeout and 170 tested of 305, against 132 untested, 5 timeout and 168 tested of 305 in the all-groups re-run (25cx), on the same classes. Rows 86 and 87 are no longer survivors, which is exactly the two the golden cases target, so tested rose by two; the five timeouts did not repeat and are now survivors. Ordinary suite: 146 untested and 211 tested of 357. Rows 86 and 87 have no ordinary test, so of the 35 rows that do, **28 are still listed untested there and 7 are caught** (rows 1, 2, 4, 7, 43, 84 and 85), and so are all four of the timeout mutants. That is the plugin, not the tests: see 25cz. One of the 28 (row 61) was re-run by hand with the plugin's own filter, and its test file fails as expected.
+
+
 ### 25ct. A month of sick pay is the sick period's own, and sick leave in probation is a setting (LVR-SICK-07, LVR-SICK-11) (2026-12-02)
 
 **The ruling.** Made by the owner through the development session on 2026-12-01 (items L4 and L9 of the leave rulings), after an independent review: ruled by the owner through the development session on 2026-12-01; no counsel or accountant has signed. Art. 85 of Proclamation 1156/2019 gives six months of sick leave in twelve, one at full pay, two at half pay, three unpaid. What a month is was the working days per month (22), whatever a person works, so a six-day worker was at half pay from the 23rd day, three days before the end of a month's work. L4: a month is M = max(`working_days_per_month`, ceil(13 x S / 12)), S the days the person is scheduled in the 28 days from the period's first day (28 for a type counted in calendar days), for a period that starts on or after 2027-01-01. L9: sick leave in probation is unpaid when the organisation switches a setting on; it is off by default. Source: `private-docs/rulings-2026-12-01/plan-leave-pr-e-sick-month.md`.
@@ -6414,3 +6471,29 @@ Survivors came close to the limit in three groups. The slowest survivor in `days
 - **The 11 timeouts.** Whether each is a real loop or a slow survivor has not been read from the code.
 - **The default suite.** It was rerun only for `days`.
 - **Real infinite loops.** A mutant that is slow because of a real infinite loop still ends as a timeout; the results file is what shows which.
+
+### 25cz. The mutation plugin ran no test for a mutant on a heavily covered line, and listed it as surviving (2026-12-02)
+
+**Why.** While writing tests for the shifts group ([25cy](#25cy-the-shifts-group-37-surviving-mutants-now-fail-a-test-and-seven-register-rows-2026-12-02)), 34 mutants that each had been killed by hand, by applying the mutant's diff and running the new test, were still listed as survivors by the ordinary (`default`) suite on CI ([run 46887604196](https://github.com/syntax-ict/Ethr.et/actions/runs/46887604196)). They had run for about 14 seconds each, against 193 seconds for the suite's first pass, so no test had run.
+
+**Mechanism, measured on this machine.** For each mutant, `MutationTest::start()` in `pestphp/pest-plugin-mutate` builds one `--filter` regular expression with an alternative per test that covered the mutated line, taken from the coverage report. PCRE refuses to compile an expression of about 38 KB: a filter of 350 covering tests compiles and matches, and one of 400 gives "regular expression is too large". PHPUnit's `NameFilterIterator` calls `@preg_match`, so the failure is silent and no test is accepted; Pest prints "No tests found" and exits 0; the plugin reads exit 0 as "no test failed" and records the mutant as untested. The ordinary suite covers the shift classes' hot lines with more than 350 tests. Version 5.x of the plugin builds the filter the same way, so upgrading does not help.
+
+**What changed.** `api/tests/Support/MutationTelemetry.php`, which already extends the plugin through its events, now acts before the plugin reads the coverage report. Every line covered by more than 50 tests is rewritten, in the report, to one entry per test class (`Class::`), which the plugin turns into the filter `Class::(.*)`. That runs a superset of the covering tests, so a failure it finds is still a detection and no covering class is dropped, and a run can never take longer than the whole suite. `MUTATION_FILTER_CLASSES=0` switches it off. Two diagnostics are added to the results file: an untested mutant whose process printed "No tests found" ends with `no-tests-ran`, and a tested mutant whose command never started (exit 126 or 127, "Argument list too long") gets a `tested-without-running` line; and one `collapsed` line says how many lines were rewritten. `./scripts/gates.sh mutation` prints all three counts. `api/tests/Unit/MutationFilterCollapseTest.php` pins the collapse, and shows that 600 uncollapsed ids give a filter PCRE rejects while the 40 collapsed classes compile and match. No file under `vendor/` is patched.
+
+**Measured.** Run 46918278788, shifts group, ordinary suite, on this change with the survivors' tests of 25cy and the suite collection of 25cw; compared with run 46887604196, the same tests without this change.
+
+| | Untested | Timeout | Tested | Mutants |
+|---|---:|---:|---:|---:|
+| Before this change | 146 | 0 | 211 | 357 |
+| With this change | 64 | 9 | 291 | 364 |
+
+- **Collapsed:** 4,396 lines, 1,446,515 test ids into 170,257 class entries.
+- **Hand-killed mutants:** all 41 (the 37 rows of 25cy and the four non-equivalent mutants that had timed out) are no longer listed untested; the control said 34 of them were.
+- **Diagnostics:** `no-tests-ran` 0, `tested-without-running` 0.
+- **The 9 timeouts** are all in `ShiftMatcher::candidates()` (lines 379 to 386) and all are EQUIVALENT rows of the shifts triage (an `IN` list with duplicate ids, dropped keys or a NULL). An equivalent mutant is never killed, so on a hot line it now runs every test of the covering classes and meets the limit of 2.4 times the first pass (251 seconds). The plugin counts a timeout as caught; the results file names each one, and each is known to be equivalent.
+- **The 64 untested** are 30 equivalent, 18 guards that 25cy leaves untested by decision, 3 that wait on AR-SHIFT-10 (rows 60, 63 and 65) and 13 that only the ordinary suite lists, none in the triage's 99 because the accuracy suite catches them.
+- **Time:** the job took 61 minutes, against 48 for the control run with the same tests.
+
+**What this changes in the numbers already recorded.** Every ordinary-suite survivor list taken before this change overstated the survivors on heavily covered lines: the days and shifts triages' "survived both suites" sets, the days group's ordinary-suite line in 25cx (35 untested, 91.8% caught by a failing test), and the shifts count in 25cw. The classifications in the triages are reading of the source and stand; the lists they started from do not. The accuracy suite's filters are short, because it has few test methods and cuts dataset names, but no run of it carried the diagnostics, so that is not measured. Row 86 and 87's disappearance from the accuracy survivors in run 46887604196 shows that suite counting kills correctly where it was tested.
+
+**Not verified.** The other seven groups on the ordinary suite with this change: a hot-line equivalent mutant now runs whole classes, so groups with many of them take longer than the shifts group's 61 minutes, and each job has a limit of 340 minutes. A class name with an underscore does not match the plugin's pattern (`[a-zA-Z0-9]*` before `::`), with or without this change.

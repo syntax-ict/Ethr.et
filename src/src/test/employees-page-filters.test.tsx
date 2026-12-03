@@ -116,7 +116,9 @@ describe("Employees list past its last page", () => {
     }));
 
     await waitFor(() => expect(lastQuery()).toBeDefined());
-    expect(await screen.findByText(/no employees found/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /no employees found/i }),
+    ).toBeInTheDocument();
     expect(window.location.search).toBe("?q=zzz");
   });
 });
