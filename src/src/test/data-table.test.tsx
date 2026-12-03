@@ -48,7 +48,11 @@ describe("DataTable", () => {
 
   it("shows the default empty state when there is no data", () => {
     render(<DataTable tableId="test-empty" columns={columns} data={[]} />);
-    expect(screen.getByText("No results found")).toBeInTheDocument();
+    // The same words are also in the hidden status line, so ask for the
+    // visible heading rather than for any text.
+    expect(
+      screen.getByRole("heading", { name: "No results found" }),
+    ).toBeInTheDocument();
   });
 
   it("renders a custom empty state when provided", () => {
@@ -189,10 +193,188 @@ describe("DataTable", () => {
     ).not.toBeInTheDocument();
 
     await userEvent.click(
-      screen.getByRole("button", { name: /collapse row/i }),
+      screen.getAllByRole("button", { name: /expand row/i })[0],
     );
     expect(
       screen.queryByText("Details for Abebe Kebede"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps one name on the expand toggle and states expanded and controls", async () => {
+    render(
+      <DataTable
+        tableId="test-expand-aria"
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        renderSubRow={(row) => <div>Details for {row.name}</div>}
+      />,
+    );
+
+    const [toggle] = screen.getAllByRole("button", { name: "Expand row" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const controls = toggle.getAttribute("aria-controls");
+    expect(controls).toBeTruthy();
+    expect(document.getElementById(controls as string)).toBeNull();
+
+    await userEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAccessibleName("Expand row");
+    expect(document.getElementById(controls as string)).toHaveTextContent(
+      "Details for Abebe Kebede",
+    );
+  });
+
+  it("states how a column is sorted with aria-sort, on sortable columns only", () => {
+    const sortColumns: ColumnDef<Row, unknown>[] = [
+      { accessorKey: "name", header: "Name" },
+      { accessorKey: "id", header: "ID" },
+      { id: "plain", header: "Plain", enableSorting: false },
+    ];
+    const { rerender } = render(
+      <DataTable
+        tableId="test-aria-sort"
+        columns={sortColumns}
+        data={rows}
+        sorting={[{ id: "name", desc: false }]}
+        onSortingChange={vi.fn()}
+      />,
+    );
+    const th = (label: string) =>
+      screen.getByRole("columnheader", { name: label });
+
+    expect(th("Name")).toHaveAttribute("aria-sort", "ascending");
+    expect(th("ID")).toHaveAttribute("aria-sort", "none");
+    expect(th("Plain")).not.toHaveAttribute("aria-sort");
+
+    rerender(
+      <DataTable
+        tableId="test-aria-sort"
+        columns={sortColumns}
+        data={rows}
+        sorting={[{ id: "name", desc: true }]}
+        onSortingChange={vi.fn()}
+      />,
+    );
+    expect(th("Name")).toHaveAttribute("aria-sort", "descending");
+  });
+
+  it("does not put aria-sort on any column when sorting is off", () => {
+    render(<DataTable tableId="test-no-sort" columns={columns} data={rows} />);
+    expect(
+      screen.getByRole("columnheader", { name: "Name" }),
+    ).not.toHaveAttribute("aria-sort");
+  });
+
+  it("keeps the sort button's name the header text whichever way it is sorted", () => {
+    const { rerender } = render(
+      <DataTable
+        tableId="test-sort-name"
+        columns={columns}
+        data={rows}
+        sorting={[]}
+        onSortingChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Name" })).toBeInTheDocument();
+
+    rerender(
+      <DataTable
+        tableId="test-sort-name"
+        columns={columns}
+        data={rows}
+        sorting={[{ id: "name", desc: true }]}
+        onSortingChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Name" })).toBeInTheDocument();
+  });
+
+  it("names the loading state as a status", () => {
+    render(
+      <DataTable
+        tableId="test-loading-status"
+        columns={columns}
+        data={[]}
+        isLoading
+      />,
+    );
+    expect(
+      screen.getByText("Loading...").closest("[role=status]"),
+    ).not.toBeNull();
+  });
+
+  it("marks its own error state as an alert", () => {
+    render(
+      <DataTable
+        tableId="test-error-alert"
+        columns={columns}
+        data={[]}
+        isError
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Something went wrong loading this data.",
+    );
+  });
+
+  it("keeps a hidden status line that is empty with rows and holds the empty title without", () => {
+    const { rerender } = render(
+      <DataTable tableId="test-status-line" columns={columns} data={rows} />,
+    );
+    const line = screen.getByRole("status");
+    expect(line).toBeEmptyDOMElement();
+    expect(line).toHaveClass("sr-only");
+
+    rerender(
+      <DataTable tableId="test-status-line" columns={columns} data={[]} />,
+    );
+    expect(screen.getByRole("status")).toBe(line);
+    expect(line).toHaveTextContent("No results found");
+  });
+
+  it("announces the title of a caller's empty state element, and nothing for an unreadable node", () => {
+    const Empty = ({ title }: { title: string }) => <div>{title}</div>;
+    const { rerender } = render(
+      <DataTable
+        tableId="test-status-node"
+        columns={columns}
+        data={[]}
+        emptyState={<Empty title="Nobody here" />}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Nobody here");
+
+    rerender(
+      <DataTable
+        tableId="test-status-node"
+        columns={columns}
+        data={[]}
+        emptyState={<div>Nothing here</div>}
+      />,
+    );
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("shows a column's meta label in the Columns menu, not its id", async () => {
+    const labelled: ColumnDef<Row, unknown>[] = [
+      { accessorKey: "name", header: "Name" },
+      {
+        id: "who",
+        header: () => <span>Who</span>,
+        meta: { label: "Person" },
+      },
+    ];
+    render(
+      <DataTable tableId="test-meta-label" columns={labelled} data={rows} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /columns/i }));
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: "Person" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitemcheckbox", { name: "who" }),
     ).not.toBeInTheDocument();
   });
 
