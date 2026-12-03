@@ -21,7 +21,7 @@ export default function OfflinePage() {
           "No internet connection. Check your network and try again. Attendance you record offline will sync automatically when you reconnect.",
         )}
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p lang="am" className="mt-1 text-sm text-muted-foreground">
         ከኢንተርኔት ጋር ግንኙነት የለም። ኔትወርክዎን ያረጋግጡ።
       </p>
       <Button className="mt-6" onClick={() => window.location.reload()}>

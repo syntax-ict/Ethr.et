@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
+import { switchTo } from "./switch-locale";
 import {
   CommandPalette,
   openCommandPalette,
@@ -511,5 +512,39 @@ describe("CommandPalette tasks and pages", () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /check in or out/i }));
     expect(pushMock).toHaveBeenCalledWith("/attendance");
+  });
+});
+
+describe("<CommandPalette> in a translated language (W-25)", () => {
+  it("joins a leave's dates with the language's own word", async () => {
+    mockUser("hr_admin");
+    mockSearch({
+      leave: [
+        {
+          id: "01HZLEAVE1",
+          employee_name: "Abebe Kebede",
+          leave_type: "Annual leave",
+          start_date: "2026-10-20",
+          end_date: "2026-10-22",
+          status: "pending",
+          own: false,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderPalette();
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(await screen.findByPlaceholderText(placeholder), "abebe");
+    const option = await screen.findByRole("option", { name: /Annual leave/ });
+    expect(option).toHaveTextContent(/ to /);
+
+    const am = switchTo("am");
+
+    const joiner = am["employee.attendance.range"]
+      .replace(":from", "")
+      .replace(":to", "")
+      .trim();
+    expect(option).toHaveTextContent(joiner);
+    expect(option).not.toHaveTextContent(/ to /);
   });
 });

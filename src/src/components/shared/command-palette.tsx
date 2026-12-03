@@ -435,7 +435,10 @@ export function CommandPalette() {
                 l.start_date && l.end_date
                   ? l.start_date === l.end_date
                     ? formatDate(l.start_date)
-                    : `${formatDate(l.start_date)} to ${formatDate(l.end_date)}`
+                    : t("employee.attendance.range", ":from to :to", {
+                        from: formatDate(l.start_date),
+                        to: formatDate(l.end_date),
+                      })
                   : "";
               return (
                 <ResultRow

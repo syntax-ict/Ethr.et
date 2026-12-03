@@ -323,6 +323,7 @@ function KindBadge({ kind }: { kind: AttendanceCorrection["kind"] }) {
 // ── PAYROLL IMPACT BADGE ────────────────────────────────────────
 
 function PayrollImpactBadge({ correctionId }: { correctionId: string }) {
+  const { t } = useT();
   const { data, isLoading } = useCorrectionPayrollImpact(correctionId);
 
   if (isLoading || !data) return null;
@@ -339,7 +340,7 @@ function PayrollImpactBadge({ correctionId }: { correctionId: string }) {
       ? "text-status-success"
       : "text-status-error";
   const label = isNeutral
-    ? "No payroll impact"
+    ? t("attendance.corrections.no_payroll_impact", "No payroll impact")
     : `${isPositive ? "+" : "−"} ${impactEtb.toLocaleString("en-ET", { minimumFractionDigits: 2 })} ETB`;
 
   return (
@@ -350,7 +351,11 @@ function PayrollImpactBadge({ correctionId }: { correctionId: string }) {
       <span>{label}</span>
       {!isNeutral && (
         <span className="text-muted-foreground font-normal">
-          ({Math.abs(diffMin)} min)
+          (
+          {t("attendance.punch.duration_min", ":minutes min", {
+            minutes: Math.abs(diffMin),
+          })}
+          )
         </span>
       )}
     </div>

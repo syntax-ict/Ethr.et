@@ -343,7 +343,7 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
                   {formatDate(selectedDay.date)}
                 </p>
                 <p className="text-xs text-muted-foreground capitalize">
-                  {selectedDay.status.replace("_", " ")}
+                  {statusLabel(selectedDay.status)}
                   {selectedDay.source && ` · ${selectedDay.source}`}
                 </p>
               </div>

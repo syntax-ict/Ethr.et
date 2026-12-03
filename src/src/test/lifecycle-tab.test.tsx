@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
+import { filled, switchTo } from "./switch-locale";
 import { LifecycleTab } from "@/features/employees/components/lifecycle-tab";
 import { CalendarProvider } from "@/lib/calendar/calendar-context";
 
@@ -182,4 +183,39 @@ describe("<LifecycleTab>", () => {
         .filter((r) => r.tabIndex === 0),
     ).toHaveLength(1);
   });
+});
+
+describe("<LifecycleTab> in a translated language (W-25)", () => {
+  it.each(["am", "om"] as const)(
+    "names statuses and the approver through the dictionary in %s",
+    async (code) => {
+      server.use(
+        hrAdmin(),
+        http.get(TRANSITIONS_URL, () => HttpResponse.json([buildTransition()])),
+      );
+      renderTab("terminated");
+      expect(
+        await screen.findByText("Started probation period"),
+      ).toBeInTheDocument();
+
+      const words = switchTo(code);
+
+      expect(
+        screen.getByText(
+          filled(words["employee.lifecycle.terminal_body"], {
+            status: words["status.terminated"],
+          }),
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          filled(words["employee.lifecycle.approved_by"], {
+            name: "Hiwot Tadesse",
+          }),
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(words["status.probation"])).toBeInTheDocument();
+      expect(screen.getByText(words["status.hired"])).toBeInTheDocument();
+    },
+  );
 });

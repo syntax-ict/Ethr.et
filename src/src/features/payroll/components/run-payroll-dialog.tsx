@@ -218,6 +218,16 @@ function PreviewBody({
   onRun: () => void;
 }) {
   const { t } = useT();
+  // The three reasons the pension engine gives; the same words as the banner.
+  const pensionReason = (reason: string) =>
+    ({
+      non_national: t("pension_exemptions.reason_non_national"),
+      ethiopian_origin_unconfirmed: t(
+        "pension_exemptions.reason_ethiopian_origin",
+      ),
+      min_service: t("pension_exemptions.reason_min_service"),
+      contract_type: t("pension_exemptions.reason_contract_type"),
+    })[reason] ?? reason.replaceAll("_", " ");
   const sum = totals(preview);
   const versions = Array.from(
     new Set(preview.rules.map((r) => r.version).filter(Boolean)),
@@ -289,10 +299,7 @@ function PreviewBody({
                             "payroll.preview_pension_exempt",
                             "No pension: :reason",
                             {
-                              reason: p.pension_exempt_reason.replaceAll(
-                                "_",
-                                " ",
-                              ),
+                              reason: pensionReason(p.pension_exempt_reason),
                             },
                           )}
                         </span>
