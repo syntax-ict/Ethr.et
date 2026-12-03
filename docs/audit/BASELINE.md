@@ -6471,3 +6471,29 @@ Survivors came close to the limit in three groups. The slowest survivor in `days
 - **The 11 timeouts.** Whether each is a real loop or a slow survivor has not been read from the code.
 - **The default suite.** It was rerun only for `days`.
 - **Real infinite loops.** A mutant that is slow because of a real infinite loop still ends as a timeout; the results file is what shows which.
+
+### 25cz. The mutation plugin ran no test for a mutant on a heavily covered line, and listed it as surviving (2026-12-02)
+
+**Why.** While writing tests for the shifts group ([25cy](#25cy-the-shifts-group-37-surviving-mutants-now-fail-a-test-and-seven-register-rows-2026-12-02)), 34 mutants that each had been killed by hand, by applying the mutant's diff and running the new test, were still listed as survivors by the ordinary (`default`) suite on CI ([run 46887604196](https://github.com/syntax-ict/Ethr.et/actions/runs/46887604196)). They had run for about 14 seconds each, against 193 seconds for the suite's first pass, so no test had run.
+
+**Mechanism, measured on this machine.** For each mutant, `MutationTest::start()` in `pestphp/pest-plugin-mutate` builds one `--filter` regular expression with an alternative per test that covered the mutated line, taken from the coverage report. PCRE refuses to compile an expression of about 38 KB: a filter of 350 covering tests compiles and matches, and one of 400 gives "regular expression is too large". PHPUnit's `NameFilterIterator` calls `@preg_match`, so the failure is silent and no test is accepted; Pest prints "No tests found" and exits 0; the plugin reads exit 0 as "no test failed" and records the mutant as untested. The ordinary suite covers the shift classes' hot lines with more than 350 tests. Version 5.x of the plugin builds the filter the same way, so upgrading does not help.
+
+**What changed.** `api/tests/Support/MutationTelemetry.php`, which already extends the plugin through its events, now acts before the plugin reads the coverage report. Every line covered by more than 50 tests is rewritten, in the report, to one entry per test class (`Class::`), which the plugin turns into the filter `Class::(.*)`. That runs a superset of the covering tests, so a failure it finds is still a detection and no covering class is dropped, and a run can never take longer than the whole suite. `MUTATION_FILTER_CLASSES=0` switches it off. Two diagnostics are added to the results file: an untested mutant whose process printed "No tests found" ends with `no-tests-ran`, and a tested mutant whose command never started (exit 126 or 127, "Argument list too long") gets a `tested-without-running` line; and one `collapsed` line says how many lines were rewritten. `./scripts/gates.sh mutation` prints all three counts. `api/tests/Unit/MutationFilterCollapseTest.php` pins the collapse, and shows that 600 uncollapsed ids give a filter PCRE rejects while the 40 collapsed classes compile and match. No file under `vendor/` is patched.
+
+**Measured.** Run 46918278788, shifts group, ordinary suite, on this change with the survivors' tests of 25cy and the suite collection of 25cw; compared with run 46887604196, the same tests without this change.
+
+| | Untested | Timeout | Tested | Mutants |
+|---|---:|---:|---:|---:|
+| Before this change | 146 | 0 | 211 | 357 |
+| With this change | 64 | 9 | 291 | 364 |
+
+- **Collapsed:** 4,396 lines, 1,446,515 test ids into 170,257 class entries.
+- **Hand-killed mutants:** all 41 (the 37 rows of 25cy and the four non-equivalent mutants that had timed out) are no longer listed untested; the control said 34 of them were.
+- **Diagnostics:** `no-tests-ran` 0, `tested-without-running` 0.
+- **The 9 timeouts** are all in `ShiftMatcher::candidates()` (lines 379 to 386) and all are EQUIVALENT rows of the shifts triage (an `IN` list with duplicate ids, dropped keys or a NULL). An equivalent mutant is never killed, so on a hot line it now runs every test of the covering classes and meets the limit of 2.4 times the first pass (251 seconds). The plugin counts a timeout as caught; the results file names each one, and each is known to be equivalent.
+- **The 64 untested** are 30 equivalent, 18 guards that 25cy leaves untested by decision, 3 that wait on AR-SHIFT-10 (rows 60, 63 and 65) and 13 that only the ordinary suite lists, none in the triage's 99 because the accuracy suite catches them.
+- **Time:** the job took 61 minutes, against 48 for the control run with the same tests.
+
+**What this changes in the numbers already recorded.** Every ordinary-suite survivor list taken before this change overstated the survivors on heavily covered lines: the days and shifts triages' "survived both suites" sets, the days group's ordinary-suite line in 25cx (35 untested, 91.8% caught by a failing test), and the shifts count in 25cw. The classifications in the triages are reading of the source and stand; the lists they started from do not. The accuracy suite's filters are short, because it has few test methods and cuts dataset names, but no run of it carried the diagnostics, so that is not measured. Row 86 and 87's disappearance from the accuracy survivors in run 46887604196 shows that suite counting kills correctly where it was tested.
+
+**Not verified.** The other seven groups on the ordinary suite with this change: a hot-line equivalent mutant now runs whole classes, so groups with many of them take longer than the shifts group's 61 minutes, and each job has a limit of 340 minutes. A class name with an underscore does not match the plugin's pattern (`[a-zA-Z0-9]*` before `::`), with or without this change.
