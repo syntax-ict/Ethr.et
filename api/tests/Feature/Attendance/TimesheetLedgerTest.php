@@ -712,6 +712,51 @@ it('reads a missed punch before a conflict on the same day', function () {
         ->and($row['totals']['missing_days'])->toBe(1);
 });
 
+it('pays work on the default rotation\'s rest day as rest day overtime, for a person with no assignment (AR-SHIFT-02, AR-SHIFT-03, AR-OT-02, AR-OT-12)', function () {
+    $tenant = createTenant();
+    $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
+    $shift = Shift::factory()->create(['tenant_id' => $tenant->id, 'start_time' => '08:30', 'end_time' => '17:30']);
+    // The organisation's default is a rotation of two days anchored on Tuesday the 13th (AR-SHIFT-08): position 0
+    // has the shift, position 1 has no step. Tuesday the 13th is position 0, Wednesday the 14th is position 1.
+    $rotation = ShiftRotation::factory()->create([
+        'tenant_id' => $tenant->id, 'cycle_days' => 2, 'is_active' => true, 'is_default' => true, 'anchor_date' => '2026-10-13',
+    ]);
+    ShiftRotationStep::factory()->create([
+        'tenant_id' => $tenant->id, 'shift_rotation_id' => $rotation->id, 'day_offset' => 0, 'shift_id' => $shift->id,
+    ]);
+    // The working day: a record inside the step's shift, ending at its end (AR-OT-01), so no overtime.
+    AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'shift_id' => null,
+        'date' => '2026-10-13',
+        'check_in' => tlAt('2026-10-13', '08:30'),
+        'check_out' => tlAt('2026-10-13', '17:30'),
+        'status' => AttendanceStatus::PRESENT,
+    ]);
+    // Wednesday the 14th, no shift on the record: the rotation gives none on a rest day.
+    AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'shift_id' => null,
+        'date' => '2026-10-14',
+        'check_in' => tlAt('2026-10-14', '08:30'),
+        'check_out' => tlAt('2026-10-14', '17:30'),
+        'status' => AttendanceStatus::PRESENT,
+    ]);
+
+    $row = tlRow(tlLedger($tenant, [$employee], withPay: false), $employee);
+
+    // AR-OT-02: the whole span, 08:30 to 17:30, is overtime. AR-OT-12: all of it rest day overtime.
+    // The 13th is a working day on the step's shift and pays no rest day overtime (AR-OT-01).
+    expect($row['cells']['2026-10-13']['kind'])->toBe(ExpectedDay::WORKDAY)
+        ->and($row['cells']['2026-10-13']['overtime'])->toBe([])
+        ->and($row['cells']['2026-10-14']['kind'])->toBe(ExpectedDay::REST_DAY)
+        ->and($row['cells']['2026-10-14']['overtime'])->toBe(['rest_day' => 540])
+        ->and($row['totals']['overtime']['rest_day'])->toBe(540)
+        ->and($row['totals']['overtime']['normal'])->toBe(0);
+});
+
 it('reads the midday punches of a split shift, so the cell agrees with the record and payroll (AR-SPLIT-02, AR-SPLIT-04)', function () {
     $tenant = createTenant(['timezone' => 'Africa/Addis_Ababa']);
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
