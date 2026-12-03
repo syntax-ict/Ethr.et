@@ -218,7 +218,7 @@ function PreviewBody({
   onRun: () => void;
 }) {
   const { t } = useT();
-  // The three reasons the pension engine gives; the same words as the banner.
+  // The four reasons the pension engine gives; the first three are the banner's words.
   const pensionReason = (reason: string) =>
     ({
       non_national: t("pension_exemptions.reason_non_national"),
