@@ -17,6 +17,12 @@ describe("analytics axis labels", () => {
     expect(birrTick(0)).toBe("0");
   });
 
+  it("abbreviates birr in the page language, not always in English", () => {
+    // Amharic writes the million as ሚ; the old tick said 2.8M on every page.
+    expect(birrTick(2_800_000, "am")).toMatch(/^2\.8\s*ሚ$/);
+    expect(birrTick(2_800_000, "am")).not.toBe(birrTick(2_800_000, "en"));
+  });
+
   it("shows the exact birr amount in a tooltip, as the rest of the app does", () => {
     expect(birrTooltip(2_524_580.63)).toBe("2,524,580.63 ETB");
     // cents / 100 is not always exact in binary; the tooltip must not show it.
