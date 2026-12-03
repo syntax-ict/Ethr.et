@@ -21,6 +21,7 @@ import {
 } from "@/features/notifications/api";
 import { PushToggle } from "@/features/notifications/components/push-toggle";
 import { useT } from "@/lib/i18n/useT";
+import { useLeaveGuard } from "@/lib/hooks/useLeaveGuard";
 import {
   useNotificationTypeDescription,
   useNotificationTypeLabel,
@@ -54,6 +55,7 @@ export default function NotificationPreferencesPage() {
     Record<string, boolean>
   > | null>(null);
   const [dirty, setDirty] = useState(false);
+  const { confirmDialog } = useLeaveGuard(dirty);
 
   const preferences = useNotificationPreferences();
   const { data } = preferences;
@@ -281,6 +283,7 @@ export default function NotificationPreferencesPage() {
           </CardContent>
         </Card>
       </section>
+      {confirmDialog}
     </div>
   );
 }

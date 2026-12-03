@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import Link from "next/link";
 import ProfilePage from "@/app/(dashboard)/profile/page";
 import PersonalDetailsPage from "@/app/(dashboard)/profile/personal/page";
 import ProfileRequestsPage from "@/app/(dashboard)/profile/requests/page";
@@ -21,6 +22,11 @@ import type { ProfileUpdateRequest } from "@/features/profile/api";
  * 4. The language switcher wrote to localStorage only, so the server kept
  *    rendering payslips and SMS in English.
  */
+// Pages that ask before a form with changes is left read the router.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("@/api/client", () => ({
   apiClient: {
     get: vi.fn(),
@@ -230,6 +236,42 @@ describe("Personal details", () => {
         }),
       ),
     );
+  });
+
+  // The form had no guard: a link or a tab close dropped an edit silently.
+  it("asks before a link drops an edit, asks nothing when nothing changed or after a save", async () => {
+    mockGet();
+    vi.mocked(apiClient.put).mockResolvedValue({ data: {} });
+
+    render(
+      <>
+        <PersonalDetailsPage />
+        <Link href="/elsewhere">Elsewhere</Link>
+      </>,
+      { wrapper },
+    );
+    const nationality = await screen.findByDisplayValue("Ethiopian");
+
+    fireEvent.click(screen.getByText("Elsewhere"));
+    expect(screen.queryByText(/leave without saving\?/i)).toBeNull();
+
+    fireEvent.change(nationality, { target: { value: "Eritrean" } });
+    fireEvent.click(screen.getByText("Elsewhere"));
+    expect(
+      await screen.findByText(/leave without saving\?/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /keep editing/i }));
+    await waitFor(() =>
+      expect(screen.queryByText(/leave without saving\?/i)).toBeNull(),
+    );
+    expect(screen.getByDisplayValue("Eritrean")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalled());
+    await waitFor(() => {
+      fireEvent.click(screen.getByText("Elsewhere"));
+      expect(screen.queryByText(/leave without saving\?/i)).toBeNull();
+    });
   });
 });
 

@@ -6,6 +6,11 @@ import { toast } from "sonner";
 import { server } from "./msw/server";
 import NotificationPreferencesPage from "@/app/(dashboard)/notifications/preferences/page";
 
+// Pages that ask before a form with changes is left read the router.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));

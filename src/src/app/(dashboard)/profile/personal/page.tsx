@@ -31,6 +31,7 @@ import {
   type UpdateProfilePayload,
 } from "@/features/profile/api";
 import { useT } from "@/lib/i18n/useT";
+import { useLeaveGuard } from "@/lib/hooks/useLeaveGuard";
 import {
   MARITAL_STATUSES,
   useMaritalStatusLabel,
@@ -100,6 +101,7 @@ function PersonalDetails({ profile }: { profile: ProfileResponse }) {
   const addressDirty =
     JSON.stringify(addressToPayload(address)) !==
     JSON.stringify(addressToPayload(savedAddress));
+  const { confirmDialog } = useLeaveGuard(isDirty || addressDirty);
 
   // The form used to open blank and overwrite whatever was on record with it.
   // Re-seeding from the server keeps "save" meaning "save my edits".
@@ -129,6 +131,9 @@ function PersonalDetails({ profile }: { profile: ProfileResponse }) {
       });
       setAddressErrors({});
       setDraft(null);
+      // The saved values are the new baseline, so nothing reads as unsaved
+      // before the refetch brings the record back.
+      reset(values);
       toast.success(t("profile.updated", "Profile updated successfully."));
     } catch (err) {
       // A bare `catch {}` threw away the server's RFC-7807 `errors` map, so a
@@ -306,6 +311,7 @@ function PersonalDetails({ profile }: { profile: ProfileResponse }) {
       </form>
 
       <EmergencyContactsCard contacts={profile.emergency_contacts ?? []} />
+      {confirmDialog}
     </div>
   );
 }

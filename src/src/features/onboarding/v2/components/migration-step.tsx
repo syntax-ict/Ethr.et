@@ -34,6 +34,7 @@ import { saveBlob, saveCsv } from "@/lib/utils/csv-export";
 import { useOptionalCalendar } from "@/lib/calendar/calendar-context";
 import { useDebounce } from "@/lib/hooks/useDebounce";
 import { usePermissions } from "@/lib/hooks/usePermissions";
+import { useUnsavedChangesWarning } from "@/lib/hooks/useUnsavedChangesWarning";
 import {
   CommitStalled,
   isNotFound,
@@ -280,6 +281,9 @@ export function MigrationStep({
   // told to forget it.
   const gone = batchQuery.isError && isNotFound(batchQuery.error);
   const batchId = gone ? null : openedId;
+  // Rows in the paste box that have not been staged are held nowhere else; a
+  // staged list is kept by the server, so it is not lost by leaving.
+  useUnsavedChangesWarning(csv.trim() !== "" && batchId === null);
   useEffect(() => {
     if (gone) onBatchChange?.(null);
   }, [gone, onBatchChange]);
