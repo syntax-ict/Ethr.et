@@ -136,4 +136,15 @@ return [
         'conflicts' => 1,
         'days' => [$d => ['live' => 2]],
     ]),
+
+    // A split time off the hour. SP4 is 08:00 to 12:30 and 14:00 to 18:00, a 90 minute gap: 600 - 90 = 510 (AR-SPLIT-02), nothing late or early.
+    $case('GC-SPLIT-023', ['AR-SPLIT-02'], 'register', 'SP4', [$in('08:00'), $out('18:00')], [
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'status' => 'present', 'late' => 0, 'early' => 0, 'worked' => 510, 'breaks' => [], 'overtime' => []]],
+    ]),
+    // Split times stored with seconds, as a MariaDB TIME column returns them: the same day as SP1, 600 - 120 = 480 (AR-SPLIT-02's own example).
+    $case('GC-SPLIT-024', ['AR-SPLIT-02'], 'register', 'SP5', [$in('08:00'), $out('18:00')], [
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'status' => 'present', 'late' => 0, 'early' => 0, 'worked' => 480, 'breaks' => [], 'overtime' => []]],
+    ]),
 ];

@@ -88,9 +88,8 @@ describe("the kiosk code field", () => {
     expect(screen.getByText("Your code: EMP-0012")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /^record$/i }));
-    expect(
-      await screen.findByText("Welcome, Abebe Kebede"),
-    ).toBeInTheDocument();
+    // On the card, and in the hidden status line.
+    expect(await screen.findAllByText("Welcome, Abebe Kebede")).toHaveLength(2);
     // The server resolves the number, so a terminal with an old format
     // still punches the right person.
     expect(sent).toBe("12");

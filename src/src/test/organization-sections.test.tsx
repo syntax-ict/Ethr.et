@@ -138,6 +138,39 @@ describe("organization sections", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  // The sections' inputs carry no name or id, so the dialog cannot tell which
+  // one was refused: focus goes to the first control of the form.
+  it("moves focus to the dialog's first input when a save is refused with field errors", async () => {
+    serveBranches();
+    server.use(
+      http.post("*/api/v1/organization/branches", () =>
+        HttpResponse.json(
+          {
+            type: "validation_error",
+            title: "Validation Failed",
+            status: 422,
+            detail: "The given data was invalid.",
+            errors: { code: ["The code has already been taken."] },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderPage();
+    await openBranches();
+    await screen.findByText("Bole Branch");
+
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText(/^Name \*$/), "Piassa");
+    await userEvent.type(within(dialog).getByLabelText("Code"), "BOLE");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() =>
+      expect(within(dialog).getByLabelText(/^Name \*$/)).toHaveFocus(),
+    );
+  });
+
   it("closes the dialog and says so when a save succeeds", async () => {
     serveBranches();
     let body: unknown;

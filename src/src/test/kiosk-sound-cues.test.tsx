@@ -77,7 +77,7 @@ describe("kiosk sound cues", () => {
   it("follows the organisation's setting", async () => {
     server.use(http.post("*/kiosk/check-in", () => punched()));
     await punch();
-    await screen.findByText("Welcome, Abebe Kebede");
+    expect(await screen.findAllByText("Welcome, Abebe Kebede")).toHaveLength(2);
     expect(modes.at(-1)).toBe("voice");
   });
 
@@ -89,7 +89,7 @@ describe("kiosk sound cues", () => {
       ),
     );
     await punch();
-    await screen.findByText("Welcome, Abebe Kebede");
+    expect(await screen.findAllByText("Welcome, Abebe Kebede")).toHaveLength(2);
     expect(play).toHaveBeenLastCalledWith("check_in");
 
     await userEvent.click(screen.getByRole("button", { name: /not you/i }));
@@ -103,7 +103,8 @@ describe("kiosk sound cues", () => {
       ),
     );
     await punch();
-    await screen.findByText("Goodbye, Abebe Kebede");
+    // On the card, and in the hidden status line.
+    expect(await screen.findAllByText("Goodbye, Abebe Kebede")).toHaveLength(2);
     expect(play).toHaveBeenLastCalledWith("duplicate");
   });
 
@@ -117,7 +118,8 @@ describe("kiosk sound cues", () => {
       ),
     );
     await punch();
-    await screen.findByText("Too many wrong PINs.");
+    // On screen, and in the hidden alert.
+    expect(await screen.findAllByText("Too many wrong PINs.")).toHaveLength(2);
     expect(play).toHaveBeenLastCalledWith("locked");
   });
 
@@ -131,7 +133,7 @@ describe("kiosk sound cues", () => {
       ),
     );
     await punch();
-    await screen.findByText("Employee not found.");
+    expect(await screen.findAllByText("Employee not found.")).toHaveLength(2);
     expect(play).toHaveBeenLastCalledWith("error");
   });
 });

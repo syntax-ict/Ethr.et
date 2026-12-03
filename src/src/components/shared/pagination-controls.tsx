@@ -16,6 +16,40 @@ export interface PaginationMeta {
 }
 
 /**
+ * Steps a page past the last one back to the last page (a stale `?page=99`
+ * link, rows deleted under the reader), and says whether that is happening.
+ *
+ * `PaginationControls` calls this itself, but a screen draws its empty state
+ * INSTEAD of the table and pager when a page is empty, so the pager never
+ * mounts and its safeguard never runs: `/employees?page=5` kept showing "No
+ * employees found" over a list of 13. A list that keeps its page in the
+ * address calls this at the top level of its screen, with the meta of its own
+ * query, so it runs whichever of table, empty state or skeleton is drawn.
+ *
+ * Returns true while the page asked for is past the end, so a screen can treat
+ * that one request as loading instead of flashing "no records yet".
+ */
+export function usePageWithinRange(
+  meta: PaginationMeta | undefined,
+  onPageChange: (page: number) => void,
+): boolean {
+  const currentPage = meta?.current_page;
+  const lastPage = meta ? Math.max(1, meta.last_page) : undefined;
+  const pastEnd =
+    currentPage !== undefined &&
+    lastPage !== undefined &&
+    currentPage > lastPage;
+  useEffect(() => {
+    if (lastPage !== undefined && pastEnd) {
+      onPageChange(lastPage);
+    }
+    // `onPageChange` is usually an inline closure; the clamp depends on the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, lastPage]);
+  return pastEnd;
+}
+
+/**
  * Prev/next controls for the lists that render a raw `<table>` rather than
  * `DataTable` (which has its own built-in pagination).
  *
@@ -45,19 +79,7 @@ export function PaginationControls({
 }) {
   const { t } = useT();
 
-  const currentPage = meta?.current_page;
-  const lastPage = meta ? Math.max(1, meta.last_page) : undefined;
-  useEffect(() => {
-    if (
-      currentPage !== undefined &&
-      lastPage !== undefined &&
-      currentPage > lastPage
-    ) {
-      onPageChange(lastPage);
-    }
-    // `onPageChange` is usually an inline closure; the clamp depends on the page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, lastPage]);
+  usePageWithinRange(meta, onPageChange);
 
   if (!meta || meta.last_page <= 1) return null;
 

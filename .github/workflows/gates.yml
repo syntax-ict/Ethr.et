@@ -190,7 +190,10 @@ jobs:
   backend-mysql8:
     name: Backend suite on MySQL 8 (production engine)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Measured 2026-12-02 over 17 runs: median 42.1 min, 90th percentile 45.2,
+    # maximum 45.3 (the longest were cut off by the old 45 minute limit, with
+    # every test passed). 75 minutes leaves room above 1.5 times the 90th percentile.
+    timeout-minutes: 75
     # Production is MySQL 8.0.32, not MariaDB: the first live `migrate` on
     # 2026-10-10 failed there with error 1067, on a migration every MariaDB
     # run had passed. The job above keeps MariaDB because local development

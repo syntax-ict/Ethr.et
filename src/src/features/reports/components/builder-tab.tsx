@@ -565,6 +565,19 @@ export function BuilderTab() {
           </Card>
         )}
 
+        {/* The run's progress and result, as one short line. It stays mounted
+            so changed text is announced, and it never holds the rows. A failed
+            run raises a toast, which is announced already. */}
+        <p role="status" className="sr-only">
+          {generate.isPending
+            ? t("reports_page.generating")
+            : generate.data
+              ? t("reports_page.generated_count", "Generated :count records", {
+                  count: generate.data.total,
+                })
+              : ""}
+        </p>
+
         {generate.isPending && (
           <Card>
             <CardContent className="p-12 text-center">

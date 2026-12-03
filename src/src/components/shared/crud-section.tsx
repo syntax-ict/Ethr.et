@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { useConfirm } from "@/components/shared/use-confirm";
 import { apiErrorMessage } from "@/lib/api/error-message";
+import { fieldErrors } from "@/lib/errors";
 import { useT } from "@/lib/i18n/useT";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,10 @@ interface CrudMessages<T> {
   /** The whole question, naming the record: "Delete branch "Bole"?" */
   deleteTitle: (item: T) => string;
 }
+
+/** The first control a person can type into or open, in document order. */
+const FIRST_CONTROL =
+  'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button[role="combobox"]:not([disabled])';
 
 export function useCrudSection<T extends { public_id: string }, F, P>({
   create,
@@ -100,6 +105,8 @@ export function useCrudSection<T extends { public_id: string }, F, P>({
   // validation message from the server was never shown.
   async function submit(e: FormEvent) {
     e.preventDefault();
+    // `currentTarget` is gone after the await.
+    const formElement = e.currentTarget as HTMLFormElement | null;
     const payload = toPayload(form);
     try {
       if (editing) {
@@ -109,6 +116,13 @@ export function useCrudSection<T extends { public_id: string }, F, P>({
       }
     } catch (err) {
       toast.error(apiErrorMessage(err, t("common.save_failed", "Save failed")));
+      // The sections' inputs carry no name or id to match a refused field
+      // against, so the dialog cannot say which one it was: focus goes to the
+      // first control, and the toast names the reason. The form is already
+      // drawn, so nothing needs to render first.
+      if (Object.keys(fieldErrors(err)).length > 0) {
+        formElement?.querySelector<HTMLElement>(FIRST_CONTROL)?.focus();
+      }
       return;
     }
     toast.success(editing ? messages.updated : messages.created);

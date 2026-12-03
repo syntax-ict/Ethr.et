@@ -63,6 +63,15 @@ export function KioskPunchResultCard({
 
   return (
     <div className="text-center space-y-5 animate-in zoom-in duration-300">
+      {/* Hidden and first, so they take no space and no sibling stops being
+          the last child. Mounted with the card, filled when the report
+          answers, so each is text arriving in a live region. */}
+      <p role="status" className="sr-only">
+        {report === "sent" ? t("kiosk_page.reported") : ""}
+      </p>
+      <p role="alert" className="sr-only">
+        {report === "failed" ? t("kiosk_page.report_failed") : ""}
+      </p>
       {person && name ? (
         <div className="relative mx-auto h-40 w-40">
           <EmployeeAvatar
@@ -119,12 +128,12 @@ export function KioskPunchResultCard({
         </Button>
       )}
       {report === "sent" && (
-        <p className="text-base font-medium text-warning-on-soft" role="status">
+        <p className="text-base font-medium text-warning-on-soft">
           {t("kiosk_page.reported")}
         </p>
       )}
       {report === "failed" && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-destructive">
           {t("kiosk_page.report_failed")}
         </p>
       )}
