@@ -33,7 +33,7 @@ export function LogoUpload({
 }: {
   uploadedLogoUrl: string | null | undefined;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const input = useRef<HTMLInputElement>(null);
   const upload = useUploadLogo();
   const remove = useRemoveLogo();
@@ -62,8 +62,8 @@ export function LogoUpload({
     if (limit !== null) {
       toast.error(
         t(SERVER_LIMIT_KEY, SERVER_LIMIT_FALLBACK, {
-          size: sizeLabel(file.size),
-          max: sizeLabel(limit),
+          size: sizeLabel(file.size, locale),
+          max: sizeLabel(limit, locale),
         }),
       );
       return;

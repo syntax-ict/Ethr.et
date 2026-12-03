@@ -595,6 +595,44 @@ describe("<PayrollRunDetail> confirming payment", () => {
     );
   });
 
+  it("defaults the date paid to today where the organisation is, not where the browser is", async () => {
+    // 22:00 UTC on 9 October is already 10 October in Addis Ababa. A browser in
+    // UTC used to offer the 9th, a day before the organisation's own today.
+    const zone = process.env.TZ;
+    process.env.TZ = "UTC";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-09T22:00:00Z"));
+    let sent: { paid_on?: string } | null = null;
+    server.use(
+      me("finance_admin", ["payroll.viewAll", "payroll.markPaid"]),
+      http.get("*/api/v1/payroll/runs/RUN1", () =>
+        HttpResponse.json({ ...RUN, status: "approved" }),
+      ),
+      http.put("*/api/v1/payroll/runs/RUN1/paid", async ({ request }) => {
+        sent = (await request.json()) as { paid_on?: string };
+        return HttpResponse.json({ ...RUN, status: "paid" });
+      }),
+    );
+    try {
+      const user = userEvent.setup();
+      renderDetail();
+
+      await user.click(
+        await screen.findByRole("button", { name: /Confirm payment/ }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      await user.click(
+        within(dialog).getByRole("button", { name: /Confirm payment/ }),
+      );
+
+      await waitFor(() => expect(sent?.paid_on).toBe("2026-10-10"));
+    } finally {
+      vi.useRealTimers();
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it("does not offer it without payroll.markPaid", async () => {
     server.use(
       me("tenant_admin", ["payroll.viewAll", "payroll.void"]),

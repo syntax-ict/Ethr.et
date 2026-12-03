@@ -1,5 +1,7 @@
 "use client";
 
+import { formatFixed, formatNumber } from "@/lib/utils/number";
+
 /**
  * The largest file the server really accepts, and the means to stay under it.
  *
@@ -13,10 +15,10 @@
  */
 
 /** A size as people read it: "2 MB", "512 KB". */
-export function sizeLabel(bytes: number): string {
+export function sizeLabel(bytes: number, locale = "en"): string {
   if (bytes >= 1024 * 1024) {
     const mb = bytes / (1024 * 1024);
-    return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`;
+    return `${Number.isInteger(mb) ? formatNumber(mb, locale) : formatFixed(mb, 1, locale)} MB`;
   }
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }

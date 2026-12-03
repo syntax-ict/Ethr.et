@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Device } from "@/features/devices/api";
 import { useT } from "@/lib/i18n/useT";
+import { formatNumber } from "@/lib/utils/number";
 
 type Today = NonNullable<Device["today"]>;
 
@@ -12,7 +13,7 @@ type Today = NonNullable<Device["today"]>;
  * terminal that sent forty punches and recorded two is seen as that.
  */
 export function DeviceTodayCard({ today }: { today: Device["today"] }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   if (!today) return null;
 
   const cells: { key: keyof Today; warn?: boolean }[] = [
@@ -40,7 +41,7 @@ export function DeviceTodayCard({ today }: { today: Device["today"] }) {
                 <dd
                   className={`text-xl font-bold tabular-nums ${warn && value > 0 ? "text-warning" : "text-foreground"}`}
                 >
-                  {value.toLocaleString()}
+                  {formatNumber(value, locale)}
                 </dd>
               </div>
             );

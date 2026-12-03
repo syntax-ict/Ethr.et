@@ -44,7 +44,7 @@ type Step = "upload" | "preview" | "importing" | "done";
 const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 
 export default function AttendanceImportPage() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>("upload");
   const [dragOver, setDragOver] = useState(false);
@@ -79,8 +79,8 @@ export default function AttendanceImportPage() {
       if (limit !== null) {
         toast.error(
           t(SERVER_LIMIT_KEY, SERVER_LIMIT_FALLBACK, {
-            size: sizeLabel(file.size),
-            max: sizeLabel(limit),
+            size: sizeLabel(file.size, locale),
+            max: sizeLabel(limit, locale),
           }),
         );
         return;
@@ -108,7 +108,7 @@ export default function AttendanceImportPage() {
         setUploading(false);
       }
     },
-    [previewImport, serverLimit, t],
+    [previewImport, serverLimit, t, locale],
   );
 
   function handleDrop(e: React.DragEvent) {

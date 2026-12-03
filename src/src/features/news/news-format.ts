@@ -1,4 +1,5 @@
 import { publicDate } from "@/lib/calendar/public-calendar";
+import { formatFixed, formatNumber } from "@/lib/utils/number";
 
 /**
  * A story's publication date as its reader reads dates: the Ethiopian
@@ -10,9 +11,10 @@ export function newsDate(iso: string, locale: string): string {
 }
 
 /** A document's size as people read it: "240 KB", "1.2 MB". */
-export function fileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+export function fileSize(bytes: number, locale = "en"): string {
+  if (bytes < 1024 * 1024)
+    return `${formatNumber(Math.max(1, Math.round(bytes / 1024)), locale)} KB`;
+  return `${formatFixed(bytes / (1024 * 1024), 1, locale)} MB`;
 }
 
 /**
