@@ -149,7 +149,7 @@ export function AnnouncementEditor({
   editing: Announcement | null;
   onClose: () => void;
 }) {
-  const { t, locale } = useT();
+  const { t } = useT();
   const categoryLabel = useAnnouncementCategoryLabel();
   const priorityLabel = useAnnouncementPriorityLabel();
   const [editing, setEditing] = useState<Announcement | null>(initial);
@@ -172,8 +172,8 @@ export function AnnouncementEditor({
     if (limit === null) return false;
     toast.error(
       t(SERVER_LIMIT_KEY, SERVER_LIMIT_FALLBACK, {
-        size: sizeLabel(file.size, locale),
-        max: sizeLabel(limit, locale),
+        size: sizeLabel(file.size),
+        max: sizeLabel(limit),
       }),
     );
     return true;
@@ -605,7 +605,7 @@ export function AnnouncementEditor({
                       />
                       <span className="min-w-0 flex-1 truncate">{f.name}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {fileSize(f.size, locale)}
+                        {fileSize(f.size)}
                       </span>
                       <Button
                         type="button"

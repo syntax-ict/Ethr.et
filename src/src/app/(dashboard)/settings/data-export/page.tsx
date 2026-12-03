@@ -17,7 +17,6 @@ import {
 } from "@/features/data-export/api";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { useT } from "@/lib/i18n/useT";
-import { formatFixed, formatNumber } from "@/lib/utils/number";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -31,15 +30,14 @@ function isInProgress(exp: DataExport): boolean {
   return exp.status === "queued" || exp.status === "running";
 }
 
-function formatSize(bytes: number | null, locale: string): string {
+function formatSize(bytes: number | null): string {
   if (bytes === null) return "";
-  if (bytes < 1024 * 1024)
-    return `${formatNumber(Math.max(1, Math.round(bytes / 1024)), locale)} KB`;
-  return `${formatFixed(bytes / (1024 * 1024), 1, locale)} MB`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export default function DataExportPage() {
-  const { t, locale } = useT();
+  const { t } = useT();
   const { formatDateTime } = useDateFormatters();
   const exports = useDataExports();
   const request = useRequestDataExport();
@@ -75,7 +73,7 @@ export default function DataExportPage() {
   /** Size, file count and expiry, whichever of them the server sent. */
   function readyDetail(exp: DataExport): string {
     const parts: string[] = [];
-    const size = formatSize(exp.size_bytes, locale);
+    const size = formatSize(exp.size_bytes);
     if (size) parts.push(size);
     if (exp.file_count !== null) {
       parts.push(

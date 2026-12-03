@@ -58,7 +58,7 @@ export function BrandImageUpload({
   /** What to show in the preview box once an image exists; the image by default. */
   preview?: ReactNode;
 }) {
-  const { t, locale } = useT();
+  const { t } = useT();
   const input = useRef<HTMLInputElement>(null);
   const upload = useUploadBrandAsset(kind);
   const remove = useRemoveBrandAsset(kind);
@@ -94,8 +94,8 @@ export function BrandImageUpload({
     if (limit !== null) {
       toast.error(
         t(SERVER_LIMIT_KEY, SERVER_LIMIT_FALLBACK, {
-          size: sizeLabel(file.size, locale),
-          max: sizeLabel(limit, locale),
+          size: sizeLabel(file.size),
+          max: sizeLabel(limit),
         }),
       );
       return;

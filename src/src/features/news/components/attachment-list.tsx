@@ -38,7 +38,7 @@ export function AttachmentList({
   variant?: "rows" | "chips";
   className?: string;
 }) {
-  const { t, locale } = useT();
+  const { t } = useT();
   const chips = variant === "chips";
 
   return (
@@ -70,9 +70,9 @@ export function AttachmentList({
             </span>
             <span className="shrink-0 text-xs text-muted-foreground">
               {chips
-                ? fileSize(file.size, locale)
+                ? fileSize(file.size)
                 : t("news.file_meta", "PDF, :size", {
-                    size: fileSize(file.size, locale),
+                    size: fileSize(file.size),
                   })}
             </span>
           </>

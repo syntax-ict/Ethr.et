@@ -39,7 +39,7 @@ export function MarketingImageUpload({
   url: string | null | undefined;
   title: string;
 }) {
-  const { t, locale } = useT();
+  const { t } = useT();
   const input = useRef<HTMLInputElement>(null);
   const upload = useUploadMarketingImage();
   const remove = useRemoveMarketingImage();
@@ -71,8 +71,8 @@ export function MarketingImageUpload({
     if (limit !== null) {
       toast.error(
         t(SERVER_LIMIT_KEY, SERVER_LIMIT_FALLBACK, {
-          size: sizeLabel(file.size, locale),
-          max: sizeLabel(limit, locale),
+          size: sizeLabel(file.size),
+          max: sizeLabel(limit),
         }),
       );
       return;

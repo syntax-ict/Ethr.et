@@ -317,7 +317,7 @@ function PhotoControl({
   const remove = useRemoveProfilePhoto();
   const busy = upload.isPending || remove.isPending;
   const serverLimit = useUploadLimit();
-  const { t: tWith, locale } = useT();
+  const { t: tWith } = useT();
 
   async function onPick(chosen: File | undefined) {
     if (!chosen) return;
@@ -341,8 +341,8 @@ function PhotoControl({
     if (limit !== null) {
       toast.error(
         tWith(SERVER_LIMIT_KEY, SERVER_LIMIT_FALLBACK, {
-          size: sizeLabel(file.size, locale),
-          max: sizeLabel(limit, locale),
+          size: sizeLabel(file.size),
+          max: sizeLabel(limit),
         }),
       );
       return;

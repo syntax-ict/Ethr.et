@@ -20,7 +20,6 @@ import { RoleGate } from "@/components/shared/role-gate";
 import { PageActions } from "@/components/shared/page-actions";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { useT } from "@/lib/i18n/useT";
-import { formatFixed } from "@/lib/utils/number";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { cn } from "@/lib/utils";
 import { sizeLabel } from "@/lib/uploads/upload-limit";
@@ -89,7 +88,6 @@ function OperationsView({
   t: Translate;
 }) {
   const { timeAgo } = useDateFormatters();
-  const { locale } = useT();
   const attention = areasNeedingAttention(status);
   const when = (iso: string | null) =>
     iso === null ? t("operations_page.never", "Never") : timeAgo(iso);
@@ -227,8 +225,8 @@ function OperationsView({
                     "operations_page.disk_of_quota",
                     ":used of :quota (:percent%)",
                     {
-                      used: diskSize(status.backups.disk.total_bytes, locale),
-                      quota: diskSize(status.backups.disk.quota_bytes, locale),
+                      used: diskSize(status.backups.disk.total_bytes),
+                      quota: diskSize(status.backups.disk.quota_bytes),
                       percent: String(
                         Math.round(
                           (status.backups.disk.total_bytes /
@@ -252,22 +250,12 @@ function OperationsView({
                       database:
                         status.backups.disk.database_bytes === null
                           ? t("operations_page.disk_unmeasured", "not measured")
-                          : diskSize(
-                              status.backups.disk.database_bytes,
-                              locale,
-                            ),
-                      documents: diskSize(
-                        status.backups.disk.documents_bytes,
-                        locale,
-                      ),
-                      backups: diskSize(
-                        status.backups.disk.backups_bytes,
-                        locale,
-                      ),
+                          : diskSize(status.backups.disk.database_bytes),
+                      documents: diskSize(status.backups.disk.documents_bytes),
+                      backups: diskSize(status.backups.disk.backups_bytes),
                       other: diskSize(
                         status.backups.disk.logs_bytes +
                           status.backups.disk.other_bytes,
-                        locale,
                       ),
                     },
                   )}
@@ -588,11 +576,9 @@ function Panel({
 }
 
 /** Disk sizes run to gigabytes, which sizeLabel (made for uploads) does not. */
-function diskSize(bytes: number, locale: string): string {
+function diskSize(bytes: number): string {
   const gb = bytes / 1024 ** 3;
-  return gb >= 1
-    ? `${formatFixed(gb, 1, locale)} GB`
-    : sizeLabel(bytes, locale);
+  return gb >= 1 ? `${gb.toFixed(1)} GB` : sizeLabel(bytes);
 }
 
 function Rows({ children }: { children: ReactNode }) {

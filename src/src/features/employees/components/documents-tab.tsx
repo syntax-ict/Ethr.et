@@ -89,7 +89,7 @@ const documentSchema = z.object({
 type DocumentValues = z.infer<typeof documentSchema>;
 
 export function DocumentsTab({ employeeId }: { employeeId: string }) {
-  const { t, locale } = useT();
+  const { t } = useT();
   const { requestConfirm, confirmDialog } = useConfirm();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -139,8 +139,8 @@ export function DocumentsTab({ employeeId }: { employeeId: string }) {
     const limit = overServerLimit(candidate, MAX_FILE_BYTES, serverLimit);
     if (limit !== null) {
       return t(SERVER_LIMIT_KEY, SERVER_LIMIT_FALLBACK, {
-        size: sizeLabel(candidate.size, locale),
-        max: sizeLabel(limit, locale),
+        size: sizeLabel(candidate.size),
+        max: sizeLabel(limit),
       });
     }
     return null;
