@@ -201,7 +201,20 @@ export function OverviewTab({
                         },
                       ]}
                       rows={data.headcount.by_department.map((d) => ({
-                        department: d.department,
+                        // The bar's drill-down, reachable without a mouse.
+                        department: d.department_public_id ? (
+                          <button
+                            type="button"
+                            className="rounded-sm text-left underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            onClick={() =>
+                              setDrilldownDept(d.department_public_id ?? null)
+                            }
+                          >
+                            {d.department}
+                          </button>
+                        ) : (
+                          d.department
+                        ),
                         count: d.count,
                       }))}
                     />
