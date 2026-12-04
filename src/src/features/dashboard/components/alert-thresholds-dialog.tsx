@@ -257,7 +257,10 @@ export function AlertThresholdsDialog({
                           variant="outline"
                           className="ml-2 text-caption capitalize"
                         >
-                          {th.severity}
+                          {t(
+                            `alert_dialog.severity_${th.severity}`,
+                            th.severity,
+                          )}
                         </Badge>
                       </div>
                       <Button

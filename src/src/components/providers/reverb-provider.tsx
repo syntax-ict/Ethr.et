@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { getLocale, translateStatic } from "@/lib/i18n/translations";
 import { initEcho, disconnectEcho } from "@/lib/echo";
 
 interface ReverbProviderProps {
@@ -31,7 +32,12 @@ export function ReverbProvider({ userId, children }: ReverbProviderProps) {
             queryClient.invalidateQueries({ queryKey: ["notifications"] });
 
             const message =
-              event?.data?.message ?? "You have a new notification";
+              event?.data?.message ??
+              translateStatic(
+                "common.new_notification",
+                getLocale(),
+                "New notification",
+              );
             toast.info(message, { duration: 5000 });
           },
         );

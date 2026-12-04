@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
+import { filled, switchTo } from "./switch-locale";
 import { CalendarProvider } from "@/lib/calendar/calendar-context";
 import { RunPayrollDialog } from "@/features/payroll/components/run-payroll-dialog";
 
@@ -171,6 +172,42 @@ describe("<RunPayrollDialog>", () => {
 
     expect(
       screen.getByRole("button", { name: /preview payslips/i }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("<RunPayrollDialog> in a translated language (W-25)", () => {
+  it("gives the pension exemption in words, not the engine's code", async () => {
+    server.use(
+      http.post(PREVIEW, () =>
+        HttpResponse.json(
+          page(
+            [
+              {
+                ...payslip("A", "Almaz Tesfaye", 916_000),
+                pension_exempt_reason: "min_service",
+              },
+            ],
+            null,
+          ),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderDialog();
+    await choosePeriod(user);
+    expect(
+      await screen.findByText("No pension: under the minimum service"),
+    ).toBeInTheDocument();
+
+    const am = switchTo("am");
+
+    expect(
+      screen.getByText(
+        filled(am["payroll.preview_pension_exempt"], {
+          reason: am["pension_exemptions.reason_min_service"],
+        }),
+      ),
     ).toBeInTheDocument();
   });
 });

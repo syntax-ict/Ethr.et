@@ -20,11 +20,12 @@ import { SimpleTable } from "@/components/shared/simple-table";
 import { RoleGate } from "@/components/shared/role-gate";
 import { useAttendanceOvertime } from "@/features/attendance/api";
 import { useT } from "@/lib/i18n/useT";
+import { formatFixed, formatNumber } from "@/lib/utils/number";
 
 const THRESHOLD_MINUTES = 600; // 10 hours/month flag
 
 export default function OvertimePage() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [period, setPeriod] = useState<"weekly" | "monthly">("monthly");
 
   const query = useAttendanceOvertime(period);
@@ -99,7 +100,7 @@ export default function OvertimePage() {
                 <Kpi
                   icon={Clock}
                   title={t("attendance.overtime_page.total_ot_hours")}
-                  value={(totalMinutes / 60).toFixed(1)}
+                  value={formatFixed(totalMinutes / 60, 1, locale)}
                   sub={t("attendance.overtime_page.across_all_employees")}
                   color="brand"
                 />
@@ -107,7 +108,7 @@ export default function OvertimePage() {
                   icon={TrendingUp}
                   title={t("attendance.overtime_page.over_threshold")}
                   value={String(overThreshold)}
-                  sub={`>${(THRESHOLD_MINUTES / 60).toFixed(0)}h ${t("attendance.overtime_page.flagged")}`}
+                  sub={`>${formatNumber(THRESHOLD_MINUTES / 60, locale)}h ${t("attendance.overtime_page.flagged")}`}
                   color={overThreshold > 0 ? "danger" : "success"}
                 />
               </div>
@@ -161,7 +162,7 @@ export default function OvertimePage() {
                               {e.days_with_overtime}
                             </span>,
                             <span key="h" className="font-mono font-semibold">
-                              {hours.toFixed(1)}h
+                              {formatFixed(hours, 1, locale)}h
                             </span>,
                             isFlagged ? (
                               <Badge

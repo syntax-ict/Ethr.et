@@ -127,6 +127,29 @@ describe("<MigrationStep>", () => {
     reads();
   });
 
+  it("warns on a tab close only while the paste box holds rows nobody has staged", async () => {
+    server.use(
+      http.get("*/devices", () =>
+        HttpResponse.json({ data: [], meta: {}, links: {} }),
+      ),
+    );
+    renderWithClient(<MigrationStep />);
+    const box = await screen.findByRole("textbox", {
+      name: /from a spreadsheet or list/i,
+    });
+    const closing = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+
+    expect(closing()).toBe(false);
+    fireEvent.change(box, { target: { value: "Abebe Kebede" } });
+    expect(closing()).toBe(true);
+    fireEvent.change(box, { target: { value: "  " } });
+    expect(closing()).toBe(false);
+  });
+
   it("stages rows and surfaces candidate names, scores, and reasons for an ambiguous match", async () => {
     server.use(
       http.get("*/devices", () =>

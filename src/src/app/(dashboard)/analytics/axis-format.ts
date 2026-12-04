@@ -5,6 +5,7 @@ import {
 } from "@/lib/calendar/ethiopian";
 import type { CalendarSystem } from "@/lib/calendar/calendar-context";
 import { formatETB } from "@/lib/utils/currency";
+import { formatNumber } from "@/lib/utils/number";
 
 /**
  * Axis and tooltip labels for the analytics charts (audit N35).
@@ -18,14 +19,12 @@ const MONTH_KEY = /^(\d{4})-(\d{2})$/;
 const ETHIOPIAN_MONTH_KEY = /^(\d{4})-(\d{2})-EC$/;
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const compact = new Intl.NumberFormat("en", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
 /** A birr amount on an axis: `2.8M`, `700K`. The tooltip carries the exact figure. */
-export function birrTick(value: number): string {
-  return compact.format(value);
+export function birrTick(value: number, locale = "en"): string {
+  return formatNumber(value, locale, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
 }
 
 /** A birr amount in a tooltip, as everywhere else in the app: `335,912.34 ETB`. */

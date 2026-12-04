@@ -12,6 +12,11 @@ import type { Vacancy } from "@/features/vacancies/api";
  * `vacancy.manage` sees every state and can post, close and reopen.
  */
 const canManage = vi.fn(() => false);
+// Pages that ask before a form with changes is left read the router.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("@/lib/hooks/usePermissions", () => ({
   usePermissions: () => ({ can: { manageVacancies: canManage() } }),
 }));

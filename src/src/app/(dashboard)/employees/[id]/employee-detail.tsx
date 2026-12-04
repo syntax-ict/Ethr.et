@@ -51,6 +51,7 @@ import { AttendanceTimelineTab } from "@/features/employees/components/attendanc
 import { LifecycleTab } from "@/features/employees/components/lifecycle-tab";
 import { InfoRow } from "@/features/employees/components/info-row";
 import { useRouteId } from "@/lib/hooks/useRouteId";
+import { useLeaveGuard } from "@/lib/hooks/useLeaveGuard";
 import { useT } from "@/lib/i18n/useT";
 import { useGenderLabel } from "@/lib/options/gender";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -166,6 +167,17 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
   // What the server refused in the three fields that show an error line, by
   // field name. Empty for a refusal that names none of them.
   const [editErrors, setEditErrors] = useState<FieldErrors>({});
+  // What the edit opened with, to tell a change from a form only looked at.
+  const [editBaseline, setEditBaseline] = useState("");
+  const editDirty =
+    editing &&
+    JSON.stringify([editForm, editAddress, editOutside, editFrameworkNote]) !==
+      editBaseline;
+  const { askDiscard, confirmDialog } = useLeaveGuard(editDirty);
+
+  async function cancelEdit() {
+    if (!editDirty || (await askDiscard())) setEditing(false);
+  }
 
   // After a refused save the first refused field takes focus. The effect runs
   // once the error lines have rendered, so the control is marked invalid.
@@ -178,10 +190,13 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
   function startEdit() {
     if (!employee) return;
     setEditErrors({});
-    setEditAddress(addressFromRecord(employee));
-    setEditOutside(employee.outside_employment_framework === true);
-    setEditFrameworkNote(employee.employment_framework_note ?? "");
-    setEditForm({
+    const address = addressFromRecord(employee);
+    const outside = employee.outside_employment_framework === true;
+    const note = employee.employment_framework_note ?? "";
+    setEditAddress(address);
+    setEditOutside(outside);
+    setEditFrameworkNote(note);
+    const form = {
       name: employee.name ?? "",
       email: employee.email ?? "",
       phone: employee.phone ?? "",
@@ -195,7 +210,9 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
       supervisor_id: employee.supervisor?.public_id ?? "",
       team_id: employee.team?.public_id ?? "",
       cost_center_id: employee.cost_center?.public_id ?? "",
-    });
+    };
+    setEditForm(form);
+    setEditBaseline(JSON.stringify([form, address, outside, note]));
     setEditing(true);
     // The form lives on the Info tab; from any other tab Edit appeared to
     // do nothing (FRONTEND_REDESIGN_PLAN.md, employee detail).
@@ -383,7 +400,7 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => setEditing(false)}
+                      onClick={cancelEdit}
                       aria-label={t("common.cancel", "Cancel")}
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
@@ -773,6 +790,7 @@ export function EmployeeDetail({ routeId }: { routeId: string }) {
           <AttendanceTimelineTab employeeId={id} />
         </TabsContent>
       </Tabs>
+      {confirmDialog}
     </div>
   );
 }
