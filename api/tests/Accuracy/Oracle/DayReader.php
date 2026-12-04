@@ -91,7 +91,7 @@ final class DayReader
         $deduct = [];
         // AR-SPLIT-14: the scheduled gap is never a gap between sessions for the break; the break is taken once on top of it.
         // Nor is the absence around the gap: its parts outside the gap are not credited to the break either.
-        $around = $scheduledGap === null ? [] : self::around($mine, $anchors, $gaps, $scheduledGap, $shift['grace'] * 60);
+        $around = $scheduledGap === null ? [] : self::around($mine, $anchors, $missedGaps, $scheduledGap, $shift['grace'] * 60);
         $gapMinutes = intdiv(self::length($scheduledGap === null ? $gaps : self::subtract($gaps, [$scheduledGap, ...$around])), 60);
         if ($scheduledGap !== null) {
             $trace->decided('AR-SPLIT-14');
@@ -211,7 +211,7 @@ final class DayReader
         $segment = $first >= $splitOut ? $splitIn : $start;
         $late = $first > $segment + $grace ? intdiv($first - $segment, 60) : 0;
         if ($first < $splitOut) {
-            $back = self::returnFromGap($mine, $gaps, $splitGap);
+            $back = self::returnFromGap($mine, $missedGaps, $splitGap);
             if ($back !== null && $back > $splitIn + $grace) {
                 $late += intdiv($back - $splitIn, 60);
             }
@@ -233,7 +233,8 @@ final class DayReader
     /**
      * AR-SPLIT-14, the return: the start of the first session at or after split_out that follows a time not at work
      * which began before split_in (for one record, the first `in` of its breaks that AR-SPLIT-04 reads). Sessions
-     * include the check-in of an open record, which ends the stretch before it. Read only for a day whose earliest
+     * include the check-in of an open record, which ends the stretch before it. The stretch that starts at an open check-in is not a
+     * return (AR-MIN-14): the caller passes the gaps without it. Read only for a day whose earliest
      * check-in is before split_out (the caller's test).
      *
      * @param  array<int, array<string, mixed>>  $mine
