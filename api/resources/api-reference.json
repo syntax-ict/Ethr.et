@@ -1216,6 +1216,84 @@
                 }
             }
         },
+        "/announcements/{announcement}/readers": {
+            "get": {
+                "x-abilities": [
+                    "read"
+                ],
+                "operationId": "announcement.readers",
+                "summary": "Who has read and who has acknowledged, for whoever manages announcements",
+                "tags": [
+                    "Notifications"
+                ],
+                "parameters": [
+                    {
+                        "name": "announcement",
+                        "in": "path",
+                        "required": true,
+                        "description": "The announcement public id",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "pending",
+                                "read",
+                                "acknowledged",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `AnnouncementReaderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AnnouncementReaderResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/approvals/batch": {
             "post": {
                 "x-abilities": [
@@ -49083,6 +49161,48 @@
                 ],
                 "title": "AnnouncementPriority"
             },
+            "AnnouncementReaderResource": {
+                "type": "object",
+                "properties": {
+                    "public_id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "department": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "read_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "acknowledged_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "public_id",
+                    "name",
+                    "department",
+                    "read_at",
+                    "acknowledged_at"
+                ],
+                "title": "AnnouncementReaderResource"
+            },
             "AnnouncementResource": {
                 "type": "object",
                 "properties": {
@@ -49164,6 +49284,48 @@
                     "show_on_landing": {
                         "type": "boolean"
                     },
+                    "addressed_to_me": {
+                        "type": "boolean"
+                    },
+                    "requires_acknowledgement": {
+                        "type": "boolean"
+                    },
+                    "allow_reactions": {
+                        "type": "boolean"
+                    },
+                    "my_read_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "my_acknowledged_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "reach": {
+                        "type": "object",
+                        "properties": {
+                            "audience": {
+                                "type": "integer"
+                            },
+                            "read": {
+                                "type": "integer"
+                            },
+                            "acknowledged": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "audience",
+                            "read",
+                            "acknowledged"
+                        ]
+                    },
                     "attachments": {
                         "type": "array",
                         "items": {
@@ -49237,6 +49399,11 @@
                     "status",
                     "expires_at",
                     "show_on_landing",
+                    "addressed_to_me",
+                    "requires_acknowledgement",
+                    "allow_reactions",
+                    "my_read_at",
+                    "my_acknowledged_at",
                     "attachments",
                     "author",
                     "created_at",
@@ -59829,6 +59996,9 @@
                     },
                     "featured": {
                         "type": "boolean"
+                    },
+                    "requires_acknowledgement": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -62402,6 +62572,9 @@
                         "type": "boolean"
                     },
                     "featured": {
+                        "type": "boolean"
+                    },
+                    "requires_acknowledgement": {
                         "type": "boolean"
                     }
                 },

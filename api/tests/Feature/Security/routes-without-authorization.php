@@ -41,6 +41,8 @@ return [
         'App\Http\Controllers\Api\V1\Auth\SessionController@revokeAll' => 'Deletes from $user->tokens(), keeping the current one.',
         'App\Http\Controllers\Api\V1\Auth\TrustedDeviceController@index' => 'where(\'user_id\', $user->id).',
         'App\Http\Controllers\Api\V1\Auth\TrustedDeviceController@destroy' => 'where(\'user_id\', $user->id)->whereKey($id) — another user\'s id misses.',
+        'App\Http\Controllers\Api\V1\Announcement\AnnouncementController@read' => 'Records that $request->user() opened a notice, only when Announcement::isReadableBy($user) (published, unexpired, addressed to them); every other id is the same 404 as show(). One row per (notice, caller). AnnouncementAcknowledgementTest.',
+        'App\Http\Controllers\Api\V1\Announcement\AnnouncementController@acknowledge' => 'Acknowledges as $request->user() only, and only a notice they may read (isReadableBy, else the same 404 as show()) that asks for it (else 422); acknowledged_at is set once. Refused to a support session and to every API key. AnnouncementAcknowledgementTest.',
         'App\Http\Controllers\Api\V1\Leave\LeaveRequestController@my' => 'where(\'employee_id\', $user->employee_id).',
         'App\Http\Controllers\Api\V1\Leave\LeaveRequestController@balance' => 'where(\'employee_id\', $user->employee_id).',
         'App\Http\Controllers\Api\V1\Leave\LeaveRequestController@cancel' => 'Explicit 403 when $leaveRequest->employee_id !== $user->employee_id, before any write.',

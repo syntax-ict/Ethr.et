@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowRight, Megaphone } from "lucide-react";
 import { NewsCard } from "@/features/news/components/news-card";
+import { isUnread, needsAcknowledgement } from "@/features/announcements/marks";
 import { cn } from "@/lib/utils";
 import { WidgetError } from "./widget-error";
 
@@ -142,6 +143,8 @@ export function AnnouncementsWidget() {
                   href={`/announcements?read=${ann.public_id}`}
                   linkComponent={Link}
                   density="compact"
+                  unread={isUnread(ann)}
+                  needsAcknowledgement={needsAcknowledgement(ann)}
                   headingLevel={3}
                   className={cn(
                     "border-border/60 border-l-[3px] transition-[border-color,box-shadow] duration-200 hover:border-border hover:shadow-sm",

@@ -46,6 +46,12 @@ parameters:
         - message: '#^Method App\\Models\\ImportMapping\:\:tenant\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
           path: app/Traits/BelongsToTenant.php
 
+        # The same for announcement_reads, whose BelongsToTenant trait generics
+        # resolve to the same false positive. Covered by
+        # AnnouncementAcknowledgementTest. Model-named exact.
+        - message: '#^Method App\\Models\\AnnouncementRead\:\:tenant\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+          path: app/Traits/BelongsToTenant.php
+
         # The same for attendance_presence_checks, as the baseline already has
         # for attendance_visits. Covered by PresenceChecksTest. Model-named exact.
         - message: '#^Method App\\Models\\AttendancePresenceCheck\:\:tenant\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'

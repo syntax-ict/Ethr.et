@@ -31,6 +31,7 @@ import {
 import { AttachmentList } from "@/features/news/components/attachment-list";
 import { apiErrorDetail, apiErrorMessage } from "@/lib/api/error-message";
 import { NewsCard } from "@/features/news/components/news-card";
+import { isUnread, needsAcknowledgement } from "@/features/announcements/marks";
 import {
   StoryBrowser,
   useStoryFilters,
@@ -227,6 +228,8 @@ export default function AnnouncementsPage() {
             <NewsCard
               item={{ ...a, featured: manager && a.featured }}
               density="row"
+              unread={isUnread(a)}
+              needsAcknowledgement={needsAcknowledgement(a)}
               // The title opens the story. A button rather than a link: the
               // panel is a query on this same page, and the filters hook
               // writes the address itself. The whole row is not the target,

@@ -164,6 +164,7 @@ describe("<AnnouncementsPage>", () => {
       category: null,
       show_on_landing: false,
       featured: false,
+      requires_acknowledgement: false,
       publish_now: true,
     });
   });

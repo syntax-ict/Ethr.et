@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,6 +26,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $expires_at
  * @property bool $show_on_landing
  * @property bool $featured
+ * @property bool $requires_acknowledgement
+ * @property bool $allow_reactions
  * @property array<string, mixed>|null $cover
  * @property array<int, mixed>|null $attachments
  */
@@ -52,6 +55,8 @@ class Announcement extends Model
         'expires_at',
         'show_on_landing',
         'featured',
+        'requires_acknowledgement',
+        'allow_reactions',
     ];
 
     protected function casts(): array
@@ -63,6 +68,8 @@ class Announcement extends Model
             'target_id' => 'integer',
             'show_on_landing' => 'boolean',
             'featured' => 'boolean',
+            'requires_acknowledgement' => 'boolean',
+            'allow_reactions' => 'boolean',
             'cover' => 'array',
             'attachments' => 'array',
         ];
@@ -267,6 +274,128 @@ class Announcement extends Model
         }
 
         return 'CASE priority'.$when.' ELSE '.(count(AnnouncementPriority::cases()) + 1).' END';
+    }
+
+    /** @return HasMany<AnnouncementRead, $this> */
+    public function reads(): HasMany
+    {
+        return $this->hasMany(AnnouncementRead::class);
+    }
+
+    /**
+     * The people this notice is addressed to: the active users of the
+     * organisation, narrowed to a department or a branch when the notice names
+     * one. The one definition behind who is notified and the "Y" in "read by X
+     * of Y", so the two cannot come to disagree.
+     *
+     * It runs under the tenant scope, on the organisation in context, so a
+     * caller with none resolved gets nobody. Targeting joins through
+     * employees, so a user with no employee record (an HR-only login) is in an
+     * "all" audience and never in a department or branch one, which is right:
+     * they are not in that department.
+     *
+     * @return Builder<User>
+     */
+    public static function audienceOf(self $announcement): Builder
+    {
+        $query = User::query()
+            ->where('users.tenant_id', $announcement->tenant_id)
+            ->where('users.status', 'active');
+
+        return match ($announcement->target_type) {
+            'department' => $query->whereHas(
+                'employee',
+                fn ($q) => $q->where('department_id', $announcement->target_id)
+            ),
+            'branch' => $query->whereHas(
+                'employee',
+                fn ($q) => $q->where('branch_id', $announcement->target_id)
+            ),
+            default => $query,
+        };
+    }
+
+    /**
+     * Whether this notice is addressed to the person: the user-side twin of
+     * `audienceOf()`, one rule read from both ends (a test pins them against
+     * each other). A manager may read every notice, but is asked to
+     * acknowledge, and counted as read, only on one addressed to them.
+     */
+    public function addresses(User $user): bool
+    {
+        if ($user->status !== 'active' || (int) $user->tenant_id !== (int) $this->tenant_id) {
+            return false;
+        }
+
+        $employee = $user->loadMissing('employee')->employee;
+
+        return match ($this->target_type) {
+            'department' => $employee?->department_id !== null && (int) $employee->department_id === (int) $this->target_id,
+            'branch' => $employee?->branch_id !== null && (int) $employee->branch_id === (int) $this->target_id,
+            default => true,
+        };
+    }
+
+    /**
+     * The signed-in reader's own read and acknowledgement times as two extra
+     * columns, from subqueries on the one list query, so a list of any length
+     * costs no query per row.
+     *
+     * @param  Builder<Announcement>  $query
+     * @return Builder<Announcement>
+     */
+    public function scopeWithMyReads(Builder $query, User $user): Builder
+    {
+        if ($query->getQuery()->columns === null) {
+            $query->select('announcements.*');
+        }
+
+        $mine = fn (string $column) => AnnouncementRead::query()
+            ->select($column)
+            ->whereColumn('announcement_reads.announcement_id', 'announcements.id')
+            ->where('announcement_reads.user_id', $user->id)
+            ->limit(1);
+
+        return $query->addSelect([
+            'my_read_at' => $mine('read_at'),
+            'my_acknowledged_at' => $mine('acknowledged_at'),
+        ]);
+    }
+
+    /** Loads the reader's own times onto this notice, in one query, as the list does. */
+    public function loadMyReads(User $user): self
+    {
+        /** @var AnnouncementRead|null $mine */
+        $mine = $this->reads()->where('user_id', $user->id)->first();
+        $this->setAttribute('my_read_at', $mine?->read_at);
+        $this->setAttribute('my_acknowledged_at', $mine?->acknowledged_at);
+
+        return $this;
+    }
+
+    /**
+     * How far the notice has reached, counted inside the current audience so
+     * "read" can never exceed it: someone who has since left it keeps their
+     * record but is not counted.
+     *
+     * @return array{audience: int, read: int, acknowledged: int}
+     */
+    public function measureReach(): array
+    {
+        $audience = self::audienceOf($this)->select('users.id');
+        $reads = fn () => $this->reads()->whereIn('user_id', $audience);
+
+        return [
+            'audience' => self::audienceOf($this)->count(),
+            'read' => $reads()->count(),
+            'acknowledged' => $reads()->whereNotNull('acknowledged_at')->count(),
+        ];
+    }
+
+    /** Whether anyone has acknowledged this notice, which locks its text. */
+    public function hasAcknowledgements(): bool
+    {
+        return $this->reads()->whereNotNull('acknowledged_at')->exists();
     }
 
     public function publisher(): BelongsTo

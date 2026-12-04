@@ -67,6 +67,7 @@ interface Form {
   category: NewsCategory | "none";
   showOnLanding: boolean;
   featured: boolean;
+  requiresAcknowledgement: boolean;
   publishing: Publishing;
   /** `datetime-local` value, in the browser's time. */
   publishAt: string;
@@ -89,6 +90,7 @@ const EMPTY_FORM: Form = {
   category: "none",
   showOnLanding: false,
   featured: false,
+  requiresAcknowledgement: false,
   publishing: "now",
   publishAt: "",
   coverFile: null,
@@ -125,6 +127,7 @@ function formFor(a: Announcement | null): Form {
     category: (a.category as NewsCategory | null) ?? "none",
     showOnLanding: a.show_on_landing,
     featured: a.featured,
+    requiresAcknowledgement: a.requires_acknowledgement,
     publishing: "keep",
     publishAt: toLocalInput(a.published_at),
     coverFile: null,
@@ -385,6 +388,7 @@ export function AnnouncementEditor({
       category: form.category === "none" ? null : form.category,
       show_on_landing: canBePublic && form.showOnLanding,
       featured: canBePublic && form.showOnLanding && form.featured,
+      requires_acknowledgement: form.requiresAcknowledgement,
       ...publishedAt(),
     };
 
@@ -757,6 +761,30 @@ export function AnnouncementEditor({
                 />
               </div>
             </fieldset>
+
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <Label htmlFor="announcement-acknowledge">
+                  {t(
+                    "announcements.ask_to_acknowledge",
+                    "Ask people to acknowledge",
+                  )}
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "announcements.ask_to_acknowledge_hint",
+                    "Each person is asked to confirm they have read it, and you can see who has. Once someone has, its text can no longer be changed.",
+                  )}
+                </p>
+              </div>
+              <Switch
+                id="announcement-acknowledge"
+                checked={form.requiresAcknowledgement}
+                onCheckedChange={(checked) =>
+                  setForm((p) => ({ ...p, requiresAcknowledgement: checked }))
+                }
+              />
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

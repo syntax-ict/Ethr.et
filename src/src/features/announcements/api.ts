@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import type { components } from "@/api/generated";
@@ -16,6 +17,16 @@ export type UpdateAnnouncementPayload =
 export type AnnouncementPriority = NonNullable<
   CreateAnnouncementPayload["priority"]
 >;
+
+export type AnnouncementReader =
+  components["schemas"]["AnnouncementReaderResource"];
+export type ReaderState = "pending" | "read" | "acknowledged";
+
+/** The caller's own read and acknowledgement times, as the API answers them. */
+export interface MyAnnouncementState {
+  read_at: string | null;
+  acknowledged_at: string | null;
+}
 
 const keys = {
   all: ["announcements"] as const,
@@ -72,6 +83,68 @@ export function useAnnouncement(publicId: string | null) {
     enabled: publicId !== null,
     // A story the reader may not see is a settled answer, not a hiccup.
     retry: false,
+  });
+}
+
+/**
+ * Tell the server this person opened the notice, once per opening. A failure
+ * is ignored on purpose: the read is only a receipt, so a dropped connection
+ * must not interrupt reading. It is sent again the next time the notice is
+ * opened, because the guard is cleared when the pane closes or the send fails.
+ */
+export function useMarkAnnouncementRead(
+  publicId: string | null,
+  enabled: boolean,
+) {
+  const queryClient = useQueryClient();
+  const sent = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (publicId === null) {
+      sent.current = null;
+      return;
+    }
+    if (!enabled || sent.current === publicId) return;
+    sent.current = publicId;
+    apiClient
+      .post<MyAnnouncementState>(`/announcements/${publicId}/read`)
+      .then(() => queryClient.invalidateQueries({ queryKey: keys.all }))
+      .catch(() => {
+        sent.current = null;
+      });
+  }, [publicId, enabled, queryClient]);
+}
+
+/**
+ * Acknowledge a notice. Not optimistic: it is a record, so the screen says
+ * "acknowledged" only once the server has written it.
+ */
+export function useAcknowledgeAnnouncement() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (publicId: string): Promise<MyAnnouncementState> =>
+      (await apiClient.post(`/announcements/${publicId}/acknowledge`)).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.all });
+    },
+  });
+}
+
+/** Who a notice reached, one state and one page at a time, for a manager. */
+export function useAnnouncementReaders(
+  publicId: string,
+  state: ReaderState,
+  page: number,
+) {
+  return useQuery<PaginatedResponse<AnnouncementReader>>({
+    queryKey: [...keys.all, "readers", publicId, state, page],
+    queryFn: async () =>
+      (
+        await apiClient.get(`/announcements/${publicId}/readers`, {
+          params: { state, page, per_page: 25 },
+        })
+      ).data,
   });
 }
 

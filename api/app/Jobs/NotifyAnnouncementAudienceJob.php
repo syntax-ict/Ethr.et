@@ -6,7 +6,6 @@ namespace App\Jobs;
 
 use App\Models\Announcement;
 use App\Models\Tenant;
-use App\Models\User;
 use App\Notifications\AnnouncementNotification;
 use App\Services\CurrentTenant;
 use App\Traits\SendsNotifications;
@@ -16,7 +15,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -101,7 +99,9 @@ class NotifyAnnouncementAudienceJob implements ShouldQueue
             return;
         }
 
-        $recipients = $this->resolveAudience($announcement);
+        // Under the tenant scope just set: the audience is Announcement::audienceOf(),
+        // the same definition the reach count reads.
+        $recipients = Announcement::audienceOf($announcement)->get();
 
         if ($recipients->isEmpty()) {
             return;
@@ -113,30 +113,5 @@ class NotifyAnnouncementAudienceJob implements ShouldQueue
             'announcement' => $announcement->public_id,
             'recipients' => $recipients->count(),
         ]);
-    }
-
-    /**
-     * @return Collection<int, User>
-     */
-    private function resolveAudience(Announcement $announcement): Collection
-    {
-        $query = User::withoutGlobalScopes()
-            ->where('tenant_id', $announcement->tenant_id)
-            ->where('status', 'active');
-
-        return match ($announcement->target_type) {
-            // Targeting joins through employees, so users with no employee record
-            // (an HR-only login, say) fall outside a department or branch audience
-            // — which is correct: they are not in that department.
-            'department' => $query->whereHas(
-                'employee',
-                fn ($q) => $q->where('department_id', $announcement->target_id)
-            )->get(),
-            'branch' => $query->whereHas(
-                'employee',
-                fn ($q) => $q->where('branch_id', $announcement->target_id)
-            )->get(),
-            default => $query->get(),
-        };
     }
 }
