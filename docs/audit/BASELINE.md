@@ -6553,3 +6553,52 @@ Survivors came close to the limit in three groups. The slowest survivor in `days
 **The state of the ruled leave rows.** LVR-SICK-12, LVR-ORG-01 and LVR-FCS-01 to LVR-FCS-10 keep the state Undecided (legal) with the text "Ruled 2026-12-02, build pending". The register's own rule (How to read a row) gives the reason, and `Registers::ROW` accepts only Decided, Implemented, Undecided (legal) and Undecided, so a fifth state would make `RegisterConsistencyTest` report the rows as unparsed. Each says it was ruled by the owner through the development session and that no counsel has signed.
 
 **Not done.** A native read of the Amharic and Afaan Oromoo sentences added here (the Amharic keeps 1353/2017, the Ethiopian-calendar number, as the setup note does); the build of the civil-service values (PR I).
+
+### 25dd. The overtime group: surviving mutants now fail a test, four register rows, and three findings left open (2026-12-05)
+
+**The run.** Mutation run 47392472898 on main `7bfc03e4a4`, group `overtime` (`AttendanceRecord`, `OverlappingAttendance`, `OvertimeClassifier`, `PeriodOvertime`), both suites. 70 mutants survive both. The triage is `private-docs/accuracy-overtime-survivors-2026-12-04/TRIAGE.md`.
+
+**The triage counts.** CATCH 32 (7 by a golden case, 15 by a Pest test of a rule or the method's arithmetic, 10 by a Pest test of a guard no caller reaches today), NO-RULE 16, EQUIVALENT 21, killed already 1. Total 70.
+
+**What this change adds.** Tests, golden cases and register rows only; nothing under `api/app/` and nothing under `tests/Accuracy/Oracle/` changed. Every hand value was typed from the register text before the engine or the oracle was asked, then compared with the triage, the engine and the oracle.
+
+- **Golden cases:** `GC-SPLIT-025` (an absence that ends when the gap begins), `GC-SPLIT-026` (a split record shorter than its break), `GC-OT-024-pre` and `-post` (a carrier that checked in after its shift's end), `GC-OT-025` (a tie in length, the lowest id pays), `GC-OT-026` (a record that begins exactly at the earlier date's check-out). The guide counts 225 cases, 219 before (unique ids, `-pre` and `-post` counted apart).
+- **Pest tests,** each shown to fail against its mutant by applying the mutant to the one source line, running the test, and reverting (`git status` on `api/app` clean after every one):
+
+| Test file | Kills |
+|---|---|
+| `tests/Unit/OverlappingAttendanceTest.php` | 1d400033, 90b29d54 (input order), 36d53751 (tie by id), 8656048c, 4e5963a0, 13660e5a (open record), aee0f9d1 (the reach of a date not read as a day) |
+| `tests/Unit/OvertimeClassifierTest.php` | df1cfa11, 4596b32e (the group's span), 1a6729e8, 48bd0b0a (`workedWindow()`), 28f27302 (`workDate()`) |
+| `tests/Feature/Payroll/DayReadingOvertimeTest.php` | a1a3d76f, 977fd530, fb73ddae (sort of one date), bffe3f17 (later date first), 765e4dda, 01e320ba, 766824ae (the reach), 75902d38 (touching), ce47a07e (AR-OT-15), 551def5c, 25b276f5, 472243be, 58cc6d9d (guards), 1773ea4c, 9b641719 (AR-MIN-20, characterisation) |
+| `tests/Feature/Attendance/SplitShiftEngineTest.php` | a10c49d0 (orphan `in`), 6d7c4599 (seconds), a8131806, 716622fc, 8185a888 (AR-SPLIT-15), 2c461679, 00febdf9 (the gap's edges), 1808b8bb (never below zero) |
+| `tests/Feature/Attendance/AttendanceRecordRewriteTest.php` | e559b411 |
+| `tests/Feature/Attendance/AttendanceRecordCoordinatesTest.php` | 7f832deb, 45977bef |
+| `tests/Feature/AttendancePhotoRetentionTest.php`, now collected by `phpunit.mutation.xml` (a prefix entry; `--list-tests` on that file lists its 23 tests) | 76c1c0b5, 8c18ff7d |
+
+That is 40 ids shown to fail by hand.
+
+- **Register rows:** AR-OT-15 and AR-SPLIT-15 (Implemented); AR-MIN-20 and AR-MIN-21 (Undecided, items 21 and 22 of the waiting list). AR-MIN-20 has a Pest characterisation test and no golden case; AR-MIN-21 has no test, because it would pin the order the database returns rows in.
+
+**Accepted, not killed.**
+
+- **Equivalent, 15 strict** (no input at all changes a result): 85755d4b, a5645784, 9d4a57b6, b3c45d1e, 6ae8805e, a135b1c4, 3a309d9b, 2f3a1398, 6bdbe274, 8f893c49, 51106cd4, 297a759b, d3518afc, aaca68da, ec58b6a9.
+- **Accepted: they differ only for inputs no writer produces, 6:** cae98262 (a per-record closure no caller passes), b30ce283 and bec81b29 (a fraction of a second no stored punch has), 4e3d4293, 2fd4d947 (a night window stored as strings), 905ab46b (an overlapping night window).
+- **Model attributes outside both registers, 4:** f8341626, 5911ee25 (integer casts that both drivers return as integers), 5f61fd16 (`photos_deleted_at`, never read as a date), eed8cc68 (an empty-string punch no request reaches).
+- **5df7fcdf** (no `(string)` on a break's `at`): every writer stores a string, and for an integer the original throws.
+- **81f745ff** waits on AR-MIN-21.
+- **a39330a7 and 242aed00** (the comparator at `OverlappingAttendance.php:42`) differ from main only when two records share a check-in and one has no length. Main's answer there depends on ids (finding F1), and a test that pins it would pin the defect. Not written; they are killed when F1 is fixed.
+- **Already a real kill:** 5c3d2937 (removing `$day->addDay()` is an infinite loop; the timeout is the kill).
+
+**Findings, left open.**
+
+- **F1, a zero-length record at another record's check-in is grouped by its id** (`OverlappingAttendance::skipped()` and `dayPlan()`). AR-OT-07 says a record ending exactly when the next begins does not overlap. Zero minutes move; the skipped list and the timesheet's duplicate mark do. A code change, in a follow-up pull request; P4 (c) is written then.
+- **F2, which earlier record a clipped record names follows the order the query returned** (AR-MIN-21). A code change in the same follow-up, or the owner's decision to leave it.
+- **F3, a later-dated record wholly inside an earlier date's record is listed as passed over, not as a cross-date overlap** (AR-MIN-20). An owner question: AR-MIN-17 says the pair is flagged for HR.
+
+**A disagreement with the oracle, open.** A day on SP1 with the live punches in 08:00, out 14:00, in 14:30, out 18:00 has an absence that begins exactly at `split_in_time`. AR-SPLIT-04 reads only an absence that began before `split_in_time` as a return from the gap, so the register, the triage and the engine give late 0; the oracle answers late 30. The case was not committed as a golden case, and nothing was changed to make the two agree: the worked minutes (480) are asserted by a Pest test, the late minutes are not. The oracle is not edited here.
+
+**A wording difference in the register.** AR-SPLIT-02 says an absence joins the gap's union when it overlaps the gap; AR-MIN-04 and the text of 25da say "touches". `GC-SPLIT-025` is typed from the first, where an absence that ends when the gap begins is not in the union (480); read the other way it is 450. The engine, the oracle and the triage agree with the first.
+
+**Not verified.** The mutation job was not re-run on this branch, so the 40 ids are shown by hand, not by the plugin. The count of mutants the plugin then lists as surviving is not known.
+
+The 70 add up: 40 killed here, 21 equivalent or accepted as above, 4 model attributes accepted, 5df7fcdf accepted, 5c3d2937 already killed, and 3 left (a39330a7, 242aed00, 81f745ff).

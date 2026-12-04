@@ -154,3 +154,130 @@ it('reads each side of the date its own way in one period, and the timesheet agr
         ->and($row['cells']['2027-01-04']['worked_minutes'])->toBe(630)
         ->and($row['check_ok'])->toBeTrue();
 });
+
+/** A record whose check-out may fall on another calendar day than its check-in; `$out` is null for an open one. */
+function dayRecordAcross(Tenant $tenant, Employee $employee, ?Shift $shift, string $date, string $inDay, string $in, ?string $outDay, ?string $out, AttendanceSource $source = AttendanceSource::WEB): AttendanceRecord
+{
+    return AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'shift_id' => $shift?->id,
+        'date' => $date,
+        'check_in' => dayAt($inDay, $in),
+        'check_out' => $out === null ? null : dayAt($outDay ?? $inDay, $out),
+        'status' => AttendanceStatus::PRESENT,
+        'source' => $source,
+    ]);
+}
+
+describe('records handed in in an order the query does not promise (mutation survivors, overtime group)', function () {
+    it('groups the records of one date by their check-in, not by the order they come in (AR-OT-14)', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        dayRecord($tenant, $employee, $s1, '2027-01-13', '19:00', '20:00');
+        dayRecord($tenant, $employee, $s1, '2027-01-13', '18:00', '18:30');
+
+        $tally = dayTally($tenant, $employee, '2027-01-13', '2027-01-13');
+
+        expect($tally['buckets']['normal'])->toBe(90)
+            ->and($tally['skipped'])->toBe([]);
+    });
+
+    it('reads a Tuesday record from the Monday night record whichever was handed in first (AR-MIN-17)', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        $tuesday = dayRecord($tenant, $employee, $s1, '2027-01-12', '01:00', '03:00');
+        $monday = dayRecordAcross($tenant, $employee, $s1, '2027-01-11', '2027-01-11', '08:30', '2027-01-12', '02:00');
+
+        $tally = dayTally($tenant, $employee, '2027-01-11', '2027-01-12');
+
+        expect($tally['buckets']['normal'])->toBe(270)
+            ->and($tally['buckets']['night'])->toBe(240)
+            ->and($tally['clipped'])->toBe([['record' => $tuesday->public_id, 'kept' => $monday->public_id, 'date' => '2027-01-12']])
+            ->and($tally['skipped'])->toBe([]);
+    });
+
+    it('reads a record from the latest check-out of every earlier date, not the last record handed in (AR-MIN-17)', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        dayRecord($tenant, $employee, $s1, '2027-01-10', '08:00', '17:00');
+        $night = dayRecordAcross($tenant, $employee, $s1, '2027-01-11', '2027-01-11', '22:00', '2027-01-12', '07:00');
+        dayRecord($tenant, $employee, $s1, '2027-01-11', '08:00', '12:00');
+        $tuesday = dayRecord($tenant, $employee, $s1, '2027-01-12', '06:00', '10:00');
+
+        $tally = dayTally($tenant, $employee, '2027-01-10', '2027-01-12');
+
+        expect($tally['clipped'])->toBe([['record' => $tuesday->public_id, 'kept' => $night->public_id, 'date' => '2027-01-12']]);
+    });
+
+    it('lists the passed-over records by check-in, whatever order they were created in (AR-OT-15)', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        $late = dayRecord($tenant, $employee, $s1, '2027-01-13', '10:00', '11:00', AttendanceSource::MANUAL);
+        $early = dayRecord($tenant, $employee, $s1, '2027-01-13', '08:00', '09:00', AttendanceSource::MANUAL);
+        $carrier = dayRecord($tenant, $employee, $s1, '2027-01-13', '07:30', '12:00', AttendanceSource::MANUAL);
+
+        $tally = dayTally($tenant, $employee, '2027-01-13', '2027-01-13');
+
+        expect($tally['skipped'])->toBe([
+            ['record' => $early->public_id, 'kept' => $carrier->public_id, 'date' => '2027-01-13'],
+            ['record' => $late->public_id, 'kept' => $carrier->public_id, 'date' => '2027-01-13'],
+        ]);
+    });
+});
+
+describe('records the method itself leaves out (guards no caller reaches today)', function () {
+    it('does not treat an open record of an earlier reading as overlapping a record of the day reading', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        dayRecordAcross($tenant, $employee, $s1, '2026-12-31', '2026-12-31', '22:00', null, null);
+        dayRecord($tenant, $employee, $s1, '2027-01-01', '08:30', '17:30');
+
+        $tally = dayTally($tenant, $employee, '2026-12-28', '2027-01-03');
+
+        expect($tally['old_dates'])->toBe([]);
+    });
+
+    it('pays nothing for a record with a check-out and no check-in, and does not throw', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        $record = dayRecord($tenant, $employee, $s1, '2027-01-13', '08:30', '17:30');
+        $record->forceFill(['check_in' => null])->saveQuietly();
+
+        $tally = dayTally($tenant, $employee, '2027-01-13', '2027-01-13');
+
+        expect(array_sum($tally['buckets']))->toBe(0);
+    });
+});
+
+describe('a later-dated record with nothing left after the clip (AR-MIN-20, Undecided)', function () {
+    // Characterisation of an Undecided row, not a specification: AR-MIN-17 says the pair is flagged for HR, and the code
+    // lists a record that ends at or before the earlier record's check-out under the records passed over, not the ones read
+    // from an earlier check-out, so cross_date_overlap stays false. If the owner rules the other way this test changes.
+    it('lists it as passed over and not as clipped', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        $monday = dayRecordAcross($tenant, $employee, $s1, '2027-01-11', '2027-01-11', '22:00', '2027-01-12', '07:00');
+        $entry = dayRecordAcross($tenant, $employee, $s1, '2027-01-12', '2027-01-12', '06:00', '2027-01-12', '07:00', AttendanceSource::MANUAL);
+
+        $tally = dayTally($tenant, $employee, '2027-01-11', '2027-01-12');
+
+        expect($tally['skipped'])->toBe([['record' => $entry->public_id, 'kept' => $monday->public_id, 'date' => '2027-01-12']])
+            ->and($tally['clipped'])->toBe([]);
+    });
+
+    it('does the same for one that ends inside the earlier record', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        $monday = dayRecordAcross($tenant, $employee, $s1, '2027-01-11', '2027-01-11', '22:00', '2027-01-12', '07:00');
+        $entry = dayRecordAcross($tenant, $employee, $s1, '2027-01-12', '2027-01-12', '06:00', '2027-01-12', '06:30', AttendanceSource::MANUAL);
+
+        $tally = dayTally($tenant, $employee, '2027-01-11', '2027-01-12');
+
+        expect($tally['skipped'])->toBe([['record' => $entry->public_id, 'kept' => $monday->public_id, 'date' => '2027-01-12']])
+            ->and($tally['clipped'])->toBe([]);
+    });
+});
+
+it('does not read a record from an earlier date whose check-out is exactly its check-in (AR-OT-07, AR-MIN-17)', function () {
+    ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+    dayRecordAcross($tenant, $employee, $s1, '2027-01-11', '2027-01-11', '22:00', '2027-01-12', '06:30');
+    dayRecordAcross($tenant, $employee, $s1, '2027-01-12', '2027-01-12', '06:30', '2027-01-12', '10:00', AttendanceSource::MANUAL);
+
+    $tally = dayTally($tenant, $employee, '2027-01-11', '2027-01-12');
+
+    expect($tally['clipped'])->toBe([])
+        ->and($tally['skipped'])->toBe([]);
+});

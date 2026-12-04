@@ -134,3 +134,33 @@ test('rest-day work needs no shift', function () {
 
     expect($buckets['rest_day'])->toBe(240);
 });
+
+test('a carrier that checked in after its shift ended is rated from the group span, not from its own check-in (AR-OT-14)', function () {
+    // The group is 17:00 to 22:00; the carrier is 17:45 to 22:00. Overtime runs from 17:30 to 22:00: 270, not 255.
+    $span = [
+        Carbon::parse('2026-06-15 17:00', 'Africa/Addis_Ababa')->utc(),
+        Carbon::parse('2026-06-15 22:00', 'Africa/Addis_Ababa')->utc(),
+    ];
+
+    $buckets = (new OvertimeClassifier)->classify(nightWindow: NIGHT_WINDOW, record: makeOtRecord('2026-06-15 17:45', '2026-06-15 22:00'), isHoliday: false, span: $span);
+
+    expect($buckets['normal'])->toBe(270);
+});
+
+test('a record with a check-in and no check-out has no worked window', function () {
+    $record = new AttendanceRecord(['check_in' => Carbon::parse('2026-06-15 08:30', 'Africa/Addis_Ababa')->utc()]);
+
+    expect($record->workedWindow())->toBeNull();
+});
+
+test('a record whose check-out is not after its check-in has no worked window', function () {
+    $record = makeOtRecord('2026-06-15 10:00', '2026-06-15 09:00');
+
+    expect($record->workedWindow())->toBeNull();
+});
+
+test('the work date of a record with no check-in is its own date', function () {
+    $record = new AttendanceRecord(['date' => '2026-06-15']);
+
+    expect($record->workDate('Africa/Addis_Ababa'))->toBe('2026-06-15');
+});
