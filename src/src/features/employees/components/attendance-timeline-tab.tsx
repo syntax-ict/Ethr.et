@@ -165,6 +165,9 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
     holiday: t("employee.attendance.holiday", "Holiday"),
     on_leave: t("employee.attendance.on_leave", "On leave"),
     weekend: t("employee.attendance.weekend", "Rest day / no data"),
+    upcoming: t("shift_assignments_page.upcoming", "Upcoming"),
+    not_tracked: t("employee.attendance.not_recorded", "Not recorded"),
+    not_employed: t("reports_page.timesheet.code.not_employed", "Not employed"),
   };
   const statusLabel = (status: string) =>
     statusLabels[status] ?? status.replace("_", " ");

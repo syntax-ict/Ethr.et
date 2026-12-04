@@ -2707,6 +2707,7 @@
   "employee.attendance.in": "In:",
   "employee.attendance.late": "Late",
   "employee.attendance.legend": "Legend:",
+  "employee.attendance.not_recorded": "Not recorded",
   "employee.attendance.on_leave": "On leave",
   "employee.attendance.out": "Out:",
   "employee.attendance.present": "Present",
