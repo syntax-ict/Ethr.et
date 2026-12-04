@@ -12,6 +12,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSetting;
 use App\Models\Employee;
 use App\Services\Attendance\AttendanceEngine;
+use App\Services\Attendance\DayLatenessCap;
 use App\Services\CurrentTenant;
 use App\Support\TenantTime;
 use Carbon\Carbon;
@@ -215,12 +216,25 @@ class StoreCorrectionRequest extends FormRequest
             return;
         }
 
-        $measured = $engine->missedMinutes($record, null, false);
+        // From the work date read as a day, the cap is the day's missed
+        // minutes less what the day's other records already carry or await.
+        $day = app(DayLatenessCap::class);
+        if ($day->appliesTo($record)) {
+            $remaining = $day->remaining($record, true);
 
-        if ((int) $this->input('deduct_minutes') > $measured) {
-            $validator->errors()->add('deduct_minutes', __('correction.lateness_too_many_minutes', ['minutes' => $measured]));
+            if ((int) $this->input('deduct_minutes') > $remaining) {
+                $validator->errors()->add('deduct_minutes', __('correction.lateness_too_many_minutes_day', ['minutes' => $remaining]));
 
-            return;
+                return;
+            }
+        } else {
+            $measured = $engine->missedMinutes($record, null, false);
+
+            if ((int) $this->input('deduct_minutes') > $measured) {
+                $validator->errors()->add('deduct_minutes', __('correction.lateness_too_many_minutes', ['minutes' => $measured]));
+
+                return;
+            }
         }
 
         $pending = AttendanceCorrection::query()

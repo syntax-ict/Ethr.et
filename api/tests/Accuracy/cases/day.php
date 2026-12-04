@@ -252,8 +252,9 @@ return [
     // beside a live record. Per record, AR-MIN-04 gives the entry 2 worked minutes
     // (07:21 to 08:23 is 62, less the 60 minute break) and the live record 481, or 541 if the break is
     // taken once a day (AR-MIN-08); the case format compares a records list whole, so
-    // they are not asserted here. What the DAY is worth is AR-MIN-09, which is
-    // Undecided, so worked_day is not asserted either.
+    // they are not asserted here. What the DAY is worth is AR-MIN-09, which was Undecided when this case
+    // was written and is Decided from 2027-01-01 (the day 540, GC-DAYMIN-002-post; before that date,
+    // AR-MIN-18). This case keeps its date before that one and asserts no day figure.
     $case('GC-DAY-016', ['AR-DAY-07', 'AR-DAY-08', 'AR-MIN-09'], 'register', [$in('08:20:00'), $out('17:21:19'), $manual('07:21:23', '08:23:06')], [
         'conflicts' => 1,
         'days' => [$d => ['live' => 2]],

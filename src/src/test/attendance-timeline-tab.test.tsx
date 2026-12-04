@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { server } from "./msw/server";
 import { switchTo } from "./switch-locale";
 import { AttendanceTimelineTab } from "@/features/employees/components/attendance-timeline-tab";
 import { CalendarProvider } from "@/lib/calendar/calendar-context";
+import { setLocale } from "@/lib/i18n/translations";
 
 const EMPLOYEE_ID = "01HZEMPLOYEE0000000000001";
 const TIMELINE_URL = `*/api/v1/employees/${EMPLOYEE_ID}/attendance/timeline`;
@@ -206,6 +207,48 @@ describe("<AttendanceTimelineTab> heat map", () => {
       .filter((d) => d.tabIndex === 0);
     expect(stops).toHaveLength(1);
     expect(stops[0]).toHaveFocus();
+  });
+});
+
+describe("<AttendanceTimelineTab> days with no record", () => {
+  afterEach(() => setLocale("en"));
+
+  /** A future workday, a past one nobody tracked, and one before hiring. */
+  async function renderUnrecordedDays() {
+    const base = buildLongTimeline();
+    server.use(
+      http.get(TIMELINE_URL, () =>
+        HttpResponse.json({
+          ...base,
+          days: base.days.slice(0, 3).map((day, i) => ({
+            ...day,
+            status: ["upcoming", "not_tracked", "not_employed"][i],
+          })),
+        }),
+      ),
+    );
+    renderTab();
+    return within(await screen.findByRole("group")).getAllByRole("button");
+  }
+
+  it("names a future day with the dictionary label, not the raw code", async () => {
+    const days = await renderUnrecordedDays();
+
+    expect(days.map((d) => d.getAttribute("aria-label"))).toEqual([
+      "07 Jan 2026: Upcoming",
+      "08 Jan 2026: Not recorded",
+      "09 Jan 2026: Not employed",
+    ]);
+  });
+
+  it("names it in Amharic too", async () => {
+    setLocale("am");
+    const days = await renderUnrecordedDays();
+
+    const names = days.map((d) => d.getAttribute("aria-label") ?? "");
+    expect(names[0]).toMatch(/: መጪ$/);
+    expect(names[1]).toMatch(/: አልተመዘገበም$/);
+    expect(names[2]).toMatch(/: ያልተቀጠረ$/);
   });
 });
 

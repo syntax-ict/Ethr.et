@@ -86,7 +86,7 @@ it('gives the answer typed by hand', function (array $case) {
 function accuracyVerdict(array $case): string
 {
     // The dates are the question asked; the oracle never reads the answers.
-    $answer = CaseAdapter::run($case, require __DIR__.'/fixtures/shifts.php', array_keys($case['expect']['days'] ?? []) ?: null);
+    $answer = CaseAdapter::run($case, require __DIR__.'/fixtures/shifts.php', array_keys($case['expect']['days'] ?? []) ?: null, require __DIR__.'/fixtures/effective-dates.php');
     $oracle = OracleComparer::compare($case, $answer);
 
     if ($oracle['mismatches'] === [] && $oracle['undecided'] === []) {

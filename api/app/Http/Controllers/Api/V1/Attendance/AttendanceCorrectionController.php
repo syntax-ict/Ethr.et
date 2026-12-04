@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Notifications\AttendanceCorrectionRequestedNotification;
 use App\Services\Approval\ApprovalEngine;
 use App\Services\Attendance\CorrectionDecisionService;
+use App\Services\Attendance\RecordDayShares;
 use App\Services\Payroll\PayrollPeriodLock;
 use App\Traits\SendsNotifications;
 use Carbon\Carbon;
@@ -180,12 +181,10 @@ class AttendanceCorrectionController extends Controller
 
         $user = $request->user();
 
-        $refusal = $this->decisions->refusal($correction, $user, approving: true);
+        $refusal = $this->decisions->approveChecked($correction, $user);
         if ($refusal !== null) {
             return $refusal->toResponse();
         }
-
-        $this->decisions->approve($correction, $user);
 
         $correction->load('attendanceRecord', 'employee', 'approvalInstance.actions.actor');
 
@@ -293,6 +292,8 @@ class AttendanceCorrectionController extends Controller
     {
         $page = $query->paginate($perPage);
         (new EloquentCollection($page->items()))->loadMissing(self::RECORD_RELATIONS);
+        // The records' shares of their days, read once for the page (F4).
+        app(RecordDayShares::class)->prime(collect($page->items())->map(fn (AttendanceCorrection $c) => $c->attendanceRecord)->filter());
 
         return $page;
     }

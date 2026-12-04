@@ -17,6 +17,8 @@ return [
     'lateness_disabled' => 'Dhaabbanni keessan hir\'isa barfachuu hin banne.',
     'lateness_not_late' => 'Galmeen kun barfachuu ykn dafanii bahuu miti.',
     'lateness_too_many_minutes' => 'Galmee kanaaf yoo baay\'ate daqiiqaa :minutes qofatu hir\'ifamuu danda\'a.',
+    'lateness_too_many_minutes_day' => 'Guyyaa kanaaf yoo baay\'ate daqiiqaa :minutes qofatu hir\'ifamuu danda\'a.',
+    'lateness_day_busy' => 'Murtoon biraa nama kanaa fi guyyaa kanaaf amma ni mirkanaa\'aa jira. Yeroo gabaabaa booda irra deebi\'ii yaalaa.',
     'lateness_pending' => 'Murteen barfachuu galmee kanaa duraan eegaa jira.',
     'lateness_needs_payroll' => 'Hir\'isni barfachuu mindaa jijjiira, kanaaf nama kaffaltii mindaa hojjetuun raggaasifamuu qaba.',
 ];

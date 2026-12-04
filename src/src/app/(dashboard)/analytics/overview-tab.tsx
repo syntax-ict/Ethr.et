@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { monthKeyLabel } from "./axis-format";
 import { Users, TrendingUp, Wallet, UserCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import {
@@ -201,7 +202,21 @@ export function OverviewTab({
                         },
                       ]}
                       rows={data.headcount.by_department.map((d) => ({
-                        department: d.department,
+                        // The bar's drill-down, reachable without a mouse.
+                        department: d.department_public_id ? (
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="h-auto p-0 text-sm"
+                            onClick={() =>
+                              setDrilldownDept(d.department_public_id ?? null)
+                            }
+                          >
+                            {d.department}
+                          </Button>
+                        ) : (
+                          d.department
+                        ),
                         count: d.count,
                       }))}
                     />

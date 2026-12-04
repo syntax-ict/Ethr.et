@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
+use App\Services\Attendance\DayReading;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -199,12 +200,14 @@ final class AttendanceInputsCheck
         $found = [];
         $leaveFrom = $start->copy()->subYears(2)->format('Y-m-d');
         $leaveTo = Carbon::parse($windowEnd)->format('Y-m-d');
+        // The cross-date clip reads the work date before a day read as a day (R6, F7), so a record dated the day before the window can move it.
+        $recordsFrom = app(DayReading::class)->appliesOn($windowStart) ? Carbon::parse($windowStart)->subDay()->format('Y-m-d') : $windowStart;
 
         foreach (array_chunk($employeeIds, 500) as $ids) {
             $records = DB::table('attendance_records')
                 ->where('tenant_id', $tenantId)
                 ->whereIn('employee_id', $ids)
-                ->whereDate('date', '>=', $windowStart)
+                ->whereDate('date', '>=', $recordsFrom)
                 ->whereDate('date', '<=', $windowEnd)
                 ->where('updated_at', '>=', $since)
                 ->distinct()

@@ -67,7 +67,9 @@ use App\Policies\ProfileUpdateRequestPolicy;
 use App\Policies\RetirementCasePolicy;
 use App\Policies\ShiftRotationPolicy;
 use App\Services\Attendance\AbsenceWindow;
+use App\Services\Attendance\DayReading;
 use App\Services\Attendance\Device\AttendanceDeviceGate;
+use App\Services\Attendance\RecordDayShares;
 use App\Services\Auth\SessionIdleTimeout;
 use App\Services\Device\DeviceCommandQueue;
 use App\Services\Dns\SystemDnsResolver;
@@ -122,6 +124,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(MailBrand::class);
 
         $this->app->scoped(AbsenceWindow::class);
+
+        // What `attendance.day_reading` says is resolved once and kept for the request or the job.
+        $this->app->scoped(DayReading::class);
+
+        // What a list of records shows of its days, read once for the page.
+        $this->app->scoped(RecordDayShares::class);
 
         $this->app->extend(Markdown::class, fn (Markdown $markdown, $app) => new FreshTextMarkdown($app->make('view'), [
             'theme' => config('mail.markdown.theme', 'default'),

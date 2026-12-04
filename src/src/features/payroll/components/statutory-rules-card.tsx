@@ -144,6 +144,11 @@ function ruleTitle(code: string, t: T): string {
         "statutory_rules.leave_sick_month_rule",
         "How a month of sick leave is counted",
       );
+    case "attendance.day_reading":
+      return t(
+        "statutory_rules.attendance_day_reading",
+        "How a day's attendance is read",
+      );
     default:
       return code;
   }

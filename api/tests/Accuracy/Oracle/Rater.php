@@ -133,6 +133,10 @@ final class Rater
                     if (! $within($back, $splitIn)) {
                         $returnLate = true;
                         $late += intdiv($back - $splitIn, 60);
+                    } elseif ($arrivalLate) {
+                        // AR-SPLIT-04: a record already late counts its return from split_in with no grace taken off
+                        // (the minutes of a present record stay 0, AR-MIN-01); AR-SPLIT-14 reads 30 + 8 = 38 for it alone.
+                        $late += max(0, intdiv($back - $splitIn, 60));
                     }
                     break;
                 }

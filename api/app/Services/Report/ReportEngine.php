@@ -15,6 +15,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Attendance\AbsenceWindow;
 use App\Services\Attendance\ExpectedDays;
+use App\Services\Attendance\RecordDayShares;
 use App\Services\Leave\LeaveYear;
 use App\Services\Payroll\RunRegisterService;
 use App\Support\Csv;
@@ -25,6 +26,7 @@ use App\Support\XlsxDate;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
 
 final class ReportEngine
@@ -460,12 +462,14 @@ final class ReportEngine
         // Newest first, so a limited report keeps the recent months. It took
         // the first 1,000 in no order, which was the oldest, and said nothing
         // about the cut (audit N65).
-        return $this->limited($query, ['date', 'id'], $this->attendanceRow(...));
+        return $this->limited($query, ['date', 'id'], $this->attendanceRow(...), fn ($rows) => app(RecordDayShares::class)->prime($rows));
     }
 
     /** @return array<string, mixed> */
     private function attendanceRow(AttendanceRecord $r): array
     {
+        $share = app(RecordDayShares::class)->of($r);
+
         return [
             'employee_name' => $r->employee?->name,
             'employee_code' => $r->employee?->employee_code,
@@ -479,8 +483,9 @@ final class ReportEngine
             // From the punches and the shift's break. This read a
             // `worked_minutes` attribute that no column or accessor provides,
             // so every row said 0.
-            'worked_minutes' => $r->workedMinutes(),
-            'overtime_minutes' => $r->overtimeMinutes(),
+            // From the work date read as a day, the record's share of its day (R8).
+            'worked_minutes' => $share !== null ? $share->worked : $r->workedMinutes(),
+            'overtime_minutes' => $share !== null && $share->overtime !== null ? $share->overtime : $r->overtimeMinutes(),
         ];
     }
 
@@ -838,9 +843,10 @@ final class ReportEngine
      * @param  Builder<TModel>  $query  Unordered and unlimited.
      * @param  list<string>  $newestBy  Columns that put the newest row first, descending.
      * @param  Closure(TModel): array<string, mixed>  $map
+     * @param  (Closure(Collection<int, TModel>): void)|null  $prepare  Called with the rows kept, before they are mapped.
      * @return list<array<string, mixed>>
      */
-    private function limited(Builder $query, array $newestBy, Closure $map): array
+    private function limited(Builder $query, array $newestBy, Closure $map, ?Closure $prepare = null): array
     {
         $this->matched = (clone $query)->count();
 
@@ -848,7 +854,11 @@ final class ReportEngine
         foreach ($newestBy as $column) {
             $ordered->orderByDesc($column);
         }
-        $rows = $ordered->limit(self::ROW_LIMIT)->get()->map($map)->values()->all();
+        $found = $ordered->limit(self::ROW_LIMIT)->get();
+        if ($prepare !== null) {
+            $prepare($found);
+        }
+        $rows = $found->map($map)->values()->all();
 
         if ($this->matched > self::ROW_LIMIT) {
             $this->truncated = true;

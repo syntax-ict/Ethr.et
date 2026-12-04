@@ -260,3 +260,32 @@ it('tells the kiosk it checked the person out, and by how much they were early',
         ->assertJsonPath('outcome.code', 'checked_out_early')
         ->assertJsonPath('outcome.minutes', 90);
 });
+
+// AR-DAY-15, ruled 2026-12-01 and amended 2026-12-02 (R9): from the work date read as a day, what a punch that opens a
+// second session is told does not state late minutes. The first answer already says checked_in_again; a retry of the
+// same punch (same key) said what the record's status says, checked_in_late with minutes. A retry says what the
+// original said. Before the date nothing changes.
+it('answers a retry of a second session\'s check-in as the original did, without late minutes, from the day reading date', function (string $day, string $in, string $second, string $retry, string $code, int $minutes) {
+    [$tenant, $employee] = outcomeSetup();
+
+    Carbon::setTestNow("{$day} {$in}");
+    phonePunch($tenant, 'check-in', 'ar15-in')->assertCreated();
+    Carbon::setTestNow("{$day} 13:00:00"); // 16:00
+    phonePunch($tenant, 'check-out', 'ar15-out')->assertOk();
+
+    Carbon::setTestNow("{$day} {$second}"); // 17:40, ten minutes after the shift
+    phonePunch($tenant, 'check-in', 'ar15-second')
+        ->assertCreated()
+        ->assertJsonPath('outcome.code', 'checked_in_again')
+        ->assertJsonPath('outcome.minutes', 0);
+
+    Carbon::setTestNow("{$day} {$retry}");
+    phonePunch($tenant, 'check-in', 'ar15-second')
+        ->assertOk()
+        ->assertJsonPath('was_duplicate', true)
+        ->assertJsonPath('outcome.code', $code)
+        ->assertJsonPath('outcome.minutes', $minutes);
+})->with([
+    'before the date, as it always said' => ['2026-10-12', '05:25:00', '14:40:00', '14:45:00', 'checked_in_late', 550],
+    'on a day read as a day' => ['2027-01-13', '05:25:00', '14:40:00', '14:45:00', 'checked_in_again', 0],
+]);

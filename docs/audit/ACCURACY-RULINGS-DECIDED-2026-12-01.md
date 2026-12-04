@@ -181,6 +181,27 @@ None of these has been run. Each is a read-only query on production, to be run b
 - **Habru's punches and HR's sheet** (the real-world agreement of the session 1 report, criterion 7) are still owed.
 - **Nothing here is signed by an outside professional.** The sign-off pack stays unsigned.
 
+## Amendment of 2026-12-02: attendance batch B (AR-MIN-08, AR-MIN-09, AR-OT-14)
+
+After the plan review, the owner, through the development session, amended the three attendance items of batch B. No accountant has signed, and nothing here is an outside signature. The amended rulings R0 to R9 replace the wording above where they differ:
+
+- **R0, dating by work date.** The day reading applies to every work date on or after 2027-01-01, for every reader. It is the locked platform rule `attendance.day_reading` (two dated rows, `per_record` and `day`), not a date taken from the period. A period that holds both sides reads each its own way, in the timesheet and in payroll alike.
+- **R1, worked.** The minutes covered by the union of the day's spans, less max(0, the break less the gaps between sessions). The gap between two sessions counts toward the break (08:25 to 10:00 and 13:01 to 17:30 is 364, not 304).
+- **R2, missed.** Late + early + the minutes between sessions inside the shift's window that the break does not cover. Late from the earliest check-in, early from the latest check-out. It is the most a lateness decision may deduct for the day, counting approved and pending decisions on all the day's records, checked when filed and again when approved.
+- **R3, split shifts.** The scheduled gap is taken from the union, and a late return reads the same whether it is one record or two.
+- **R4.** While a record of the day is open its early minutes are 0 and the day is not settled.
+- **R5, carrier.** Longest span among the group's records with a shift, then earliest check-in, then lowest id; with no shift among them, the longest of all.
+- **R6.** Records of two work dates that overlap: the later-dated record is read from the earlier one's check-out, and it is listed (`overtime_clipped`) for HR.
+- **R7.** The day's shift is that of the earliest record that has one.
+- **R8.** Each record's share is the minutes no earlier record covers, the break taken from the earliest record first. Other records of an overtime group show 0 and name the carrier (`overtime_counted_on`).
+- **R9.** The answer to a punch that opens a second session does not state late minutes.
+
+This replaces "per-record lists show span minus break on the earliest record only" in the AR-MIN-08 row above. Built in the pull request of 2026-12-02 (BASELINE 25da); the register's rows move to Decided in the change that adds their golden cases.
+
+### Note of 2026-12-04: three more rulings after the second review
+
+R2c was ruled after the second independent review, and R3f, R3g, R2d and R3h after a stress test of that day (they replace the R3b and R3e drafts), by the owner through the development session; no accountant has signed. R2c: a day whose decided lateness is above its missed minutes is listed for HR in reconciliation and never blocks approval, in any mode (payroll already deducts the less of the two). R3f: the return of a split shift is the start of the first session at or after `split_out_time` that follows a time not at work which began before `split_in_time`; late only past `split_in_time` plus grace, counted from `split_in_time`; read only when the earliest check-in is before `split_out_time` (SP1, out 12:30, back 14:30: late 30). R3g: the absence around the gap, outside the scheduled gap, is not worked, never credited to the break and never missed (SP1 with a 30 minute break, out 11:30 and back 14:00: 420). R2d: missed is late + early + the holes that count toward the break, cut to the halves, less the break. R3h: a day of one record keeps the record's own worked, early and share; only its late reads from the times (in 08:30, out 12:00, back 14:08: late 30; an arrival at 14:20 alone: late 20).
+
 ## 2026-12-02: the civil servants proclamation was readable
 
 **This section corrects the sections above. They are kept as written, because this file is a record.**

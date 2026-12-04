@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Services\Attendance\AbsenceWindow;
+use App\Services\Attendance\DayMinutes;
+use App\Services\Attendance\DayReading;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\CurrentTenant;
 use App\Support\TenantTime;
@@ -51,6 +53,8 @@ class EmployeeAttendanceTimelineController extends Controller
 {
     public function __construct(
         private readonly ExpectedDays $expectedDays,
+        private readonly DayMinutes $dayMinutes,
+        private readonly DayReading $reading,
     ) {}
 
     public function __invoke(Request $request, Employee $employee): JsonResponse
@@ -73,9 +77,11 @@ class EmployeeAttendanceTimelineController extends Controller
 
         $records = AttendanceRecord::query()
             ->where('employee_id', $employee->id)
-            ->whereDate('date', '>=', $from->toDateString())
+            // One work date before the first day, to read the first from an earlier record's check-out (R6, F7).
+            ->whereDate('date', '>=', $from->copy()->subDay()->toDateString())
             ->whereDate('date', '<=', $to->toDateString())
             ->attended()
+            ->with('shift')
             ->orderBy('date')
             ->get();
 
@@ -87,6 +93,8 @@ class EmployeeAttendanceTimelineController extends Controller
         $window = app(AbsenceWindow::class)->for($employee->tenant_id, $from, $to);
 
         $byDate = $records->keyBy(fn ($r) => Carbon::parse($r->date)->toDateString());
+        $recordsByDate = $records->groupBy(fn ($r) => Carbon::parse($r->date)->toDateString());
+        $zone = TenantTime::zone(app(CurrentTenant::class)->get());
 
         $days = [];
         $cursor = $from->copy();
@@ -102,6 +110,12 @@ class EmployeeAttendanceTimelineController extends Controller
                 $checkIn = $record->check_in ? Carbon::parse($record->check_in) : null;
                 $checkOut = $record->check_out ? Carbon::parse($record->check_out) : null;
                 $worked = $checkIn && $checkOut ? $checkIn->diffInMinutes($checkOut) : null;
+                // From the work date read as a day, the day's own minutes from all its records, the break once.
+                // A day with no closed record keeps null, as before the date.
+                $closed = $recordsByDate->get($key, collect())->contains(fn ($r): bool => $r->check_in !== null && $r->check_out !== null);
+                $worked = $this->reading->appliesOn($key)
+                    ? ($closed ? (int) $this->dayMinutes->read($recordsByDate->get($key, collect()), $zone, true, $this->clipBefore($recordsByDate->all(), $key))['worked'] : null)
+                    : $worked;
                 $status = $record->status->value;
 
                 if ($status === 'late') {
@@ -167,5 +181,27 @@ class EmployeeAttendanceTimelineController extends Controller
             'totals' => $totals,
             'days' => $days,
         ]);
+    }
+
+    /**
+     * The latest check-out among the records of the work date before $day, when that date is read as a day too (R6, R6b).
+     *
+     * @param  array<array-key, iterable<AttendanceRecord>>  $byDate
+     */
+    private function clipBefore(array $byDate, string $day): ?int
+    {
+        $before = Carbon::parse($day)->subDay()->toDateString();
+        if (! $this->reading->appliesOn($before)) {
+            return null;
+        }
+
+        $latest = null;
+        foreach ($byDate[$before] ?? [] as $record) {
+            if ($record->check_out !== null) {
+                $latest = max($latest ?? 0, $record->check_out->getTimestamp());
+            }
+        }
+
+        return $latest;
     }
 }
