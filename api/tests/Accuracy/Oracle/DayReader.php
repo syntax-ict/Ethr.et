@@ -90,7 +90,9 @@ final class DayReader
         // AR-SPLIT-14: the scheduled gap, and every absence that overlaps it, as AR-SPLIT-02 has it, clipped to what the spans cover.
         $deduct = [];
         // AR-SPLIT-14: the scheduled gap is never a gap between sessions for the break; the break is taken once on top of it.
-        $gapMinutes = intdiv(self::length($scheduledGap === null ? $gaps : self::subtract($gaps, [$scheduledGap])), 60);
+        // Nor is the absence around the gap: its parts outside the gap are not credited to the break either.
+        $around = $scheduledGap === null ? [] : self::around($mine, $anchors, $gaps, $scheduledGap, $shift['grace'] * 60);
+        $gapMinutes = intdiv(self::length($scheduledGap === null ? $gaps : self::subtract($gaps, [$scheduledGap, ...$around])), 60);
         if ($scheduledGap !== null) {
             $trace->decided('AR-SPLIT-14');
             $pieces = [$scheduledGap];
@@ -132,7 +134,7 @@ final class DayReader
         }
         $trace->decided('AR-MIN-16');
 
-        [$late, $early, $missed] = self::lateEarlyMissed($date, $class, $mine, $open, $gaps, $missedGaps, $shift, $tz, $readings, $trace, $breakMinutes);
+        [$late, $early, $missed] = self::lateEarlyMissed($date, $class, $mine, $open, $gaps, $missedGaps, $around, $shift, $tz, $readings, $trace, $breakMinutes);
         [$overtime, $perRecord, $countedOn] = self::overtime($date, $class, $mine, $spans, $shift, $tz, $rater, $trace);
 
         return [
@@ -155,10 +157,11 @@ final class DayReader
      * @param  array<int, array<string, mixed>>  $mine
      * @param  list<array{0: int, 1: int}>  $gaps  between sessions, the stretch after an open record included
      * @param  list<array{0: int, 1: int}>  $missedGaps  the same without the stretch after an open record (R4b)
+     * @param  list<array{0: int, 1: int}>  $around  the parts of the absence around the gap that lie outside it (AR-SPLIT-14)
      * @param  array<string, mixed>|null  $shift
      * @return array{0: int|NoOpinion, 1: int|NoOpinion, 2: int|NoOpinion}
      */
-    private static function lateEarlyMissed(string $date, string $class, array $mine, bool $open, array $gaps, array $missedGaps, ?array $shift, DateTimeZone $tz, Readings $readings, Trace $trace, int $breakMinutes): array
+    private static function lateEarlyMissed(string $date, string $class, array $mine, bool $open, array $gaps, array $missedGaps, array $around, ?array $shift, DateTimeZone $tz, Readings $readings, Trace $trace, int $breakMinutes): array
     {
         if ($class === 'not_employed') {
             $why = new NoOpinion('not employed on this date');
@@ -208,21 +211,7 @@ final class DayReader
         $segment = $first >= $splitOut ? $splitIn : $start;
         $late = $first > $segment + $grace ? intdiv($first - $segment, 60) : 0;
         if ($first < $splitOut) {
-            $returns = [];
-            foreach ($gaps as [$from, $to]) {
-                $returns[] = [$from, $to];
-            }
-            foreach ($mine as $r) {
-                foreach ($r['absences'] ?? [] as [$from, $to]) {
-                    $returns[] = [$from, $to];
-                }
-            }
-            $back = null;
-            foreach ($returns as [$from, $to]) {
-                if ($to >= $splitOut && $from < $splitIn && ($back === null || $to < $back)) {
-                    $back = $to;
-                }
-            }
+            $back = self::returnFromGap($mine, $gaps, $splitGap);
             if ($back !== null && $back > $splitIn + $grace) {
                 $late += intdiv($back - $splitIn, 60);
             }
@@ -234,17 +223,80 @@ final class DayReader
             }
         }
 
-        // AR-SPLIT-14: U is the uncovered time between sessions inside the two halves of the shift. Never the
-        // scheduled gap (it lies between the halves), and never the stretch from split_in to the first coverage
-        // after it: that is the late return, judged by the grace.
-        $uncovered = self::intersect($missedGaps, [[$start, $splitOut], [$splitIn, $end]]);
-        foreach ($missedGaps as [$from, $to]) {
-            if ($from < $splitIn && $to > $splitIn) {
-                $uncovered = self::subtract($uncovered, [[$splitIn, $to]]);
+        // AR-SPLIT-14: U is the uncovered time between sessions inside the two halves of the shift that touches
+        // neither the scheduled gap nor either part of the absence around it (the late return is in `late`).
+        $uncovered = self::subtract(self::intersect($missedGaps, [[$start, $splitOut], [$splitIn, $end]]), $around);
+
+        return [$late, $early, $late + $early + max(0, intdiv(self::length($uncovered), 60) - $breakMinutes)];
+    }
+
+    /**
+     * AR-SPLIT-14, the return: the start of the first session at or after split_out that follows a time not at work
+     * which began before split_in (for one record, the first `in` of its breaks that AR-SPLIT-04 reads). Sessions
+     * include the check-in of an open record, which ends the stretch before it. Read only for a day whose earliest
+     * check-in is before split_out (the caller's test).
+     *
+     * @param  array<int, array<string, mixed>>  $mine
+     * @param  list<array{0: int, 1: int}>  $gaps
+     * @param  array{0: int, 1: int}  $splitGap
+     */
+    private static function returnFromGap(array $mine, array $gaps, array $splitGap): ?int
+    {
+        [$splitOut, $splitIn] = $splitGap;
+        $returns = $gaps;
+        foreach ($mine as $r) {
+            foreach ($r['absences'] ?? [] as [$from, $to]) {
+                $returns[] = [$from, $to];
+            }
+        }
+        $back = null;
+        foreach ($returns as [$from, $to]) {
+            if ($to >= $splitOut && $from < $splitIn && ($back === null || $to < $back)) {
+                $back = $to;
             }
         }
 
-        return [$late, $early, $late + $early + max(0, intdiv(self::length($uncovered), 60) - $breakMinutes)];
+        return $back;
+    }
+
+    /**
+     * AR-SPLIT-14, the absence around the gap, less the gap itself: from the end of the last coverage (or open
+     * check-in) before split_out, up to split_out; and from split_in to the late return, or to the first coverage at
+     * or after split_in when there is none. Empty when the day's earliest check-in is not before split_out.
+     *
+     * @param  array<int, array<string, mixed>>  $mine
+     * @param  list<array{0: int, 1: int, 2: bool}>  $anchors  coverage pieces and open check-ins, sorted
+     * @param  list<array{0: int, 1: int}>  $gaps
+     * @param  array{0: int, 1: int}  $splitGap
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function around(array $mine, array $anchors, array $gaps, array $splitGap, int $grace): array
+    {
+        [$splitOut, $splitIn] = $splitGap;
+        if ($mine === [] || min(array_map(static fn (array $r): int => $r['in'], $mine)) >= $splitOut) {
+            return [];
+        }
+        $from = null;
+        foreach ($anchors as [$start, $end]) {
+            if ($start < $splitOut) {
+                $from = max($from ?? PHP_INT_MIN, min($end, $splitOut));
+            }
+        }
+        if ($from === null) {
+            return [];
+        }
+        $to = self::returnFromGap($mine, $gaps, $splitGap);
+        if ($to === null || $to <= $splitIn + $grace) {
+            $to = null;
+            foreach ($anchors as [$start, $end, $isOpen]) {
+                $reach = $isOpen ? ($start >= $splitIn ? $start : null) : ($end > $splitIn ? max($start, $splitIn) : null);
+                if ($reach !== null && ($to === null || $reach < $to)) {
+                    $to = $reach;
+                }
+            }
+        }
+
+        return array_values(array_filter([[$from, $splitOut], [$splitIn, max($splitIn, $to ?? $splitIn)]], static fn (array $v): bool => $v[1] > $v[0]));
     }
 
     /**
