@@ -19313,10 +19313,10 @@
                                                                         "type": "integer"
                                                                     },
                                                                     {
-                                                                        "type": "number"
+                                                                        "type": "null"
                                                                     },
                                                                     {
-                                                                        "type": "null"
+                                                                        "type": "number"
                                                                     }
                                                                 ]
                                                             },

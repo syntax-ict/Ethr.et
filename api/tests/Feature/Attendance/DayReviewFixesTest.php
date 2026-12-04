@@ -411,8 +411,11 @@ describe('F11: the calculation log says what the reading is', function () {
         $run = app(PayrollEngine::class)->process($tenant->id, Carbon::parse('2026-12-10'), Carbon::parse('2027-01-08'), $user->id)->run;
         $entry = PayrollEntry::query()->where('payroll_run_id', $run->id)->where('employee_id', $employee->id)->firstOrFail();
 
-        expect($entry->calculation_log['statutory_rules']['rules']['attendance.day_reading']['value'])
-            ->toBe(['per_record_until' => '2026-12-31', 'day_from' => '2027-01-01']);
+        // MySQL 8 stores a JSON object's keys in its own order, so the keys are sorted before comparing.
+        $value = $entry->calculation_log['statutory_rules']['rules']['attendance.day_reading']['value'];
+        ksort($value);
+
+        expect($value)->toBe(['day_from' => '2027-01-01', 'per_record_until' => '2026-12-31']);
     });
 });
 

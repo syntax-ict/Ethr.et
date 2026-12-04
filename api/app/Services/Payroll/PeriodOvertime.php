@@ -84,7 +84,13 @@ final class PeriodOvertime
         $skipped = [];
         $clipped = [];
 
-        foreach ($inView as $record) {
+        // In date, check-in and id order: the query states no order, and MySQL 8 returns its own, which
+        // listed the skipped records differently in payroll and the timesheet.
+        $ordered = $inView->sortBy(fn (AttendanceRecord $record): string => sprintf(
+            '%s %012d %012d', $record->date->format('Y-m-d'), $record->check_in?->getTimestamp() ?? 0, $record->id,
+        ));
+
+        foreach ($ordered as $record) {
             $date = Carbon::parse($record->date);
             $day = $date->format('Y-m-d');
             $paid = $day >= $firstPaid && $day <= $lastPaid;
