@@ -595,3 +595,16 @@ describe('R6b: a work date with a record in an overlap pair across the date is r
         expect($cell['worked_minutes'])->toBe(660)->and($cell['check_ok'])->toBeTrue();
     });
 });
+
+describe('finding 10: the timeline keeps null for a day with no closed record', function () {
+    it('shows worked_minutes null for an open record on a day read as a day, as before the date', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();
+        rvwRecord($tenant, $employee, $s1, '2027-01-13', '08:30', null);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        $days = collect(test()->getJson("http://{$tenant->subdomain}.ethr.test/api/v1/employees/{$employee->public_id}/attendance/timeline?from=2027-01-13&to=2027-01-13")
+            ->assertOk()->json('days'))->keyBy('date');
+
+        expect($days['2027-01-13']['worked_minutes'])->toBeNull();
+    });
+});

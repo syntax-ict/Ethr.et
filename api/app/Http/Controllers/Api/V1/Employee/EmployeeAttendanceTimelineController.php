@@ -111,8 +111,10 @@ class EmployeeAttendanceTimelineController extends Controller
                 $checkOut = $record->check_out ? Carbon::parse($record->check_out) : null;
                 $worked = $checkIn && $checkOut ? $checkIn->diffInMinutes($checkOut) : null;
                 // From the work date read as a day, the day's own minutes from all its records, the break once.
+                // A day with no closed record keeps null, as before the date.
+                $closed = $recordsByDate->get($key, collect())->contains(fn ($r): bool => $r->check_in !== null && $r->check_out !== null);
                 $worked = $this->reading->appliesOn($key)
-                    ? (int) $this->dayMinutes->read($recordsByDate->get($key, collect()), $zone, true, $this->clipBefore($recordsByDate->all(), $key))['worked']
+                    ? ($closed ? (int) $this->dayMinutes->read($recordsByDate->get($key, collect()), $zone, true, $this->clipBefore($recordsByDate->all(), $key))['worked'] : null)
                     : $worked;
                 $status = $record->status->value;
 
