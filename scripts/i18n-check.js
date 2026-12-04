@@ -186,6 +186,7 @@ const TRANSLATIONS = {
     "settings.landing_list_field_lang", // ":label :n (:language)" — a format
     "audit_logs_page.action_placeholder", // employee.created — an action code
     "common.unit_percent", // % is the same symbol in every language
+    "announcements.reaction_count", // ":label :count" — a format
   ],
   // Oromo is written in the Latin script, so it shares more with English
   // than Amharic does: formats made only of placeholders, and loan words.
@@ -210,6 +211,7 @@ const TRANSLATIONS = {
     "employees.missing.tin", // TIN
     "leave_page.calendar_range", // ":from – :to" — a format
     "recruitment.score_of", // ":score / 100" — a format
+    "announcements.reaction_count", // ":label :count" — a format
     "settings.english", // a language is named in its own language
     "settings.tab_sso", // SSO
     "users_page.mfa_on", // 2FA

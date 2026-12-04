@@ -89,7 +89,9 @@ class AnnouncementController extends Controller
         }
         // Counts on the single read only: a list of any length costs no query
         // per row. Counts, never names, for everyone who may open the notice.
-        $announcement->setAttribute('reactions', $announcement->countReactions());
+        if ($announcement->allow_reactions) {
+            $announcement->setAttribute('reactions', $announcement->countReactions());
+        }
 
         return new AnnouncementResource($announcement->load(['publisher:id,employee_id,display_name,email', 'publisher.employee:id,name']));
     }

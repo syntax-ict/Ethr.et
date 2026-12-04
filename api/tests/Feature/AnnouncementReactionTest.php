@@ -143,8 +143,16 @@ it('answers every notice the caller cannot read with the same 404 as show', func
     $shown = test()->getJson(reactionUrl($tenant, "/{$notice->public_id}"))->assertNotFound();
     $refused = test()->putJson(reactionUrl($tenant, "/{$notice->public_id}/reaction"), ['reaction' => 'thanks'])->assertNotFound();
 
-    expect($refused->json())->toBe($shown->json())
-        ->and(AnnouncementRead::withoutGlobalScopes()->count())->toBe(0);
+    expect($refused->json())->toBe($shown->json());
+
+    // Validation must not run first: a body that would be a 422 on a notice the
+    // caller may open is the same 404 here, so the status confirms nothing.
+    foreach ([[], ['reaction' => 'nope'], ['reaction' => null]] as $body) {
+        $answer = test()->putJson(reactionUrl($tenant, "/{$notice->public_id}/reaction"), $body)->assertNotFound();
+        expect($answer->json())->toBe($shown->json());
+    }
+
+    expect(AnnouncementRead::withoutGlobalScopes()->count())->toBe(0);
 })->with(['another organisation', 'draft', 'expired', 'outside the audience']);
 
 it('refuses a support session and leaves no record', function () {
@@ -209,6 +217,20 @@ it('shows counts and my reaction on the single read only, never on a list row', 
         ->and($row['allow_reactions'])->toBeTrue();
 });
 
+it('returns no counts and no own reaction on the single read when the notice takes none', function () {
+    $tenant = createTenant();
+    $notice = reactionNotice($tenant, ['allow_reactions' => false]);
+    reactionReader($tenant);
+
+    $body = test()->getJson(reactionUrl($tenant, "/{$notice->public_id}"))->assertOk()->json();
+
+    expect($body)->not->toHaveKeys(['reactions', 'my_reaction'])
+        ->and($body['allow_reactions'])->toBeFalse();
+
+    test()->putJson(reactionUrl($tenant, "/{$notice->public_id}/reaction"), ['reaction' => null])
+        ->assertStatus(422)->assertJsonValidationErrors(['announcement']);
+});
+
 it('shows a manager the counts but never who reacted', function () {
     $tenant = createTenant();
     $notice = reactionNotice($tenant);
@@ -263,7 +285,7 @@ it('saves whether a notice allows reactions, on by default', function () {
 it('exposes nothing about reactions on the public news pages', function () {
     $tenant = createTenant();
     $notice = reactionNotice($tenant, ['show_on_landing' => true, 'published_by' => createUser([], $tenant)->id]);
-    $reader = reactionReader($tenant);
+    reactionReader($tenant);
     test()->putJson(reactionUrl($tenant, "/{$notice->public_id}/reaction"), ['reaction' => 'thanks'])->assertOk();
     app('auth')->forgetGuards();
     $this->app['auth']->forgetGuards();
@@ -275,5 +297,4 @@ it('exposes nothing about reactions on the public news pages', function () {
             ->and($body)->not->toContain('reaction')
             ->and($body)->not->toContain('allow_reactions');
     }
-    expect($reader->id)->not->toBeNull();
 });

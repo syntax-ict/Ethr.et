@@ -8816,6 +8816,7 @@
   "announcements.reaction_congratulations": "እንኳን ደስ አለዎት",
   "announcements.reactions_label": "ለዚህ ማስታወቂያ ምላሽ ይስጡ",
   "announcements.reactions_counts": "ምላሾች፦ :counts",
+  "announcements.reaction_count": ":label :count",
   "announcements.reactions_offline": "ምላሽ ለመስጠት ግንኙነት ያስፈልግዎታል። ወደ መስመር ሲመለሱ እንደገና ይሞክሩ።",
   "announcements.reaction_failed": "ምላሽዎ ሊቀመጥ አልቻለም። እንደገና ይሞክሩ።"
 }

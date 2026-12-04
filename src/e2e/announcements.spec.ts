@@ -332,11 +332,23 @@ test.describe("Announcements: acknowledgement", () => {
     const thanks = pane.getByRole("button", { name: /Thanks/ });
     await expect(thanks).toBeVisible({ timeout: 15000 });
 
+    // Each save finishes before the next tap and before the read-back.
+    const saved = () =>
+      page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/reaction") &&
+          r.request().method() === "PUT" &&
+          r.ok(),
+      );
+    const firstSave = saved();
     await thanks.click();
+    await firstSave;
     await expect(thanks).toHaveAttribute("aria-pressed", "true", {
       timeout: 15000,
     });
+    const secondSave = saved();
     await pane.getByRole("button", { name: /Helpful/ }).click();
+    await secondSave;
     await expect(pane.getByRole("button", { name: /Helpful/ })).toHaveAttribute(
       "aria-pressed",
       "true",

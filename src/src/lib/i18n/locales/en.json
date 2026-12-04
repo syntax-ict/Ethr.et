@@ -8816,6 +8816,7 @@
   "announcements.reaction_congratulations": "Congratulations",
   "announcements.reactions_label": "React to this notice",
   "announcements.reactions_counts": "Reactions: :counts",
+  "announcements.reaction_count": ":label :count",
   "announcements.reactions_offline": "You need a connection to react. Try again when you are back online.",
   "announcements.reaction_failed": "Your reaction could not be saved. Try again."
 }

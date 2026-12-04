@@ -46,7 +46,12 @@ export function ReactionBar({ announcement }: { announcement: Announcement }) {
     const total = ANNOUNCEMENT_REACTIONS.reduce((n, r) => n + counts[r], 0);
     if (total === 0) return null;
     const line = ANNOUNCEMENT_REACTIONS.filter((r) => counts[r] > 0)
-      .map((r) => `${announcementReactionLabel(t, r)} ${counts[r]}`)
+      .map((r) =>
+        t("announcements.reaction_count", ":label :count", {
+          label: announcementReactionLabel(t, r),
+          count: counts[r],
+        }),
+      )
       .join(", ");
     return (
       <p className="mt-6 text-sm text-muted-foreground">

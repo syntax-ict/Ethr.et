@@ -8812,10 +8812,11 @@
   "announcements.allow_reactions": "Deebiin haa jiraatu",
   "announcements.allow_reactions_hint": "Namoonni galataan, bu'a qabeessa ykn baga gammaddan jedhanii deebisuu ni danda'u. Gaddaaf ykn beeksisa adabbii cufaa.",
   "announcements.reaction_thanks": "Galatoomaa",
-  "announcements.reaction_helpful": "Bu'aa qabeessa",
+  "announcements.reaction_helpful": "Bu'a qabeessa",
   "announcements.reaction_congratulations": "Baga gammaddan",
   "announcements.reactions_label": "Beeksisa kanaaf deebii kennaa",
   "announcements.reactions_counts": "Deebiiwwan: :counts",
+  "announcements.reaction_count": ":label :count",
   "announcements.reactions_offline": "Deebii kennuuf walqunnamtii barbaachisa. Yeroo toora irratti deebitan irra deebi'aa yaalaa.",
   "announcements.reaction_failed": "Deebiin keessan olkaa'amuu hin dandeenye. Irra deebi'aa yaalaa."
 }

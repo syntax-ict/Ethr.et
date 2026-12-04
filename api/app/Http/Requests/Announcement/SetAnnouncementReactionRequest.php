@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests\Announcement;
 
 use App\Enums\AnnouncementReaction;
+use App\Models\Announcement;
+use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,8 +16,15 @@ class SetAnnouncementReactionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Who may react is decided in the controller, through the same rule
-        // that decides who may open the notice.
+        $announcement = $this->route('announcement');
+        $user = $this->user();
+
+        if (! $announcement instanceof Announcement || ! $user instanceof User || ! $announcement->isReadableBy($user)) {
+            $id = $announcement instanceof Announcement ? [$announcement->public_id] : [];
+
+            throw (new ModelNotFoundException)->setModel(Announcement::class, $id);
+        }
+
         return true;
     }
 

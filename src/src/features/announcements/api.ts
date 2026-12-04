@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
-import type { components } from "@/api/generated";
+import type { components, operations } from "@/api/generated";
 import type { PaginatedResponse } from "@/api/types";
 import type { AnnouncementReactionValue } from "@/lib/options/announcement";
 import { saveBlob } from "@/lib/utils/csv-export";
@@ -132,11 +132,9 @@ export function useAcknowledgeAnnouncement() {
   });
 }
 
-export type AnnouncementReactions = {
-  thanks: number;
-  helpful: number;
-  congratulations: number;
-};
+type ReactionResponse =
+  operations["announcement.react"]["responses"][200]["content"]["application/json"];
+export type AnnouncementReactions = ReactionResponse["reactions"];
 
 /**
  * Set, change or clear (null) the caller's reaction. Optimistic, as marking a
@@ -149,12 +147,13 @@ export function useReactToAnnouncement(publicId: string) {
   const key = [...keys.all, "one", publicId];
 
   return useMutation({
+    // One scope per notice: mutations sharing it run one after another, so two
+    // quick taps cannot race and an earlier failure's rollback cannot wipe a
+    // later optimistic state.
+    scope: { id: `announcement-reaction-${publicId}` },
     mutationFn: async (
       reaction: AnnouncementReactionValue | null,
-    ): Promise<{
-      my_reaction: string | null;
-      reactions: AnnouncementReactions;
-    }> =>
+    ): Promise<ReactionResponse> =>
       (await apiClient.put(`/announcements/${publicId}/reaction`, { reaction }))
         .data,
     onMutate: async (reaction) => {
