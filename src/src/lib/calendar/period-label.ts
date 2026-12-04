@@ -1,6 +1,7 @@
 import { dateFromIso } from "./date-from-iso";
 import { formatEthiopianMonthYear, toEthiopian } from "./ethiopian";
 import type { CalendarSystem } from "./calendar-context";
+import { intlLocale } from "@/lib/i18n/config";
 
 /**
  * A payroll run's month, in the viewer's calendar and language.
@@ -42,8 +43,8 @@ export function localizedPeriodLabel(
     return formatEthiopianMonthYear(ethiopian.year, ethiopian.month, locale);
   }
 
-  if (locale === "am") {
-    return new Intl.DateTimeFormat("am", {
+  if (locale === "am" || locale === "om") {
+    return new Intl.DateTimeFormat(intlLocale(locale), {
       month: "long",
       year: "numeric",
     }).format(midpoint);

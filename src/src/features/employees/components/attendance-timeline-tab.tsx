@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/useT";
+import { formatFixed } from "@/lib/utils/number";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { todayIn } from "@/lib/utils/date";
 import { toneClasses } from "@/lib/status/registry";
@@ -89,7 +90,7 @@ const PADDING_DAY: TimelineDay = {
 };
 
 export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { timeZone, formatDate, formatTime, formatWeekday } =
     useDateFormatters();
   // Today where the organisation is, not in the browser's zone or UTC.
@@ -150,7 +151,11 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
     weeks.push(currentWeek);
   }
 
-  const totalHoursWorked = (data.totals.total_minutes_worked / 60).toFixed(1);
+  const totalHoursWorked = formatFixed(
+    data.totals.total_minutes_worked / 60,
+    1,
+    locale,
+  );
 
   // The words the legend already uses, so a day's name matches its colour key.
   const statusLabels: Record<string, string> = {
@@ -343,7 +348,7 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
                   {formatDate(selectedDay.date)}
                 </p>
                 <p className="text-xs text-muted-foreground capitalize">
-                  {selectedDay.status.replace("_", " ")}
+                  {statusLabel(selectedDay.status)}
                   {selectedDay.source && ` · ${selectedDay.source}`}
                 </p>
               </div>
@@ -389,7 +394,7 @@ export function AttendanceTimelineTab({ employeeId }: { employeeId: string }) {
                       {t("employee.attendance.worked", "Worked:")}
                     </span>
                     <span className="font-mono">
-                      {(selectedDay.worked_minutes / 60).toFixed(1)}h
+                      {formatFixed(selectedDay.worked_minutes / 60, 1, locale)}h
                     </span>
                   </div>
                 )}

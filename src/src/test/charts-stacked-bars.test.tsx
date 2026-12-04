@@ -119,7 +119,13 @@ describe("payroll monthly cost", () => {
     expect(
       screen.getAllByRole("columnheader").map((th) => th.textContent),
     ).toEqual(["Month", "Gross", "Net", "Deductions", "Projected gross"]);
-    expect(screen.getByRole("row", { name: /10K 7K 3K$/ })).toBeInTheDocument();
+    // The table gives the exact birr the chart's tooltip does, not a rounded
+    // `10K`: it is the place to read a figure off.
+    expect(
+      screen.getByRole("row", {
+        name: /10,000\.00 ETB 7,000\.00 ETB 3,000\.00 ETB$/,
+      }),
+    ).toBeInTheDocument();
   });
 });
 

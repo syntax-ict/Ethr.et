@@ -35,6 +35,7 @@ import {
 import { StatCard } from "@/components/dashboard/stat-card";
 import { CompactCurrency } from "@/components/shared/currency-display";
 import { birrTick, birrTooltip } from "./axis-format";
+import { formatETB } from "@/lib/utils/currency";
 import type { DateRange } from "./period";
 
 export function PayrollTab({
@@ -146,11 +147,9 @@ export function PayrollTab({
                     rows={[
                       ...data.monthly_trend.map((m) => ({
                         period: periodName(m.period),
-                        gross: birrTick(m.gross_cents / 100),
-                        net: birrTick(m.net_cents / 100),
-                        deductions: birrTick(
-                          (m.gross_cents - m.net_cents) / 100,
-                        ),
+                        gross: formatETB(m.gross_cents),
+                        net: formatETB(m.net_cents),
+                        deductions: formatETB(m.gross_cents - m.net_cents),
                         projected: "",
                       })),
                       ...(forecast.data?.payroll_gross.projected ?? []).map(
@@ -159,7 +158,7 @@ export function PayrollTab({
                           gross: "",
                           net: "",
                           deductions: "",
-                          projected: birrTick(p.value / 100),
+                          projected: formatETB(p.value),
                         }),
                       ),
                     ]}
@@ -213,7 +212,7 @@ export function PayrollTab({
                           <XAxis dataKey="period" {...axisProps} />
                           <YAxis
                             {...axisProps}
-                            tickFormatter={birrTick}
+                            tickFormatter={(v: number) => birrTick(v, locale)}
                             width={48}
                           />
                           <Tooltip {...tooltipProps} formatter={birrTooltip} />
@@ -271,7 +270,7 @@ export function PayrollTab({
                     ]}
                     rows={data.overtime_trend.map((o) => ({
                       period: periodName(o.period),
-                      overtime: birrTick(o.overtime_cents / 100),
+                      overtime: formatETB(o.overtime_cents),
                     }))}
                   />
                 ) : (
@@ -287,7 +286,7 @@ export function PayrollTab({
                         <XAxis dataKey="period" {...axisProps} />
                         <YAxis
                           {...axisProps}
-                          tickFormatter={birrTick}
+                          tickFormatter={(v: number) => birrTick(v, locale)}
                           width={48}
                         />
                         <Tooltip {...tooltipProps} formatter={birrTooltip} />
@@ -327,7 +326,7 @@ export function PayrollTab({
                       ]}
                       rows={data.by_department.map((d) => ({
                         name: d.department,
-                        gross: birrTick(d.total_gross_cents / 100),
+                        gross: formatETB(d.total_gross_cents),
                       }))}
                     />
                   ) : (
@@ -344,7 +343,7 @@ export function PayrollTab({
                           <XAxis
                             type="number"
                             {...axisProps}
-                            tickFormatter={birrTick}
+                            tickFormatter={(v: number) => birrTick(v, locale)}
                           />
                           <YAxis
                             type="category"
@@ -388,7 +387,7 @@ export function PayrollTab({
                       ]}
                       rows={data.by_cost_center.map((d) => ({
                         name: d.cost_center,
-                        gross: birrTick(d.total_gross_cents / 100),
+                        gross: formatETB(d.total_gross_cents),
                       }))}
                     />
                   ) : (
@@ -405,7 +404,7 @@ export function PayrollTab({
                           <XAxis
                             type="number"
                             {...axisProps}
-                            tickFormatter={birrTick}
+                            tickFormatter={(v: number) => birrTick(v, locale)}
                           />
                           <YAxis
                             type="category"

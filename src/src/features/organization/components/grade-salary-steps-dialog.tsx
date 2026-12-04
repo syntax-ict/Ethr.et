@@ -21,6 +21,7 @@ import { FormErrorSummary } from "@/components/patterns/FormErrorSummary";
 import { useZodForm } from "@/lib/forms/use-zod-form";
 import { rules, fieldMessage } from "@/lib/forms/rules";
 import { useT } from "@/lib/i18n/useT";
+import { formatNumber } from "@/lib/utils/number";
 import { useConfirm } from "@/components/shared/use-confirm";
 import {
   useGradeSalarySteps,
@@ -50,7 +51,7 @@ export function GradeSalaryStepsDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { requestConfirm, confirmDialog } = useConfirm();
   const query = useGradeSalarySteps(grade.public_id, open);
   const createStep = useCreateGradeSalaryStep(grade.public_id);
@@ -172,8 +173,8 @@ export function GradeSalaryStepsDialog({
                 "org.grade.step.range_hint",
                 "Each step's salary must fall within the grade band (:min – :max) and rise with the step number.",
                 {
-                  min: (grade.min_salary_cents / 100).toLocaleString(),
-                  max: (grade.max_salary_cents / 100).toLocaleString(),
+                  min: formatNumber(grade.min_salary_cents / 100, locale),
+                  max: formatNumber(grade.max_salary_cents / 100, locale),
                 },
               )}
             </p>
