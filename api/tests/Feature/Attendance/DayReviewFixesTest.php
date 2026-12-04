@@ -551,6 +551,34 @@ describe('finding 5: no reader runs a query per decided day', function () {
     });
 });
 
+describe('R2c: a day whose decided lateness is above its missed minutes is listed and never blocks approval', function () {
+    it('lists one lateness_above_day item, counts none as blocking, and does not refuse approval in required mode', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();
+        AttendanceSetting::updateOrCreate(['tenant_id' => $tenant->id], [
+            ...AttendanceSetting::defaults(), 'lateness_deduction_enabled' => true, 'lateness_deduction_basis' => 'Work rules, clause 12',
+            'reconciliation_mode' => 'required',
+        ]);
+        $record = rvwRecord($tenant, $employee, $s1, '2027-01-13', '09:00', '17:30', AttendanceStatus::LATE, ['metadata' => ['pay_deduct_minutes' => 100, 'lateness_correction_id' => 'c-1']]);
+        AttendanceCorrection::factory()->approved()->create([
+            'tenant_id' => $tenant->id, 'attendance_record_id' => $record->id, 'employee_id' => $employee->id,
+            'kind' => CorrectionKind::LATENESS, 'date' => '2027-01-13', 'proposed_check_in' => null, 'proposed_check_out' => null, 'deduct_minutes' => 100,
+        ]);
+        $finance = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+        $run = app(PayrollEngine::class)->process($tenant->id, Carbon::parse('2027-01-13'), Carbon::parse('2027-01-13'), $finance->id)->run;
+
+        $reconciled = app(AttendanceReconciliation::class)->forPeriod($tenant, Carbon::parse('2027-01-13'), Carbon::parse('2027-01-13'));
+        $listed = collect($reconciled['employees'])->flatMap(fn (array $row): array => $row['exceptions'])->where('state', '!=', AttendanceReconciliation::STATE_RESOLVED);
+
+        expect($listed->pluck('type')->all())->toBe([AttendanceReconciliation::TYPE_LATENESS_ABOVE_DAY])
+            ->and($listed->first()['state'])->toBe(AttendanceReconciliation::STATE_OPEN)
+            ->and($reconciled['totals']['blocking'])->toBe(0)
+            ->and(app(AttendanceReconciliation::class)->blocking($tenant, Carbon::parse('2027-01-13'), Carbon::parse('2027-01-13')))->toBe(0);
+
+        actingAsUser(['role' => UserRole::TENANT_ADMIN], $tenant);
+        test()->putJson("http://{$tenant->subdomain}.ethr.test/api/v1/payroll/runs/{$run->public_id}/approve")->assertOk();
+    });
+});
+
 describe('R6b: a work date with a record in an overlap pair across the date is read as before as a whole', function () {
     it('reads 2027-01-01 per record when its entry overlaps the night record of 2026-12-31', function () {
         ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();

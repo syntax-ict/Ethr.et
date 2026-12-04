@@ -141,6 +141,19 @@ final class AttendanceReconciliation
     }
 
     /**
+     * Whether an exception stands in the way of approval: open or pending, except a day whose decided lateness is
+     * above its missed minutes (R2c). That one is listed for HR and never blocks: payroll already deducts the less of
+     * the two, which can only favour the worker, and it may be impossible to clear once a correction re-rated the record.
+     *
+     * @param  array{type: string, state: string}  $exception
+     */
+    public static function blocks(array $exception): bool
+    {
+        return $exception['type'] !== self::TYPE_LATENESS_ABOVE_DAY
+            && in_array($exception['state'], [self::STATE_OPEN, self::STATE_PENDING], true);
+    }
+
+    /**
      * How many exceptions in the period are still open or pending, across
      * everyone payroll pays. What `required` mode refuses a run's approval
      * on. Never cached: the gate reads the state as it is now.
@@ -333,7 +346,7 @@ final class AttendanceReconciliation
             foreach ($exceptions as $exception) {
                 $totals[$exception['state']]++;
                 $byType[$exception['type']] = ($byType[$exception['type']] ?? 0) + 1;
-                if (in_array($exception['state'], [self::STATE_OPEN, self::STATE_PENDING], true)) {
+                if (self::blocks($exception)) {
                     $totals['blocking']++;
                 }
             }

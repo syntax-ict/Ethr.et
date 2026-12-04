@@ -331,7 +331,7 @@ final class TimesheetReport
                 continue;
             }
             foreach ($row['exceptions'] as $exception) {
-                $blocking += $exception['state'] === AttendanceReconciliation::STATE_RESOLVED ? 0 : 1;
+                $blocking += AttendanceReconciliation::blocks($exception) ? 1 : 0;
             }
         }
 
