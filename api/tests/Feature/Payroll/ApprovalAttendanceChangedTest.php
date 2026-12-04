@@ -339,3 +339,16 @@ it('approves a run when a shift it was paid on was only renamed', function () {
 
     expect(approvalRefusal($run, $user->id))->toBeNull();
 });
+
+it('notices a record dated the day before the window when the day reading applies (the cross-date clip)', function () {
+    $tenant = createTenant();
+    $employee = App\Models\Employee::factory()->create(['tenant_id' => $tenant->id]);
+    App\Models\AttendanceRecord::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'date' => '2027-01-10', 'check_in' => '2027-01-10 19:00:00', 'check_out' => '2027-01-11 03:30:00']);
+    App\Models\AttendanceRecord::factory()->create(['tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'date' => '2026-12-27', 'check_in' => '2026-12-27 19:00:00', 'check_out' => '2026-12-28 03:30:00']);
+    $candidates = new ReflectionMethod(App\Services\Payroll\AttendanceInputsCheck::class, 'candidates');
+    $check = app(App\Services\Payroll\AttendanceInputsCheck::class);
+    $since = '2000-01-01 00:00:00';
+
+    expect($candidates->invoke($check, $tenant->id, [$employee->id], Carbon::parse('2027-01-11'), '2027-01-11', '2027-01-17', $since))->toBe([$employee->id])
+        ->and($candidates->invoke($check, $tenant->id, [$employee->id], Carbon::parse('2026-12-28'), '2026-12-28', '2027-01-03', '2999-01-01 00:00:00'))->toBe([]);
+});
