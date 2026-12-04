@@ -6530,3 +6530,15 @@ Survivors came close to the limit in three groups. The slowest survivor in `days
 **Person-only.** Read and acknowledge are in `BlockImpersonatedActions::BLOCKED_ACTIONS` (a support session would forge the record) and `ApiKeyAbilities::PERSON_ONLY_ROUTES` refuses every API key the paths `announcements/{id}/(read|acknowledge|reaction)`; without it a key with `write` acts as its creator. Both routes are pinned in `routes-without-authorization.php` (no Gate call: allowed because the caller can read the notice, re-run through `isReadableBy`, and every other case is `show()`'s own 404).
 
 **Not verified.** Not seen on production; the owner has not read the Amharic or Afaan Oromoo strings. The E2E journey in `e2e/announcements.spec.ts` was written, not run.
+
+### 25dc. The leave-type screen no longer shows only the Labour seniority text to civil organisations (2026-12-04)
+
+**What was wrong.** The corrections of §25cu (the number 1353/2025, the setup note, the law register, the leave register, the three `employment.framework` rows) left one string that every organisation sees on the leave-type screen: the help under the seniority fields said only that Labour Proclamation 1156/2019 adds a day for every two years, which is wrong for a federal civil servant (Proclamation 1353/2025: 20 working days, one more for each additional year, thirty in all).
+
+**What this pull request changes.** Documents and copy only. `leave_types_page.seniority_details` in English, Amharic and Afaan Oromoo, and its English fallback in the page, now add the civil-service values and say ETHR does not apply them yet. `docs/DEPLOYMENT.md` records that `2026_12_03_000002` is data-only. No migration, no calculation, no default, no leave value and no behaviour changes.
+
+**Checked and left as it stood.** The other strings of the plan's list were already corrected by §25cu: `PolicyProfileCatalog`, `lang/{en,am,om}/onboarding.php` `leave_public`, `INDUSTRY_TEMPLATES.md`, `README.md`, `ORGANISATION-TYPES.md`, `STATUTORY-PARAMETERS.md`, and the law register's 1353 headings and rows for Arts. 33, 56, 58, 59(3), 60 to 66, 68 to 70. The old migration `2026_11_23_000001` is not edited; `2026_12_03_000002` corrects the production rows.
+
+**The state of the ruled leave rows.** LVR-SICK-12, LVR-ORG-01 and LVR-FCS-01 to LVR-FCS-10 keep the state Undecided (legal) with the text "Ruled 2026-12-02, build pending". The register's own rule (How to read a row) gives the reason, and `Registers::ROW` accepts only Decided, Implemented, Undecided (legal) and Undecided, so a fifth state would make `RegisterConsistencyTest` report the rows as unparsed. Each says it was ruled by the owner through the development session and that no counsel has signed.
+
+**Not done.** A native read of the Amharic and Afaan Oromoo sentences added here (the Amharic keeps 1353/2017, the Ethiopian-calendar number, as the setup note does); the build of the civil-service values (PR I).
