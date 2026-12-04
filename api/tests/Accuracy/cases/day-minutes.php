@@ -80,6 +80,43 @@ declare(strict_types=1);
  *         grace: 30. Early from the latest check-out 18:00: 0. Shares 240 and 210. Missed: late 30 +
  *         early 0 + max(0, U - 0), U 0 because 14:00 to 14:30 is the late return and 12:00 to 14:00 the
  *         scheduled gap: 30.
+ * Third leg, from the independent review (rulings R3b, R3c, R4b, R3d, R6b):
+ * GC-DAYMIN-008, SP1, entries 08:00 to 12:00 and 14:08 to 18:00 (R3b).
+ *   pre   rec1 240, early 240; rec2 in 14:08 is within 14:00 + 10: late 0, worked 232.
+ *   post  covered 240 + 232 = 472, the scheduled gap is not covered: 472. The first coverage after 12:00
+ *         is 14:08, not later than 14:10: late 0. Early 0. U: 14:00 to 14:08 is the stretch after
+ *         split_in, not uncovered time: missed 0. Shares 240 and 232.
+ * GC-DAYMIN-009, SP1, live in 08:00, out 12:00, in 14:30 (rejoined: 150 <= 180 + 120), out 18:00, then an
+ *   entry 18:30 to 20:00 (R3c).
+ *   pre   rec1: 600 - union(gap 12:00 to 14:00, absence 12:00 to 14:30) 150 = 450, late 30 (AR-SPLIT-04); rec2 late 270, 90.
+ *   post  the absence is not coverage: 450 + 90 = 540 covered, nothing of the gap is left to take: 540.
+ *         Late 0 + the return 14:30 - 14:00 = 30. Early 0. U 0 (12:00 to 14:30 is the gap and the late
+ *         return, 18:00 to 18:30 is outside the halves): missed 30. The plan said 540, 30, 30: equal.
+ * GC-DAYMIN-014, S1, live in 08:25, out 12:00, in 15:00 (a 180 minute lunch, rejoined: AR-BREAK-01), out 17:30.
+ *   One record 08:25 to 17:30 with an absence 12:00 to 15:00. Pre: 545 - 60 = 485 (AR-MIN-04), late 0, early 0.
+ *   Post: an absence on an ordinary shift stays coverage, so the day is the record: covered 545, no gap between
+ *   sessions, break once: 485; missed 0; share 485.
+ * GC-DAYMIN-010 (R8b, shares 89 and 271 of a day of 360) is NOT written: it needs records stored with
+ *   seconds (08:30:40, 17:30:50), and this format cuts every punch to the minute where it enters
+ *   (AR-CLOCK-06), for the engine and the oracle alike, so the same punches give 90 and 270. It needs a
+ *   feature test that stores the seconds.
+ * GC-DAYMIN-011, SP4 (SP1 with a 30 minute break), entries 08:00 to 12:00 and 14:00 to 18:00 (R3d).
+ *   pre   rec1 240 - 30 = 210 (early 240), rec2 240 - 30 = 210, late 0.
+ *   post  covered 480, the gap is the scheduled one so nothing counts toward the break: 480 - 30 = 450.
+ *         Late 0, early 0, missed 0 + 0 + max(0, 0 - 30) = 0. Shares 240 - 30 = 210 and 240.
+ * GC-DAYMIN-012, S1, in 08:30 left open, then an entry 13:00 to 17:30 (R4b).
+ *   pre   rec1 open: late 0, early 0, worked 0; rec2: late 270, worked 270 - 60 = 210.
+ *   post  covered 270; the stretch 08:30 to 13:00 (270) is a gap for the break: nothing taken, worked 270.
+ *         Late 0, early 0 (open), missed 0 (the stretch is not missed). Shares 0 and 270.
+ * GC-DAYMIN-013, the GC-DAYMIN-001 punches on Thursday 2026-12-31 (before the date) and Friday 2027-01-01
+ *   (the date itself). Neither is a holiday: the fixtures have none unless a case sets one, and 1 January
+ *   is not an Ethiopian public holiday. Same figures as GC-DAYMIN-001 on each side.
+ * GC-OT-023, S5, a record 31 December 22:00 to 1 January 06:30 and an entry dated 1 January 06:00 to 18:00
+ *   (R6b). The pair overlaps 06:00 to 06:30 and the earlier record is dated before the date: both read
+ *   as before (AR-MIN-18). The entry (720) is longer than the record (510) and pays; it has no overtime
+ *   (its 18:00 end is before the shift's end at 06:00 on 2 January). The record does not pay: 0.
+ *   Own figures: record 510 - 60 = 450, early 0, late 0; entry 720 - 60 = 660, early 06:00 next day - 18:00 = 720.
+ *
  * GC-OT-017, S1, in 08:30, out 17:30, then an entry 17:00 to 20:00.
  *   pre   they overlap 17:00 to 17:30; the longer (540) pays, and it has no overtime: 0. Own worked
  *         480 and 180 - 60 = 120.
@@ -115,6 +152,8 @@ declare(strict_types=1);
 $d = '2026-10-13';
 $e = '2027-01-13';
 $sat = '2026-10-17';
+$dec31 = '2026-12-31';
+$jan1 = '2027-01-01';
 $satE = '2027-01-16';
 
 $in = fn (string $at, string $method = 'web'): array => ['type' => 'in', 'at' => $at, 'method' => $method];
@@ -194,6 +233,46 @@ return [
         [$in('08:30'), $out('17:30'), $manual('17:30', '19:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'overtime' => ['normal' => 90], 'records' => [['early' => 0, 'worked' => 480], ['worked' => 30]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'overtime' => ['normal' => 90], 'worked_day' => 570, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 480, 'overtime_counted_on' => null], ['share' => 90, 'overtime' => ['normal' => 90], 'overtime_counted_on' => null]]]]]),
+
+    ...$pair('GC-DAYMIN-008', ['AR-SPLIT-14', 'AR-SPLIT-04', 'AR-SPLIT-03', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
+        [$manual('08:00', '12:00'), $manual('14:08', '18:00')],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 240], ['late' => 0, 'early' => 0, 'worked' => 232]]]]],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 472, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 240], ['share' => 232]]]]]),
+
+    ...$pair('GC-DAYMIN-009', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-SPLIT-04', 'AR-SPLIT-07', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
+        [$in('08:00'), $out('12:00'), $in('14:30'), $out('18:00'), $manual('18:30', '20:00')],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 30, 'early' => 0, 'worked' => 450], ['late' => 270, 'early' => 0, 'worked' => 90]]]]],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 540, 'late_day' => 30, 'early_day' => 0, 'missed_day' => 30]]]),
+
+    ...$pair('GC-DAYMIN-011', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP4',
+        [$manual('08:00', '12:00'), $manual('14:00', '18:00')],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 210], ['late' => 0, 'early' => 0, 'worked' => 210]]]]],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 450, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 210], ['share' => 240]]]]]),
+
+    ...$pair('GC-DAYMIN-012', ['AR-MIN-14', 'AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-MIN-05', 'AR-DAY-07'], 'S1',
+        [$in('08:30'), $manual('13:00', '17:30')],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 0, 'worked' => 0], ['late' => 270, 'early' => 0, 'worked' => 210]]]]],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 270, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 0], ['share' => 270]]]]]),
+
+    ...$pair('GC-DAYMIN-014', ['AR-MIN-04', 'AR-BREAK-01', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18'], 'S1',
+        [$in('08:25'), $out('12:00'), $in('15:00'), $out('17:30')],
+        ['live' => 1, 'conflicts' => 0, 'days' => [$d => ['live' => 1, 'late' => 0, 'early' => 0, 'worked' => 485]]],
+        ['live' => 1, 'conflicts' => 0, 'days' => [$e => ['live' => 1, 'worked_day' => 485, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 485]]]]]),
+
+    // The boundary: the GC-DAYMIN-001 punches the day before the date and on it.
+    ...$pair('GC-DAYMIN-013', ['AR-MIN-12', 'AR-MIN-18', 'AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
+        [$in('08:25'), $out('10:00'), $in('13:01'), $out('17:30')],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$dec31 => ['live' => 2, 'records' => [['late' => 0, 'early' => 450, 'worked' => 35], ['late' => 271, 'early' => 0, 'worked' => 209]]]]],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$jan1 => ['live' => 2, 'worked_day' => 364, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 121, 'overtime' => [], 'records' => [['share' => 95], ['share' => 269]]]]],
+        [$dec31, $jan1]),
+
+    // R6b: the earlier record is dated 31 December, so the pair is read as before on both sides.
+    ['id' => 'GC-OT-023', 'day' => $dec31, 'rule' => ['AR-MIN-17', 'AR-MIN-18', 'AR-OT-07', 'AR-MIN-12', 'AR-NIGHT-01'], 'source' => 'register', 'shift' => 'S5',
+        'punches' => [$in('22:00'), $out('+1 06:30'), $manual('+1 06:00', '+1 18:00', 'manual', $jan1)],
+        'expect' => ['live' => 2, 'days' => [
+            $dec31 => ['live' => 1, 'class' => 'workday', 'overtime' => [], 'records' => [['late' => 0, 'early' => 0, 'worked' => 450]]],
+            $jan1 => ['live' => 1, 'class' => 'workday', 'overtime' => [], 'records' => [['late' => 0, 'early' => 720, 'worked' => 660]]],
+        ]]],
 
     // The two readings carry different dates in their punches, so this pair is written out.
     ...(function () use ($in, $out, $manual, $sat, $satE): array {

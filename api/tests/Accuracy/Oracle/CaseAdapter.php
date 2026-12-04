@@ -195,14 +195,17 @@ final class CaseAdapter
                 $rated[$i] = $raters[$date]->rate($r['in'], $r['out'], $shift, $date, $classes[$date], $tz, true, $r['absences'] ?? []);
             }
         }
-        $paying = self::payingRecords($records, $dayReading);
+        [$paying, $oldRead] = self::payingRecords($records, $dayReading);
         $clipped = self::clipped($records, $dayReading);
 
         $days = [];
         foreach ($dates as $date) {
             $mine = self::recordsOn($records, $date);
             $reading = null;
-            if ($dayReading !== null && $date >= $dayReading) {
+            // AR-MIN-12, AR-MIN-17: a work date from the date is read as a day, unless one of its records is in a
+            // group with a record dated before the date: that pair is read as before on both sides.
+            $readsOld = array_intersect(array_keys($mine), $oldRead) !== [];
+            if ($dayReading !== null && $date >= $dayReading && ! $readsOld) {
                 $effectiveRecords = [];
                 foreach ($mine as $i => $r) {
                     $effectiveRecords[$i] = ['in' => $clipped[$i], 'out' => $r['out'], 'absences' => $r['absences'] ?? []];
@@ -327,15 +330,16 @@ final class CaseAdapter
 
     /**
      * AR-MIN-18, AR-OT-07: of records that overlap, directly or through others, only the longest span pays overtime
-     * and counts in the day's worked minutes, the lowest id on a tie. Only records of a work date before the
-     * date of AR-MIN-12 are read so; later ones are DayReader's (AR-OT-14).
+     * and counts in the day's worked minutes, the lowest id on a tie. Only a group with a record of a work date before
+     * the date of AR-MIN-12 is read so; a group of later records is DayReader's (AR-OT-14). A later record in a group
+     * with an earlier one is read as before too (AR-MIN-17).
      *
      * @param  list<array<string, mixed>>  $records
-     * @return list<int>
+     * @return array{0: list<int>, 1: list<int>} the records that pay, and every closed record of a group read as before
      */
     private static function payingRecords(array $records, ?string $dayReading): array
     {
-        $closed = array_keys(array_filter($records, static fn (array $r): bool => $r['out'] !== null && ($dayReading === null || $r['wd'] < $dayReading)));
+        $closed = array_keys(array_filter($records, static fn (array $r): bool => $r['out'] !== null));
 
         $measure = static fn (int $i): int => $records[$i]['out'] - $records[$i]['in'];
         $overlap = static fn (int $a, int $b): bool => $records[$a]['in'] < $records[$b]['out'] && $records[$b]['in'] < $records[$a]['out'];
@@ -356,20 +360,37 @@ final class CaseAdapter
                 }
             }
         }
-        $best = [];
+        $members = [];
         foreach ($closed as $i) {
-            $g = $root($i);
-            if (! isset($best[$g]) || $better($i, $best[$g])) {
-                $best[$g] = $i;
-            }
+            $members[$root($i)][] = $i;
         }
 
-        return array_values($best);
+        $paying = [];
+        $old = [];
+        foreach ($members as $ids) {
+            $isOld = $dayReading === null;
+            foreach ($ids as $i) {
+                $isOld = $isOld || $records[$i]['wd'] < $dayReading;
+            }
+            if (! $isOld) {
+                continue;
+            }
+            $best = $ids[0];
+            foreach ($ids as $i) {
+                if ($better($i, $best)) {
+                    $best = $i;
+                }
+            }
+            $paying[] = $best;
+            array_push($old, ...$ids);
+        }
+
+        return [$paying, $old];
     }
 
     /**
      * AR-MIN-17: a record of a work date on or after AR-MIN-12's date that overlaps a record of an earlier work
-     * date is read from the earlier one's check-out.
+     * date, which is also on or after it, is read from the earlier one's check-out.
      *
      * @param  list<array<string, mixed>>  $records
      * @return array<int, int> the check-in each record is read from, by index
@@ -383,7 +404,7 @@ final class CaseAdapter
                 continue;
             }
             foreach ($records as $other) {
-                if ($other['wd'] < $r['wd'] && $other['out'] !== null && $r['in'] < $other['out'] && $other['in'] < $r['out']) {
+                if ($other['wd'] < $r['wd'] && $other['wd'] >= $dayReading && $other['out'] !== null && $r['in'] < $other['out'] && $other['in'] < $r['out']) {
                     $from[$i] = max($from[$i], $other['out']);
                 }
             }
