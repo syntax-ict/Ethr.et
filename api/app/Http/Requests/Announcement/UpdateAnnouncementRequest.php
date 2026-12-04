@@ -34,6 +34,7 @@ class UpdateAnnouncementRequest extends FormRequest
             'show_on_landing' => ['sometimes', 'boolean', 'declined_if:target_type,department,branch'],
             'featured' => ['sometimes', 'boolean'],
             'requires_acknowledgement' => ['sometimes', 'boolean'],
+            'allow_reactions' => ['sometimes', 'boolean'],
         ];
     }
 }

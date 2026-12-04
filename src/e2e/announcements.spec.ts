@@ -323,4 +323,34 @@ test.describe("Announcements: acknowledgement", () => {
       pane.getByText(/Read by 1 of \d+ · Acknowledged 1/),
     ).toBeVisible({ timeout: 15000 });
   });
+
+  test("reacts once, changes it, and the API reads back one reaction per person", async ({
+    page,
+  }) => {
+    await page.goto(`/announcements?read=${publicId}`);
+    const pane = page.getByRole("dialog");
+    const thanks = pane.getByRole("button", { name: /Thanks/ });
+    await expect(thanks).toBeVisible({ timeout: 15000 });
+
+    await thanks.click();
+    await expect(thanks).toHaveAttribute("aria-pressed", "true", {
+      timeout: 15000,
+    });
+    await pane.getByRole("button", { name: /Helpful/ }).click();
+    await expect(pane.getByRole("button", { name: /Helpful/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 15000 },
+    );
+
+    // What the server holds: the second choice replaced the first.
+    const read = await api(page, "GET", `/announcements/${publicId}`);
+    const body = read.data.data ?? read.data;
+    expect(body.my_reaction).toBe("helpful");
+    expect(body.reactions).toEqual({
+      thanks: 0,
+      helpful: 1,
+      congratulations: 0,
+    });
+  });
 });

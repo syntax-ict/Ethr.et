@@ -5271,6 +5271,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/announcements/{announcement}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The person answers a notice with one reaction, changes it, or clears it
+         *     with null. Written on the same row as the read, so there is one per
+         *     person. The same 404 as `show()` for a notice the caller cannot read; a
+         *     manager opens any notice but reacts only to one addressed to them
+         */
+        put: operations["announcement.react"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/announcements/{announcement}/readers": {
         parameters: {
             query?: never;
@@ -9943,6 +9965,12 @@ export interface components {
          * @enum {string}
          */
         AnnouncementPriority: "low" | "normal" | "high" | "urgent";
+        /**
+         * AnnouncementReaction
+         * @description How a person can answer a notice without a comment. Three, and none that says "seen" or "noted": that is what acknowledgement is for.
+         * @enum {string}
+         */
+        AnnouncementReaction: "thanks" | "helpful" | "congratulations";
         /** AnnouncementReaderResource */
         AnnouncementReaderResource: {
             public_id: string;
@@ -9986,6 +10014,12 @@ export interface components {
                 audience: number;
                 read: number;
                 acknowledged: number;
+            };
+            my_reaction?: string | null;
+            reactions?: {
+                thanks: number;
+                helpful: number;
+                congratulations: number;
             };
             attachments: {
                 id: string;
@@ -12885,6 +12919,13 @@ export interface components {
             scope?: "not_activated";
         };
         /**
+         * SetAnnouncementReactionRequest
+         * @description One reaction per person to one notice; null takes it back.
+         */
+        SetAnnouncementReactionRequest: {
+            reaction: components["schemas"]["AnnouncementReaction"] | null;
+        };
+        /**
          * SettlePayDifferenceRequest
          * @description What finance did about the difference: a reference or a few words.
          */
@@ -13112,6 +13153,7 @@ export interface components {
             show_on_landing?: boolean;
             featured?: boolean;
             requires_acknowledgement?: boolean;
+            allow_reactions?: boolean;
         };
         /** StoreApiKeyRequest */
         StoreApiKeyRequest: {
@@ -13952,6 +13994,7 @@ export interface components {
             show_on_landing?: boolean;
             featured?: boolean;
             requires_acknowledgement?: boolean;
+            allow_reactions?: boolean;
         };
         /**
          * UpdateApprovalWorkflowRequest
@@ -29646,6 +29689,42 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "announcement.react": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The announcement public id */
+                announcement: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAnnouncementReactionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        my_reaction: string | null;
+                        reactions: {
+                            thanks: number;
+                            helpful: number;
+                            congratulations: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "announcement.readers": {

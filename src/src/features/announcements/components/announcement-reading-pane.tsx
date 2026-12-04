@@ -16,6 +16,7 @@ import {
 } from "../api";
 import { AcknowledgePanel } from "./acknowledge-panel";
 import { ReachPanel } from "./reach-panel";
+import { ReactionBar } from "./reaction-bar";
 import { useOfflineStatus } from "@/lib/hooks/useOfflineStatus";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePermissions } from "@/lib/hooks/usePermissions";
@@ -144,6 +145,7 @@ export function AnnouncementReadingPane({
                 }
               />
               <AcknowledgePanel announcement={announcement} />
+              <ReactionBar announcement={announcement} />
               {announcement.author?.name && (
                 <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
                   {t("announcements.posted_by", "Posted by :name", {

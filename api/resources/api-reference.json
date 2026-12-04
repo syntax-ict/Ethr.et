@@ -49393,6 +49393,31 @@
                             "acknowledged"
                         ]
                     },
+                    "my_reaction": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reactions": {
+                        "type": "object",
+                        "properties": {
+                            "thanks": {
+                                "type": "integer"
+                            },
+                            "helpful": {
+                                "type": "integer"
+                            },
+                            "congratulations": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "thanks",
+                            "helpful",
+                            "congratulations"
+                        ]
+                    },
                     "attachments": {
                         "type": "array",
                         "items": {
@@ -60080,6 +60105,9 @@
                     },
                     "requires_acknowledgement": {
                         "type": "boolean"
+                    },
+                    "allow_reactions": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -62656,6 +62684,9 @@
                         "type": "boolean"
                     },
                     "requires_acknowledgement": {
+                        "type": "boolean"
+                    },
+                    "allow_reactions": {
                         "type": "boolean"
                     }
                 },

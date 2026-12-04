@@ -68,6 +68,7 @@ interface Form {
   showOnLanding: boolean;
   featured: boolean;
   requiresAcknowledgement: boolean;
+  allowReactions: boolean;
   publishing: Publishing;
   /** `datetime-local` value, in the browser's time. */
   publishAt: string;
@@ -91,6 +92,7 @@ const EMPTY_FORM: Form = {
   showOnLanding: false,
   featured: false,
   requiresAcknowledgement: false,
+  allowReactions: true,
   publishing: "now",
   publishAt: "",
   coverFile: null,
@@ -128,6 +130,7 @@ function formFor(a: Announcement | null): Form {
     showOnLanding: a.show_on_landing,
     featured: a.featured,
     requiresAcknowledgement: a.requires_acknowledgement,
+    allowReactions: a.allow_reactions,
     publishing: "keep",
     publishAt: toLocalInput(a.published_at),
     coverFile: null,
@@ -389,6 +392,7 @@ export function AnnouncementEditor({
       show_on_landing: canBePublic && form.showOnLanding,
       featured: canBePublic && form.showOnLanding && form.featured,
       requires_acknowledgement: form.requiresAcknowledgement,
+      allow_reactions: form.allowReactions,
       ...publishedAt(),
     };
 
@@ -782,6 +786,27 @@ export function AnnouncementEditor({
                 checked={form.requiresAcknowledgement}
                 onCheckedChange={(checked) =>
                   setForm((p) => ({ ...p, requiresAcknowledgement: checked }))
+                }
+              />
+            </div>
+
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <Label htmlFor="announcement-reactions">
+                  {t("announcements.allow_reactions", "Allow reactions")}
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "announcements.allow_reactions_hint",
+                    "People can answer with thanks, helpful or congratulations. Turn it off for a condolence or a disciplinary notice.",
+                  )}
+                </p>
+              </div>
+              <Switch
+                id="announcement-reactions"
+                checked={form.allowReactions}
+                onCheckedChange={(checked) =>
+                  setForm((p) => ({ ...p, allowReactions: checked }))
                 }
               />
             </div>

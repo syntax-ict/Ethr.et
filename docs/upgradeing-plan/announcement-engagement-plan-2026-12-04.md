@@ -198,6 +198,8 @@ announcement_reads
 
 ## 6. PR 2: reactions (`feat/announcements-reactions`), cut after PR 1 merges
 
+**Status, 2026-12-04: built** on `feat/announcements-reactions`, cut from the PR 1 branch (not yet merged). As planned, with one addition: the counts are also returned by the `PUT` itself, and a notice's own `my_reaction` comes from the row `loadMyReads()` already reads. BASELINE 25db.
+
 - **`AnnouncementReaction` enum** with three values: `thanks`, `helpful`, `congratulations`.
   - Nothing that duplicates acknowledgement, so no "seen" or "noted".
   - In the UI each is an icon plus the translated word, never an emoji glyph.

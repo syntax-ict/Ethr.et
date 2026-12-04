@@ -53,11 +53,12 @@ class BlockImpersonatedActions
         PayrollController::class.'@downloadBankExport',
         BankDetailController::class.'@store',
         BankDetailController::class.'@update',
-        // That a person opened a notice, and that they acknowledged it, is
+        // That a person opened a notice, acknowledged it, or reacted to it is
         // their own act. An operator doing it as them would forge the record
         // the feature exists to keep.
         AnnouncementController::class.'@read',
         AnnouncementController::class.'@acknowledge',
+        AnnouncementController::class.'@react',
     ];
 
     /** The columns of a staged person that name a bank account. */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\AnnouncementPriority;
+use App\Enums\AnnouncementReaction;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasPublicId;
 use Illuminate\Database\Eloquent\Builder;
@@ -369,8 +370,36 @@ class Announcement extends Model
         $mine = $this->reads()->where('user_id', $user->id)->first();
         $this->setAttribute('my_read_at', $mine?->read_at);
         $this->setAttribute('my_acknowledged_at', $mine?->acknowledged_at);
+        $this->setAttribute('my_reaction', $mine?->reaction);
 
         return $this;
+    }
+
+    /**
+     * How many people chose each reaction, counted inside the current audience
+     * as `measureReach()` counts, so someone who has since left it is not
+     * included. One grouped query; no names.
+     *
+     * @return array{thanks: int, helpful: int, congratulations: int}
+     */
+    public function countReactions(): array
+    {
+        $audience = self::audienceOf($this)->select('users.id');
+
+        /** @var array<string, int|string> $counted */
+        $counted = $this->reads()
+            ->whereIn('user_id', $audience)
+            ->whereNotNull('reaction')
+            ->selectRaw('reaction, count(*) as n')
+            ->groupBy('reaction')
+            ->pluck('n', 'reaction')
+            ->all();
+
+        return [
+            AnnouncementReaction::THANKS->value => (int) ($counted[AnnouncementReaction::THANKS->value] ?? 0),
+            AnnouncementReaction::HELPFUL->value => (int) ($counted[AnnouncementReaction::HELPFUL->value] ?? 0),
+            AnnouncementReaction::CONGRATULATIONS->value => (int) ($counted[AnnouncementReaction::CONGRATULATIONS->value] ?? 0),
+        ];
     }
 
     /**
