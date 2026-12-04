@@ -35,8 +35,9 @@ use Illuminate\Support\Collection;
  *   no earlier record already covers, the break taken from the earliest record
  *   first, an unspent part carried to the next.
  *
- * A day with one record reads exactly as that record always has (the engine's
- * own late and early minutes, its own worked minutes): nothing here changes it.
+ * A day with one record reads exactly as that record always has (the engine's own late and early minutes,
+ * its own worked minutes): nothing here changes it, except that on a split shift the return is judged with the
+ * grace, as two records are (R3b).
  * Late and early keep the engine's rule that a record's stored status decides
  * whether it was late or left early (AR-MIN-10 is still undecided); a late
  * return to a split shift is read from the times.
@@ -62,7 +63,10 @@ final class DayMinutes
 
         $first = $this->sorted($records)->first();
 
-        if ($records->count() === 1 && ($clipAt === null || $first->check_in === null || $clipAt <= $first->check_in->getTimestamp())) {
+        // A day of one record reads as that record always has, except on a split shift from the date (R3b): the return
+        // is then judged with the grace as two records are, so it takes the general path below, which reads the
+        // same worked, early and share for one record.
+        if ($records->count() === 1 && ($first->shift === null || ! $first->shift->isSplit()) && ($clipAt === null || $first->check_in === null || $clipAt <= $first->check_in->getTimestamp())) {
             $worked = $first->workedMinutes();
             $late = $this->engine->lateMinutes($first, $zone, $dayOff);
             $early = $this->engine->earlyMinutes($first, $zone, $dayOff);
@@ -135,17 +139,24 @@ final class DayMinutes
             }
         }
 
+        // R3e: the stretch from split_in_time to the first coverage after it is the late return, within grace or not,
+        // and is never credited to the break. Read on a day off too, so a share agrees with the day.
+        $late = $shift === null ? null : $this->late($sorted, $shift, $workDate, $zone, $presence);
+        $creditHoles = self::subtract($holes, $gap);
+        if ($late !== null && $late['returnSpan'] !== null) {
+            $creditHoles = self::subtract($creditHoles, [$late['returnSpan']]);
+        }
+
         $covered = self::seconds(self::subtract($union, $gap));
-        $creditSeconds = self::seconds(self::subtract($holes, $gap));
+        $creditSeconds = self::seconds($creditHoles);
         $spend = max(0, $break * 60 - $creditSeconds);
         $worked = max(0, intdiv($covered - $spend, 60));
 
         $shares = $this->shares($sorted, $spanOf, $gap, $spend);
-        if ($dayOff || $shift === null) {
+        if ($dayOff || $late === null || $shift === null) {
             return ['worked' => $worked, 'late' => 0, 'early' => 0, 'missed' => 0, 'settled' => $settled, 'shares' => $shares, 'shift' => $shift];
         }
 
-        $late = $this->late($sorted, $shift, $workDate, $zone, $presence);
         $early = $settled ? $this->early($sorted, $shift, $workDate, $zone) : 0;
         $missed = $late['minutes'] + $early + $this->uncovered($shift, $workDate, $zone, self::subtract($holes, self::union($stretches)), $gap, $break, $late['returnSpan']);
 
@@ -225,8 +236,8 @@ final class DayMinutes
     /**
      * Late minutes of the day: the earliest check-in against the shift's start
      * (the segment it arrived in) and, on a split shift, the first coverage
-     * after the gap opened against the second segment's start (R3). No grace is
-     * taken off a late return, as AR-SPLIT-04.
+     * after the gap opened against the second segment's start (R3). A late return is
+     * judged with the grace (R3b) and counts from the second segment's start.
      *
      * @param  Collection<int, AttendanceRecord>  $sorted
      * @param  list<array{0: int, 1: int}>  $presence  the time someone is at work, merged; an open session runs to the end of time

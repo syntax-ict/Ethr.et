@@ -428,3 +428,42 @@ describe('the lead\'s rulings of 2026-12-02 (R4a, R2a, R6a)', function () {
             ->and($cell['worked_minutes'])->toBe(150);
     });
 });
+
+describe('the lead\'s rulings of 2026-12-04 (R3b for one record, R3e)', function () {
+    /** SP1 with a 30 minute break (fixture SP6). */
+    function dminSplitWithBreak(Tenant $tenant): Shift
+    {
+        return Shift::factory()->create([
+            'tenant_id' => $tenant->id, 'name' => 'SP6', 'start_time' => '08:00', 'end_time' => '18:00',
+            'split_out_time' => '12:00', 'split_in_time' => '14:00', 'grace_minutes' => 10,
+            'early_departure_minutes' => 15, 'break_minutes' => 30, 'working_days' => '1,2,3,4,5',
+        ]);
+    }
+
+    it('R3e: a gap between two morning sessions is credited to the break, the late return is not', function () {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp6 = dminSplitWithBreak($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminRecord($tenant, $employee, $sp6, $day, '08:00', '10:00');
+        dminRecord($tenant, $employee, $sp6, $day, '10:20', '12:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+        dminRecord($tenant, $employee, $sp6, $day, '14:30', '18:00', AttendanceStatus::LATE, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe(420)->and($cell['late_minutes'])->toBe(30);
+    });
+
+    it('R3e: a closed morning and an afternoon still open read 210 and not settled, then 420 when it closes', function () {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp6 = dminSplitWithBreak($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminRecord($tenant, $employee, $sp6, $day, '08:00', '12:00');
+        $open = dminRecord($tenant, $employee, $sp6, $day, '14:30', null, AttendanceStatus::LATE, AttendanceSource::MANUAL);
+
+        $cell = dminCell($tenant, $employee, $day);
+        expect($cell['worked_minutes'])->toBe(210)->and($cell['late_minutes'])->toBe(30)->and($cell['early_minutes'])->toBe(0);
+
+        $open->update(['check_out' => dminAt($day, '18:00')]);
+        expect(dminCell($tenant, $employee, $day)['worked_minutes'])->toBe(420);
+    });
+});
