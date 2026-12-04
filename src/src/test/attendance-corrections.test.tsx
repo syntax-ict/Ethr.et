@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
+import { switchTo } from "./switch-locale";
 import CorrectionsPage from "@/app/(dashboard)/attendance/corrections/page";
 import { CalendarProvider } from "@/lib/calendar/calendar-context";
 import { zonedWallTimeToUtcIso } from "@/features/attendance/time";
@@ -398,5 +399,35 @@ describe("<CorrectionsPage> when the review list does not load", () => {
       "Couldn't load this",
     );
     expect(screen.queryByText("All caught up")).not.toBeInTheDocument();
+  });
+});
+
+describe("<CorrectionsPage> in a translated language (W-25)", () => {
+  it("says there is no payroll impact in the reader's language", async () => {
+    server.use(
+      me("supervisor", ["correction.viewPending", "correction.approve"]),
+      http.get("*/api/v1/attendance/corrections/pending", () =>
+        HttpResponse.json(page([CORRECTION])),
+      ),
+      http.get("*/api/v1/attendance/corrections/:id/payroll-impact", () =>
+        HttpResponse.json({
+          original_hours: 8.5,
+          proposed_hours: 8.5,
+          difference_minutes: 0,
+          estimated_impact_cents: 0,
+          hourly_rate_cents: 10000,
+          in_open_payroll_period: true,
+          currency: "ETB",
+        }),
+      ),
+    );
+    renderPage();
+    expect(await screen.findByText("No payroll impact")).toBeInTheDocument();
+
+    const am = switchTo("am");
+
+    expect(
+      screen.getByText(am["attendance.corrections.no_payroll_impact"]),
+    ).toBeInTheDocument();
   });
 });

@@ -123,7 +123,9 @@ export function AppHeader() {
 
   const { t } = useT();
   const displayName =
-    user?.name?.split(" ")[0] ?? user?.email?.split("@")[0] ?? "User";
+    user?.name?.split(" ")[0] ??
+    user?.email?.split("@")[0] ??
+    t("users_page.user", "User");
   const roleName = user?.role
     ? t(`role.${user.role}`, user.role.replace(/_/g, " "))
     : "";

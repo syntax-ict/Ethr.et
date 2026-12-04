@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
+import am from "@/lib/i18n/locales/am.json";
 import { CalendarProvider, useCalendar } from "@/lib/calendar/calendar-context";
 import { AppHeader } from "@/components/layouts/app-header";
 import { AppLayoutProvider } from "@/components/layouts/layout-context";
@@ -241,5 +242,24 @@ describe("<AppHeader> organisation name", () => {
     // constrained one may shrink below its content.
     expect(name.parentElement).toHaveClass("min-w-0");
     expect(name.parentElement?.parentElement).toHaveClass("min-w-0");
+  });
+});
+
+describe("<AppHeader> in a translated language (W-25)", () => {
+  it("calls a signed-in person with no name or email by a word in the reader's language", async () => {
+    renderHeader();
+    expect((await screen.findAllByText("User")).length).toBeGreaterThan(0);
+
+    // The file replaces setLocale with a spy; this needs the real one.
+    const real = await vi.importActual<
+      typeof import("@/lib/i18n/translations")
+    >("@/lib/i18n/translations");
+    act(() => real.setLocale("am"));
+
+    expect(
+      screen.getAllByText((am as Record<string, string>)["users_page.user"])
+        .length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("User")).toBeNull();
   });
 });

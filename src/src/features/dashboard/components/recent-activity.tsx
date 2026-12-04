@@ -134,7 +134,7 @@ export function RecentActivity() {
             const message =
               notifData.message ??
               notifData.title ??
-              notification.type.replace(/_/g, " ");
+              t("common.new_notification", "New notification");
 
             return (
               <div

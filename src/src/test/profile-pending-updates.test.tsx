@@ -13,6 +13,11 @@ import { apiClient } from "@/api/client";
  * 2. The preferences matrix offered an SMS column with no delivery path behind
  *    it at all; it is now disabled unless the server says a gateway exists.
  */
+// Pages that ask before a form with changes is left read the router.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 vi.mock("@/api/client", () => ({
   apiClient: {
     get: vi.fn(),
