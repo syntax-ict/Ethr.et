@@ -438,7 +438,7 @@ final class AttendanceReconciliation
      *
      * @param  Collection<int, Employee>  $employees
      * @param  array<int, list<AttendanceCorrection>>  $byRecord  newest first
-     * @param  array<int, array<string, int>>  $missedOut  filled with each day read: employee id => work date => missed minutes, for the cap to reuse
+     * @param  array<array<string, int>>  $missedOut  filled with each day read: employee id => work date => missed minutes, for the cap to reuse
      * @return array<int, list<array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}>> by employee id
      */
     private function dayExceptions(int $tenantId, Collection $employees, array $byRecord, string $first, string $last, string $today, string $zone, array &$missedOut = []): array
@@ -518,7 +518,7 @@ final class AttendanceReconciliation
      * day's missed minutes only, and HR is told.
      *
      * @param  Collection<int, Employee>  $employees
-     * @param  array<int, array<string, int>>  $missed  the days dayExceptions() already read, employee id => work date => missed minutes
+     * @param  array<array<string, int>>  $missed  the days dayExceptions() already read, employee id => work date => missed minutes
      * @return array<int, list<array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}>> by employee id
      */
     private function cappedDays(int $tenantId, Collection $employees, string $first, string $last, array $missed = []): array

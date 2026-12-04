@@ -153,7 +153,7 @@ final class DayMinutes
         $worked = max(0, intdiv($covered - $spend, 60));
 
         $shares = $this->shares($sorted, $spanOf, $gap, $spend);
-        if ($dayOff || $late === null || $shift === null) {
+        if ($dayOff || $late === null) {
             return ['worked' => $worked, 'late' => 0, 'early' => 0, 'missed' => 0, 'settled' => $settled, 'shares' => $shares, 'shift' => $shift];
         }
 

@@ -258,7 +258,7 @@ final class TimesheetLedger
             // The days this reading already made: a workday read as a day, from the cells above (finding 5).
             $missedByDate = [];
             foreach ($cells as $day => $cell) {
-                if ($cell['kind'] === ExpectedDay::WORKDAY && $this->reading->appliesOn($day) && ! in_array($day, $tally['old_dates'] ?? [], true)) {
+                if ($cell['kind'] === ExpectedDay::WORKDAY && $this->reading->appliesOn($day) && ! in_array($day, $tally['old_dates'], true)) {
                     $missedByDate[$day] = $cell['missed_minutes'];
                 }
             }
@@ -581,7 +581,7 @@ final class TimesheetLedger
 
             // A day read as a day is the sum of its records' shares (R8), a
             // second route to the figure the cell took from the union.
-            $workedMinutes += $this->reading->appliesOn($day) && ! in_array($day, $tally['old_dates'] ?? [], true)
+            $workedMinutes += $this->reading->appliesOn($day) && ! in_array($day, $tally['old_dates'], true)
                 ? array_sum($this->dayMinutes->read($attended, $zone, $kind === ExpectedDay::REST_DAY || $kind === ExpectedDay::HOLIDAY, $clips[$day] ?? null)['shares'])
                 : (int) $attended
                     ->reject(fn (AttendanceRecord $r): bool => isset($duplicates[$r->public_id]))
