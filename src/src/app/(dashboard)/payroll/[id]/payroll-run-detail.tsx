@@ -91,6 +91,8 @@ import {
 } from "@/features/accounting/api";
 import { csvAmount, csvFromRows, saveCsv } from "@/lib/utils/csv-export";
 import { usePermissions } from "@/lib/hooks/usePermissions";
+import { useTenantTimezone } from "@/lib/hooks/useTenantTimezone";
+import { todayIn } from "@/lib/utils/date";
 import { useRouteId } from "@/lib/hooks/useRouteId";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "sonner";
@@ -239,6 +241,7 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
   const voidPayroll = useVoidPayroll();
   const reprocessPayroll = useReprocessPayroll();
   const markPaid = useMarkPayrollPaid();
+  const timeZone = useTenantTimezone();
   // Recording payment is its own step after approval: the date the money
   // left and the bank's batch reference, which the run then keeps.
   const [paidDialogOpen, setPaidDialogOpen] = useState(false);
@@ -343,7 +346,7 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
   }
 
   function openPaidDialog() {
-    setPaidOn(new Date().toLocaleDateString("en-CA"));
+    setPaidOn(todayIn(timeZone));
     setPaidDialogOpen(true);
   }
 
@@ -1017,7 +1020,7 @@ export function PayrollRunDetail({ routeId }: { routeId: string }) {
                   id="paid-on"
                   className="mt-1"
                   required
-                  max={new Date().toLocaleDateString("en-CA")}
+                  max={todayIn(timeZone)}
                   value={paidOn}
                   onChange={setPaidOn}
                 />

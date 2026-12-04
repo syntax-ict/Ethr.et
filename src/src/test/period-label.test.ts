@@ -53,6 +53,29 @@ describe("localizedPeriodLabel", () => {
     ).toBe("ሴፕቴምበር 2026");
   });
 
+  it("localizes the Gregorian month for Afaan Oromoo, not English", () => {
+    // `om` used to fall through to the stored English label.
+    const label = localizedPeriodLabel(
+      "September 2026",
+      ...ethiopianCut,
+      "gregorian",
+      "om",
+    );
+    expect(label).toBe("Fulbaana 2026");
+    expect(label).not.toBe("September 2026");
+  });
+
+  it("names the Ethiopian month in Afaan Oromoo", () => {
+    expect(
+      localizedPeriodLabel(
+        "September 2026",
+        ...ethiopianCut,
+        "ethiopian",
+        "om",
+      ),
+    ).toBe("Fulbaana 2019");
+  });
+
   it("uses the midpoint, so a Gregorian-cut September is still Meskerem", () => {
     // The start date, 1 September, falls in the closing days of the previous
     // Ethiopian year; naming the period by it would say ጳጉሜ 2018.

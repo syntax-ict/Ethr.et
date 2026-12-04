@@ -58,6 +58,7 @@ import {
 import type { DevicePayload } from "@/features/devices/payload";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { useT } from "@/lib/i18n/useT";
+import { formatNumber } from "@/lib/utils/number";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { usePermissions } from "@/lib/hooks/usePermissions";
@@ -440,7 +441,7 @@ function DeviceCard({
   pulling: boolean;
   testing: boolean;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { formatDateTime } = useDateFormatters();
   const isOnline = device.status === "online";
   const isError = device.status === "error";
@@ -525,7 +526,7 @@ function DeviceCard({
           {device.attendance_records_count !== undefined && (
             <p>
               {t("devices_page.records")}:{" "}
-              {device.attendance_records_count.toLocaleString()}
+              {formatNumber(device.attendance_records_count, locale)}
             </p>
           )}
           {!pulled ? (

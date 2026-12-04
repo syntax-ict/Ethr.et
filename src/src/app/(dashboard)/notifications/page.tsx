@@ -92,6 +92,16 @@ export default function NotificationsPage() {
         ))}
       </div>
 
+      {/* The empty answer to a filter. The empty state below is mounted with
+          its text, which is not announced; this line stays mounted. */}
+      <p role="status" className="sr-only">
+        {!isLoading && !isError && notifications.length === 0
+          ? unread
+            ? t("notifications.no_unread", "No unread notifications")
+            : t("common.no_notifications", "No notifications")
+          : ""}
+      </p>
+
       {isLoading ? (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
