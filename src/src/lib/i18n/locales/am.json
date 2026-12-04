@@ -8808,5 +8808,15 @@
   "announcements.readers_acknowledged_at": "ያረጋገጠበት",
   "announcements.readers_empty": "እዚህ ማንም የለም",
   "announcements.ask_to_acknowledge": "ሰዎች እንዲያረጋግጡ ይጠይቁ",
-  "announcements.ask_to_acknowledge_hint": "እያንዳንዱ ሰው እንዳነበበው ያረጋግጣል፣ ማን እንዳረጋገጠም ያያሉ። አንድ ሰው ካረጋገጠ በኋላ ጽሑፉ መቀየር አይችልም።"
+  "announcements.ask_to_acknowledge_hint": "እያንዳንዱ ሰው እንዳነበበው ያረጋግጣል፣ ማን እንዳረጋገጠም ያያሉ። አንድ ሰው ካረጋገጠ በኋላ ጽሑፉ መቀየር አይችልም።",
+  "announcements.allow_reactions": "ምላሾችን ፍቀድ",
+  "announcements.allow_reactions_hint": "ሰዎች በምስጋና፣ በጠቃሚ ወይም በእንኳን ደስ አለዎት ሊመልሱ ይችላሉ። ለሐዘን ወይም ለዲሲፕሊን ማስታወቂያ ያጥፉት።",
+  "announcements.reaction_thanks": "አመሰግናለሁ",
+  "announcements.reaction_helpful": "ጠቃሚ",
+  "announcements.reaction_congratulations": "እንኳን ደስ አለዎት",
+  "announcements.reactions_label": "ለዚህ ማስታወቂያ ምላሽ ይስጡ",
+  "announcements.reactions_counts": "ምላሾች፦ :counts",
+  "announcements.reaction_count": ":label :count",
+  "announcements.reactions_offline": "ምላሽ ለመስጠት ግንኙነት ያስፈልግዎታል። ወደ መስመር ሲመለሱ እንደገና ይሞክሩ።",
+  "announcements.reaction_failed": "ምላሽዎ ሊቀመጥ አልቻለም። እንደገና ይሞክሩ።"
 }

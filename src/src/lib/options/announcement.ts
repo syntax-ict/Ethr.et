@@ -26,6 +26,17 @@ export type AnnouncementCategoryValue =
 export const ANNOUNCEMENT_TARGETS = ["all", "department", "branch"] as const;
 export type AnnouncementTargetValue = (typeof ANNOUNCEMENT_TARGETS)[number];
 
+/**
+ * How a person can answer a notice (App\Enums\AnnouncementReaction). Three,
+ * and none that says "seen": that is what acknowledgement is for.
+ */
+export const ANNOUNCEMENT_REACTIONS = [
+  "thanks",
+  "helpful",
+  "congratulations",
+] as const;
+export type AnnouncementReactionValue = (typeof ANNOUNCEMENT_REACTIONS)[number];
+
 /** "High" is read as "Important" everywhere a story's priority is named. */
 export function announcementPriorityLabel(t: Translate, value: string): string {
   switch (value) {
@@ -68,6 +79,24 @@ export function announcementTargetLabel(t: Translate, value: string): string {
     default:
       return value;
   }
+}
+
+export function announcementReactionLabel(t: Translate, value: string): string {
+  switch (value) {
+    case "thanks":
+      return t("announcements.reaction_thanks", "Thanks");
+    case "helpful":
+      return t("announcements.reaction_helpful", "Helpful");
+    case "congratulations":
+      return t("announcements.reaction_congratulations", "Congratulations");
+    default:
+      return value;
+  }
+}
+
+export function useAnnouncementReactionLabel() {
+  const { t } = useT();
+  return (value: string) => announcementReactionLabel(t, value);
 }
 
 export function useAnnouncementPriorityLabel() {

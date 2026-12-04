@@ -3,6 +3,7 @@ import type { components } from "@/api/generated";
 import type {
   AnnouncementCategoryValue,
   AnnouncementPriorityValue,
+  AnnouncementReactionValue,
   AnnouncementTargetValue,
 } from "./announcement";
 import type { EducationLevelValue } from "./education-level";
@@ -20,6 +21,7 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
  * relationship list has no line because the server does not enforce it.
  */
 export const OPTION_LISTS_MATCH_THE_CONTRACT: [
+  true,
   true,
   true,
   true,
@@ -57,5 +59,9 @@ export const OPTION_LISTS_MATCH_THE_CONTRACT: [
   true satisfies Same<
     AnnouncementTargetValue,
     components["schemas"]["AnnouncementTarget"]
+  >,
+  true satisfies Same<
+    AnnouncementReactionValue,
+    components["schemas"]["AnnouncementReaction"]
   >,
 ];

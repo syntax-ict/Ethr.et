@@ -8808,5 +8808,15 @@
   "announcements.readers_acknowledged_at": "Acknowledged",
   "announcements.readers_empty": "Nobody here",
   "announcements.ask_to_acknowledge": "Ask people to acknowledge",
-  "announcements.ask_to_acknowledge_hint": "Each person confirms they have read it, and you see who has. Once someone has, the text can no longer change."
+  "announcements.ask_to_acknowledge_hint": "Each person confirms they have read it, and you see who has. Once someone has, the text can no longer change.",
+  "announcements.allow_reactions": "Allow reactions",
+  "announcements.allow_reactions_hint": "People can answer with thanks, helpful or congratulations. Turn it off for a condolence or a disciplinary notice.",
+  "announcements.reaction_thanks": "Thanks",
+  "announcements.reaction_helpful": "Helpful",
+  "announcements.reaction_congratulations": "Congratulations",
+  "announcements.reactions_label": "React to this notice",
+  "announcements.reactions_counts": "Reactions: :counts",
+  "announcements.reaction_count": ":label :count",
+  "announcements.reactions_offline": "You need a connection to react. Try again when you are back online.",
+  "announcements.reaction_failed": "Your reaction could not be saved. Try again."
 }

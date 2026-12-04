@@ -34,10 +34,13 @@ class AnnouncementResource extends JsonResource
         }
 
         // The reader's own times come from the list query's subqueries, or from
-        // loadMyReads() on a single read; `reach` is set for managers on a
-        // single read only.
+        // loadMyReads() on a single read; `reach` is set for managers, and
+        // `reactions` for everyone, on a single read only.
         $reach = $this->resource->getAttribute('reach');
         $viewer = $request->user();
+        $reactions = $this->resource->getAttribute('reactions');
+        $myReaction = $this->resource->getAttribute('my_reaction');
+        $myReaction = is_string($myReaction) ? $myReaction : null;
 
         return [
             ...Story::summary($this->resource, (string) app(CurrentTenant::class)->publicId()),
@@ -57,6 +60,12 @@ class AnnouncementResource extends JsonResource
                 'audience' => (int) ($reach['audience'] ?? 0),
                 'read' => (int) ($reach['read'] ?? 0),
                 'acknowledged' => (int) ($reach['acknowledged'] ?? 0),
+            ]),
+            'my_reaction' => $this->when(is_array($reactions), fn (): ?string => $myReaction === null ? null : (string) $myReaction),
+            'reactions' => $this->when(is_array($reactions), fn (): array => [
+                'thanks' => (int) ($reactions['thanks'] ?? 0),
+                'helpful' => (int) ($reactions['helpful'] ?? 0),
+                'congratulations' => (int) ($reactions['congratulations'] ?? 0),
             ]),
             'attachments' => $this->resource->attachmentsPresented(),
             'author' => $authorName === '' ? null : ['name' => $authorName],

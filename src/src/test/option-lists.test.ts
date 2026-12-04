@@ -6,9 +6,11 @@ import om from "@/lib/i18n/locales/om.json";
 import {
   ANNOUNCEMENT_CATEGORIES,
   ANNOUNCEMENT_PRIORITIES,
+  ANNOUNCEMENT_REACTIONS,
   ANNOUNCEMENT_TARGETS,
   announcementCategoryLabel,
   announcementPriorityLabel,
+  announcementReactionLabel,
   announcementTargetLabel,
 } from "@/lib/options/announcement";
 import {
@@ -50,6 +52,7 @@ const LISTS = [
   ["announcement priority", ANNOUNCEMENT_PRIORITIES, announcementPriorityLabel],
   ["announcement category", ANNOUNCEMENT_CATEGORIES, announcementCategoryLabel],
   ["announcement audience", ANNOUNCEMENT_TARGETS, announcementTargetLabel],
+  ["announcement reaction", ANNOUNCEMENT_REACTIONS, announcementReactionLabel],
 ] as const;
 
 const LOCALES: Record<string, Record<string, string>> = { en, am, om };

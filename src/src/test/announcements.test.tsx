@@ -165,8 +165,42 @@ describe("<AnnouncementsPage>", () => {
       show_on_landing: false,
       featured: false,
       requires_acknowledgement: false,
+      allow_reactions: true,
       publish_now: true,
     });
+  });
+
+  it("sends allow_reactions false when HR turns reactions off", async () => {
+    let posted: Record<string, unknown> | null = null;
+    server.use(
+      me(["announcement.manage"]),
+      http.get("*/api/v1/announcements", () => HttpResponse.json(page([]))),
+      http.post("*/api/v1/announcements", async ({ request }) => {
+        posted = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(ANNOUNCEMENT, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(<AnnouncementsPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: /New Announcement/ }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Title" }),
+      "Condolence",
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Content" }),
+      "With sorrow.",
+    );
+    const reactions = screen.getByRole("switch", { name: "Allow reactions" });
+    expect(reactions).toBeChecked();
+    await user.click(reactions);
+    await user.click(screen.getByRole("button", { name: /^Publish$/ }));
+
+    await waitFor(() => expect(posted).not.toBeNull());
+    expect(posted).toMatchObject({ allow_reactions: false });
   });
 
   it("says so when a delete fails", async () => {

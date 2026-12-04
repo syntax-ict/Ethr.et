@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Announcement;
 
+use App\Enums\AnnouncementReaction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Announcement\ListAnnouncementReadersRequest;
+use App\Http\Requests\Announcement\SetAnnouncementReactionRequest;
 use App\Http\Requests\Announcement\StoreAnnouncementRequest;
 use App\Http\Requests\Announcement\UpdateAnnouncementRequest;
 use App\Http\Resources\AnnouncementReaderResource;
@@ -85,6 +87,11 @@ class AnnouncementController extends Controller
         if ($canManage) {
             $announcement->setAttribute('reach', $announcement->measureReach());
         }
+        // Counts on the single read only: a list of any length costs no query
+        // per row. Counts, never names, for everyone who may open the notice.
+        if ($announcement->allow_reactions) {
+            $announcement->setAttribute('reactions', $announcement->countReactions());
+        }
 
         return new AnnouncementResource($announcement->load(['publisher:id,employee_id,display_name,email', 'publisher.employee:id,name']));
     }
@@ -141,6 +148,45 @@ class AnnouncementController extends Controller
         }
 
         return $this->stateOf($row->refresh());
+    }
+
+    /**
+     * The person answers a notice with one reaction, changes it, or clears it
+     * with null. Written on the same row as the read, so there is one per
+     * person. The same 404 as `show()` for a notice the caller cannot read; a
+     * manager opens any notice but reacts only to one addressed to them.
+     */
+    public function react(SetAnnouncementReactionRequest $request, Announcement $announcement): JsonResponse
+    {
+        $user = $this->readerOf($request, $announcement);
+
+        if (! $announcement->allow_reactions) {
+            throw ValidationException::withMessages([
+                'announcement' => [__('announcements.reactions_not_allowed')],
+            ]);
+        }
+
+        if (! $announcement->addresses($user)) {
+            throw ValidationException::withMessages([
+                'announcement' => [__('announcements.reaction_not_addressed')],
+            ]);
+        }
+
+        $reaction = $request->validated('reaction');
+
+        $row = $this->recordRead($announcement, $user);
+        $row->update(['reaction' => $reaction instanceof AnnouncementReaction ? $reaction->value : $reaction]);
+
+        $counts = $announcement->countReactions();
+
+        return response()->json([
+            'my_reaction' => $row->reaction,
+            'reactions' => [
+                'thanks' => (int) $counts['thanks'],
+                'helpful' => (int) $counts['helpful'],
+                'congratulations' => (int) $counts['congratulations'],
+            ],
+        ]);
     }
 
     /** Who has read and who has acknowledged, for whoever manages announcements. */
@@ -245,7 +291,7 @@ class AnnouncementController extends Controller
             'show_on_landing' => (bool) ($data['show_on_landing'] ?? false),
             'featured' => (bool) ($data['featured'] ?? false),
             'requires_acknowledgement' => (bool) ($data['requires_acknowledgement'] ?? false),
-            'allow_reactions' => true,
+            'allow_reactions' => (bool) ($data['allow_reactions'] ?? true),
         ]);
 
         AuditLog::record('announcement.created', $announcement);

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
-import type { components } from "@/api/generated";
+import type { components, operations } from "@/api/generated";
 import type { PaginatedResponse } from "@/api/types";
+import type { AnnouncementReactionValue } from "@/lib/options/announcement";
 import { saveBlob } from "@/lib/utils/csv-export";
 
 // Shapes come from the generated contract. The hand-written ones they replace
@@ -127,6 +128,63 @@ export function useAcknowledgeAnnouncement() {
       (await apiClient.post(`/announcements/${publicId}/acknowledge`)).data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: keys.all });
+    },
+  });
+}
+
+type ReactionResponse =
+  operations["announcement.react"]["responses"][200]["content"]["application/json"];
+export type AnnouncementReactions = ReactionResponse["reactions"];
+
+/**
+ * Set, change or clear (null) the caller's reaction. Optimistic, as marking a
+ * notification read is: it is a light answer, not a record anyone relies on,
+ * so the pane shows it at once and puts it back, with the server's counts, if
+ * the save fails.
+ */
+export function useReactToAnnouncement(publicId: string) {
+  const queryClient = useQueryClient();
+  const key = [...keys.all, "one", publicId];
+
+  return useMutation({
+    // One scope per notice: mutations sharing it run one after another, so two
+    // quick taps cannot race and an earlier failure's rollback cannot wipe a
+    // later optimistic state.
+    scope: { id: `announcement-reaction-${publicId}` },
+    mutationFn: async (
+      reaction: AnnouncementReactionValue | null,
+    ): Promise<ReactionResponse> =>
+      (await apiClient.put(`/announcements/${publicId}/reaction`, { reaction }))
+        .data,
+    onMutate: async (reaction) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<Announcement>(key);
+      if (before?.reactions) {
+        const counts = { ...before.reactions };
+        const was = before.my_reaction as AnnouncementReactionValue | null;
+        if (was && was in counts) counts[was] = Math.max(0, counts[was] - 1);
+        if (reaction) counts[reaction] += 1;
+        queryClient.setQueryData<Announcement>(key, {
+          ...before,
+          my_reaction: reaction,
+          reactions: counts,
+        });
+      }
+      return { before };
+    },
+    onError: (_error, _reaction, context) => {
+      if (context?.before) queryClient.setQueryData(key, context.before);
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData<Announcement>(key, (current) =>
+        current
+          ? {
+              ...current,
+              my_reaction: data.my_reaction,
+              reactions: data.reactions,
+            }
+          : current,
+      );
     },
   });
 }

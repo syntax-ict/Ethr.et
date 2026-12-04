@@ -210,6 +210,13 @@ text and said they understood it. It is never called a signature.
 - **Cards.** The app's list and the dashboard card show a "New" mark for an
   unread notice and "Needs your acknowledgement" while one is outstanding. The
   public news page shows neither.
+- **Reactions.** A person a notice is addressed to can answer it with Thanks,
+  Helpful or Congratulations, one at a time. Pressing the chosen one again takes
+  it back. Counts show in the reading pane, never on cards; nobody sees who
+  reacted, HR included. **Allow reactions** is a switch in the story form, on by
+  default: turn it off for a condolence or a disciplinary notice. The public
+  news page shows no reactions, and neither a support session nor an API key can
+  react as someone.
 
 ### Cover photos
 
