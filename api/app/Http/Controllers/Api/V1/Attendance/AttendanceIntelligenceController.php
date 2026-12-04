@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Attendance;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttendanceRecordResource;
 use App\Services\Attendance\AttendanceIntelligence;
+use App\Services\Attendance\RecordDayShares;
 use App\Services\CurrentTenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,8 @@ class AttendanceIntelligenceController extends Controller
         $lateArrivals = $this->intelligence->getLateArrivals($tenant->id, $date);
         $earlyDepartures = $this->intelligence->getEarlyDepartures($tenant->id, $date);
         $missingPunches = $this->intelligence->getMissingPunches($tenant->id, $date);
+        // The records' shares of their days, read once for both lists (F4).
+        app(RecordDayShares::class)->prime($earlyDepartures->merge($missingPunches));
         $anomalies = $this->intelligence->getAnomalies($tenant->id, $date);
 
         return response()->json([

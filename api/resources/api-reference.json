@@ -3194,6 +3194,32 @@
                                             "properties": {
                                                 "type": {
                                                     "type": "string",
+                                                    "const": "https://ethr.et/errors/lateness-above-day"
+                                                },
+                                                "title": {
+                                                    "type": "string",
+                                                    "const": "Lateness above the day"
+                                                },
+                                                "status": {
+                                                    "type": "integer",
+                                                    "const": 422
+                                                },
+                                                "detail": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "title",
+                                                "status",
+                                                "detail"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
                                                     "const": "https://ethr.et/errors/invalid-state"
                                                 },
                                                 "title": {
@@ -3223,6 +3249,40 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "const": "https://ethr.et/errors/lateness-day-busy"
+                                        },
+                                        "title": {
+                                            "type": "string",
+                                            "const": "Another decision for this day is being approved"
+                                        },
+                                        "status": {
+                                            "type": "integer",
+                                            "const": 409
+                                        },
+                                        "detail": {
+                                            "type": "string",
+                                            "const": "Another decision for this person and day is being approved. Try again in a moment."
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "title",
+                                        "status",
+                                        "detail"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -19248,9 +19308,16 @@
                                                                 ]
                                                             },
                                                             "worked_minutes": {
-                                                                "type": [
-                                                                    "number",
-                                                                    "null"
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    {
+                                                                        "type": "null"
+                                                                    },
+                                                                    {
+                                                                        "type": "number"
+                                                                    }
                                                                 ]
                                                             },
                                                             "source": {
@@ -50634,6 +50701,12 @@
                     "overtime_minutes": {
                         "type": "integer"
                     },
+                    "overtime_counted_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "conflict": {
                         "type": [
                             "object",
@@ -50772,6 +50845,7 @@
                     "status_label",
                     "worked_minutes",
                     "overtime_minutes",
+                    "overtime_counted_on",
                     "conflict",
                     "punches",
                     "created_at",
@@ -50882,6 +50956,12 @@
                     "overtime_minutes": {
                         "type": "integer"
                     },
+                    "overtime_counted_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "conflict": {
                         "type": [
                             "object",
@@ -50938,6 +51018,7 @@
                     "status_label",
                     "worked_minutes",
                     "overtime_minutes",
+                    "overtime_counted_on",
                     "conflict",
                     "punches",
                     "created_at",

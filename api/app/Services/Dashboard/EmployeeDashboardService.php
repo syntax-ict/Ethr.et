@@ -14,8 +14,13 @@ use App\Models\OnboardingProgress;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\User;
+use App\Services\Attendance\DayLatenessCap;
+use App\Services\Attendance\DayMinutes;
+use App\Services\Attendance\DayReading;
+use App\Services\CurrentTenant;
 use App\Services\Leave\LeaveYear;
 use App\Services\Leave\SickLeaveTiers;
+use App\Support\TenantTime;
 use Carbon\Carbon;
 
 final class EmployeeDashboardService
@@ -71,6 +76,12 @@ final class EmployeeDashboardService
             return null;
         }
 
+        // From the work date read as a day, the day's own minutes from all its attended records, read from an
+        // earlier record's check-out as the timesheet does (R6); before it, the query and the record as ever.
+        if (app(DayReading::class)->appliesOn(Carbon::today()->format('Y-m-d'))) {
+            return $this->todayAsDay($employee);
+        }
+
         $record = AttendanceRecord::query()
             ->where('employee_id', $employee->id)
             ->whereDate('date', Carbon::today())
@@ -87,6 +98,34 @@ final class EmployeeDashboardService
             'worked_minutes' => $record->check_out
                 ? (int) Carbon::parse($record->check_in)->diffInMinutes(Carbon::parse($record->check_out))
                 : null,
+        ];
+    }
+
+    private function todayAsDay(Employee $employee): array
+    {
+        $today = AttendanceRecord::query()
+            ->where('tenant_id', $employee->tenant_id)
+            ->where('employee_id', $employee->id)
+            ->whereDate('date', Carbon::today())
+            ->attended()
+            ->orderBy('check_in')
+            ->orderBy('id')
+            ->with('shift')
+            ->get();
+        $record = $today->first();
+
+        if (! $record) {
+            return ['status' => 'not_checked_in'];
+        }
+
+        $clip = app(DayLatenessCap::class)->clipFor((int) $employee->tenant_id, (int) $employee->id, Carbon::today()->format('Y-m-d'));
+        $day = app(DayMinutes::class)->read($today, TenantTime::zone(app(CurrentTenant::class)->get()), true, $clip);
+
+        return [
+            'status' => $record->check_out ? 'checked_out' : 'checked_in',
+            'check_in' => $record->check_in,
+            'check_out' => $record->check_out,
+            'worked_minutes' => $day['settled'] ? (int) $day['worked'] : null,
         ];
     }
 

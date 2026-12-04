@@ -52,6 +52,7 @@ final class AttendanceEngine
         private readonly AttendanceRiskScorer $risk,
         private readonly FileStorageService $storage,
         private readonly ExpectedDays $expectedDays,
+        private readonly DayReading $dayReading,
     ) {}
 
     /**
@@ -338,6 +339,12 @@ final class AttendanceEngine
             return $this->isEarlyDeparture($record, $zone)
                 ? new PunchOutcome(PunchOutcome::CHECKED_OUT_EARLY, $this->earlyMinutes($record, $zone))
                 : new PunchOutcome(PunchOutcome::CHECKED_OUT);
+        }
+
+        // AR-DAY-15: from the work date read as a day, a record kept beside an earlier one of the day (a second
+        // session) is told no late minutes, a retry as the first answer was. The record's own status is not touched.
+        if ($this->dayReading->appliesTo($record) && ($record->metadata['conflict_action'] ?? null) === 'flagged') {
+            return new PunchOutcome(PunchOutcome::CHECKED_IN_AGAIN);
         }
 
         return $record->status === AttendanceStatus::LATE && ! $this->isDayOff($record, $zone)

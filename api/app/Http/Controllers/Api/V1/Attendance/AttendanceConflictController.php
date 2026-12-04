@@ -13,6 +13,7 @@ use App\Http\Requests\Attendance\ResolveConflictRequest;
 use App\Http\Resources\AttendanceConflictResource;
 use App\Models\AttendanceConflict;
 use App\Models\AuditLog;
+use App\Services\Attendance\RecordDayShares;
 use App\Services\Attendance\SplitDayJoiner;
 use App\Services\Payroll\PayrollPeriodLock;
 use Illuminate\Http\JsonResponse;
@@ -61,9 +62,11 @@ class AttendanceConflictController extends Controller
 
         $query->orderByDesc('created_at');
 
-        return AttendanceConflictResource::collection(
-            $query->paginate($request->integer('per_page', 25))
-        );
+        $page = $query->paginate($request->integer('per_page', 25));
+        // The records' shares of their days, read once for the page (F4).
+        app(RecordDayShares::class)->prime($page->getCollection()->flatMap(fn (AttendanceConflict $c): array => [$c->recordA, $c->recordB])->filter());
+
+        return AttendanceConflictResource::collection($page);
     }
 
     public function resolve(ResolveConflictRequest $request, AttendanceConflict $conflict): JsonResponse
