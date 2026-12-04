@@ -54,20 +54,10 @@ const ALLOWED_TRANSITIONS: Record<string, string[]> = {
 
 /** The status's solid colour, from the registry; nothing for a status it does not name. */
 function statusDot(status: string | null | undefined): string | undefined {
-  return status && status in STATUS_LABEL
+  return status && status in ALLOWED_TRANSITIONS
     ? statusClasses(status).solid
     : undefined;
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  hired: "Hired",
-  probation: "Probation",
-  confirmed: "Confirmed",
-  suspended: "Suspended",
-  resigned: "Resigned",
-  terminated: "Terminated",
-  retired: "Retired",
-};
 
 const transitionSchema = z.object({
   // The choice is made by clicking a status card, so there is no control to
@@ -113,6 +103,9 @@ export function LifecycleTab({
     schema: transitionSchema,
     defaultValues: emptyTransition(timeZone),
   });
+
+  const statusLabel = (status: string | null | undefined) =>
+    status ? t(`status.${status}`, status) : "";
 
   const selectedStatus = watch("to_status");
   // Resigned, terminated and retired set the leaving date, which moves what
@@ -168,9 +161,11 @@ export function LifecycleTab({
                 )}
               </p>
               <p className="text-xs text-muted-foreground">
-                Status &ldquo;{STATUS_LABEL[currentStatus]}&rdquo; cannot be
-                transitioned further. Re-hire would require a new employee
-                record.
+                {t(
+                  "employee.lifecycle.terminal_body",
+                  'Status ":status" cannot be changed further. Re-hire would need a new employee record.',
+                  { status: statusLabel(currentStatus) },
+                )}
               </p>
             </div>
           </Alert>
@@ -185,7 +180,7 @@ export function LifecycleTab({
             <div className="flex-1">
               <p className="text-sm font-semibold">
                 {t("employee.lifecycle.currently", "Currently:")}{" "}
-                {STATUS_LABEL[currentStatus] ?? currentStatus}
+                {statusLabel(currentStatus)}
               </p>
               <p className="text-xs text-muted-foreground">
                 {t("employee.lifecycle.active_status", "Active status")}
@@ -244,8 +239,7 @@ export function LifecycleTab({
                               variant="outline"
                               className="text-caption font-mono"
                             >
-                              {STATUS_LABEL[tr.from_status ?? ""] ??
-                                tr.from_status}
+                              {statusLabel(tr.from_status)}
                             </Badge>
                             <ArrowRight className="h-3 w-3 text-muted-foreground" />
                             <Badge
@@ -256,7 +250,7 @@ export function LifecycleTab({
                                 "text-text-inverse",
                               )}
                             >
-                              {STATUS_LABEL[tr.to_status ?? ""] ?? tr.to_status}
+                              {statusLabel(tr.to_status)}
                             </Badge>
                             <span className="ml-auto text-xs text-muted-foreground">
                               {tr.effective_date
@@ -273,7 +267,9 @@ export function LifecycleTab({
                             name, never an email. */}
                           {tr.approved_by && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                              by {tr.approved_by.name}
+                              {t("employee.lifecycle.approved_by", "by :name", {
+                                name: tr.approved_by.name,
+                              })}
                             </p>
                           )}
                         </div>
@@ -310,7 +306,7 @@ export function LifecycleTab({
                 {t("employee.lifecycle.current_status_label", "Current status")}
               </p>
               <p className="mt-0.5 font-medium capitalize">
-                {STATUS_LABEL[currentStatus] ?? currentStatus}
+                {statusLabel(currentStatus)}
               </p>
             </div>
             <div>
@@ -338,7 +334,7 @@ export function LifecycleTab({
                       )}
                     />
                     <span className="text-sm font-medium">
-                      {STATUS_LABEL[status]}
+                      {statusLabel(status)}
                     </span>
                   </RadioGroupItem>
                 ))}

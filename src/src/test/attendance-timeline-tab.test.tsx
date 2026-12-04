@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
+import { switchTo } from "./switch-locale";
 import { AttendanceTimelineTab } from "@/features/employees/components/attendance-timeline-tab";
 import { CalendarProvider } from "@/lib/calendar/calendar-context";
 
@@ -244,5 +245,22 @@ describe("<AttendanceTimelineTab>", () => {
 
     await user.click(await screen.findByRole("button", { name: /Try again/ }));
     expect(await screen.findByText("8.0")).toBeInTheDocument();
+  });
+});
+
+describe("<AttendanceTimelineTab> in a translated language (W-25)", () => {
+  it("names the selected day's status in the reader's language", async () => {
+    const user = userEvent.setup();
+    await renderLongGrid();
+    await user.click(
+      screen.getByRole("button", { name: "15 Jan 2026: On leave" }),
+    );
+    const detail = document.querySelector("p.capitalize");
+    expect(detail).toHaveTextContent("On leave");
+
+    const om = switchTo("om");
+
+    expect(detail).toHaveTextContent(om["employee.attendance.on_leave"]);
+    expect(detail).not.toHaveTextContent("On leave");
   });
 });

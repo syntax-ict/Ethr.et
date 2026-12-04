@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
+import { switchTo } from "./switch-locale";
 import { AlertThresholdsDialog } from "@/features/dashboard/components/alert-thresholds-dialog";
 
 vi.mock("sonner", () => ({
@@ -68,7 +69,7 @@ describe("<AlertThresholdsDialog>", () => {
     // what this test claims to check.
     expect(row).toHaveTextContent("Turnover rate");
     expect(row).toHaveTextContent("exceeds 5");
-    expect(row).toHaveTextContent("warning");
+    expect(row).toHaveTextContent("Warning");
   });
 
   it("removes a rule only after the question is confirmed", async () => {
@@ -144,5 +145,33 @@ describe("<AlertThresholdsDialog>", () => {
       threshold_value: 12,
       severity: "warning",
     });
+  });
+});
+
+describe("<AlertThresholdsDialog> in a translated language (W-25)", () => {
+  it("names a rule's severity in the reader's language", async () => {
+    server.use(
+      http.get("*/dashboard/alert-thresholds", () =>
+        HttpResponse.json({
+          thresholds: [
+            {
+              public_id: "01HZALERT0000000000000002",
+              metric: "turnover_rate",
+              operator: "gt",
+              threshold_value: 5,
+              severity: "critical",
+            },
+          ],
+        }),
+      ),
+    );
+    renderDialog();
+    const row = (await screen.findByText(/exceeds 5/)).parentElement!;
+    expect(row).toHaveTextContent("Critical");
+
+    const om = switchTo("om");
+
+    expect(row).toHaveTextContent(om["alert_dialog.severity_critical"]);
+    expect(row).not.toHaveTextContent("critical");
   });
 });
