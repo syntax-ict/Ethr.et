@@ -198,6 +198,10 @@ After the plan review, the owner, through the development session, amended the t
 
 This replaces "per-record lists show span minus break on the earliest record only" in the AR-MIN-08 row above. Built in the pull request of 2026-12-02 (BASELINE 25da); the register's rows move to Decided in the change that adds their golden cases.
 
+### Note of 2026-12-04: three more rulings after the second review
+
+R2c, R3e and "R3b applies to one record" were ruled after the second independent review, by the owner through the development session; no accountant has signed. R2c: a day whose decided lateness is above its missed minutes is listed for HR in reconciliation and never blocks approval, in any mode (payroll already deducts the less of the two). R3e: on a split shift the stretch from `split_in_time` to the first coverage after it is the late return and is never credited to the break; SP1 with a 30 minute break, records 08:00 to 12:00 and 14:30 to 18:00: 450 - 30 = 420, late 30, missed 30, and 14:08 instead of 14:30: 442, late 0. R3b for one record: a day of one record on a split shift judges the return with the grace as two records do (in 08:30, back 14:08: late 30, not 38).
+
 ## 2026-12-02: the civil servants proclamation was readable
 
 **This section corrects the sections above. They are kept as written, because this file is a record.**
