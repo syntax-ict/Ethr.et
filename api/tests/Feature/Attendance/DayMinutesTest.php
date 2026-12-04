@@ -467,3 +467,121 @@ describe('the lead\'s rulings of 2026-12-04 (R3b for one record, R3e)', function
         expect(dminCell($tenant, $employee, $day)['worked_minutes'])->toBe(420);
     });
 });
+
+describe('the split-shift day (R3f, R3g, R2d, R3h; ruled 2026-12-04)', function () {
+    /**
+     * One input, two shapes: ONE record with the away times as breaks, or one record per session. Early is 0 in
+     * every case. Figures: worked on SP1 and on SP6 (a 30 minute break), late, missed.
+     *
+     * @return array<string, array{in: string, out: string, away: list<array{0: string, 1: string}>, arrivalLate: bool, returnLate: bool, w1: int, w6: int, late: int, missed: int}>
+     */
+    function dminSplitShapes(): array
+    {
+        return [
+            'on time' => ['in' => '08:00', 'out' => '18:00', 'away' => [['12:00', '14:00']], 'arrivalLate' => false, 'returnLate' => false, 'w1' => 480, 'w6' => 450, 'late' => 0, 'missed' => 0],
+            'back 14:30' => ['in' => '08:00', 'out' => '18:00', 'away' => [['12:00', '14:30']], 'arrivalLate' => false, 'returnLate' => true, 'w1' => 450, 'w6' => 420, 'late' => 30, 'missed' => 30],
+            'back 14:08, within grace' => ['in' => '08:00', 'out' => '18:00', 'away' => [['12:00', '14:08']], 'arrivalLate' => false, 'returnLate' => false, 'w1' => 472, 'w6' => 442, 'late' => 0, 'missed' => 0],
+            'out 11:30, back 14:00' => ['in' => '08:00', 'out' => '18:00', 'away' => [['11:30', '14:00']], 'arrivalLate' => false, 'returnLate' => false, 'w1' => 450, 'w6' => 420, 'late' => 0, 'missed' => 0],
+            'out 11:30, back 14:30' => ['in' => '08:00', 'out' => '18:00', 'away' => [['11:30', '14:30']], 'arrivalLate' => false, 'returnLate' => true, 'w1' => 420, 'w6' => 390, 'late' => 30, 'missed' => 30],
+            'away 11:30 to 13:00 and 13:30 to 14:20' => ['in' => '08:00', 'out' => '18:00', 'away' => [['11:30', '13:00'], ['13:30', '14:20']], 'arrivalLate' => false, 'returnLate' => false, 'w1' => 430, 'w6' => 400, 'late' => 0, 'missed' => 0],
+            'in 08:30, back 14:30' => ['in' => '08:30', 'out' => '18:00', 'away' => [['12:00', '14:30']], 'arrivalLate' => true, 'returnLate' => true, 'w1' => 420, 'w6' => 390, 'late' => 60, 'missed' => 60],
+            'in 08:30, back 14:08' => ['in' => '08:30', 'out' => '18:00', 'away' => [['12:00', '14:08']], 'arrivalLate' => true, 'returnLate' => false, 'w1' => 442, 'w6' => 412, 'late' => 30, 'missed' => 30],
+            'in 08:30, out 11:30, back 14:00' => ['in' => '08:30', 'out' => '18:00', 'away' => [['11:30', '14:00']], 'arrivalLate' => true, 'returnLate' => false, 'w1' => 420, 'w6' => 390, 'late' => 30, 'missed' => 30],
+            'session into the gap, out 12:30, back 14:30' => ['in' => '08:00', 'out' => '18:00', 'away' => [['12:30', '14:30']], 'arrivalLate' => false, 'returnLate' => true, 'w1' => 450, 'w6' => 420, 'late' => 30, 'missed' => 30],
+            'session into the gap, out 13:00, back 14:30' => ['in' => '08:00', 'out' => '18:00', 'away' => [['13:00', '14:30']], 'arrivalLate' => false, 'returnLate' => true, 'w1' => 450, 'w6' => 420, 'late' => 30, 'missed' => 30],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $s */
+    function dminSplitDay(Tenant $tenant, Employee $employee, Shift $shift, string $day, array $s, bool $oneRecord, ?AttendanceStatus $stored = null): void
+    {
+        $status = fn (bool $late): AttendanceStatus => $stored ?? ($late ? AttendanceStatus::LATE : AttendanceStatus::PRESENT);
+        if ($oneRecord) {
+            $record = dminRecord($tenant, $employee, $shift, $day, $s['in'], $s['out'], $status($s['arrivalLate'] || $s['returnLate']));
+            $breaks = [];
+            foreach ($s['away'] as [$out, $in]) {
+                $breaks[] = ['type' => 'out', 'at' => dminAt($day, $out)->toIso8601String()];
+                $breaks[] = ['type' => 'in', 'at' => dminAt($day, $in)->toIso8601String()];
+            }
+            $record->update(['metadata' => ['breaks' => $breaks]]);
+
+            return;
+        }
+        $starts = [$s['in'], ...array_map(fn (array $a): string => $a[1], $s['away'])];
+        $ends = [...array_map(fn (array $a): string => $a[0], $s['away']), $s['out']];
+        foreach ($starts as $i => $start) {
+            $late = ($i === 0 && $s['arrivalLate']) || ($i === count($starts) - 1 && $s['returnLate']);
+            dminRecord($tenant, $employee, $shift, $day, $start, $ends[$i], $status($late), AttendanceSource::MANUAL);
+        }
+    }
+
+    it('reads the same worked, late and missed minutes for one record and for one record per session, on SP1 and SP6', function (string $shape, bool $oneRecord, bool $withBreak) {
+        $s = dminSplitShapes()[$shape];
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $shift = $withBreak ? dminSplitWithBreak($tenant) : dminSplit($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminSplitDay($tenant, $employee, $shift, $day, $s, $oneRecord);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe($withBreak ? $s['w6'] : $s['w1'])
+            ->and($cell['late_minutes'])->toBe($s['late'])
+            ->and($cell['early_minutes'])->toBe(0)
+            ->and($cell['missed_minutes'])->toBe($s['missed']);
+    })->with(function () {
+        foreach (array_keys(dminSplitShapes()) as $shape) {
+            foreach ([['one record', true], ['one record per session', false]] as [$how, $one]) {
+                foreach ([['SP1', false], ['SP6', true]] as [$name, $withBreak]) {
+                    yield "$shape, $how, $name" => [$shape, $one, $withBreak];
+                }
+            }
+        }
+    });
+
+    it('reads a late return from the times whatever the stored status, for one record (R3h)', function () {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp1 = dminSplit($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminSplitDay($tenant, $employee, $sp1, $day, dminSplitShapes()['back 14:30'], true, AttendanceStatus::PRESENT);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['late_minutes'])->toBe(30)->and($cell['missed_minutes'])->toBe(30)->and($cell['worked_minutes'])->toBe(450);
+    });
+
+    it('reads an afternoon-only arrival at 14:20 as late 20, not 40, worked 220 (SP1) or 190 (SP6)', function (bool $withBreak, int $worked) {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $shift = $withBreak ? dminSplitWithBreak($tenant) : dminSplit($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminRecord($tenant, $employee, $shift, $day, '14:20', '18:00', AttendanceStatus::LATE);
+
+        $cell = dminCell($tenant, $employee, $day);
+
+        expect($cell['late_minutes'])->toBe(20)->and($cell['missed_minutes'])->toBe(20)->and($cell['worked_minutes'])->toBe($worked);
+    })->with(['SP1' => [false, 220], 'SP6' => [true, 190]]);
+
+    it('does not credit the stretch from an open check-in to the break on a split shift (R3g, amends AR-MIN-14)', function (string $second, int $worked) {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp6 = dminSplitWithBreak($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminRecord($tenant, $employee, $sp6, $day, '08:00', null);
+        dminRecord($tenant, $employee, $sp6, $day, $second, '18:00', AttendanceStatus::PRESENT, AttendanceSource::MANUAL);
+
+        expect(dminCell($tenant, $employee, $day)['worked_minutes'])->toBe($worked);
+    })->with([['14:00', 210], ['14:30', 180]]);
+});
+
+describe('R3f: for one record the return is the instant the engine reads', function () {
+    it('gives the same late return as AttendanceEngine::lateReturnMinutes when it is past the grace, and none within it', function (string $shape) {
+        $s = dminSplitShapes()[$shape];
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp1 = dminSplit($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminSplitDay($tenant, $employee, $sp1, $day, $s, true);
+        $record = AttendanceRecord::query()->where('employee_id', $employee->id)->with('shift')->firstOrFail();
+        $engine = app(App\Services\Attendance\AttendanceEngine::class)->lateReturnMinutes($record, 'Africa/Addis_Ababa');
+        $arrival = $s['arrivalLate'] ? 30 : 0;
+
+        expect(dminCell($tenant, $employee, $day)['late_minutes'] - $arrival)->toBe($s['returnLate'] ? $engine : 0);
+    })->with(array_keys(dminSplitShapes()));
+});
