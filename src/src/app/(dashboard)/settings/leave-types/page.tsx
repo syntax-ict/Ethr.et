@@ -593,7 +593,7 @@ export default function LeaveTypesPage() {
                 <HowItWorks>
                   {t(
                     "leave_types_page.seniority_details",
-                    "Labour Proclamation 1156/2019 adds 1 day of annual leave for every 2 years of service after the first.",
+                    "Labour Proclamation 1156/2019 adds 1 day of annual leave for every 2 years of service after the first. Federal civil servants are governed by Proclamation 1353/2025 instead: 20 working days, and 1 more for each additional year, up to 30 in all. ETHR does not apply that yet, so check this type against it.",
                   )}
                 </HowItWorks>
               </div>
