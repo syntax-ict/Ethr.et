@@ -23,6 +23,12 @@ function oracleReadingsShifts(): array
     return require __DIR__.'/fixtures/shifts.php';
 }
 
+/** @return array<string, string> the fixture the tests pass to the oracle, which may not read it itself */
+function oracleReadingsEffective(): array
+{
+    return require __DIR__.'/fixtures/effective-dates.php';
+}
+
 /** @return array{type: string, at: string, method: string} */
 function oracleReadingsIn(string $at, string $method = 'web'): array
 {
@@ -80,17 +86,6 @@ function oracleReadingsDataset(): array
             'path' => ['days', $d, 'overtime'], 'rule' => 'AR-ABS-08', 'baseline' => ['normal' => 90], 'values' => [['normal' => 90], ['rest_day' => 630]],
             'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('19:00')], 'setup' => ['leave' => [$next, $next]]],
         ],
-        'AR-MIN-08 worked_day of a second session' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25'), oracleReadingsOut('16:00'), oracleReadingsIn('17:45'), oracleReadingsOut('20:00')]],
-            'path' => ['days', $d, 'worked_day'], 'rule' => 'AR-MIN-08', 'baseline' => 470, 'values' => [470, 530],
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsIn('08:25'), oracleReadingsOut('17:30')]],
-        ],
-        'AR-OT-14 a chain of overlapping records' => [
-            'case' => ['shift' => 'S1', 'punches' => [oracleReadingsManual('08:00', '18:00'), oracleReadingsManual('17:50', '21:00', 'csv'), oracleReadingsManual('20:50', '23:30')]],
-            'path' => ['days', $d, 'overtime'], 'rule' => 'AR-OT-14', 'baseline' => ['normal' => 30], 'values' => [['normal' => 30], ['normal' => 100, 'night' => 90], ['normal' => 190]],
-            // two overlapping records that every reading of "longest" orders the same way
-            'control' => ['shift' => 'S1', 'punches' => [oracleReadingsManual('08:00', '18:00'), oracleReadingsManual('17:50', '17:55', 'csv')]],
-        ],
     ];
 
     return array_map(static fn (array $row): array => ['row' => $row], $rows);
@@ -99,14 +94,14 @@ function oracleReadingsDataset(): array
 it('blanks a field on the boundary and answers it one step away', function (array $row): void {
     $shifts = oracleReadingsShifts();
 
-    $blank = oracleReadingsField(CaseAdapter::run($row['case'], $shifts), $row['path']);
+    $blank = oracleReadingsField(CaseAdapter::run($row['case'], $shifts, null, oracleReadingsEffective()), $row['path']);
     expect($blank)->toBeInstanceOf(Undecided::class);
     expect($blank->rules)->toBe([$row['rule']]);
     expect($blank->literal)->toEqual($row['baseline']);
     expect($blank->values)->toEqual($row['values']);
     expect($blank->values[0])->toEqual($row['baseline']);
 
-    $control = oracleReadingsField(CaseAdapter::run($row['control'], $shifts), $row['path']);
+    $control = oracleReadingsField(CaseAdapter::run($row['control'], $shifts, null, oracleReadingsEffective()), $row['path']);
     expect($control)->not->toBeInstanceOf(Undecided::class);
 })->with(oracleReadingsDataset());
 
@@ -179,7 +174,7 @@ function oracleReadingsRuledDataset(): array
 }
 
 it('answers the boundaries the 2026-12-01 rulings settled', function (array $row): void {
-    $answer = oracleReadingsField(CaseAdapter::run($row['case'], oracleReadingsShifts()), $row['path']);
+    $answer = oracleReadingsField(CaseAdapter::run($row['case'], oracleReadingsShifts(), null, oracleReadingsEffective()), $row['path']);
 
     expect($answer)->not->toBeInstanceOf(Undecided::class);
     expect($answer)->toBe($row['value']);
@@ -211,14 +206,14 @@ function oracleReadingsOutcomeDataset(): array
 it('gives no opinion on what a repeat is answered with, and still answers the record', function (array $row): void {
     $shifts = oracleReadingsShifts();
 
-    $answer = CaseAdapter::run($row['case'], $shifts);
+    $answer = CaseAdapter::run($row['case'], $shifts, null, oracleReadingsEffective());
     expect($answer['outcomes'][0])->toBe('ok');
     expect($answer['outcomes'][1])->toBeNull();
     expect($answer['live'])->toBe(1);
     expect($answer['days']['2026-10-13']['check_in'])->toBe('2026-10-13 08:25:00');
 
     // in the same cut minute, or past the window, a duplicate is stated (AR-DAY-02)
-    $control = CaseAdapter::run($row['control'], $shifts);
+    $control = CaseAdapter::run($row['control'], $shifts, null, oracleReadingsEffective());
     expect($control['outcomes'][1])->toBe('duplicate');
 })->with(oracleReadingsOutcomeDataset());
 
@@ -227,7 +222,7 @@ it('refuses a punch dated after the termination date and counts one on or before
     $d = '2026-10-13';
     $punches = [oracleReadingsIn('08:30'), oracleReadingsOut('17:30'), oracleReadingsIn('+1 08:30')];
 
-    $left = CaseAdapter::run(['shift' => 'S1', 'punches' => $punches, 'setup' => ['termination_date' => $d]], $shifts, [$d, '2026-10-14']);
+    $left = CaseAdapter::run(['shift' => 'S1', 'punches' => $punches, 'setup' => ['termination_date' => $d]], $shifts, [$d, '2026-10-14'], oracleReadingsEffective());
     expect($left['outcomes'])->toBe(['ok', 'ok', 'refused:employee_has_left']);
     expect($left['live'])->toBe(1);
     expect($left['days']['2026-10-14']['class'])->toBe('not_employed');
@@ -235,7 +230,7 @@ it('refuses a punch dated after the termination date and counts one on or before
     expect($left['days'][$d]['check_out'])->toBe('2026-10-13 17:30:00');
 
     // the day after is the person's last day: the same punch counts
-    $stays = CaseAdapter::run(['shift' => 'S1', 'punches' => $punches, 'setup' => ['termination_date' => '2026-10-14']], $shifts, [$d, '2026-10-14']);
+    $stays = CaseAdapter::run(['shift' => 'S1', 'punches' => $punches, 'setup' => ['termination_date' => '2026-10-14']], $shifts, [$d, '2026-10-14'], oracleReadingsEffective());
     expect($stays['outcomes'])->toBe(['ok', 'ok', 'ok']);
     expect($stays['live'])->toBe(2);
     expect($stays['days']['2026-10-14']['class'])->toBe('workday');
@@ -247,40 +242,40 @@ it('runs the automatic check-out job in arrival order with the punches (AR-AUTO-
     $on = ['auto_checkout' => true];
 
     // a forgotten check-out is closed at the shift's end by the evening run; a later run finds nothing
-    $answer = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30')], 'setup' => $on, 'auto_runs' => ['19:40', '19:50']], $shifts);
+    $answer = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30')], 'setup' => $on, 'auto_runs' => ['19:40', '19:50']], $shifts, null, oracleReadingsEffective());
     expect($answer['days'][$d]['check_out'])->toBe('2026-10-13 17:30:00');
     expect($answer['days'][$d]['metadata'])->toBe(['auto_checkout' => true]);
     expect($answer['days'][$d]['worked'])->toBe(480);
 
     // a run before shift end plus the setting closes nothing; the next one does
-    $early = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30')], 'setup' => $on, 'auto_runs' => ['19:20']], $shifts);
+    $early = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30')], 'setup' => $on, 'auto_runs' => ['19:20']], $shifts, null, oracleReadingsEffective());
     expect($early['days'][$d]['check_out'])->toBeNull();
-    $both = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30')], 'setup' => $on, 'auto_runs' => ['19:20', '19:40']], $shifts);
+    $both = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30')], 'setup' => $on, 'auto_runs' => ['19:20', '19:40']], $shifts, null, oracleReadingsEffective());
     expect($both['days'][$d]['check_out'])->toBe('2026-10-13 17:30:00');
 
     // runs between punches: each day's forgotten check-out is closed by that evening's run
-    $two = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsIn('+1 08:30')], 'setup' => $on, 'auto_runs' => ['19:40', '+1 19:40']], $shifts);
+    $two = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsIn('+1 08:30')], 'setup' => $on, 'auto_runs' => ['19:40', '+1 19:40']], $shifts, null, oracleReadingsEffective());
     expect($two['live'])->toBe(2);
     expect($two['days'][$d]['check_out'])->toBe('2026-10-13 17:30:00');
     expect($two['days']['2026-10-14']['check_out'])->toBe('2026-10-14 17:30:00');
 
     // with only the second evening's run, the first day is closed by that run too (within two days)
-    $late = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsIn('+1 08:30')], 'setup' => $on, 'auto_runs' => ['+1 19:40']], $shifts);
+    $late = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsIn('+1 08:30')], 'setup' => $on, 'auto_runs' => ['+1 19:40']], $shifts, null, oracleReadingsEffective());
     expect($late['days']['2026-10-14']['check_out'])->toBe('2026-10-14 17:30:00');
 
     // the person's own later check-out replaces an automatic one
-    $own = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('20:00')], 'setup' => $on, 'auto_runs' => ['19:40']], $shifts);
+    $own = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('20:00')], 'setup' => $on, 'auto_runs' => ['19:40']], $shifts, null, oracleReadingsEffective());
     expect($own['outcomes'])->toBe(['ok', 'ok']);
     expect($own['days'][$d]['check_out'])->toBe('2026-10-13 20:00:00');
     expect($own['days'][$d]['metadata'])->toBe(['auto_checkout' => false]);
 
-    expect(fn () => CaseAdapter::run(['shift' => 'S1', 'punches' => [], 'setup' => $on, 'auto_runs' => ['19:40'], 'auto_run_at' => '19:40'], $shifts))
+    expect(fn () => CaseAdapter::run(['shift' => 'S1', 'punches' => [], 'setup' => $on, 'auto_runs' => ['19:40'], 'auto_run_at' => '19:40'], $shifts, null, oracleReadingsEffective()))
         ->toThrow(InvalidArgumentException::class, 'not both');
 });
 
 it('answers check-in and check-out with their date, and compares a hand value of either form', function (): void {
     $shifts = oracleReadingsShifts();
-    $answer = CaseAdapter::run(['shift' => 'S2', 'punches' => [oracleReadingsIn('21:55'), oracleReadingsOut('+1 06:05')]], $shifts);
+    $answer = CaseAdapter::run(['shift' => 'S2', 'punches' => [oracleReadingsIn('21:55'), oracleReadingsOut('+1 06:05')]], $shifts, null, oracleReadingsEffective());
     expect($answer['days']['2026-10-13']['check_in'])->toBe('2026-10-13 21:55:00');
     expect($answer['days']['2026-10-13']['check_out'])->toBe('2026-10-14 06:05:00');
 
@@ -294,22 +289,78 @@ it('answers check-in and check-out with their date, and compares a hand value of
 });
 
 /*
- * AR-MIN-09: what a day's worked minutes are when two of its records overlap.
- * Each record's own, or only the record that pays overtime by AR-OT-07. The
- * day is Undecided with both readings, and an ordinary second session (no
- * overlap) is answered.
+ * Ruled 2026-12-01, amended 2026-12-02: AR-MIN-08, AR-MIN-09 and AR-OT-14 are Decided from the date in
+ * attendance.day_reading (2027-01-01) and no longer readings, so no field on these inputs is Undecided. Before the
+ * date they read as AR-MIN-18 says (each record its own break, only the record that pays counts in the day, a
+ * chain is one group and the longest span pays); from it, as DayReader reads them. Each row is one input read on a
+ * day before the date and on a day after it. The values are worked by hand from the register.
+ *
+ * @return array<string, array{row: array<string, mixed>}>
  */
-it('blanks worked_day of two overlapping records and answers it for a second session (AR-MIN-09)', function (): void {
+function oracleReadingsDayDataset(): array
+{
+    $before = '2026-10-13';
+    $after = '2027-01-13';
+    $second = fn (): array => [oracleReadingsIn('08:25'), oracleReadingsOut('16:00'), oracleReadingsIn('17:45'), oracleReadingsOut('20:00')];
+    $chain = fn (): array => [oracleReadingsManual('08:00', '18:00'), oracleReadingsManual('17:50', '21:00', 'csv'), oracleReadingsManual('20:50', '23:30')];
+    $overlap = fn (): array => [oracleReadingsIn('08:20'), oracleReadingsOut('17:21'), oracleReadingsManual('07:21', '08:23')];
+
+    $rows = [
+        // 08:25 to 16:00 is 455 less 60, and 17:45 to 20:00 is 135 less 60: 395 + 75. Both pay: they do not overlap.
+        'AR-MIN-08 a second session, before the date: each record its own break' => ['shift' => 'S1', 'day' => $before, 'punches' => $second(), 'path' => ['worked_day'], 'value' => 470],
+        // 455 + 135 = 590 covered, the gap of 105 holds the break, nothing is taken.
+        'AR-MIN-08 a second session, after the date: the gap holds the break' => ['shift' => 'S1', 'day' => $after, 'punches' => $second(), 'path' => ['worked_day'], 'value' => 590],
+        // A chain: the longest span (08:00 to 18:00, 600) pays from 17:30 to 18:00.
+        'AR-OT-14 a chain, before the date: the longest span pays its own overtime' => ['shift' => 'S1', 'day' => $before, 'punches' => $chain(), 'path' => ['overtime'], 'value' => ['normal' => 30]],
+        // One group 08:00 to 23:30, carrier the 600 minute record: 17:30 to 22:00 normal, 22:00 to 23:30 night.
+        'AR-OT-14 a chain, after the date: the group span is rated once' => ['shift' => 'S1', 'day' => $after, 'punches' => $chain(), 'path' => ['overtime'], 'value' => ['normal' => 270, 'night' => 90]],
+        // 08:00 to 23:30 is 930 less the break once.
+        'AR-MIN-09 a chain, after the date: the union less the break once' => ['shift' => 'S1', 'day' => $after, 'punches' => $chain(), 'path' => ['worked_day'], 'value' => 870],
+        // The record that pays is 08:20 to 17:21, 541 less 60.
+        'AR-MIN-09 an overlap, before the date: only the record that pays counts' => ['shift' => 'S1', 'day' => $before, 'punches' => $overlap(), 'path' => ['worked_day'], 'value' => 481],
+        // 07:21 to 17:21 is 600 less the break once.
+        'AR-MIN-09 an overlap, after the date: the time covered once' => ['shift' => 'S1', 'day' => $after, 'punches' => $overlap(), 'path' => ['worked_day'], 'value' => 540],
+        // The same punches read on a date before the date by the oracle, which is given no date at all.
+        'AR-MIN-19 with no date given every day reads as before' => ['shift' => 'S1', 'day' => $after, 'punches' => $overlap(), 'path' => ['worked_day'], 'value' => 481, 'effective' => []],
+        // Open record: its check-in is the day's earliest, it covers nothing, and the day's early minutes are 0.
+        'AR-MIN-14 an open record: early 0' => ['shift' => 'S1', 'day' => $after, 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('12:00'), oracleReadingsIn('15:31')], 'path' => ['early_day'], 'value' => 0],
+        // Split shift, one record or two, the same day: late 30 either way (AR-SPLIT-14).
+        'AR-SPLIT-14 one record with a late return' => ['shift' => 'SP1', 'day' => $after, 'punches' => [oracleReadingsIn('08:00'), oracleReadingsOut('12:00'), oracleReadingsIn('14:30'), oracleReadingsOut('18:00')], 'path' => ['late_day'], 'value' => 30],
+        'AR-SPLIT-14 two records with a late return' => ['shift' => 'SP1', 'day' => $after, 'punches' => [oracleReadingsManual('08:00', '12:00'), oracleReadingsManual('14:30', '18:00')], 'path' => ['late_day'], 'value' => 30],
+    ];
+
+    return array_map(static fn (array $row): array => ['row' => $row], $rows);
+}
+
+it('answers a day on both sides of the date of AR-MIN-19 with no field undecided', function (array $row): void {
+    $effective = $row['effective'] ?? oracleReadingsEffective();
+    $case = ['shift' => $row['shift'], 'day' => $row['day'], 'punches' => $row['punches']];
+    $answer = oracleReadingsField(CaseAdapter::run($case, oracleReadingsShifts(), [$row['day']], $effective), ['days', $row['day'], ...$row['path']]);
+
+    expect($answer)->not->toBeInstanceOf(Undecided::class);
+    expect($answer)->toBe($row['value']);
+})->with(oracleReadingsDayDataset());
+
+it('gives no day keys before the date and every one from it (AR-MIN-19)', function (): void {
     $shifts = oracleReadingsShifts();
-    $d = '2026-10-13';
+    $punches = [oracleReadingsIn('08:25'), oracleReadingsOut('10:00'), oracleReadingsIn('13:01'), oracleReadingsOut('17:30')];
 
-    $overlap = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:20'), oracleReadingsOut('17:21'), oracleReadingsManual('07:21', '08:23')]], $shifts)['days'][$d]['worked_day'];
-    expect($overlap)->toBeInstanceOf(Undecided::class);
-    expect($overlap->rules)->toContain('AR-MIN-09');
-    // the day counts both records (2 and 481), or only the longer one (481)
-    expect($overlap->literal)->toBe(483);
-    expect($overlap->values)->toContain(483)->toContain(481);
+    $before = CaseAdapter::run(['shift' => 'S1', 'day' => '2026-10-13', 'punches' => $punches], $shifts, null, oracleReadingsEffective())['days']['2026-10-13'];
+    expect($before)->not->toHaveKey('late_day')->not->toHaveKey('missed_day')->not->toHaveKey('early_day');
+    expect($before['records'][0])->not->toHaveKey('share');
 
-    $session = CaseAdapter::run(['shift' => 'S1', 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('12:00'), oracleReadingsIn('13:00'), oracleReadingsOut('17:30')]], $shifts)['days'][$d]['worked_day'];
-    expect($session)->not->toBeInstanceOf(Undecided::class);
+    $after = CaseAdapter::run(['shift' => 'S1', 'day' => '2027-01-13', 'punches' => $punches], $shifts, null, oracleReadingsEffective())['days']['2027-01-13'];
+    expect([$after['worked_day'], $after['late_day'], $after['early_day'], $after['missed_day']])->toBe([364, 0, 0, 121]);
+    expect([$after['records'][0]['share'], $after['records'][1]['share']])->toBe([95, 269]);
+});
+
+it('reads each work date of one span by its own date (AR-MIN-19)', function (): void {
+    // Dec 31 is before the date, Jan 1 is on it: the same overlapping punches read the two ways in one answer.
+    $punches = [oracleReadingsIn('08:20'), oracleReadingsOut('17:21'), oracleReadingsManual('07:21', '08:23')];
+    $shifts = oracleReadingsShifts();
+
+    $answer = CaseAdapter::run(['shift' => 'S1', 'day' => '2026-12-31', 'punches' => $punches], $shifts, null, oracleReadingsEffective())['days']['2026-12-31'];
+    expect($answer['worked_day'])->toBe(481);
+    $answer = CaseAdapter::run(['shift' => 'S1', 'day' => '2027-01-01', 'punches' => $punches], $shifts, null, oracleReadingsEffective())['days']['2027-01-01'];
+    expect($answer['worked_day'])->toBe(540);
 });

@@ -17,6 +17,7 @@ use App\Support\ApprovalRefusal;
 use App\Support\AttendanceWebhookPayload;
 use App\Traits\DispatchesWebhooks;
 use App\Traits\SendsNotifications;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Approving or rejecting an attendance correction — the one implementation
@@ -74,6 +75,22 @@ class CorrectionDecisionService
             return ApprovalRefusal::notCurrentApprover(__('approval.not_current_approver'));
         }
 
+        // The day's missed minutes are all a day may be deducted (AR-LATE-02):
+        // what was approved on the day's other records is counted again here,
+        // so two decisions that each fitted when filed cannot together pass it.
+        if ($approving && $correction->kind === CorrectionKind::LATENESS && $correction->attendanceRecord !== null) {
+            $cap = app(DayLatenessCap::class);
+            $record = $correction->attendanceRecord;
+
+            if ($cap->appliesTo($record)) {
+                $remaining = $cap->remaining($record, false);
+
+                if ((int) $correction->deduct_minutes > $remaining) {
+                    return ApprovalRefusal::latenessAboveDay(__('correction.lateness_too_many_minutes_day', ['minutes' => $remaining]));
+                }
+            }
+        }
+
         // A day already paid in an approved run is not rewritten (PayrollPeriodLock).
         // A missed-punch claim has no record, so its own date is the day.
         $record = $correction->attendanceRecord;
@@ -112,6 +129,47 @@ class CorrectionDecisionService
         }
 
         return null;
+    }
+
+    /**
+     * The state checks and the approval as one step. A lateness decision for a work date read as a day takes a
+     * lock per person and work date (the repository's `Cache::lock` pattern, as a punch and a leave request do),
+     * held from the cap check to the write, so two approvals at one moment cannot both pass the day's missed
+     * minutes (R2b). Null when approved, else why not.
+     */
+    public function approveChecked(AttendanceCorrection $correction, User $by): ?ApprovalRefusal
+    {
+        $record = $correction->kind === CorrectionKind::LATENESS ? $correction->attendanceRecord : null;
+        $lock = null;
+
+        if ($record !== null && app(DayLatenessCap::class)->appliesTo($record)) {
+            $lock = Cache::lock("lateness-day:{$record->tenant_id}:{$record->employee_id}:{$record->date->format('Y-m-d')}", 15);
+            // Waited for on the wall clock, three seconds at most.
+            $until = microtime(true) + 3;
+            while (! $lock->get()) {
+                if (microtime(true) >= $until) {
+                    return ApprovalRefusal::latenessDayBusy(__('correction.lateness_day_busy'));
+                }
+                usleep(100_000);
+            }
+        }
+
+        try {
+            // What was read before the lock may be out of date: a second click on the same correction waited here
+            // while the first approved it. The state is read again, and refusal() re-checks that it is still pending.
+            $correction->refresh()->load('attendanceRecord');
+
+            $refusal = $this->refusal($correction, $by, approving: true);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+
+            $this->approve($correction, $by);
+
+            return null;
+        } finally {
+            $lock?->release();
+        }
     }
 
     public function approve(AttendanceCorrection $correction, User $by): void

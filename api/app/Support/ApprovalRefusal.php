@@ -50,6 +50,18 @@ final readonly class ApprovalRefusal
         return new self(422, 'https://ethr.et/errors/payroll-period-closed', 'Payroll period closed', $detail);
     }
 
+    /** A lateness decision that would take the day's deductions past the day's missed minutes. */
+    public static function latenessAboveDay(string $detail): self
+    {
+        return new self(422, 'https://ethr.et/errors/lateness-above-day', 'Lateness above the day', $detail);
+    }
+
+    /** Another decision for the same person and work date is being approved at this moment. */
+    public static function latenessDayBusy(string $detail): self
+    {
+        return new self(409, 'https://ethr.et/errors/lateness-day-busy', 'Another decision for this day is being approved', $detail);
+    }
+
     public static function sickSpansProbation(string $detail): self
     {
         return new self(422, 'https://ethr.et/errors/sick-spans-probation', 'Sick leave spans probation', $detail);

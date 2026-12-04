@@ -19,6 +19,7 @@ use App\Services\Attendance\AttendanceEngine;
 use App\Services\Attendance\AttendanceInput;
 use App\Services\Attendance\Device\AttendanceDeviceGate;
 use App\Services\Attendance\ExpectedDays;
+use App\Services\Attendance\RecordDayShares;
 use App\Services\CurrentTenant;
 use App\Support\PunchSignals;
 use App\Support\TenantTime;
@@ -133,9 +134,10 @@ class AttendanceController extends Controller
 
         $query->orderByDesc('date')->orderByDesc('check_in');
 
-        return AttendanceRecordResource::collection(
-            $query->paginate($request->integer('per_page', 25))
-        );
+        $page = $query->paginate($request->integer('per_page', 25));
+        app(RecordDayShares::class)->prime($page->getCollection());
+
+        return AttendanceRecordResource::collection($page);
     }
 
     public function team(Request $request): AnonymousResourceCollection
@@ -158,9 +160,10 @@ class AttendanceController extends Controller
 
         $query->orderByDesc('check_in');
 
-        return AttendanceRecordResource::collection(
-            $query->paginate($request->integer('per_page', 25))
-        );
+        $page = $query->paginate($request->integer('per_page', 25));
+        app(RecordDayShares::class)->prime($page->getCollection());
+
+        return AttendanceRecordResource::collection($page);
     }
 
     public function index(Request $request): AnonymousResourceCollection
@@ -212,9 +215,10 @@ class AttendanceController extends Controller
 
         $query->orderByDesc('date')->orderByDesc('check_in');
 
-        return AttendanceRecordResource::collection(
-            $query->paginate($request->integer('per_page', 25))
-        );
+        $page = $query->paginate($request->integer('per_page', 25));
+        app(RecordDayShares::class)->prime($page->getCollection());
+
+        return AttendanceRecordResource::collection($page);
     }
 
     public function today(Request $request): JsonResponse

@@ -23,6 +23,8 @@ use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
 use App\Services\Attendance\AbsenceWindow;
+use App\Services\Attendance\DayReading;
+use App\Services\Attendance\DecidedLateness;
 use App\Services\Attendance\ExpectedDays;
 use App\Services\Attendance\ShiftMatcher;
 use App\Services\Calendar\EthiopianCalendar;
@@ -1293,8 +1295,13 @@ final class PayrollEngine
         // (`sick_leave.groups`, one entry for each period and one for
         // probation days), not over the working days of the month, and each
         // step says which divisor it used (`month_days`).
+        // Since 1.15: from the work date `attendance.day_reading` says is read
+        // as a day (2027-01-01) overlapping records of one date pay overtime
+        // once, on a carrier rated with the group's span, and a record read from
+        // an earlier date's check-out is listed in `overlapping_records_clipped`;
+        // `statutory_rules` carries the reading itself.
         $log = [
-            'version' => '1.14',
+            'version' => '1.15',
             'calculated_at' => now()->toIso8601String(),
             // Since 1.4: every amount is an exact fraction rounded once, half
             // away from zero (App\Support\Cents), not a float passed to round().
@@ -1305,7 +1312,9 @@ final class PayrollEngine
             'deduction_rounding' => 'once_from_monthly',
             // Since 1.5: every statutory parameter applied, the organisation
             // type it was resolved for, and the row each value came from.
-            'statutory_rules' => $rules->toLog(),
+            // Since 1.15 `attendance.day_reading` is logged as its rows (the reading changes inside a period that
+            // straddles its date), not as the value at the period's first day.
+            'statutory_rules' => $this->logRules($rules),
             // Since 1.3: the loan and cost-sharing deductions below are what
             // the payslip withholds, and PayrollBalanceService draws the
             // balances down by exactly those figures when the run is approved.
@@ -1523,6 +1532,8 @@ final class PayrollEngine
                 'deduction_cents' => $latenessDeduction,
                 'basic_after_lateness_cents' => $proratedBasic,
                 'corrections' => $lateness['corrections'],
+                // Since 1.15: the days whose decisions came to more than the day still misses (R2b).
+                'capped_days' => $lateness['capped_days'],
             ];
         }
 
@@ -1532,7 +1543,7 @@ final class PayrollEngine
             'unexplained_absence_days' => $this->unexplainedAbsences($employee, $periodStart, $periodEnd),
         ];
 
-        ['buckets' => $overtimeByType, 'by_day' => $overtimeByDay, 'skipped' => $overlappingSkipped] = $this->gatherOvertimeByType($employee, $periodStart, $periodEnd, $rules);
+        ['buckets' => $overtimeByType, 'by_day' => $overtimeByDay, 'skipped' => $overlappingSkipped, 'clipped' => $overlappingClipped] = $this->gatherOvertimeByType($employee, $periodStart, $periodEnd, $rules);
         $overtimeRates = $this->overtimeCalculator->ratesFor($employee->tenant_id, $periodStart);
 
         $overtimeAmount = 0;
@@ -1572,6 +1583,8 @@ final class PayrollEngine
             'limits' => $this->overtimeLimits($employee, $overtimeByDay, $periodStart, $periodEnd, $rules),
             // Since 1.10: records passed over because another covers the same hours.
             'overlapping_records_skipped' => $overlappingSkipped,
+            // Since 1.15: records read from an earlier work date's check-out.
+            'overlapping_records_clipped' => $overlappingClipped,
         ];
 
         $allowanceResult = $this->allowanceService->resolve($employee, $proratedBasic, $workedDays, $totalPeriodDays, $pagumeDaysInPeriod, $pagumenApplied && $fixedFollowsPagume);
@@ -1937,7 +1950,7 @@ final class PayrollEngine
      * the ones passed over on the period's own days. Overtime is never held back
      * for being unapproved or over a limit; this only stops one shift paying twice.
      *
-     * @return array{buckets: array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}, by_day: array<string, int>, by_day_type: array<string, array<string, int>>, skipped: list<array{record: string, kept: string, date: string}>}
+     * @return array{buckets: array{normal: int, night: int, rest_day: int, holiday: int, holiday_night: int}, by_day: array<string, int>, by_day_type: array<string, array<string, int>>, skipped: list<array{record: string, kept: string, date: string}>, clipped: list<array{record: string, kept: string, date: string}>}
      */
     public function gatherOvertimeByType(Employee $employee, Carbon $periodStart, Carbon $periodEnd, StatutoryRuleSet $rules): array
     {
@@ -1957,7 +1970,8 @@ final class PayrollEngine
         $records = AttendanceRecord::query()
             ->withoutGlobalScope('tenant')
             ->where('employee_id', $employee->id)
-            ->whereDate('date', '>=', $windowStart->format('Y-m-d'))
+            // One work date before the first week: a record that runs into the first Monday is read from (F7).
+            ->whereDate('date', '>=', $windowStart->copy()->subDay()->format('Y-m-d'))
             ->whereDate('date', '<=', $windowEnd->format('Y-m-d'))
             ->whereNotNull('check_in')
             ->whereNotNull('check_out')
@@ -1984,6 +1998,31 @@ final class PayrollEngine
             $periodEnd,
             $rules,
         );
+    }
+
+    /**
+     * The statutory rules as the calculation log carries them. `attendance.day_reading` changes at a date
+     * that can fall inside the period, so it is logged as its two rows, not as the value at the period's
+     * first day; with no row on file it is left out.
+     *
+     * @return array{organization_type: string|null, sector: string|null, rules: array<string, mixed>}
+     */
+    private function logRules(StatutoryRuleSet $rules): array
+    {
+        $log = $rules->toLog();
+        unset($log['rules'][DayReading::CODE]);
+
+        $from = app(DayReading::class)->from();
+        if ($from !== null) {
+            $entry = $this->statutoryRules->platform(Carbon::parse($from))->describe(DayReading::CODE);
+            $log['rules'][DayReading::CODE] = [
+                ...($entry ?? []),
+                'value' => ['per_record_until' => Carbon::parse($from)->subDay()->format('Y-m-d'), 'day_from' => $from],
+            ];
+            ksort($log['rules']);
+        }
+
+        return $log;
     }
 
     /**
@@ -2078,7 +2117,7 @@ final class PayrollEngine
      * records (an approved lateness correction writes them on the record),
      * and the corrections that decided them.
      *
-     * @return array{minutes: int, corrections: list<string>}
+     * @return array{minutes: int, corrections: list<string>, capped_days: list<array{date: string, decided: int, missed: int, deducted: int}>}
      */
     private function decidedLateness(Employee $employee, Carbon $periodStart, Carbon $periodEnd): array
     {
@@ -2089,9 +2128,10 @@ final class PayrollEngine
             ->whereDate('date', '<=', $periodEnd->format('Y-m-d'))
             ->where('status', '!=', AttendanceStatus::VOIDED)
             ->whereNotNull('metadata->pay_deduct_minutes')
-            ->get(['metadata']);
+            ->get(['id', 'tenant_id', 'employee_id', 'date', 'metadata']);
 
-        return self::decidedLatenessOf($records);
+        // From the work date read as a day, at most the day's missed minutes (R2b).
+        return app(DecidedLateness::class)->of($records);
     }
 
     /**

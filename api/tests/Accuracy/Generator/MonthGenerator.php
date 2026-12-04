@@ -118,7 +118,9 @@ final class MonthGenerator
         // Each day's behaviour.
         $events = [];
         $order = 0;
-        $profile = ['behaviours' => [], 'setup' => array_keys($setup), 'shift' => $shiftName, 'zone' => $zone, 'days' => $days];
+        // `multi_days` lists the dates that carry one of the shapes of severalRecords(): the days the day reading
+        // (AR-MIN-19) is about, so a test can say how many of them fall on or after its date.
+        $profile = ['behaviours' => [], 'setup' => array_keys($setup), 'shift' => $shiftName, 'zone' => $zone, 'days' => $days, 'multi_days' => []];
         if (! $hasPeer) {
             $profile['setup'][] = 'no_peer';
         }
@@ -150,7 +152,14 @@ final class MonthGenerator
             }
             $profile['behaviours'][$behaviour] = ($profile['behaviours'][$behaviour] ?? 0) + 1;
 
-            foreach ($this->day($i, $behaviour, $start, $end, $grace, $early, $night) as $punch) {
+            $dayPunches = $this->day($i, $behaviour, $start, $end, $grace, $early, $night);
+            [$dayPunches, $shape] = $this->severalRecords($i, $behaviour, $dayPunches, $night, $normal);
+            if ($shape !== null) {
+                $profile['behaviours']['shape_'.$shape] = ($profile['behaviours']['shape_'.$shape] ?? 0) + 1;
+                $profile['multi_days'][] = $date($i);
+            }
+
+            foreach ($dayPunches as $punch) {
                 // A manual entry arrives when it is entered: at its out time.
                 $arrives = $punch['arrives'] ?? ($punch['type'] === 'manual' ? $punch['out'] : $punch['at']);
                 $events[] = [$arrives, $order++, $punch];
@@ -357,16 +366,103 @@ final class MonthGenerator
                 $from = $start + $this->int(-10, 90);
                 $to = $end + $this->int(-30, 60);
 
-                return [[
+                $entry = [
                     'type' => 'manual',
                     'date' => $i,
                     'in' => $i * self::DAY + $from * 60 + $this->seconds(),
                     'out' => $i * self::DAY + max($to, $from + 60) * 60 + $this->seconds(),
                     'method' => $this->pick(['manual', 'csv']),
-                ]];
+                ];
+
+                // On a quarter of the days (by index, not drawn) a manual day is a live day with a tail entry
+                // that starts from 30 minutes before the live check-out to 150 minutes after it (AR-MIN-09,
+                // AR-OT-14). The draws above are still made, so the stream of every other behaviour and every
+                // other seed is the one it was; the live times come from the draws the day already made.
+                if ($i % 4 === 1 && ! $night && ! $dayOff) {
+                    $liveOut = max($leave, $arrive + 30);
+                    $tailFrom = $liveOut - 30 + ($i * 53 % 181);
+                    $tailTo = $tailFrom + 30 + ($i * 29 % 120);
+
+                    return [
+                        ['type' => 'in', 'at' => $i * self::DAY + $arrive * 60, 'method' => $method],
+                        ['type' => 'out', 'at' => $i * self::DAY + $liveOut * 60, 'method' => $method],
+                        ['type' => 'manual', 'date' => $i, 'in' => $i * self::DAY + $tailFrom * 60, 'out' => $i * self::DAY + $tailTo * 60, 'method' => $entry['method']],
+                    ];
+                }
+
+                return [$entry];
         }
 
         throw new InvalidArgumentException("unknown behaviour: {$behaviour}");
+    }
+
+    /**
+     * Days with several records, for the day reading (AR-MIN-08, AR-MIN-09, AR-OT-14). Every shape is chosen by the
+     * day's index and its times come from the index and the day's own punches: nothing here draws from the generator,
+     * so every other behaviour and every other seed keeps its stream. Not on a night shift, where an entry's work
+     * date is not its calendar date.
+     *
+     * - a manual day with `i % 4 == 1` is built in day() (a live day and a tail entry): 'tail_entry'
+     * - rest-day work with `i % 5 == 0` gains an entry that starts a third of the way in and ends after the live
+     *   check-out: 'rest_overlap'
+     * - a workday with `i % 7 == 3` gains a chain of three: an entry from 30 minutes before the live check-out
+     *   and one that starts 15 minutes before the first one ends, so the first and last do not overlap: 'chain'
+     * - a workday with `i % 11 == 5` gains a second session after a gap of 181 to 300 minutes: 'second_session'
+     *
+     * @param  list<array<string, mixed>>  $punches
+     * @return array{0: list<array<string, mixed>>, 1: ?string}
+     */
+    private function severalRecords(int $i, string $behaviour, array $punches, bool $night, bool $normal): array
+    {
+        if ($night) {
+            return [$punches, null];
+        }
+        if ($behaviour === 'manual' && $i % 4 === 1 && count($punches) === 3) {
+            return [$punches, 'tail_entry'];
+        }
+        if (count($punches) !== 2 || $punches[0]['type'] !== 'in' || $punches[1]['type'] !== 'out') {
+            return [$punches, null];
+        }
+
+        $base = $i * self::DAY;
+        $inMinute = intdiv($punches[0]['at'] - $base, 60);
+        $outMinute = intdiv($punches[1]['at'] - $base, 60);
+        $entry = fn (int $from, int $to): array => ['type' => 'manual', 'date' => $i, 'in' => $base + $from * 60, 'out' => $base + $to * 60, 'method' => $i % 2 === 0 ? 'manual' : 'csv'];
+
+        if (str_starts_with($behaviour, 'rest_day_') && $i % 5 === 0) {
+            $from = $inMinute + intdiv($outMinute - $inMinute, 3);
+            $to = $outMinute + 15 + ($i * 37 % 60);
+            if ($from - $inMinute >= 10 && $to <= 1435) {
+                return [[...$punches, $entry($from, $to)], 'rest_overlap'];
+            }
+
+            return [$punches, null];
+        }
+        if (! $normal) {
+            return [$punches, null];
+        }
+        if ($i % 7 === 3) {
+            $firstFrom = $outMinute - 30;
+            $firstTo = $firstFrom + 150 + ($i * 17 % 90);
+            $lastFrom = $firstTo - 15;
+            $lastTo = $lastFrom + 90 + ($i * 11 % 60);
+            if ($firstFrom - $inMinute > 10 && $lastTo <= 1435) {
+                return [[...$punches, $entry($firstFrom, $firstTo), $entry($lastFrom, $lastTo)], 'chain'];
+            }
+
+            return [$punches, null];
+        }
+        if ($i % 11 === 5) {
+            $again = $outMinute + 181 + ($i * 7 % 120);
+            $over = $again + 45 + ($i * 13 % 90);
+            if ($over <= 1435) {
+                $method = $punches[0]['method'];
+
+                return [[...$punches, ['type' => 'in', 'at' => $base + $again * 60, 'method' => $method], ['type' => 'out', 'at' => $base + $over * 60, 'method' => $method]], 'second_session'];
+            }
+        }
+
+        return [$punches, null];
     }
 
     /**

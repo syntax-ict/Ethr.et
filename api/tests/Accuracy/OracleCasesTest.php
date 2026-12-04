@@ -58,7 +58,7 @@ it('gives the answer a person would by hand', function (array $case): void {
     $rules = implode(', ', $case['rule']);
 
     // The dates are a question put to the oracle; the hand values stay here.
-    $answer = CaseAdapter::run($case, oracleShifts(), array_keys($case['expect']['days'] ?? []) ?: null);
+    $answer = CaseAdapter::run($case, oracleShifts(), array_keys($case['expect']['days'] ?? []) ?: null, require __DIR__.'/fixtures/effective-dates.php');
     $result = OracleComparer::compare($case, $answer);
 
     if (getenv('ORACLE_REPORT')) {
