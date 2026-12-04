@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Attendance;
 
 use App\Enums\CorrectionKind;
+use App\Enums\ExpectedDay;
 use App\Enums\CorrectionStatus;
 use App\Models\AttendanceCorrection;
 use App\Models\AttendanceRecord;
+use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\Tenant;
 use App\Support\TenantTime;
@@ -34,6 +36,7 @@ final class DayLatenessCap
         private readonly DayReading $reading,
         private readonly DayMinutes $minutes,
         private readonly AttendanceEngine $engine,
+        private readonly ExpectedDays $expectedDays,
     ) {}
 
     /** Whether the record's work date is read as a day. */
@@ -54,6 +57,59 @@ final class DayLatenessCap
         $dayOff = $this->engine->isDayOff($record, $zone);
 
         return $this->minutes->read($this->recordsOfDay($record), $zone, $dayOff, $this->clipFor((int) $record->tenant_id, (int) $record->employee_id, $day));
+    }
+
+    /**
+     * The missed minutes of each of one person's days, read together: the same figure `missed()` gives for each,
+     * from a fixed number of queries whatever the number of days (finding 5).
+     *
+     * @param  list<string>  $dates  work dates (Y-m-d) read as a day
+     * @return array<string, int> date => missed minutes
+     */
+    public function missedOnDays(int $tenantId, int $employeeId, array $dates): array
+    {
+        if ($dates === []) {
+            return [];
+        }
+
+        sort($dates);
+        $first = $dates[0];
+        $last = $dates[count($dates) - 1];
+        $zone = TenantTime::zone(Tenant::query()->find($tenantId));
+        $employee = Employee::query()->where('tenant_id', $tenantId)->find($employeeId);
+
+        $byDate = AttendanceRecord::query()
+            ->where('tenant_id', $tenantId)
+            ->where('employee_id', $employeeId)
+            ->whereDate('date', '>=', Carbon::parse($first)->subDay()->format('Y-m-d'))
+            ->whereDate('date', '<=', $last)
+            ->attended()
+            ->with('shift')
+            ->get()
+            ->groupBy(fn (AttendanceRecord $r): string => $r->date->format('Y-m-d'));
+
+        $off = [];
+        if ($employee !== null) {
+            foreach ($this->expectedDays->between(collect([$employee]), Carbon::parse($first), Carbon::parse($last)) as $day => $kinds) {
+                $kind = $kinds[$employee->id] ?? null;
+                $off[$day] = $kind === ExpectedDay::REST_DAY || $kind === ExpectedDay::HOLIDAY;
+            }
+        }
+
+        $from = $this->reading->from();
+        $missed = [];
+        foreach ($dates as $date) {
+            $clip = null;
+            $before = Carbon::parse($date)->subDay()->format('Y-m-d');
+            if ($from !== null && $before >= $from) {
+                foreach ($byDate->get($before, collect()) as $r) {
+                    $clip = $r->check_out === null ? $clip : max($clip ?? 0, $r->check_out->getTimestamp());
+                }
+            }
+            $missed[$date] = $this->minutes->read($byDate->get($date, collect())->values(), $zone, $off[$date] ?? false, $clip)['missed'];
+        }
+
+        return $missed;
     }
 
     /** The day's missed minutes now, from all its records. */

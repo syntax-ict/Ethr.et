@@ -500,6 +500,57 @@ describe('F4: a list does not run a query per row after the date', function () {
     });
 });
 
+describe('finding 5: no reader runs a query per decided day', function () {
+    /** A record in at 09:00 (late 30 on S1) with an approved lateness decision of $decided minutes written on it. */
+    function rvwDecidedDay(Tenant $tenant, Employee $employee, Shift $shift, string $day, int $decided): void
+    {
+        rvwRecord($tenant, $employee, $shift, $day, '09:00', '17:30', AttendanceStatus::LATE, ['metadata' => ['pay_deduct_minutes' => $decided, 'lateness_correction_id' => 'c-'.$day]]);
+    }
+
+    /** @return array{int, mixed} queries counted, and what the call returned */
+    function rvwCount(Closure $call): array
+    {
+        Cache::flush();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $result = $call();
+        $n = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return [$n, $result];
+    }
+
+    it('keeps the timesheet and reconciliation flat in the number of decided days, and deducts min(decided, missed)', function () {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();
+        AttendanceSetting::updateOrCreate(['tenant_id' => $tenant->id], [
+            ...AttendanceSetting::defaults(), 'lateness_deduction_enabled' => true, 'lateness_deduction_basis' => 'Work rules, clause 12',
+        ]);
+        $sheet = fn (): array => rvwCount(fn (): array => rvwRow($tenant, $employee, '2027-01-11', '2027-01-17')['totals']);
+        $reconcile = fn (): array => rvwCount(fn (): array => app(AttendanceReconciliation::class)->forPeriod($tenant, Carbon::parse('2027-01-11'), Carbon::parse('2027-01-17')));
+
+        rvwDecidedDay($tenant, $employee, $s1, '2027-01-11', 100);
+        rvwDecidedDay($tenant, $employee, $s1, '2027-01-12', 20);
+        $sheet();
+        $reconcile(); // the first call of a process pays for what it caches
+        [$sheetFew, $totalsFew] = $sheet();
+        [$reconcileFew] = $reconcile();
+
+        foreach (['2027-01-13', '2027-01-14', '2027-01-15'] as $day) {
+            rvwDecidedDay($tenant, $employee, $s1, $day, 100);
+        }
+        [$sheetMany, $totalsMany] = $sheet();
+        [$reconcileMany, $reconciled] = $reconcile();
+        $capped = collect($reconciled['by_type'])->firstWhere('type', AttendanceReconciliation::TYPE_LATENESS_ABOVE_DAY)['count'] ?? 0;
+
+        expect($sheetMany)->toBe($sheetFew)
+            ->and($reconcileMany)->toBe($reconcileFew)
+            ->and($totalsFew['lateness_deduct_minutes'])->toBe(30 + 20)
+            ->and($totalsMany['lateness_deduct_minutes'])->toBe(30 + 20 + 30 + 30 + 30)
+            ->and($totalsMany['lateness_capped_days'])->toHaveCount(4)
+            ->and($capped)->toBe(4);
+    });
+});
+
 describe('R6b: a work date with a record in an overlap pair across the date is read as before as a whole', function () {
     it('reads 2027-01-01 per record when its entry overlaps the night record of 2026-12-31', function () {
         ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = rvwWorld();

@@ -242,8 +242,9 @@ final class AttendanceReconciliation
         $overtimeRequests = $this->pendingOvertime($tenantId, $ids, $first, $last);
         $records = $this->recordsToReview($tenantId, $ids, $first, $last, $today, $lateness);
         $daysOff = $lateness ? $this->daysOff($employees, $records, $first, $last) : [];
-        $dayItems = $lateness ? $this->dayExceptions($tenantId, $employees, $claims['by_record'], $first, $last, $today, $zone) : [];
-        $cappedItems = $lateness ? $this->cappedDays($tenantId, $employees, $first, $last) : [];
+        $dayMissed = [];
+        $dayItems = $lateness ? $this->dayExceptions($tenantId, $employees, $claims['by_record'], $first, $last, $today, $zone, $dayMissed) : [];
+        $cappedItems = $lateness ? $this->cappedDays($tenantId, $employees, $first, $last, $dayMissed) : [];
         $integrity = $this->openIntegrity($tenantId, $ids, $first, $last);
         $conflicts = $this->openConflicts($tenantId, $ids, $first, $last);
 
@@ -424,9 +425,10 @@ final class AttendanceReconciliation
      *
      * @param  Collection<int, Employee>  $employees
      * @param  array<int, list<AttendanceCorrection>>  $byRecord  newest first
+     * @param  array<int, array<string, int>>  $missedOut  filled with each day read: employee id => work date => missed minutes, for the cap to reuse
      * @return array<int, list<array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}>> by employee id
      */
-    private function dayExceptions(int $tenantId, Collection $employees, array $byRecord, string $first, string $last, string $today, string $zone): array
+    private function dayExceptions(int $tenantId, Collection $employees, array $byRecord, string $first, string $last, string $today, string $zone, array &$missedOut = []): array
     {
         $from = $this->reading->from();
         $start = $from === null ? null : max($first, $from);
@@ -467,6 +469,7 @@ final class AttendanceReconciliation
                     }
                 }
                 $figures = $this->dayMinutes->read($ofDay->values(), $zone, $off[$employeeId][$date] ?? false, $clip);
+                $missedOut[$employeeId][(string) $date] = $figures['missed'];
                 if ($figures['missed'] <= 0) {
                     continue;
                 }
@@ -502,9 +505,10 @@ final class AttendanceReconciliation
      * day's missed minutes only, and HR is told.
      *
      * @param  Collection<int, Employee>  $employees
+     * @param  array<int, array<string, int>>  $missed  the days dayExceptions() already read, employee id => work date => missed minutes
      * @return array<int, list<array{type: string, date: string, state: string, minutes: int|null, record_public_id: string|null, request_kind: string|null, request_public_id: string|null, source: string|null}>> by employee id
      */
-    private function cappedDays(int $tenantId, Collection $employees, string $first, string $last): array
+    private function cappedDays(int $tenantId, Collection $employees, string $first, string $last, array $missed = []): array
     {
         $from = $this->reading->from();
         if ($from === null || $last < $from || $employees->isEmpty()) {
@@ -523,7 +527,7 @@ final class AttendanceReconciliation
 
         $items = [];
         foreach ($decided as $employeeId => $records) {
-            foreach ($this->decided->of($records)['capped_days'] as $day) {
+            foreach ($this->decided->of($records, $missed[$employeeId] ?? [])['capped_days'] as $day) {
                 $items[$employeeId][] = self::item(self::TYPE_LATENESS_ABOVE_DAY, $day['date'], self::STATE_OPEN, $day['decided'] - $day['deducted'], null, null);
             }
         }

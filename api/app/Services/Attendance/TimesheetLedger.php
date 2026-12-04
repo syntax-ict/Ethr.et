@@ -255,7 +255,14 @@ final class TimesheetLedger
 
             $totals = $this->totals($cells, $tally);
 
-            $decided = $this->decided->of($decidedByEmployee->get($id, collect()));
+            // The days this reading already made: a workday read as a day, from the cells above (finding 5).
+            $missedByDate = [];
+            foreach ($cells as $day => $cell) {
+                if ($cell['kind'] === ExpectedDay::WORKDAY && $this->reading->appliesOn($day) && ! in_array($day, $tally['old_dates'] ?? [], true)) {
+                    $missedByDate[$day] = $cell['missed_minutes'];
+                }
+            }
+            $decided = $this->decided->of($decidedByEmployee->get($id, collect()), $missedByDate);
             $totals['lateness_deduct_minutes'] = $decided['minutes'];
             $totals['lateness_corrections'] = $decided['corrections'];
             $totals['lateness_capped_days'] = $decided['capped_days'];

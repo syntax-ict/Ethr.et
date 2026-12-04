@@ -27,10 +27,11 @@ final class DecidedLateness
     ) {}
 
     /**
+     * @param  array<string, int>  $missedByDate  the day's missed minutes, for the work dates the caller already read (Y-m-d => minutes); the rest are read together, in one batch
      * @param  Collection<int, AttendanceRecord>  $records  one person's records with a decision on them (not voided, `pay_deduct_minutes` present), with id, tenant_id, employee_id, date and metadata
      * @return array{minutes: int, corrections: list<string>, capped_days: list<array{date: string, decided: int, missed: int, deducted: int}>}
      */
-    public function of(Collection $records): array
+    public function of(Collection $records, array $missedByDate = []): array
     {
         $minutes = 0;
         $corrections = [];
@@ -54,9 +55,15 @@ final class DecidedLateness
         }
 
         ksort($days);
+        $unread = array_values(array_diff(array_keys($days), array_keys($missedByDate)));
+        if ($unread !== []) {
+            $any = $days[$unread[0]]['record'];
+            $missedByDate += $this->cap->missedOnDays((int) $any->tenant_id, (int) $any->employee_id, $unread);
+        }
+
         $capped = [];
         foreach ($days as $date => $day) {
-            $missed = $this->cap->missed($day['record']);
+            $missed = $missedByDate[$date];
             $deducted = min($day['decided'], $missed);
             $minutes += $deducted;
             if ($deducted < $day['decided']) {
