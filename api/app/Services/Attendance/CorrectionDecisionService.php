@@ -155,6 +155,10 @@ class CorrectionDecisionService
         }
 
         try {
+            // What was read before the lock may be out of date: a second click on the same correction waited here
+            // while the first approved it. The state is read again, and refusal() re-checks that it is still pending.
+            $correction->refresh();
+
             $refusal = $this->refusal($correction, $by, approving: true);
             if ($refusal !== null) {
                 return $refusal;

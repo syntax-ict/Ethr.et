@@ -178,3 +178,21 @@ describe('before the date', function () {
         test()->putJson(dlcUrl($tenant, "attendance/corrections/{$b->public_id}/approve"))->assertOk();
     });
 });
+
+describe('finding 7: a double click on one correction approves it once', function () {
+    it('refuses, as for any decided correction, when the model passed in is stale and the database already says approved', function () {
+        ['tenant' => $tenant, 'first' => $first] = dlcDay('2027-01-13');
+        $stale = dlcPending($tenant, $first, 100);
+        $finance = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+        $service = app(App\Services\Attendance\CorrectionDecisionService::class);
+
+        expect($service->approveChecked($stale->fresh(), $finance))->toBeNull();
+        $second = $service->approveChecked($stale, $finance);
+
+        $approvals = collect($stale->fresh()->approval_chain ?? [])->where('action', 'approved')->count();
+
+        expect($second?->type)->toBe('https://ethr.et/errors/invalid-state')
+            ->and($first->fresh()->metadata['pay_deduct_minutes'])->toBe(100)
+            ->and($approvals)->toBe(1);
+    });
+});
