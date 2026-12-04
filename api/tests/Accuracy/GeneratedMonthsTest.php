@@ -426,7 +426,7 @@ it('agrees with the independent oracle on a generated month', function (int $see
     $ledger = generatedLedgerProblems($ctx, $dates);
     Carbon::setTestNow();
 
-    // Days that carry a shape with several records (MonthGenerator::severalRecords), either side of AR-MIN-12's date.
+    // Days that carry a shape with several records (MonthGenerator::severalRecords), either side of AR-MIN-19's date.
     $dayReading = (require __DIR__.'/fixtures/effective-dates.php')['attendance.day_reading'];
     $multiAfter = count(array_filter($case['profile']['multi_days'], static fn (string $d): bool => $d >= $dayReading));
 
@@ -487,7 +487,7 @@ it('agrees with the independent oracle on a generated month', function (int $see
     expect([...$unlisted, ...$stale])->toBe([], "seed {$seed}: replay with ACCURACY_SEED={$seed} ACCURACY_MONTHS=1; cases are in storage/framework/testing/accuracy");
 })->with(generatedDataset());
 
-it('draws days with several records on both sides of the date of AR-MIN-12', function (): void {
+it('draws days with several records on both sides of the date of AR-MIN-19', function (): void {
     $totals = generatedTotals();
     if ($totals['months'] < 20) {
         $this->markTestSkipped('too few months to say how many days with several records were drawn');

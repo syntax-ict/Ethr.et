@@ -72,7 +72,7 @@ final class CaseAdapter
      */
     private static function answer(array $case, array $shifts, ?array $dates, Readings $readings, array $effective): array
     {
-        // AR-MIN-12: the work date from which a day is read as one day; null reads every date as AR-MIN-18.
+        // AR-MIN-19: the work date from which a day is read as one day; null reads every date as AR-MIN-18.
         $dayReading = isset($effective['attendance.day_reading']) ? Calendar::date((string) $effective['attendance.day_reading']) : null;
         $tz = Calendar::zone((string) ($case['zone'] ?? 'Africa/Addis_Ababa'));
         $day = Calendar::date((string) ($case['day'] ?? '2026-10-13'));
@@ -188,7 +188,7 @@ final class CaseAdapter
         }
 
         // Rate every record by itself (AR-MIN-04: its own break), then read each work date: from the date of
-        // AR-MIN-12 as one day (DayReader), before it as AR-MIN-18 says.
+        // AR-MIN-19 as one day (DayReader), before it as AR-MIN-18 says.
         $rated = [];
         foreach ($dates as $date) {
             foreach (self::recordsOn($records, $date) as $i => $r) {
@@ -202,7 +202,7 @@ final class CaseAdapter
         foreach ($dates as $date) {
             $mine = self::recordsOn($records, $date);
             $reading = null;
-            // AR-MIN-12, AR-MIN-17: a work date from the date is read as a day, unless one of its records is in a
+            // AR-MIN-19, AR-MIN-17: a work date from the date is read as a day, unless one of its records is in a
             // group with a record dated before the date: that pair is read as before on both sides.
             $readsOld = array_intersect(array_keys($mine), $oldRead) !== [];
             if ($dayReading !== null && $date >= $dayReading && ! $readsOld) {
@@ -241,7 +241,7 @@ final class CaseAdapter
      * @param  array<int, array<string, mixed>>  $mine  records of the date, keyed by their index
      * @param  array<int, array<string, mixed>>  $rated
      * @param  list<int>  $paying
-     * @param  array<string, mixed>|null  $reading  DayReader's answer for a date on or after AR-MIN-12's; null before it
+     * @param  array<string, mixed>|null  $reading  DayReader's answer for a date on or after AR-MIN-19's; null before it
      * @return array<string, mixed>
      */
     private static function day(string $date, string $class, array $mine, array $rated, array $paying, DateTimeZone $tz, ?array $reading, Trace $trace): array
@@ -331,7 +331,7 @@ final class CaseAdapter
     /**
      * AR-MIN-18, AR-OT-07: of records that overlap, directly or through others, only the longest span pays overtime
      * and counts in the day's worked minutes, the lowest id on a tie. Only a group with a record of a work date before
-     * the date of AR-MIN-12 is read so; a group of later records is DayReader's (AR-OT-14). A later record in a group
+     * the date of AR-MIN-19 is read so; a group of later records is DayReader's (AR-OT-14). A later record in a group
      * with an earlier one is read as before too (AR-MIN-17).
      *
      * @param  list<array<string, mixed>>  $records
@@ -389,7 +389,7 @@ final class CaseAdapter
     }
 
     /**
-     * AR-MIN-17: a record of a work date on or after AR-MIN-12's date that overlaps a record of an earlier work
+     * AR-MIN-17: a record of a work date on or after AR-MIN-19's date that overlaps a record of an earlier work
      * date, which is also on or after it, is read from the earlier one's check-out.
      *
      * @param  list<array<string, mixed>>  $records

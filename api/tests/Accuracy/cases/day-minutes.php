@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 /*
  * A day's minutes and overlapping overtime: AR-MIN-08, AR-MIN-09, AR-OT-14 and
- * the rows that came with them (AR-MIN-12 to AR-MIN-18, AR-SPLIT-14). Ruled by the
+ * the rows that came with them (AR-MIN-19 to AR-MIN-18, AR-SPLIT-14). Ruled by the
  * owner on 2026-12-01, amended 2026-12-02; no accountant has signed. DATA ONLY.
  *
  * Every figure is typed by hand from docs/ATTENDANCE-RULES.md by an author who had
  * not seen the engine, before the oracle or the engine was asked.
  *
  * Two readings of one input. The day reading applies to work dates on or after the
- * date in `attendance.day_reading`, 2027-01-01 (AR-MIN-12). Each case id therefore
+ * date in `attendance.day_reading`, 2027-01-01 (AR-MIN-19). Each case id therefore
  * appears twice, with the same punches on two days:
  *
  *   GC-...-pre   Tuesday 2026-10-13 (rest day cases Saturday 2026-10-17): the earlier reading
@@ -172,102 +172,102 @@ $pair = function (string $id, array $rules, ?string $shift, array $punches, arra
 };
 
 return [
-    ...$pair('GC-DAYMIN-001', ['AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
+    ...$pair('GC-DAYMIN-001', ['AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
         [$in('08:25'), $out('10:00'), $in('13:01'), $out('17:30')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 450, 'worked' => 35], ['late' => 271, 'early' => 0, 'worked' => 209]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 364, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 121, 'overtime' => [], 'records' => [['share' => 95], ['share' => 269]]]]]),
 
-    ...$pair('GC-DAYMIN-002', ['AR-MIN-09', 'AR-MIN-08', 'AR-MIN-16', 'AR-DAY-07', 'AR-DAY-08', 'AR-MIN-12', 'AR-MIN-18', 'AR-MIN-04'], 'S1',
+    ...$pair('GC-DAYMIN-002', ['AR-MIN-09', 'AR-MIN-08', 'AR-MIN-16', 'AR-DAY-07', 'AR-DAY-08', 'AR-MIN-19', 'AR-MIN-18', 'AR-MIN-04'], 'S1',
         [$in('08:20'), $out('17:21'), $manual('07:21', '08:23')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 547, 'worked' => 2], ['late' => 0, 'early' => 0, 'worked' => 481]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 540, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'overtime' => [], 'records' => [['share' => 2], ['share' => 538]]]]]),
 
-    ...$pair('GC-DAYMIN-003', ['AR-MIN-14', 'AR-MIN-13', 'AR-MIN-12', 'AR-MIN-18', 'AR-BREAK-02', 'AR-MIN-05'], 'S1',
+    ...$pair('GC-DAYMIN-003', ['AR-MIN-14', 'AR-MIN-13', 'AR-MIN-19', 'AR-MIN-18', 'AR-BREAK-02', 'AR-MIN-05'], 'S1',
         [$in('08:30'), $out('12:00'), $in('15:31')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 330, 'worked' => 150], ['late' => 421, 'early' => 0, 'worked' => 0]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 210, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 151, 'records' => [['share' => 210], ['share' => 0]]]]]),
 
-    ...$pair('GC-DAYMIN-004', ['AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
+    ...$pair('GC-DAYMIN-004', ['AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
         [$in('08:30'), $out('10:00'), $in('14:00'), $out('17:30')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 450, 'worked' => 30], ['late' => 330, 'early' => 0, 'worked' => 150]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 300, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 180, 'overtime' => [], 'records' => [['share' => 90], ['share' => 210]]]]]),
 
-    ...$pair('GC-DAYMIN-005', ['AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07', 'AR-MIN-04'], 'S1',
+    ...$pair('GC-DAYMIN-005', ['AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07', 'AR-MIN-04'], 'S1',
         [$manual('07:00', '07:30'), $manual('08:30', '17:30')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 600, 'worked' => 0], ['late' => 0, 'early' => 0, 'worked' => 480]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 570, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'overtime' => [], 'records' => [['share' => 30], ['share' => 540]]]]]),
 
-    ...$pair('GC-DAYMIN-006', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
+    ...$pair('GC-DAYMIN-006', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
         [$in('08:00'), $out('18:00'), $manual('18:30', '20:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'overtime' => ['normal' => 90], 'records' => [['late' => 0, 'early' => 0, 'worked' => 480], ['late' => 270, 'early' => 0, 'worked' => 90]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 570, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'overtime' => ['normal' => 90], 'records' => [['share' => 480], ['share' => 90]]]]]),
 
-    ...$pair('GC-DAYMIN-007', ['AR-SPLIT-14', 'AR-SPLIT-03', 'AR-SPLIT-05', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
+    ...$pair('GC-DAYMIN-007', ['AR-SPLIT-14', 'AR-SPLIT-03', 'AR-SPLIT-05', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
         [$manual('08:00', '12:00'), $manual('14:30', '18:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 240], ['late' => 30, 'early' => 0, 'worked' => 210]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 450, 'late_day' => 30, 'early_day' => 0, 'missed_day' => 30, 'overtime' => [], 'records' => [['share' => 240], ['share' => 210]]]]]),
 
-    ...$pair('GC-OT-017', ['AR-OT-14', 'AR-OT-07', 'AR-OT-01', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
+    ...$pair('GC-OT-017', ['AR-OT-14', 'AR-OT-07', 'AR-OT-01', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
         [$in('08:30'), $out('17:30'), $manual('17:00', '20:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'overtime' => [], 'records' => [['early' => 0, 'worked' => 480], ['worked' => 120]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'overtime' => ['normal' => 150], 'worked_day' => 630, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 480, 'overtime' => ['normal' => 150], 'overtime_counted_on' => null], ['share' => 150, 'overtime' => [], 'overtime_counted_on' => 1]]]]]),
 
-    ...$pair('GC-OT-018', ['AR-OT-14', 'AR-OT-07', 'AR-OT-01', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
+    ...$pair('GC-OT-018', ['AR-OT-14', 'AR-OT-07', 'AR-OT-01', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
         [$in('08:30'), $out('12:00'), $manual('11:30', '18:00'), $manual('17:45', '20:00')],
         ['live' => 3, 'conflicts' => 2, 'days' => [$d => ['live' => 3, 'overtime' => ['normal' => 30], 'records' => [['early' => 330, 'worked' => 150], ['late' => 180, 'early' => 0, 'worked' => 330], ['early' => 0, 'worked' => 75]]]]],
         ['live' => 3, 'conflicts' => 2, 'days' => [$e => ['live' => 3, 'overtime' => ['normal' => 150], 'worked_day' => 630, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 150, 'overtime' => [], 'overtime_counted_on' => 2], ['share' => 360, 'overtime' => ['normal' => 150], 'overtime_counted_on' => null], ['share' => 120, 'overtime' => [], 'overtime_counted_on' => 2]]]]]),
 
-    ...$pair('GC-OT-019', ['AR-OT-14', 'AR-OT-07', 'AR-OT-02', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-06', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
+    ...$pair('GC-OT-019', ['AR-OT-14', 'AR-OT-07', 'AR-OT-02', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-06', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
         [$manual('09:00', '13:00'), $manual('12:00', '15:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$sat => ['live' => 2, 'class' => 'rest_day', 'overtime' => ['rest_day' => 240], 'records' => [['late' => 0, 'early' => 0, 'worked' => 180], ['late' => 0, 'early' => 0, 'worked' => 120]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$satE => ['live' => 2, 'class' => 'rest_day', 'overtime' => ['rest_day' => 360], 'worked_day' => 300, 'late_day' => 0, 'early_day' => 0, 'records' => [['share' => 180, 'overtime' => ['rest_day' => 360], 'overtime_counted_on' => null], ['share' => 120, 'overtime' => [], 'overtime_counted_on' => 1]]]]],
         [$sat, $satE]),
 
-    ...$pair('GC-OT-020', ['AR-OT-14', 'AR-OT-07', 'AR-OT-02', 'AR-MIN-09', 'AR-MIN-16', 'AR-ABS-02', 'AR-MIN-05', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], null,
+    ...$pair('GC-OT-020', ['AR-OT-14', 'AR-OT-07', 'AR-OT-02', 'AR-MIN-09', 'AR-MIN-16', 'AR-ABS-02', 'AR-MIN-05', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], null,
         [$manual('09:00', '13:00'), $manual('12:00', '15:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$sat => ['live' => 2, 'class' => 'rest_day', 'overtime' => ['rest_day' => 240], 'records' => [['late' => 0, 'early' => 0, 'worked' => 240], ['late' => 0, 'early' => 0, 'worked' => 180]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$satE => ['live' => 2, 'class' => 'rest_day', 'overtime' => ['rest_day' => 360], 'worked_day' => 360, 'late_day' => 0, 'early_day' => 0, 'records' => [['share' => 240, 'overtime' => ['rest_day' => 360], 'overtime_counted_on' => null], ['share' => 120, 'overtime' => [], 'overtime_counted_on' => 1]]]]],
         [$sat, $satE]),
 
-    ...$pair('GC-OT-021', ['AR-OT-07', 'AR-OT-14', 'AR-OT-01', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
+    ...$pair('GC-OT-021', ['AR-OT-07', 'AR-OT-14', 'AR-OT-01', 'AR-MIN-09', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
         [$in('08:30'), $out('17:30'), $manual('17:30', '19:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'overtime' => ['normal' => 90], 'records' => [['early' => 0, 'worked' => 480], ['worked' => 30]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'overtime' => ['normal' => 90], 'worked_day' => 570, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 480, 'overtime_counted_on' => null], ['share' => 90, 'overtime' => ['normal' => 90], 'overtime_counted_on' => null]]]]]),
 
-    ...$pair('GC-DAYMIN-008', ['AR-SPLIT-14', 'AR-SPLIT-04', 'AR-SPLIT-03', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
+    ...$pair('GC-DAYMIN-008', ['AR-SPLIT-14', 'AR-SPLIT-04', 'AR-SPLIT-03', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
         [$manual('08:00', '12:00'), $manual('14:08', '18:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 240], ['late' => 0, 'early' => 0, 'worked' => 232]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 472, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 240], ['share' => 232]]]]]),
 
-    ...$pair('GC-DAYMIN-009', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-SPLIT-04', 'AR-SPLIT-07', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
+    ...$pair('GC-DAYMIN-009', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-SPLIT-04', 'AR-SPLIT-07', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP1',
         [$in('08:00'), $out('12:00'), $in('14:30'), $out('18:00'), $manual('18:30', '20:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 30, 'early' => 0, 'worked' => 450], ['late' => 270, 'early' => 0, 'worked' => 90]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 540, 'late_day' => 30, 'early_day' => 0, 'missed_day' => 30]]]),
 
-    ...$pair('GC-DAYMIN-011', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-DAY-07'], 'SP4',
+    ...$pair('GC-DAYMIN-011', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP4',
         [$manual('08:00', '12:00'), $manual('14:00', '18:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 210], ['late' => 0, 'early' => 0, 'worked' => 210]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 450, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 210], ['share' => 240]]]]]),
 
-    ...$pair('GC-DAYMIN-012', ['AR-MIN-14', 'AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18', 'AR-MIN-05', 'AR-DAY-07'], 'S1',
+    ...$pair('GC-DAYMIN-012', ['AR-MIN-14', 'AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-MIN-05', 'AR-DAY-07'], 'S1',
         [$in('08:30'), $manual('13:00', '17:30')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 0, 'worked' => 0], ['late' => 270, 'early' => 0, 'worked' => 210]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 270, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 0], ['share' => 270]]]]]),
 
-    ...$pair('GC-DAYMIN-014', ['AR-MIN-04', 'AR-BREAK-01', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-12', 'AR-MIN-18'], 'S1',
+    ...$pair('GC-DAYMIN-014', ['AR-MIN-04', 'AR-BREAK-01', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18'], 'S1',
         [$in('08:25'), $out('12:00'), $in('15:00'), $out('17:30')],
         ['live' => 1, 'conflicts' => 0, 'days' => [$d => ['live' => 1, 'late' => 0, 'early' => 0, 'worked' => 485]]],
         ['live' => 1, 'conflicts' => 0, 'days' => [$e => ['live' => 1, 'worked_day' => 485, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 485]]]]]),
 
     // The boundary: the GC-DAYMIN-001 punches the day before the date and on it.
-    ...$pair('GC-DAYMIN-013', ['AR-MIN-12', 'AR-MIN-18', 'AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
+    ...$pair('GC-DAYMIN-013', ['AR-MIN-19', 'AR-MIN-18', 'AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
         [$in('08:25'), $out('10:00'), $in('13:01'), $out('17:30')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$dec31 => ['live' => 2, 'records' => [['late' => 0, 'early' => 450, 'worked' => 35], ['late' => 271, 'early' => 0, 'worked' => 209]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$jan1 => ['live' => 2, 'worked_day' => 364, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 121, 'overtime' => [], 'records' => [['share' => 95], ['share' => 269]]]]],
         [$dec31, $jan1]),
 
     // R6b: the earlier record is dated 31 December, so the pair is read as before on both sides.
-    ['id' => 'GC-OT-023', 'day' => $dec31, 'rule' => ['AR-MIN-17', 'AR-MIN-18', 'AR-OT-07', 'AR-MIN-12', 'AR-NIGHT-01'], 'source' => 'register', 'shift' => 'S5',
+    ['id' => 'GC-OT-023', 'day' => $dec31, 'rule' => ['AR-MIN-17', 'AR-MIN-18', 'AR-OT-07', 'AR-MIN-19', 'AR-NIGHT-01'], 'source' => 'register', 'shift' => 'S5',
         'punches' => [$in('22:00'), $out('+1 06:30'), $manual('+1 06:00', '+1 18:00', 'manual', $jan1)],
         'expect' => ['live' => 2, 'days' => [
             $dec31 => ['live' => 1, 'class' => 'workday', 'overtime' => [], 'records' => [['late' => 0, 'early' => 0, 'worked' => 450]]],
@@ -276,7 +276,7 @@ return [
 
     // The two readings carry different dates in their punches, so this pair is written out.
     ...(function () use ($in, $out, $manual, $sat, $satE): array {
-        $rules = ['AR-MIN-17', 'AR-OT-14', 'AR-OT-07', 'AR-OT-02', 'AR-MIN-12', 'AR-MIN-18', 'AR-NIGHT-01'];
+        $rules = ['AR-MIN-17', 'AR-OT-14', 'AR-OT-07', 'AR-OT-02', 'AR-MIN-19', 'AR-MIN-18', 'AR-NIGHT-01'];
 
         return [
             ['id' => 'GC-OT-022-pre', 'day' => '2026-10-16', 'rule' => $rules, 'source' => 'register', 'shift' => 'S5',

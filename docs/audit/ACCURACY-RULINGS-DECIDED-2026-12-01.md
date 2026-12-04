@@ -196,7 +196,7 @@ After the plan review, the owner, through the development session, amended the t
 - **R8.** Each record's share is the minutes no earlier record covers, the break taken from the earliest record first. Other records of an overtime group show 0 and name the carrier (`overtime_counted_on`).
 - **R9.** The answer to a punch that opens a second session does not state late minutes.
 
-This replaces "per-record lists show span minus break on the earliest record only" in the AR-MIN-08 row above. Built in the pull request of 2026-12-02 (BASELINE 25cw); the register's rows move to Decided in the change that adds their golden cases.
+This replaces "per-record lists show span minus break on the earliest record only" in the AR-MIN-08 row above. Built in the pull request of 2026-12-02 (BASELINE 25da); the register's rows move to Decided in the change that adds their golden cases.
 
 ## 2026-12-02: the civil servants proclamation was readable
 

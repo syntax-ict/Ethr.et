@@ -10,7 +10,7 @@ use DateTimeZone;
  * The day reading of AR-MIN-08, AR-MIN-09, AR-MIN-13 to AR-MIN-16, AR-OT-14 and
  * AR-SPLIT-14: the minutes of one work date read as one day and not record by
  * record. It is used only for a work date on or after the date in
- * `attendance.day_reading` (AR-MIN-12); earlier dates are read by CaseAdapter as
+ * `attendance.day_reading` (AR-MIN-19); earlier dates are read by CaseAdapter as
  * AR-MIN-18 says. Written from the register alone. Whole minutes throughout:
  * moments are seconds, and every punch was cut to the minute where it entered.
  *
@@ -26,7 +26,7 @@ final class DayReader
      */
     public static function read(string $date, string $class, array $mine, ?array $shift, DateTimeZone $tz, Rater $rater, Readings $readings, Trace $trace): array
     {
-        $trace->decided('AR-MIN-12');
+        $trace->decided('AR-MIN-19');
         $breakMinutes = $shift === null ? 0 : $shift['break'];
 
         // Spans that cover time: a closed record with a span, less, on a split shift only, its own recorded absences

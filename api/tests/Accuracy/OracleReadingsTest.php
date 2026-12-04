@@ -321,7 +321,7 @@ function oracleReadingsDayDataset(): array
         // 07:21 to 17:21 is 600 less the break once.
         'AR-MIN-09 an overlap, after the date: the time covered once' => ['shift' => 'S1', 'day' => $after, 'punches' => $overlap(), 'path' => ['worked_day'], 'value' => 540],
         // The same punches read on a date before the date by the oracle, which is given no date at all.
-        'AR-MIN-12 with no date given every day reads as before' => ['shift' => 'S1', 'day' => $after, 'punches' => $overlap(), 'path' => ['worked_day'], 'value' => 481, 'effective' => []],
+        'AR-MIN-19 with no date given every day reads as before' => ['shift' => 'S1', 'day' => $after, 'punches' => $overlap(), 'path' => ['worked_day'], 'value' => 481, 'effective' => []],
         // Open record: its check-in is the day's earliest, it covers nothing, and the day's early minutes are 0.
         'AR-MIN-14 an open record: early 0' => ['shift' => 'S1', 'day' => $after, 'punches' => [oracleReadingsIn('08:30'), oracleReadingsOut('12:00'), oracleReadingsIn('15:31')], 'path' => ['early_day'], 'value' => 0],
         // Split shift, one record or two, the same day: late 30 either way (AR-SPLIT-14).
@@ -332,7 +332,7 @@ function oracleReadingsDayDataset(): array
     return array_map(static fn (array $row): array => ['row' => $row], $rows);
 }
 
-it('answers a day on both sides of the date of AR-MIN-12 with no field undecided', function (array $row): void {
+it('answers a day on both sides of the date of AR-MIN-19 with no field undecided', function (array $row): void {
     $effective = $row['effective'] ?? oracleReadingsEffective();
     $case = ['shift' => $row['shift'], 'day' => $row['day'], 'punches' => $row['punches']];
     $answer = oracleReadingsField(CaseAdapter::run($case, oracleReadingsShifts(), [$row['day']], $effective), ['days', $row['day'], ...$row['path']]);
@@ -341,7 +341,7 @@ it('answers a day on both sides of the date of AR-MIN-12 with no field undecided
     expect($answer)->toBe($row['value']);
 })->with(oracleReadingsDayDataset());
 
-it('gives no day keys before the date and every one from it (AR-MIN-12)', function (): void {
+it('gives no day keys before the date and every one from it (AR-MIN-19)', function (): void {
     $shifts = oracleReadingsShifts();
     $punches = [oracleReadingsIn('08:25'), oracleReadingsOut('10:00'), oracleReadingsIn('13:01'), oracleReadingsOut('17:30')];
 
@@ -354,7 +354,7 @@ it('gives no day keys before the date and every one from it (AR-MIN-12)', functi
     expect([$after['records'][0]['share'], $after['records'][1]['share']])->toBe([95, 269]);
 });
 
-it('reads each work date of one span by its own date (AR-MIN-12)', function (): void {
+it('reads each work date of one span by its own date (AR-MIN-19)', function (): void {
     // Dec 31 is before the date, Jan 1 is on it: the same overlapping punches read the two ways in one answer.
     $punches = [oracleReadingsIn('08:20'), oracleReadingsOut('17:21'), oracleReadingsManual('07:21', '08:23')];
     $shifts = oracleReadingsShifts();

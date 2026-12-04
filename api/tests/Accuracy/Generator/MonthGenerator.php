@@ -119,7 +119,7 @@ final class MonthGenerator
         $events = [];
         $order = 0;
         // `multi_days` lists the dates that carry one of the shapes of severalRecords(): the days the day reading
-        // (AR-MIN-12) is about, so a test can say how many of them fall on or after its date.
+        // (AR-MIN-19) is about, so a test can say how many of them fall on or after its date.
         $profile = ['behaviours' => [], 'setup' => array_keys($setup), 'shift' => $shiftName, 'zone' => $zone, 'days' => $days, 'multi_days' => []];
         if (! $hasPeer) {
             $profile['setup'][] = 'no_peer';
