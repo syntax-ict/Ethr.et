@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\StatutoryParameter;
 use App\Models\Tenant;
+use App\Services\Attendance\AttendanceEngine;
 use App\Services\Attendance\TimesheetLedger;
 use App\Services\Payroll\StatutoryRules;
 use Carbon\Carbon;
@@ -579,7 +580,7 @@ describe('R3f: for one record the return is the instant the engine reads', funct
         $day = DMIN_WEEKDAY['after'];
         dminSplitDay($tenant, $employee, $sp1, $day, $s, true);
         $record = AttendanceRecord::query()->where('employee_id', $employee->id)->with('shift')->firstOrFail();
-        $engine = app(App\Services\Attendance\AttendanceEngine::class)->lateReturnMinutes($record, 'Africa/Addis_Ababa');
+        $engine = app(AttendanceEngine::class)->lateReturnMinutes($record, 'Africa/Addis_Ababa');
         $arrival = $s['arrivalLate'] ? 30 : 0;
 
         expect(dminCell($tenant, $employee, $day)['late_minutes'] - $arrival)->toBe($s['returnLate'] ? $engine : 0);

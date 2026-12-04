@@ -12,6 +12,7 @@ use App\Models\AttendanceSetting;
 use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\Tenant;
+use App\Services\Attendance\CorrectionDecisionService;
 use Carbon\Carbon;
 use Illuminate\Testing\TestResponse;
 
@@ -184,7 +185,7 @@ describe('finding 7: a double click on one correction approves it once', functio
         ['tenant' => $tenant, 'first' => $first] = dlcDay('2027-01-13');
         $stale = dlcPending($tenant, $first, 100);
         $finance = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
-        $service = app(App\Services\Attendance\CorrectionDecisionService::class);
+        $service = app(CorrectionDecisionService::class);
 
         expect($service->approveChecked($stale->fresh(), $finance))->toBeNull();
         $second = $service->approveChecked($stale, $finance);
