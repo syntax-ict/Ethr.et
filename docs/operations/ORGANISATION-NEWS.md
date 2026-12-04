@@ -180,6 +180,37 @@ product that sent it.
   (`notified_at`), so taking the story down afterwards does not unsend it.
   Unpublish, archive and restore stay one click, because each reverses.
 
+### Acknowledgement and reach
+
+*Added 2026-12-04.* A notice can ask each person to confirm they have read it,
+and HR can see how far it reached. It is a record that this person opened this
+text and said they understood it. It is never called a signature.
+
+- **Ask people to acknowledge** is a switch in the story form. Every person in
+  the audience then sees "I have read and understood this" in the reading pane,
+  and afterwards "You acknowledged this on" with the time in their own calendar.
+  The button needs a connection and is not shown as done until the server has
+  saved it.
+- **Opening is the read receipt.** Opening a published notice records the first
+  time, once. A draft or a scheduled notice is not read by anyone.
+- **Reach.** A manager sees "Read by X of Y · Acknowledged Z" in the pane and a
+  list of Pending, Read and Acknowledged people. Y is the notice's audience
+  today (active people in the organisation, or in the department or branch it
+  names), the same rule that decides who is notified
+  (`Announcement::audienceOf()`). Someone who has since left the audience keeps
+  their record but is not counted, so X can never exceed Y. For a notice that
+  asks for an acknowledgement, Pending is whoever has not acknowledged; for any
+  other, whoever has not opened it.
+- **The evidence is locked.** Once anyone has acknowledged, the title and body
+  cannot be changed (HR takes the notice down and posts a new one; every other
+  field stays editable), and the notice cannot be deleted, because deleting it
+  would erase the acknowledgements. Archive it by setting its expiry.
+- **Only the person themself.** A support session cannot read or acknowledge as
+  someone, and no API key can, whatever its abilities.
+- **Cards.** The app's list and the dashboard card show a "New" mark for an
+  unread notice and "Needs your acknowledgement" while one is outstanding. The
+  public news page shows neither.
+
 ### Cover photos
 
 A story may carry one cover photo, chosen in the story form (Cover photo →

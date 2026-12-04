@@ -6519,6 +6519,18 @@ Survivors came close to the limit in three groups. The slowest survivor in `days
 
 **Not verified.** The other seven groups on the ordinary suite with this change: a hot-line equivalent mutant now runs whole classes, so groups with many of them take longer than the shifts group's 61 minutes, and each job has a limit of 340 minutes. A class name with an underscore does not match the plugin's pattern (`[a-zA-Z0-9]*` before `::`), with or without this change.
 
+### 25da. A notice can be acknowledged, and HR can see who has read it (2026-12-04)
+
+**What changed.** Announcement engagement PR 1 ([plan](../upgradeing-plan/announcement-engagement-plan-2026-12-04.md)). One migration adds `announcements.requires_acknowledgement`, `announcements.allow_reactions` (read by PR 2) and the table `announcement_reads`: one row per person per notice, unique on `(announcement_id, user_id)`, every index named. `POST /announcements/{a}/read` and `/acknowledge` write the caller's own row, idempotently; `GET /announcements/{a}/readers` lists the audience by state for `announcement.manage`. `AnnouncementResource` gains the notice's two switches, the reader's own `my_read_at` and `my_acknowledged_at` (from subqueries on the list query, one query for any number of rows) and, for a manager on the single read only, `reach: {audience, read, acknowledged}`.
+
+**The bypass inventory moved from 206 to 205 sites, still across 80 files.** The audience rule moved out of `NotifyAnnouncementAudienceJob::resolveAudience()` into `Announcement::audienceOf()`, which runs under the tenant scope and states `tenant_id`. The job still looks its notice up with its stated `tenant_id` and sets the tenant before calling it, so the job lost its users bypass (2 to 1 in `tenant-scope-bypasses.php`). The same method is the "Y" in "read by X of Y", so who is told and who is counted cannot disagree. `AnnouncementAcknowledgementTest` pins that the job notifies exactly `audienceOf()`.
+
+**The evidence is locked.** Once anyone has acknowledged, `update` refuses a change to the title or body with a 422 (every other field stays editable) and `destroy` refuses with a 422, because the foreign key would cascade the acknowledgements away; archiving, by setting the expiry, keeps them. `acknowledged_at` is set once by a conditional update and never moves.
+
+**Person-only.** Read and acknowledge are in `BlockImpersonatedActions::BLOCKED_ACTIONS` (a support session would forge the record) and `ApiKeyAbilities::PERSON_ONLY_ROUTES` refuses every API key the paths `announcements/{id}/(read|acknowledge|reaction)`; without it a key with `write` acts as its creator. Both routes are pinned in `routes-without-authorization.php` (no Gate call: allowed because the caller can read the notice, re-run through `isReadableBy`, and every other case is `show()`'s own 404).
+
+**Not verified.** Not seen on production; the owner has not read the Amharic or Afaan Oromoo strings. The E2E journey in `e2e/announcements.spec.ts` was written, not run.
+
 ### 25dc. The leave-type screen no longer shows only the Labour seniority text to civil organisations (2026-12-04)
 
 **What was wrong.** The corrections of §25cu (the number 1353/2025, the setup note, the law register, the leave register, the three `employment.framework` rows) left one string that every organisation sees on the leave-type screen: the help under the seniority fields said only that Labour Proclamation 1156/2019 adds a day for every two years, which is wrong for a federal civil servant (Proclamation 1353/2025: 20 working days, one more for each additional year, thirty in all).

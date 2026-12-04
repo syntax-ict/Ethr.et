@@ -10,6 +10,7 @@ use App\Services\CurrentTenant;
 use App\Support\Story;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 
 /** @mixin Announcement */
 class AnnouncementResource extends JsonResource
@@ -32,6 +33,12 @@ class AnnouncementResource extends JsonResource
             $authorName = '';
         }
 
+        // The reader's own times come from the list query's subqueries, or from
+        // loadMyReads() on a single read; `reach` is set for managers on a
+        // single read only.
+        $reach = $this->resource->getAttribute('reach');
+        $viewer = $request->user();
+
         return [
             ...Story::summary($this->resource, (string) app(CurrentTenant::class)->publicId()),
             'title' => $this->title,
@@ -41,6 +48,16 @@ class AnnouncementResource extends JsonResource
             'status' => $this->status(),
             'expires_at' => $this->expires_at,
             'show_on_landing' => (bool) $this->show_on_landing,
+            'addressed_to_me' => (bool) ($viewer instanceof User && $this->resource->addresses($viewer)),
+            'requires_acknowledgement' => (bool) $this->requires_acknowledgement,
+            'allow_reactions' => (bool) $this->allow_reactions,
+            'my_read_at' => Carbon::make($this->resource->getAttribute('my_read_at')),
+            'my_acknowledged_at' => Carbon::make($this->resource->getAttribute('my_acknowledged_at')),
+            'reach' => $this->when(is_array($reach), fn (): array => [
+                'audience' => (int) ($reach['audience'] ?? 0),
+                'read' => (int) ($reach['read'] ?? 0),
+                'acknowledged' => (int) ($reach['acknowledged'] ?? 0),
+            ]),
             'attachments' => $this->resource->attachmentsPresented(),
             'author' => $authorName === '' ? null : ['name' => $authorName],
             'created_at' => $this->created_at,

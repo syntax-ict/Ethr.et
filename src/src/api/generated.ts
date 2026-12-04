@@ -5228,6 +5228,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/announcements/{announcement}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The person opened the notice. Idempotent: the first time is kept, so
+         *     opening it again changes nothing. The same 404 as `show()` for a notice
+         *     the caller cannot read, whatever the reason
+         */
+        post: operations["announcement.read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements/{announcement}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The person acknowledges a notice that asks for it. Set once and never
+         *     moved: a second press answers 200 with the first time. Not a signature,
+         *     and never called one; it is a record that this person opened this text
+         *     and said they understood it
+         */
+        post: operations["announcement.acknowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements/{announcement}/readers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who has read and who has acknowledged, for whoever manages announcements */
+        get: operations["announcement.readers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/announcements/{announcement}/cover": {
         parameters: {
             query?: never;
@@ -9883,6 +9943,16 @@ export interface components {
          * @enum {string}
          */
         AnnouncementPriority: "low" | "normal" | "high" | "urgent";
+        /** AnnouncementReaderResource */
+        AnnouncementReaderResource: {
+            public_id: string;
+            name: string | null;
+            department: string | null;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            acknowledged_at: string | null;
+        };
         /** AnnouncementResource */
         AnnouncementResource: {
             public_id: string;
@@ -9905,6 +9975,18 @@ export interface components {
             /** Format: date-time */
             expires_at: string | null;
             show_on_landing: boolean;
+            addressed_to_me: boolean;
+            requires_acknowledgement: boolean;
+            allow_reactions: boolean;
+            /** Format: date-time */
+            my_read_at: string | null;
+            /** Format: date-time */
+            my_acknowledged_at: string | null;
+            reach?: {
+                audience: number;
+                read: number;
+                acknowledged: number;
+            };
             attachments: {
                 id: string;
                 name: string;
@@ -13029,6 +13111,7 @@ export interface components {
             expires_at?: string | null;
             show_on_landing?: boolean;
             featured?: boolean;
+            requires_acknowledgement?: boolean;
         };
         /** StoreApiKeyRequest */
         StoreApiKeyRequest: {
@@ -13868,6 +13951,7 @@ export interface components {
             expires_at?: string | null;
             show_on_landing?: boolean;
             featured?: boolean;
+            requires_acknowledgement?: boolean;
         };
         /**
          * UpdateApprovalWorkflowRequest
@@ -29501,6 +29585,97 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "announcement.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The announcement public id */
+                announcement: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        read_at: string;
+                        /** Format: date-time */
+                        acknowledged_at: string | null;
+                    } | {
+                        read_at: null;
+                        acknowledged_at: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "announcement.acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The announcement public id */
+                announcement: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        read_at: string;
+                        /** Format: date-time */
+                        acknowledged_at: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "announcement.readers": {
+        parameters: {
+            query?: {
+                state?: "pending" | "read" | "acknowledged" | null;
+                per_page?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description The announcement public id */
+                announcement: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AnnouncementReaderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementReaderResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "announcementCover.store": {

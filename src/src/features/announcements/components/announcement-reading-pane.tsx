@@ -9,7 +9,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { toast } from "sonner";
 import { ArticleView } from "@/features/news/components/article-view";
-import { downloadAnnouncementFile, useAnnouncement } from "../api";
+import {
+  downloadAnnouncementFile,
+  useAnnouncement,
+  useMarkAnnouncementRead,
+} from "../api";
+import { AcknowledgePanel } from "./acknowledge-panel";
+import { ReachPanel } from "./reach-panel";
+import { useOfflineStatus } from "@/lib/hooks/useOfflineStatus";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 
@@ -41,6 +48,16 @@ export function AnnouncementReadingPane({
   const query = useAnnouncement(publicId);
   const { can } = usePermissions();
   const manager = can.manageAnnouncements;
+  const { isOnline } = useOfflineStatus();
+
+  // Opening a published notice is the read receipt. A draft or a scheduled
+  // one, which only a manager can open, is not "read" by anyone.
+  useMarkAnnouncementRead(
+    publicId,
+    isOnline &&
+      query.data?.status === "published" &&
+      query.data.addressed_to_me,
+  );
 
   // Only a 404 means the story is not the reader's to see. A network failure
   // or a 500 must not be reported as a notice that was taken down: the reader
@@ -126,6 +143,7 @@ export function AnnouncementReadingPane({
                   )
                 }
               />
+              <AcknowledgePanel announcement={announcement} />
               {announcement.author?.name && (
                 <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
                   {t("announcements.posted_by", "Posted by :name", {
@@ -133,6 +151,10 @@ export function AnnouncementReadingPane({
                   })}
                 </p>
               )}
+              <ReachPanel
+                key={announcement.public_id}
+                announcement={announcement}
+              />
             </>
           )}
         </QueryBoundary>

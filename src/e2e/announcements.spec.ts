@@ -256,3 +256,71 @@ test.describe("Announcements: reading a story", () => {
     });
   });
 });
+
+/**
+ * Acknowledgement and reach (announcement engagement PR 1). One person opens a
+ * notice that asks for an acknowledgement, presses the button, and the API
+ * reads back what was saved: their own acknowledgement time, and a reach of one
+ * reader that the manager's line repeats.
+ *
+ * An acknowledged notice cannot be deleted, because deleting it would erase
+ * the acknowledgements, so the journey archives it (an expiry in the past)
+ * instead of calling DELETE.
+ */
+test.describe("Announcements: acknowledgement", () => {
+  test.use({ storageState: "e2e/.auth/hr.json" });
+
+  const TITLE_ACK = `QA acknowledgement ${Date.now()}`;
+  let publicId = "";
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/dashboard");
+    const created = await api(page, "POST", "/announcements", {
+      title: TITLE_ACK,
+      body: "Please read the new leave rules.",
+      requires_acknowledgement: true,
+      publish_now: true,
+    });
+    expect(created.status).toBe(201);
+    publicId = (created.data.data ?? created.data).public_id;
+  });
+
+  test.afterEach(async ({ page }) => {
+    if (publicId) {
+      await api(page, "PUT", `/announcements/${publicId}`, {
+        expires_at: new Date(Date.now() - 60_000).toISOString(),
+      });
+    }
+    publicId = "";
+  });
+
+  test("opens, acknowledges, and the API and the manager's line read it back", async ({
+    page,
+  }) => {
+    await page.goto(`/announcements?read=${publicId}`);
+    const pane = page.getByRole("dialog");
+    await expect(
+      pane.getByRole("button", { name: "I have read and understood this" }),
+    ).toBeVisible({ timeout: 15000 });
+
+    await pane
+      .getByRole("button", { name: "I have read and understood this" })
+      .click();
+    await expect(pane.getByText(/You acknowledged this on/)).toBeVisible({
+      timeout: 15000,
+    });
+
+    // What the server holds, not what the screen says.
+    const read = await api(page, "GET", `/announcements/${publicId}`);
+    const body = read.data.data ?? read.data;
+    expect(body.my_acknowledged_at).not.toBeNull();
+    expect(body.my_read_at).not.toBeNull();
+    expect(body.reach.acknowledged).toBe(1);
+    expect(body.reach.read).toBe(1);
+
+    // HR manages announcements, so the same pane carries the reach line.
+    await expect(
+      pane.getByText(/Read by 1 of \d+ · Acknowledged 1/),
+    ).toBeVisible({ timeout: 15000 });
+  });
+});

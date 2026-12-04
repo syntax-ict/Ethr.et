@@ -54,7 +54,17 @@ export function NewsCoverPicture({
  * The date, category and flags above a story's title, shared by every place
  * a story is listed.
  */
-export function NewsMeta({ item }: { item: NewsMetaItem }) {
+export function NewsMeta({
+  item,
+  unread = false,
+  needsAcknowledgement = false,
+}: {
+  item: NewsMetaItem;
+  /** The signed-in reader has not opened the story. Never set on public pages. */
+  unread?: boolean;
+  /** The story asks the signed-in reader to acknowledge it, and they have not. */
+  needsAcknowledgement?: boolean;
+}) {
   const { t, locale } = useT();
 
   return (
@@ -67,6 +77,19 @@ export function NewsMeta({ item }: { item: NewsMetaItem }) {
       {item.category && (
         <span className="rounded-full bg-primary-soft px-2 py-0.5 text-caption font-medium text-primary-on-soft">
           {t(`news.category_${item.category}`, item.category)}
+        </span>
+      )}
+      {unread && (
+        <span className="rounded-full bg-primary px-2 py-0.5 text-caption font-semibold text-primary-foreground">
+          {t("announcements.unread", "New")}
+        </span>
+      )}
+      {needsAcknowledgement && (
+        <span className="rounded-full bg-warning-soft px-2 py-0.5 text-caption font-semibold text-warning-on-soft">
+          {t(
+            "announcements.needs_acknowledgement",
+            "Needs your acknowledgement",
+          )}
         </span>
       )}
       {item.featured && (
@@ -155,6 +178,8 @@ export function NewsCard({
   footer,
   actions,
   className,
+  unread,
+  needsAcknowledgement,
 }: {
   item: NewsSummary;
   href?: string | null;
@@ -171,6 +196,9 @@ export function NewsCard({
   footer?: ReactNode;
   actions?: ReactNode;
   className?: string;
+  /** The signed-in list and the dashboard card only; never public news. */
+  unread?: boolean;
+  needsAcknowledgement?: boolean;
 }) {
   const { t } = useT();
   const look = DENSITY[density];
@@ -200,7 +228,11 @@ export function NewsCard({
 
   const words = (
     <div className={cn("min-w-0", row && "flex-1")}>
-      <NewsMeta item={item} />
+      <NewsMeta
+        item={item}
+        unread={unread}
+        needsAcknowledgement={needsAcknowledgement}
+      />
       {row ? (
         <div className="mt-1 flex flex-wrap items-center gap-2">
           {heading}

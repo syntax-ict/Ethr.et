@@ -346,7 +346,7 @@ return [
     'Jobs/DispatchWebhookJob.php' => 4,
     'Jobs/GenerateMonthlyInvoicesJob.php' => 2,
     'Jobs/HandleOverdueInvoicesJob.php' => 6,
-    'Jobs/NotifyAnnouncementAudienceJob.php' => 2,
+    'Jobs/NotifyAnnouncementAudienceJob.php' => 1,
     'Jobs/NotifyExpiringTrialsJob.php' => 1,
     'Jobs/ProcessPayrollJob.php' => 2,
     'Jobs/RunDashboardDigestsJob.php' => 1,
