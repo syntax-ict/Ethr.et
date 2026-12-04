@@ -93,6 +93,7 @@ final class DayMinutes
         }
         $closed = [];
         $points = [];
+        $openPresence = [];
         $spanOf = [];
         foreach ($sorted as $record) {
             $spans = $this->spans($record, $gapStart, $gapEnd, $clipAt);
@@ -101,13 +102,14 @@ final class DayMinutes
             if ($spans['point'] !== null) {
                 $points[] = [$spans['point'], $spans['point']];
             }
+            array_push($openPresence, ...$spans['open']);
         }
 
         $union = self::union($closed);
         $blocks = self::union([...$closed, ...$points]);
         $holes = self::holes($blocks);
         // At work: the closed spans, and an open session from its check-in on.
-        $presence = self::union([...$closed, ...array_map(static fn (array $p): array => [$p[0], PHP_INT_MAX], $points)]);
+        $presence = self::union([...$closed, ...$openPresence]);
         // R4b: from an open check-in to the next record's check-in is neither worked nor missed;
         // on a plain shift it still counts toward the break, as a gap between sessions.
         $stretches = [];
@@ -161,28 +163,36 @@ final class DayMinutes
      * split shift is given, without the recorded absences that touch it (R3c, AR-SPLIT-02). On any other shift
      * an absence stays coverage (AR-MIN-04, AR-BREAK-01).
      *
-     * @return array{pieces: list<array{0: int, 1: int}>, point: int|null}
+     * An open record also gives the presence used to read the return: from its check-in to the end of time, less the
+     * absences that touch the gap on a split shift (R3i). It is not coverage: the open record still covers nothing.
+     *
+     * @return array{pieces: list<array{0: int, 1: int}>, point: int|null, open: list<array{0: int, 1: int}>}
      */
     private function spans(AttendanceRecord $record, ?int $gapStart, ?int $gapEnd, ?int $clipAt): array
     {
         if ($record->check_in === null) {
-            return ['pieces' => [], 'point' => null];
+            return ['pieces' => [], 'point' => null, 'open' => []];
         }
         $in = $record->check_in->getTimestamp();
         if ($record->check_out === null) {
-            return ['pieces' => [], 'point' => $in];
+            $open = [[$in, PHP_INT_MAX]];
+            if ($gapStart !== null && $gapEnd !== null) {
+                $open = self::subtract($open, self::union(AttendanceRecord::absencesIn((array) ($record->metadata ?? []), $gapStart, $gapEnd)));
+            }
+
+            return ['pieces' => [], 'point' => $in, 'open' => $open];
         }
         $out = $record->check_out->getTimestamp();
         $from = $clipAt === null ? $in : max($in, $clipAt);
         if ($out <= $from) {
-            return ['pieces' => [], 'point' => null];
+            return ['pieces' => [], 'point' => null, 'open' => []];
         }
 
         $pieces = $gapStart === null || $gapEnd === null
             ? [[$from, $out]]
             : self::subtract([[$from, $out]], self::union(AttendanceRecord::absencesIn((array) ($record->metadata ?? []), $gapStart, $gapEnd)));
 
-        return ['pieces' => $pieces, 'point' => null];
+        return ['pieces' => $pieces, 'point' => null, 'open' => []];
     }
 
     /**
@@ -199,7 +209,7 @@ final class DayMinutes
         $workDate = $record->workDate($zone);
         [[, $gapOut], [$gapIn]] = $shift->segmentsOn($workDate, $zone);
         $spans = $this->spans($record, $gapOut->getTimestamp(), $gapIn->getTimestamp(), null);
-        $presence = self::union([...$spans['pieces'], ...($spans['point'] === null ? [] : [[$spans['point'], PHP_INT_MAX]])]);
+        $presence = self::union([...$spans['pieces'], ...$spans['open']]);
 
         return $this->arrival(collect([$record]), $shift, $workDate, $zone)
             + $this->aroundGap($shift, $workDate, $zone, $record->check_in->getTimestamp(), $presence)['late'];

@@ -197,3 +197,17 @@ describe('finding 7: a double click on one correction approves it once', functio
             ->and($approvals)->toBe(1);
     });
 });
+
+describe('the third review: the approval writes into fresh metadata', function () {
+    it('keeps a key written on the record after the correction was loaded and adds pay_deduct_minutes', function () {
+        ['tenant' => $tenant, 'first' => $first] = dlcDay('2027-01-13');
+        $correction = dlcPending($tenant, $first, 100)->load('attendanceRecord');
+        $finance = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
+        AttendanceRecord::query()->whereKey($first->id)->update(['metadata' => json_encode(['written_meanwhile' => 'yes'])]);
+
+        expect(app(App\Services\Attendance\CorrectionDecisionService::class)->approveChecked($correction, $finance))->toBeNull();
+
+        $metadata = $first->fresh()->metadata;
+        expect($metadata['pay_deduct_minutes'])->toBe(100)->and($metadata['written_meanwhile'])->toBe('yes');
+    });
+});

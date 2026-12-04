@@ -586,3 +586,46 @@ describe('R3f: for one record the return is the instant the engine reads', funct
         expect(dminCell($tenant, $employee, $day)['late_minutes'] - $arrival)->toBe($s['returnLate'] ? $engine : 0);
     })->with(array_keys(dminSplitShapes()));
 });
+
+describe('the third review (R3i an open rejoined record, R4c the open check-in stretch; ruled 2026-12-04)', function () {
+    /** @return array{0: array<string, mixed>, 1: bool} the day's cell and whether the day is settled */
+    function dminCellAndSettled(Tenant $tenant, Employee $employee, string $day): array
+    {
+        $records = AttendanceRecord::query()->where('employee_id', $employee->id)->with('shift')->get();
+        $settled = app(App\Services\Attendance\DayMinutes::class)->read($records, 'Africa/Addis_Ababa', false)['settled'];
+
+        return [dminCell($tenant, $employee, $day), $settled];
+    }
+
+    it('R3i: an open record back from the gap at 14:30 reads late 30, missed 30, worked 0, then 450 when it closes, with no jump in late or missed', function () {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp1 = dminSplit($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        $record = dminRecord($tenant, $employee, $sp1, $day, '08:00', null, AttendanceStatus::LATE);
+        $record->update(['metadata' => ['breaks' => [
+            ['type' => 'out', 'at' => dminAt($day, '12:00')->toIso8601String()],
+            ['type' => 'in', 'at' => dminAt($day, '14:30')->toIso8601String()],
+        ]]]);
+
+        [$cell, $settled] = dminCellAndSettled($tenant, $employee, $day);
+        expect($cell['worked_minutes'])->toBe(0)->and($cell['late_minutes'])->toBe(30)->and($cell['early_minutes'])->toBe(0)
+            ->and($cell['missed_minutes'])->toBe(30)->and($settled)->toBeFalse();
+
+        $record->update(['check_out' => dminAt($day, '18:00')]);
+        [$cell, $settled] = dminCellAndSettled($tenant, $employee, $day);
+        expect($cell['worked_minutes'])->toBe(450)->and($cell['late_minutes'])->toBe(30)->and($cell['missed_minutes'])->toBe(30)->and($settled)->toBeTrue();
+    });
+
+    it('R4c: an open check-in at 08:00 followed by 14:30 to 18:00 reads worked 180, late 0, early 0, missed 0, not settled', function () {
+        ['tenant' => $tenant, 'employee' => $employee] = dminWorld();
+        $sp6 = dminSplitWithBreak($tenant);
+        $day = DMIN_WEEKDAY['after'];
+        dminRecord($tenant, $employee, $sp6, $day, '08:00', null);
+        dminRecord($tenant, $employee, $sp6, $day, '14:30', '18:00', AttendanceStatus::LATE, AttendanceSource::MANUAL);
+
+        [$cell, $settled] = dminCellAndSettled($tenant, $employee, $day);
+
+        expect($cell['worked_minutes'])->toBe(180)->and($cell['late_minutes'])->toBe(0)->and($cell['early_minutes'])->toBe(0)
+            ->and($cell['missed_minutes'])->toBe(0)->and($settled)->toBeFalse();
+    });
+});
