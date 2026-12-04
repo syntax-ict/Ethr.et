@@ -10,6 +10,7 @@ use App\Models\Shift;
 use App\Models\StatutoryParameter;
 use App\Models\Tenant;
 use App\Services\Attendance\AttendanceEngine;
+use App\Services\Attendance\DayMinutes;
 use App\Services\Attendance\TimesheetLedger;
 use App\Services\Payroll\StatutoryRules;
 use Carbon\Carbon;
@@ -592,7 +593,7 @@ describe('the third review (R3i an open rejoined record, R4c the open check-in s
     function dminCellAndSettled(Tenant $tenant, Employee $employee, string $day): array
     {
         $records = AttendanceRecord::query()->where('employee_id', $employee->id)->with('shift')->get();
-        $settled = app(App\Services\Attendance\DayMinutes::class)->read($records, 'Africa/Addis_Ababa', false)['settled'];
+        $settled = app(DayMinutes::class)->read($records, 'Africa/Addis_Ababa', false)['settled'];
 
         return [dminCell($tenant, $employee, $day), $settled];
     }

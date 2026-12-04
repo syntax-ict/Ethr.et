@@ -205,7 +205,7 @@ describe('the third review: the approval writes into fresh metadata', function (
         $finance = actingAsUser(['role' => UserRole::FINANCE_ADMIN], $tenant);
         AttendanceRecord::query()->whereKey($first->id)->update(['metadata' => json_encode(['written_meanwhile' => 'yes'])]);
 
-        expect(app(App\Services\Attendance\CorrectionDecisionService::class)->approveChecked($correction, $finance))->toBeNull();
+        expect(app(CorrectionDecisionService::class)->approveChecked($correction, $finance))->toBeNull();
 
         $metadata = $first->fresh()->metadata;
         expect($metadata['pay_deduct_minutes'])->toBe(100)->and($metadata['written_meanwhile'])->toBe('yes');
