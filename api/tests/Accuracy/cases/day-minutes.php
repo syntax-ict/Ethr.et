@@ -100,10 +100,31 @@ declare(strict_types=1);
  *   seconds (08:30:40, 17:30:50), and this format cuts every punch to the minute where it enters
  *   (AR-CLOCK-06), for the engine and the oracle alike, so the same punches give 90 and 270. It needs a
  *   feature test that stores the seconds.
- * GC-DAYMIN-011, SP4 (SP1 with a 30 minute break), entries 08:00 to 12:00 and 14:00 to 18:00 (R3d).
+ * GC-DAYMIN-011, SP6 (SP1 with a 30 minute break), entries 08:00 to 12:00 and 14:00 to 18:00 (R3d).
  *   pre   rec1 240 - 30 = 210 (early 240), rec2 240 - 30 = 210, late 0.
  *   post  covered 480, the gap is the scheduled one so nothing counts toward the break: 480 - 30 = 450.
  *         Late 0, early 0, missed 0 + 0 + max(0, 0 - 30) = 0. Shares 240 - 30 = 210 and 240.
+ * Fourth leg, from the second independent review (rulings R3b for one record, R3e; 2026-12-04):
+ * GC-DAYMIN-015, SP6 (SP1 with a 30 minute break), entries 08:00 to 12:00 and 14:30 to 18:00 (R3e).
+ *   pre   rec1 240 - 30 = 210 (early 240); rec2 in 14:30 against 14:00 + 10: late 30, worked 210 - 30 = 180.
+ *   post  covered 240 + 210 = 450. The stretch 14:00 to 14:30 is the late return: it is never credited to the
+ *         break, so the break is taken in full: 450 - 30 = 420 (not 450). Late 30, early 0, missed 30 + 0 + 0 = 30.
+ *         Shares, the break taken from the earliest record first: 240 - 30 = 210 and 210.
+ * GC-DAYMIN-016, SP6, one live record in 08:00, out 12:00, in 14:30, out 18:00 (rejoined, as GC-DAYMIN-009).
+ *   pre   600 minus the absence 12:00 to 14:30 (150, it touches the gap) = 450, minus the break 30 = 420;
+ *         late 30 (AR-SPLIT-04), early 0.
+ *   post  a day of one record reads as two records do (R3b, R3e): worked 420, late 30, early 0, missed 30,
+ *         share 420.
+ * GC-DAYMIN-017, SP6, entries 08:00 to 12:00 and 14:08 to 18:00 (R3e, within grace).
+ *   pre   rec1 240 - 30 = 210 (early 240); rec2 in 14:08 within 14:00 + 10: late 0, worked 232 - 30 = 202.
+ *   post  covered 240 + 232 = 472; the stretch 14:00 to 14:08 is the return, not credited to the break:
+ *         472 - 30 = 442. Late 0, early 0, missed 0. Shares 240 - 30 = 210 and 232.
+ * GC-DAYMIN-018, SP1, one live record in 08:30, out 12:00, in 14:08, out 18:00 (R3b for one record).
+ *   pre   the record runs 08:30 to 18:00 = 570 less the absence 12:00 to 14:08 (128) = 442. Late: 30 for the
+ *         arrival (past grace) plus 8 for the return, which has no grace once the arrival is late
+ *         (AR-SPLIT-04 as implemented) = 38. Early 0.
+ *   post  the return 14:08 is within 14:00 + 10, so it is not late. Late 30 (the arrival), early 0, missed 30,
+ *         worked 442, share 442.
  * GC-DAYMIN-012, S1, in 08:30 left open, then an entry 13:00 to 17:30 (R4b).
  *   pre   rec1 open: late 0, early 0, worked 0; rec2: late 270, worked 270 - 60 = 210.
  *   post  covered 270; the stretch 08:30 to 13:00 (270) is a gap for the break: nothing taken, worked 270.
@@ -244,7 +265,7 @@ return [
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 30, 'early' => 0, 'worked' => 450], ['late' => 270, 'early' => 0, 'worked' => 90]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 540, 'late_day' => 30, 'early_day' => 0, 'missed_day' => 30]]]),
 
-    ...$pair('GC-DAYMIN-011', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP4',
+    ...$pair('GC-DAYMIN-011', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP6',
         [$manual('08:00', '12:00'), $manual('14:00', '18:00')],
         ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 210], ['late' => 0, 'early' => 0, 'worked' => 210]]]]],
         ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 450, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 210], ['share' => 240]]]]]),
@@ -258,6 +279,26 @@ return [
         [$in('08:25'), $out('12:00'), $in('15:00'), $out('17:30')],
         ['live' => 1, 'conflicts' => 0, 'days' => [$d => ['live' => 1, 'late' => 0, 'early' => 0, 'worked' => 485]]],
         ['live' => 1, 'conflicts' => 0, 'days' => [$e => ['live' => 1, 'worked_day' => 485, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 485]]]]]),
+
+    ...$pair('GC-DAYMIN-015', ['AR-SPLIT-14', 'AR-SPLIT-03', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP6',
+        [$manual('08:00', '12:00'), $manual('14:30', '18:00')],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 210], ['late' => 30, 'early' => 0, 'worked' => 180]]]]],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 420, 'late_day' => 30, 'early_day' => 0, 'missed_day' => 30, 'records' => [['share' => 210], ['share' => 210]]]]]),
+
+    ...$pair('GC-DAYMIN-016', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-SPLIT-04', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18'], 'SP6',
+        [$in('08:00'), $out('12:00'), $in('14:30'), $out('18:00')],
+        ['live' => 1, 'conflicts' => 0, 'days' => [$d => ['live' => 1, 'late' => 30, 'early' => 0, 'worked' => 420]]],
+        ['live' => 1, 'conflicts' => 0, 'days' => [$e => ['live' => 1, 'worked_day' => 420, 'late_day' => 30, 'early_day' => 0, 'missed_day' => 30, 'records' => [['share' => 420]]]]]),
+
+    ...$pair('GC-DAYMIN-017', ['AR-SPLIT-14', 'AR-SPLIT-04', 'AR-SPLIT-03', 'AR-MIN-08', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'SP6',
+        [$manual('08:00', '12:00'), $manual('14:08', '18:00')],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$d => ['live' => 2, 'records' => [['late' => 0, 'early' => 240, 'worked' => 210], ['late' => 0, 'early' => 0, 'worked' => 202]]]]],
+        ['live' => 2, 'conflicts' => 1, 'days' => [$e => ['live' => 2, 'worked_day' => 442, 'late_day' => 0, 'early_day' => 0, 'missed_day' => 0, 'records' => [['share' => 210], ['share' => 232]]]]]),
+
+    ...$pair('GC-DAYMIN-018', ['AR-SPLIT-14', 'AR-SPLIT-02', 'AR-SPLIT-04', 'AR-MIN-16', 'AR-MIN-19', 'AR-MIN-18'], 'SP1',
+        [$in('08:30'), $out('12:00'), $in('14:08'), $out('18:00')],
+        ['live' => 1, 'conflicts' => 0, 'days' => [$d => ['live' => 1, 'late' => 38, 'early' => 0, 'worked' => 442]]],
+        ['live' => 1, 'conflicts' => 0, 'days' => [$e => ['live' => 1, 'worked_day' => 442, 'late_day' => 30, 'early_day' => 0, 'missed_day' => 30, 'records' => [['share' => 442]]]]]),
 
     // The boundary: the GC-DAYMIN-001 punches the day before the date and on it.
     ...$pair('GC-DAYMIN-013', ['AR-MIN-19', 'AR-MIN-18', 'AR-MIN-08', 'AR-MIN-13', 'AR-MIN-16', 'AR-BREAK-02', 'AR-MIN-04'], 'S1',
