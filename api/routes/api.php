@@ -941,6 +941,10 @@ Route::middleware(['auth:sanctum', RejectInactiveUser::class, EnforceSessionIdle
     // Announcements
     Route::get('/announcements', [AnnouncementController::class, 'index']);
     Route::get('/announcements/{announcement}', [AnnouncementController::class, 'show']);
+    Route::post('/announcements/{announcement}/read', [AnnouncementController::class, 'read']);
+    Route::post('/announcements/{announcement}/acknowledge', [AnnouncementController::class, 'acknowledge']);
+    Route::put('/announcements/{announcement}/reaction', [AnnouncementController::class, 'react']);
+    Route::get('/announcements/{announcement}/readers', [AnnouncementController::class, 'readers']);
     Route::post('/announcements', [AnnouncementController::class, 'store']);
     Route::put('/announcements/{announcement}', [AnnouncementController::class, 'update']);
     Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy']);

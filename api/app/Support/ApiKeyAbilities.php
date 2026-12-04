@@ -65,6 +65,18 @@ final class ApiKeyAbilities
         ['#^devices/[^/]+/regenerate-token$#', false],
     ];
 
+    /**
+     * Routes that record what a person themselves did, refused to every key:
+     * a key acts as its creator, and a creator's key must not open or
+     * acknowledge a notice for them, or react to it. The patterns are over the
+     * path after /api/v1/.
+     *
+     * @var list<string>
+     */
+    private const PERSON_ONLY_ROUTES = [
+        '#^announcements/[^/]+/(read|acknowledge|reaction)$#',
+    ];
+
     /** @var list<string> */
     private const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
@@ -109,6 +121,12 @@ final class ApiKeyAbilities
         $path = (string) preg_replace('#^api/v1/#', '', trim($request->path(), '/'));
         foreach (self::CREDENTIAL_ROUTES as [$pattern, $writesOnly]) {
             if (preg_match($pattern, $path) === 1 && (! $writesOnly || ! self::isRead($request))) {
+                return true;
+            }
+        }
+
+        foreach (self::PERSON_ONLY_ROUTES as $pattern) {
+            if (preg_match($pattern, $path) === 1) {
                 return true;
             }
         }

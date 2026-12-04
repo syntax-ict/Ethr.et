@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Exceptions\ImpersonationRestricted;
+use App\Http\Controllers\Api\V1\Announcement\AnnouncementController;
 use App\Http\Controllers\Api\V1\ApiKey\ApiKeyController;
 use App\Http\Controllers\Api\V1\Auth\MfaSetupController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
@@ -52,6 +53,12 @@ class BlockImpersonatedActions
         PayrollController::class.'@downloadBankExport',
         BankDetailController::class.'@store',
         BankDetailController::class.'@update',
+        // That a person opened a notice, acknowledged it, or reacted to it is
+        // their own act. An operator doing it as them would forge the record
+        // the feature exists to keep.
+        AnnouncementController::class.'@read',
+        AnnouncementController::class.'@acknowledge',
+        AnnouncementController::class.'@react',
     ];
 
     /** The columns of a staged person that name a bank account. */

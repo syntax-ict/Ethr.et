@@ -34,7 +34,10 @@ class AnnouncementNotification extends Notification
             'announcement_id' => $this->announcement->public_id,
             'title' => $this->announcement->title,
             'priority' => $this->announcement->priority,
-            'message' => $this->announcement->title,
+            'message' => $this->announcement->requires_acknowledgement
+                ? __('announcements.needs_acknowledgement', ['title' => $this->announcement->title])
+                : $this->announcement->title,
+            'requires_acknowledgement' => (bool) $this->announcement->requires_acknowledgement,
             'url' => '/announcements?read='.$this->announcement->public_id,
         ];
     }
