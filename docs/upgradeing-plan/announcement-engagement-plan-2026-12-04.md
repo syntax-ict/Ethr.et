@@ -3,7 +3,7 @@
 **Plan, 2026-12-04.** Minimum scope, decided. Checked against remote `main` at `b5a1d3e00e`.
 Reference organisation: Raya Kobo Woreda (`/announcements`), a pitch contact, not a customer.
 
-This builds PR 4 of [`docs/audit/ETHR communication upgrade plan.md`](../audit/ETHR%20communication%20upgrade%20plan.md), which was specified but never built. It adds reactions, and two rules the code check below turned up.
+This builds PR 4 of `docs/audit/ETHR communication upgrade plan.md`, which was specified but never built. It adds reactions, and two rules the code check below turned up.
 
 ## 1. Decision
 
