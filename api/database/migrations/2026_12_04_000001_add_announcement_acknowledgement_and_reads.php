@@ -35,7 +35,7 @@ return new class extends Migration
                 $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
                 $table->foreignId('announcement_id')->constrained()->cascadeOnDelete();
                 $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-                $table->timestamp('read_at');
+                $table->timestamp('read_at')->useCurrent();
                 $table->timestamp('acknowledged_at')->nullable();
                 $table->string('reaction', 20)->nullable();
                 $table->timestamps();

@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
@@ -36,21 +36,17 @@ export function AcknowledgePanel({
 
   if (announcement.my_acknowledged_at) {
     return (
-      <p
-        role="status"
-        className="mt-6 flex items-center gap-2 rounded-lg border border-border bg-success-soft p-3 text-sm text-success-on-soft"
-      >
-        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <Alert variant="success" className="mt-6">
         {t("announcements.acknowledged_on", "You acknowledged this on :when", {
           when: formatDateTime(announcement.my_acknowledged_at),
         })}
-      </p>
+      </Alert>
     );
   }
 
   return (
-    <div className="mt-6 rounded-lg border border-border bg-muted/40 p-4">
-      <p className="text-sm text-foreground">
+    <Alert variant="info" icon={false} className="mt-6">
+      <p className="text-sm">
         {t(
           "announcements.needs_acknowledgement_note",
           "This notice asks you to confirm that you have read it.",
@@ -78,13 +74,13 @@ export function AcknowledgePanel({
         {t("announcements.acknowledge", "I have read and understood this")}
       </Button>
       {isOffline && (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-xs">
           {t(
             "announcements.acknowledge_offline",
             "You need a connection to acknowledge. Try again when you are back online.",
           )}
         </p>
       )}
-    </div>
+    </Alert>
   );
 }

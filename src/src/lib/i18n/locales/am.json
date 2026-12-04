@@ -8808,5 +8808,5 @@
   "announcements.readers_acknowledged_at": "ያረጋገጠበት",
   "announcements.readers_empty": "እዚህ ማንም የለም",
   "announcements.ask_to_acknowledge": "ሰዎች እንዲያረጋግጡ ይጠይቁ",
-  "announcements.ask_to_acknowledge_hint": "እያንዳንዱ ሰው እንዳነበበው እንዲያረጋግጥ ይጠየቃል፣ ማን እንዳረጋገጠም ማየት ይችላሉ። አንድ ሰው ካረጋገጠ በኋላ ጽሑፉ መቀየር አይችልም።"
+  "announcements.ask_to_acknowledge_hint": "እያንዳንዱ ሰው እንዳነበበው ያረጋግጣል፣ ማን እንዳረጋገጠም ያያሉ። አንድ ሰው ካረጋገጠ በኋላ ጽሑፉ መቀየር አይችልም።"
 }

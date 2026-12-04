@@ -4,7 +4,7 @@ import { useState } from "react";
 import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { SimpleTable } from "@/components/shared/simple-table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import {
@@ -69,13 +69,23 @@ export function ReachPanel({ announcement }: { announcement: Announcement }) {
             </TabsTrigger>
           )}
         </TabsList>
+        {(
+          [
+            "pending",
+            "read",
+            ...(asks ? ["acknowledged"] : []),
+          ] as ReaderState[]
+        ).map((value) => (
+          <TabsContent key={value} value={value}>
+            <ReadersList
+              publicId={announcement.public_id}
+              state={value}
+              page={page}
+              onPageChange={setPage}
+            />
+          </TabsContent>
+        ))}
       </Tabs>
-      <ReadersList
-        publicId={announcement.public_id}
-        state={state}
-        page={page}
-        onPageChange={setPage}
-      />
     </section>
   );
 }

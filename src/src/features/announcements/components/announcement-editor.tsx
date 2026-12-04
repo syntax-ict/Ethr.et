@@ -773,7 +773,7 @@ export function AnnouncementEditor({
                 <p className="text-xs text-muted-foreground">
                   {t(
                     "announcements.ask_to_acknowledge_hint",
-                    "Each person is asked to confirm they have read it, and you can see who has. Once someone has, its text can no longer be changed.",
+                    "Each person confirms they have read it, and you see who has. Once someone has, the text can no longer change.",
                   )}
                 </p>
               </div>
