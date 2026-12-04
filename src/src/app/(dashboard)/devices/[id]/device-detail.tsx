@@ -69,6 +69,7 @@ import {
 } from "@/features/devices/status";
 import { useRouteId } from "@/lib/hooks/useRouteId";
 import { useT } from "@/lib/i18n/useT";
+import { formatNumber } from "@/lib/utils/number";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/lib/api/error-message";
 import { usePermissions } from "@/lib/hooks/usePermissions";
@@ -101,7 +102,7 @@ const SYNC_STATUS_ICON: Record<string, React.ReactNode> = {
 };
 
 export function DeviceDetail({ routeId }: { routeId: string }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   // Punch times render in the tenant's timezone, not the browser's — §12g.
   const { formatDate, formatTime, timeAgo } = useDateFormatters();
   const id = useRouteId(routeId) ?? "";
@@ -354,12 +355,12 @@ export function DeviceDetail({ routeId }: { routeId: string }) {
           <InfoCard
             icon={Activity}
             label={t("device_detail_page.total_records")}
-            value={device.attendance_records_count?.toLocaleString() ?? "0"}
+            value={formatNumber(device.attendance_records_count ?? 0, locale)}
           />
           <InfoCard
             icon={RefreshCw}
             label={t("device_detail_page.total_syncs")}
-            value={device.sync_logs_count?.toLocaleString() ?? "0"}
+            value={formatNumber(device.sync_logs_count ?? 0, locale)}
           />
           <InfoCard
             icon={Clock}

@@ -29,4 +29,8 @@ return [
     'SP2' => ['name' => 'SP2', 'start_time' => '18:00', 'end_time' => '04:00', 'split_out_time' => '22:00', 'split_in_time' => '23:00', 'crosses_midnight' => true, 'grace_minutes' => 10, 'early_departure_minutes' => 15, 'break_minutes' => 0, 'working_days' => '1,2,3,4,5'],
     // A wide gap: 08:00 to 12:00 and 16:00 to 20:00 (the register's AR-SPLIT-07 example).
     'SP3' => ['name' => 'SP3', 'start_time' => '08:00', 'end_time' => '20:00', 'split_out_time' => '12:00', 'split_in_time' => '16:00', 'crosses_midnight' => false, 'grace_minutes' => 10, 'early_departure_minutes' => 15, 'break_minutes' => 0, 'working_days' => '1,2,3,4,5'],
+    // SP1 with the first segment ending at 12:30, off the hour: 08:00 to 12:30 and 14:00 to 18:00, a 90 minute gap. Added 2026-12-02 for the split-time mutation survivors (GC-SPLIT-023).
+    'SP4' => ['name' => 'SP4', 'start_time' => '08:00', 'end_time' => '18:00', 'split_out_time' => '12:30', 'split_in_time' => '14:00', 'crosses_midnight' => false, 'grace_minutes' => 10, 'early_departure_minutes' => 15, 'break_minutes' => 0, 'working_days' => '1,2,3,4,5'],
+    // SP1 with both split times stored with seconds, as MariaDB returns a TIME column. Added 2026-12-02 for the split-time mutation survivors (GC-SPLIT-024).
+    'SP5' => ['name' => 'SP5', 'start_time' => '08:00', 'end_time' => '18:00', 'split_out_time' => '12:00:00', 'split_in_time' => '14:00:00', 'crosses_midnight' => false, 'grace_minutes' => 10, 'early_departure_minutes' => 15, 'break_minutes' => 0, 'working_days' => '1,2,3,4,5'],
 ];

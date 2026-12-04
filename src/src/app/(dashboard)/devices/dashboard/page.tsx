@@ -35,12 +35,13 @@ import {
 } from "@/features/devices/api";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
+import { formatNumber } from "@/lib/utils/number";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { ErrorState } from "@/components/shared/error-state";
 import { EmptyState } from "@/components/shared/empty-state";
 
 export default function DeviceDashboardPage() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { timeAgo, formatDateTime } = useDateFormatters();
   const { hasPermission } = usePermissions();
   const canCreate = hasPermission("device.create");
@@ -100,7 +101,10 @@ export default function DeviceDashboardPage() {
                       "devices_dashboard_page.quarantine_body_many",
                       undefined,
                       {
-                        punches: stats.quarantined.punches.toLocaleString(),
+                        punches: formatNumber(
+                          stats.quarantined.punches,
+                          locale,
+                        ),
                       },
                     )}
               </p>
@@ -124,7 +128,7 @@ export default function DeviceDashboardPage() {
                             undefined,
                             {
                               device: entry.name,
-                              punches: entry.punches.toLocaleString(),
+                              punches: formatNumber(entry.punches, locale),
                             },
                           )}
                     </Link>
@@ -173,8 +177,8 @@ export default function DeviceDashboardPage() {
               </p>
               <p>
                 {t("devices_dashboard_page.attention_body", undefined, {
-                  badges: stats.unmatched.badges.toLocaleString(),
-                  punches: stats.unmatched.punches.toLocaleString(),
+                  badges: formatNumber(stats.unmatched.badges, locale),
+                  punches: formatNumber(stats.unmatched.punches, locale),
                 })}
               </p>
               <Link
@@ -249,7 +253,7 @@ export default function DeviceDashboardPage() {
                       {t("devices_dashboard_page.punches_recorded")}
                     </p>
                     <p className="text-xl font-bold text-foreground">
-                      {stats.punches_today.recorded.toLocaleString()}
+                      {formatNumber(stats.punches_today.recorded, locale)}
                     </p>
                   </div>
                   <div>
@@ -259,7 +263,7 @@ export default function DeviceDashboardPage() {
                     <p
                       className={`text-xl font-bold ${stats.punches_today.held > 0 ? "text-warning" : "text-foreground"}`}
                     >
-                      {stats.punches_today.held.toLocaleString()}
+                      {formatNumber(stats.punches_today.held, locale)}
                     </p>
                   </div>
                   <div>
@@ -267,7 +271,7 @@ export default function DeviceDashboardPage() {
                       {t("devices_dashboard_page.punches_waiting")}
                     </p>
                     <p className="text-xl font-bold text-foreground">
-                      {stats.punches_today.waiting.toLocaleString()}
+                      {formatNumber(stats.punches_today.waiting, locale)}
                     </p>
                   </div>
                 </div>
@@ -418,7 +422,10 @@ export default function DeviceDashboardPage() {
                       key="r"
                       className="tabular-nums text-muted-foreground"
                     >
-                      {d.attendance_records_count?.toLocaleString() ?? "—"}
+                      {d.attendance_records_count === undefined ||
+                      d.attendance_records_count === null
+                        ? "—"
+                        : formatNumber(d.attendance_records_count, locale)}
                     </span>,
                     <span key="ls" className="text-xs text-muted-foreground">
                       {d.last_sync_at ? (
