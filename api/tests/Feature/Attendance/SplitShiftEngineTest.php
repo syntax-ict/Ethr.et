@@ -547,7 +547,7 @@ it('still rates a genuine late return at 14:30 as 30 late after a gap absence', 
 /**
  * A record on the split shift written straight to the table, so its metadata and its seconds are exactly as given.
  *
- * @param  array<string, mixed>  $metadata
+ * @param  mixed  $metadata  what the metadata column holds, any JSON value
  */
 function sseStoredRecord(string $checkIn, string $checkOut, mixed $metadata): AttendanceRecord
 {
@@ -607,23 +607,25 @@ describe('mutation survivors, overtime group: what a record\'s breaks may hold (
 });
 
 // An absence that begins exactly when the gap ends does not overlap it (AR-SPLIT-02), so it is an ordinary break: 600 - 120 = 480.
-// Only the worked minutes are asserted. The late minutes are left out on purpose: the register says 0 (AR-SPLIT-04 reads an absence that
-// began BEFORE split_in_time) and the engine gives 0, but the independent oracle answers 30, which is open (BASELINE 25dd).
-it('does not take an absence that begins when the gap ends out of the union (AR-SPLIT-02)', function () {
+// AR-SPLIT-04's parenthetical (an absence that begins at or after split_in_time is an ordinary break, not a return from the gap) gives late 0.
+it('keeps an absence that begins when the gap ends out of the union, and reads no late return (AR-SPLIT-02, AR-SPLIT-04)', function () {
     $run = sseRun([['check_in', '08:00'], ['check_out', '14:00'], ['check_in', '14:30'], ['check_out', '18:00']]);
-
-    expect($run['records'])->toHaveCount(1)
-        ->and($run['records'][0]['worked'])->toBe(480);
-});
-
-it('does not take an absence that ends when the gap begins out of the union (AR-SPLIT-02)', function () {
-    $run = sseRun([['check_in', '08:00'], ['check_out', '11:30'], ['check_in', '12:00'], ['check_out', '18:00']]);
 
     expect($run['records'])->toHaveCount(1)
         ->and($run['records'][0]['worked'])->toBe(480)
         ->and($run['records'][0]['late'])->toBe(0);
 });
 
+// Characterisation of an ambiguity in the register (waiting-list item 23): AR-SPLIT-02 says an absence joins the gap's union when it
+// "overlaps" the gap, AR-MIN-04 and its tea-break sentence say "touches". Today an absence that ends exactly when the gap begins shares no
+// time with it and is not in the union: 480. Read as "touches" it would be 450. If the owner rules the other way this test changes.
+it('keeps an absence that ends when the gap begins out of the union (characterisation, AR-SPLIT-02 against AR-MIN-04)', function () {
+    $run = sseRun([['check_in', '08:00'], ['check_out', '11:30'], ['check_in', '12:00'], ['check_out', '18:00']]);
+
+    expect($run['records'])->toHaveCount(1)
+        ->and($run['records'][0]['worked'])->toBe(480)
+        ->and($run['records'][0]['late'])->toBe(0);
+});
 it('never reads a split shift record below zero minutes (AR-MIN-04)', function () {
     $run = sseRun([['check_in', '08:00'], ['check_out', '08:10']], ['break_minutes' => 30]);
 

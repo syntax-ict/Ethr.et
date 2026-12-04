@@ -147,14 +147,9 @@ return [
         'conflicts' => 0,
         'days' => [$d => ['live' => 1, 'status' => 'present', 'late' => 0, 'early' => 0, 'worked' => 480, 'breaks' => [], 'overtime' => []]],
     ]),
-    // Mutation survivors, overtime group (TRIAGE 2026-12-04, G1, G2). Typed from AR-SPLIT-02 alone: only a recorded absence that OVERLAPS the gap joins its union.
-    // Out 11:30 and back 12:00: the absence ends when the gap begins, so it shares no time with it (as AR-OT-07 reads touching). 600 - 120 = 480, late 0.
-    $case('GC-SPLIT-025', ['AR-SPLIT-02', 'AR-SPLIT-07', 'AR-SPLIT-04'], 'register', 'SP1', [$in('08:00'), $out('11:30'), $in('12:00'), $out('18:00')], [
-        'conflicts' => 0,
-        'days' => [$d => ['live' => 1, 'status' => 'present', 'late' => 0, 'early' => 0, 'worked' => 480]],
-    ]),
+    // Mutation survivors, overtime group (TRIAGE 2026-12-04, G2).
     // A record shorter than the break: 10 minutes less the break 30 is -20, never below zero (AR-MIN-04, AR-SPLIT-02): 0.
-    $case('GC-SPLIT-026', ['AR-MIN-04', 'AR-SPLIT-02'], 'register', 'SP6', [$in('08:00'), $out('08:10')], [
+    $case('GC-SPLIT-025', ['AR-MIN-04', 'AR-SPLIT-02'], 'register', 'SP6', [$in('08:00'), $out('08:10')], [
         'days' => [$d => ['live' => 1, 'worked' => 0]],
     ]),
 ];

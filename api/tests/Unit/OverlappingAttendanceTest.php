@@ -133,3 +133,16 @@ test('a work date not read as a day does not move the reach a later date is read
 
     expect($plan['clipped'])->toBe([])->and($plan['spans'])->toBe([])->and($plan['skipped'])->toBe([]);
 });
+
+test('a record of no length at the start of another does not overlap it, in either input order (AR-OT-07)', function () {
+    // The record of no length has the lower id. Touching is not overlap.
+    expect(overlapSkipped([
+        overlapRecord(1, '2026-06-01 09:00', '2026-06-01 09:00'),
+        overlapRecord(2, '2026-06-01 09:00', '2026-06-01 17:00'),
+    ]))->toBe([]);
+
+    expect(overlapSkipped([
+        overlapRecord(2, '2026-06-01 09:00', '2026-06-01 17:00'),
+        overlapRecord(1, '2026-06-01 09:00', '2026-06-01 09:00'),
+    ]))->toBe([]);
+});
