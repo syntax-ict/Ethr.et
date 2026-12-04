@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { http, HttpResponse } from "msw";
@@ -56,6 +57,61 @@ describe("<OverviewTab>", () => {
       "title",
       expect.stringMatching(/2,590,000\.00/),
     );
+  });
+});
+
+describe("<OverviewTab> department drill-down", () => {
+  it("opens from the table view with the keyboard, as the bar does with a click", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/dashboard/executive", () =>
+        HttpResponse.json({
+          ...OVERVIEW,
+          headcount: {
+            active: 40,
+            total: 46,
+            by_department: [
+              { department: "Finance", department_public_id: "D1", count: 3 },
+              {
+                department: "Unassigned",
+                department_public_id: null,
+                count: 1,
+              },
+            ],
+          },
+        }),
+      ),
+      http.get("*/api/v1/analytics/departments/:id", ({ params }) => {
+        asked.push(String(params.id));
+        return HttpResponse.json({
+          name: "Finance",
+          headcount: 3,
+          avg_salary_cents: 0,
+          gender_breakdown: {},
+          employees: [],
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderTab();
+
+    const toggle = await screen.findAllByRole("button", {
+      name: "Show as table",
+    });
+    await user.click(toggle[0]);
+
+    // A row with no department id has nothing to open: plain text.
+    expect(
+      screen.queryByRole("button", { name: "Unassigned" }),
+    ).not.toBeInTheDocument();
+
+    // Keyboard only: focus the control, press Enter.
+    const control = screen.getByRole("button", { name: "Finance" });
+    control.focus();
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(asked).toEqual(["D1"]);
   });
 });
 
