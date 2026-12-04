@@ -65,6 +65,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { ErrorState } from "@/components/shared/error-state";
 import { ApplicantsPanel } from "@/features/recruitment/components/applicants-panel";
 import { useQueryFilters } from "@/lib/hooks/useQueryFilters";
+import { useLeaveGuard } from "@/lib/hooks/useLeaveGuard";
 
 const NONE = "__none__";
 
@@ -549,6 +550,14 @@ function VacancyForm({
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const pending = createVacancy.isPending || updateVacancy.isPending;
+  const [opened] = useState(() => JSON.stringify(form));
+  const dirty = JSON.stringify(form) !== opened;
+  const { askDiscard, confirmDialog } = useLeaveGuard(dirty);
+
+  /** Every way of closing without saving: the X, Escape, outside, Cancel. */
+  async function requestClose() {
+    if (!dirty || (await askDiscard())) onClose();
+  }
 
   // After a refused save the first refused field, in form order, takes focus.
   // An effect keyed on `errors` runs once they are rendered; a field the form
@@ -612,7 +621,7 @@ function VacancyForm({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && void requestClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
@@ -873,7 +882,11 @@ function VacancyForm({
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void requestClose()}
+            >
               {t("common.cancel", "Cancel")}
             </Button>
             <Button type="submit" disabled={pending}>
@@ -883,6 +896,7 @@ function VacancyForm({
           </DialogFooter>
         </form>
       </DialogContent>
+      {confirmDialog}
     </Dialog>
   );
 }
