@@ -168,6 +168,40 @@ describe("what a punch announces", () => {
   });
 });
 
+describe("a double tap at check-out", () => {
+  it("shows the welcome the server answered, not goodbye, when an explicit check-out was a duplicate of the check-in", async () => {
+    server.use(
+      http.post("*/kiosk/check-in", () =>
+        HttpResponse.json({
+          public_id: "REC9",
+          punch: "check_in",
+          check_in: "2026-11-01T05:30:00Z",
+          check_out: null,
+          was_duplicate: true,
+          employee_name: "Abebe Kebede",
+        }),
+      ),
+    );
+    render(<KioskPage />);
+    await screen.findByRole("textbox", { name: /employee code/i });
+    await userEvent.click(
+      screen.getAllByRole("button", { name: /check out/i })[0],
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /employee code/i }),
+      "EMP-0001",
+    );
+    // The submit button is named after the chosen punch, so it is the second "check out".
+    const buttons = screen.getAllByRole("button", { name: /check out/i });
+    await userEvent.click(buttons[buttons.length - 1]);
+
+    expect(
+      await screen.findAllByText("Welcome, Abebe Kebede"),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText(/Goodbye/)).not.toBeInTheDocument();
+  });
+});
+
 describe("self-service at the kiosk", () => {
   it("shows a person their week and leave after their code and PIN, and signs them out on Done", async () => {
     let ended = false;

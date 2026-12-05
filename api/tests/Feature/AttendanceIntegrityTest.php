@@ -129,6 +129,41 @@ it('stops a QR code at the organisation limit', function () {
         ->assertUnprocessable()->assertJsonPath('detail', __('attendance.qr_use_limit_reached'));
 });
 
+it('gives a QR redemption back when the check-out was a double tap (AR-DAY-16)', function () {
+    Carbon::setTestNow('2026-10-13 05:45:10');
+    $tenant = createTenant();
+    AttendanceSetting::create([...AttendanceSetting::defaults(), 'tenant_id' => $tenant->id, 'qr_single_use_limit' => 3]);
+    $branch = Branch::factory()->create(['tenant_id' => $tenant->id]);
+    $qr = app(QrCodeService::class)->generate($branch, null, 480);
+    [, $user] = integrityEmployee($tenant, ['branch_id' => $branch->id]);
+
+    $scan = fn (string $type, string $key) => test()->actingAs($user)->postJson(integrityUrl($tenant, '/attendance/qr'), [
+        'idempotency_key' => $key, 'qr_token' => $qr['token'], 'type' => $type,
+    ]);
+
+    $scan('check_in', 'q-in')->assertCreated();
+
+    // The double tap in the check-in minute is answered as the arrival again.
+    Carbon::setTestNow('2026-10-13 05:45:40');
+    $scan('check_out', 'q-out')->assertOk()
+        ->assertJsonPath('was_duplicate', true)
+        ->assertJsonPath('outcome.code', 'already_checked_in');
+    expect(AttendanceRecord::withoutGlobalScopes()->sole()->check_out)->toBeNull();
+
+    // Its retry is answered the same, not refused as a second use of the code.
+    Carbon::setTestNow('2026-10-13 05:47:00');
+    $scan('check_out', 'q-out')->assertOk()
+        ->assertJsonPath('was_duplicate', true)
+        ->assertJsonPath('outcome.code', 'already_checked_in');
+
+    // The real departure, with the same printed code, closes the record.
+    Carbon::setTestNow('2026-10-13 13:00:30');
+    $scan('check_out', 'q-out-2')->assertOk()->assertJsonPath('was_duplicate', false);
+    expect(AttendanceRecord::withoutGlobalScopes()->sole()->check_out?->format('H:i'))->toBe('13:00');
+
+    Carbon::setTestNow();
+});
+
 // ── Kiosk ──
 
 it('locks one person at one kiosk after five wrong PINs, and says so', function () {

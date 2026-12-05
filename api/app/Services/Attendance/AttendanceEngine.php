@@ -1072,12 +1072,15 @@ final class AttendanceEngine
 
         // AR-DAY-16: a check-out in the same cut minute as the open record's check-in is a double tap,
         // not a departure. It is answered as the arrival again and the record stays open, so the
-        // person's real departure closes this record instead of opening a second one. The stored
-        // check-in is cut again because a record stored before AR-CLOCK-06 keeps its seconds. Live
-        // punches only: a typed or imported entry is a time somebody chose. The key is kept on the
-        // punch log so a retry minutes later is recognised (findSameMinuteCheckOutByKey).
+        // person's real departure closes this record instead of opening a second one. Both times are
+        // cut (AR-CLOCK-06), so they are compared as they are. Live punches only: a typed or imported
+        // entry is a time somebody chose. The key is kept on the punch log so a retry minutes later is
+        // recognised (findSameMinuteCheckOutByKey). The minute
+        // is tested whatever `check_out` holds: a record automatic check-out closed is still found
+        // here, and a late-synced same-minute tap must not overwrite that close with a record of no
+        // length, so it is answered as a duplicate and the automatic close stays untouched.
         $live = ! in_array($input->source, [AttendanceSource::MANUAL, AttendanceSource::CSV], true);
-        if ($live && $record->check_out === null && $record->check_in->copy()->startOfMinute()->equalTo($now)) {
+        if ($live && $record->check_in->equalTo($now)) {
             $this->logPunch($record, $input, 'check_out', $now, 'duplicate', $input->idempotencyKey);
 
             return new AttendanceResult($record, wasDuplicate: true, outcome: $this->alreadyIn($record));
