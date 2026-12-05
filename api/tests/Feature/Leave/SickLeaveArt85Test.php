@@ -123,6 +123,8 @@ it('starts a new twelve months, at full pay, after the last period ends', functi
 
 it('refuses sick leave beyond six months in the period', function () {
     [$tenant, $employee, $sick] = art85Setup();
+    // The request dates are fixed, so today is too: the leave type's notice period counts from today.
+    test()->travelTo(Carbon::parse('2026-11-20 10:00', 'Africa/Addis_Ababa'));
     // Nearly six months from July, so January's request goes past them.
     art85Leave($tenant, $employee, $sick, '2026-07-06', '2026-12-31');
     $person = createUser(['role' => UserRole::EMPLOYEE, 'employee_id' => $employee->id], $tenant);
@@ -140,6 +142,8 @@ it('refuses sick leave beyond six months in the period', function () {
 
 it('accepts sick leave past the old thirty-day bucket while within six months', function () {
     [$tenant, $employee, $sick] = art85Setup();
+    // The request dates are fixed, so today is too: the leave type's notice period counts from today.
+    test()->travelTo(Carbon::parse('2026-11-20 10:00', 'Africa/Addis_Ababa'));
     art85Leave($tenant, $employee, $sick, '2026-04-01', '2026-05-29');
     $person = createUser(['role' => UserRole::EMPLOYEE, 'employee_id' => $employee->id], $tenant);
 
