@@ -171,6 +171,9 @@ export function AnnouncementEditor({
   const fileInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const serverLimit = useUploadLimit();
+  // Once anyone has acknowledged this text the server refuses any change to
+  // it. `reach` is sent to managers only; absent, the server still guards.
+  const textLocked = (editing?.reach?.acknowledged ?? 0) > 0;
 
   /** A file over the server's limit, said plainly before it is sent. */
   function refuseOverServer(file: File, formMax: number): boolean {
@@ -480,6 +483,11 @@ export function AnnouncementEditor({
                   setForm((p) => ({ ...p, title: e.target.value }))
                 }
                 required
+                readOnly={textLocked}
+                aria-readonly={textLocked || undefined}
+                aria-describedby={
+                  textLocked ? "announcement-text-locked" : undefined
+                }
                 className="mt-1"
               />
             </div>
@@ -495,7 +503,13 @@ export function AnnouncementEditor({
                 }
                 required
                 rows={7}
-                aria-describedby="announcement-body-hint"
+                readOnly={textLocked}
+                aria-readonly={textLocked || undefined}
+                aria-describedby={
+                  textLocked
+                    ? "announcement-body-hint announcement-text-locked"
+                    : "announcement-body-hint"
+                }
                 className="mt-1"
               />
               <p
@@ -507,6 +521,17 @@ export function AnnouncementEditor({
                   "Leave a blank line between paragraphs. Addresses that start with https:// become links.",
                 )}
               </p>
+              {textLocked && (
+                <p
+                  id="announcement-text-locked"
+                  className="mt-1 text-xs text-muted-foreground"
+                >
+                  {t(
+                    "announcements.text_locked_hint",
+                    "People have acknowledged this text, so it can no longer change. Take the notice down and post a new one.",
+                  )}
+                </p>
+              )}
             </div>
             <div>
               <p

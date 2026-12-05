@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { http, HttpResponse } from "msw";
 import { server } from "./msw/server";
 import { AcknowledgePanel } from "@/features/announcements/components/acknowledge-panel";
+import { AnnouncementEditor } from "@/features/announcements/components/announcement-editor";
 import { ReachPanel } from "@/features/announcements/components/reach-panel";
 import { NewsCard } from "@/features/news/components/news-card";
 import type { Announcement } from "@/features/announcements/api";
@@ -16,6 +17,10 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/hooks/useOfflineStatus", () => ({
   useOfflineStatus: () => mocks.offline,
+}));
+vi.mock("@/features/auth/api", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useCurrentUser: () => ({ data: { public_id: "ME1" } }),
 }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -173,6 +178,59 @@ describe("the manager's reach", () => {
     ).toBeInTheDocument();
   });
 
+  it("says You on the signed-in person's own row, with or without a name", async () => {
+    server.use(
+      http.get("*/api/v1/announcements/ANN2/readers", () =>
+        HttpResponse.json({
+          data: [
+            {
+              public_id: "ME1",
+              name: null,
+              department: null,
+              read_at: null,
+              acknowledged_at: null,
+            },
+            {
+              public_id: "ME2",
+              name: null,
+              department: null,
+              read_at: null,
+              acknowledged_at: null,
+            },
+          ],
+          meta: { current_page: 1, last_page: 1, per_page: 25, total: 2 },
+          links: {},
+        }),
+      ),
+    );
+    withQuery(<ReachPanel announcement={reachNotice} />);
+
+    expect(await screen.findByText("You")).toBeInTheDocument();
+    expect(screen.getByText("No name on record")).toBeInTheDocument();
+  });
+
+  it("adds (you) to the signed-in person's own name", async () => {
+    server.use(
+      http.get("*/api/v1/announcements/ANN2/readers", () =>
+        HttpResponse.json({
+          data: [
+            {
+              public_id: "ME1",
+              name: "Hana Bekele",
+              department: null,
+              read_at: null,
+              acknowledged_at: null,
+            },
+          ],
+          meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
+          links: {},
+        }),
+      ),
+    );
+    withQuery(<ReachPanel announcement={reachNotice} />);
+    expect(await screen.findByText("Hana Bekele (you)")).toBeInTheDocument();
+  });
+
   it("draws nothing for a reader who is not a manager", () => {
     const { container } = withQuery(<ReachPanel announcement={NOTICE} />);
     expect(container).toBeEmptyDOMElement();
@@ -225,5 +283,51 @@ describe("the marks on a card", () => {
     localStorage.setItem("locale", "am");
     render(<NewsCard item={item} needsAcknowledgement density="compact" />);
     expect(screen.getByText("ማረጋገጫዎን ይፈልጋል")).toBeInTheDocument();
+  });
+});
+
+describe("the editor once the text has been acknowledged", () => {
+  const HINT =
+    "People have acknowledged this text, so it can no longer change. Take the notice down and post a new one.";
+
+  function open(acknowledged: number | null) {
+    const notice = {
+      ...NOTICE,
+      reach:
+        acknowledged === null
+          ? undefined
+          : { audience: 12, read: 7, acknowledged },
+    } as unknown as Announcement;
+    withQuery(<AnnouncementEditor editing={notice} onClose={() => {}} />);
+  }
+
+  it("locks the title and content and says why", () => {
+    open(3);
+    const title = screen.getByLabelText("Title");
+    const body = screen.getByLabelText("Content");
+    expect(title).toHaveAttribute("readonly");
+    expect(body).toHaveAttribute("readonly");
+    expect(title).toHaveAttribute("aria-readonly", "true");
+    expect(body).toHaveAttribute("aria-readonly", "true");
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+    expect(title.getAttribute("aria-describedby")).toContain(
+      "announcement-text-locked",
+    );
+    expect(body.getAttribute("aria-describedby")).toContain(
+      "announcement-text-locked",
+    );
+  });
+
+  it("leaves them editable when nobody has acknowledged", () => {
+    open(0);
+    expect(screen.getByLabelText("Title")).not.toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Content")).not.toHaveAttribute("readonly");
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
+  it("leaves them editable when the reach is not sent", () => {
+    open(null);
+    expect(screen.getByLabelText("Title")).not.toHaveAttribute("readonly");
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
   });
 });
