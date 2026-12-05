@@ -8,7 +8,10 @@ import { useHydrated } from "@/lib/hooks/useHydrated";
 
 /**
  * Where a story can be sent from its public page. The networks are brand
- * names and stay as they are; each link's accessible name says what it does.
+ * names and stay as they are. Each link is named by its visible network name
+ * plus a hidden "(opens in a new tab)": the group's own label says these share
+ * the story, and a spoken name that wrapped the brand ("በTelegram አጋራ") would
+ * no longer contain the visible word, which WCAG 2.5.3 refuses.
  * Every address is built from the story's own absolute URL, encoded, so a
  * title with spaces or Amharic letters cannot break the link.
  */
@@ -82,14 +85,12 @@ export function ShareStory({ title, url }: { title: string; url: string }) {
       )}
       {shareTargets(title, url).map((target) => (
         <Button key={target.name} asChild size="sm" variant="outline">
-          <a
-            href={target.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${t("news.share_on", "Share on :network", { network: target.name })} ${t("news.opens_new_tab", "(opens in a new tab)")}`}
-          >
+          <a href={target.href} target="_blank" rel="noopener noreferrer">
             <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-            {target.name}
+            {target.name}{" "}
+            <span className="sr-only">
+              {t("news.opens_new_tab", "(opens in a new tab)")}
+            </span>
           </a>
         </Button>
       ))}

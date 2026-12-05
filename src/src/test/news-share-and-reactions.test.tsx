@@ -153,7 +153,7 @@ describe("<ShareStory>", () => {
       "href",
       `https://www.facebook.com/sharer/sharer.php?u=${u}`,
     );
-    expect(link(/Share on X/)).toHaveAttribute(
+    expect(link(/^X /)).toHaveAttribute(
       "href",
       `https://twitter.com/intent/tweet?url=${u}&text=${text}`,
     );
@@ -165,8 +165,9 @@ describe("<ShareStory>", () => {
       expect(a).toHaveAttribute("target", "_blank");
       expect(a).toHaveAttribute("rel", "noopener noreferrer");
     }
+    // The spoken name starts with the visible one (WCAG 2.5.3).
     expect(screen.getByRole("link", { name: /Telegram/ })).toHaveAccessibleName(
-      /^Share on Telegram/,
+      "Telegram (opens in a new tab)",
     );
   });
 

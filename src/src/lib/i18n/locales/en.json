@@ -4523,7 +4523,6 @@
   "news.paused_desc": "This page is switched off for a while. Please check back later.",
   "news.share_label": "Share this story",
   "news.share": "Share",
-  "news.share_on": "Share on :network",
   "news.copy_link": "Copy link",
   "news.link_copied": "Link copied",
   "news.link_copy_failed": "The link could not be copied. Copy it from the address bar.",

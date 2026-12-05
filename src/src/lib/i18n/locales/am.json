@@ -4523,7 +4523,6 @@
   "news.paused_desc": "ይህ ገጽ ለተወሰነ ጊዜ ተዘግቷል። እባክዎ ቆይተው ይመለሱ።",
   "news.share_label": "ይህን ዜና አጋራ",
   "news.share": "አጋራ",
-  "news.share_on": "በ:network አጋራ",
   "news.copy_link": "ሊንኩን ቅዳ",
   "news.link_copied": "ሊንኩ ተቀድቷል",
   "news.link_copy_failed": "ሊንኩን መቅዳት አልተቻለም። ከአድራሻ መስመሩ ይቅዱት።",
