@@ -152,4 +152,12 @@ return [
     $case('GC-SPLIT-025', ['AR-MIN-04', 'AR-SPLIT-02'], 'register', 'SP6', [$in('08:00'), $out('08:10')], [
         'days' => [$d => ['live' => 1, 'worked' => 0]],
     ]),
+    // Back from an absence that began exactly when the gap ends (BASELINE 25dd, 25df). Out 14:00 and back 14:30 on SP1: the absence begins at
+    // split_in, so AR-SPLIT-04 says it is an ordinary break, not a return from the gap. Arrival 08:00 is on time, so present, late 0, early 0
+    // (check-out 18:00 is the shift's end). Worked is not asserted: whether this absence joins the gap's union is the "overlaps" against
+    // "touches" question of AR-SPLIT-02 and AR-MIN-04 (waiting-list item 23), which a case must not settle.
+    $case('GC-SPLIT-026', ['AR-SPLIT-04'], 'register', 'SP1', [$in('08:00'), $out('14:00'), $in('14:30'), $out('18:00')], [
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'status' => 'present', 'late' => 0, 'early' => 0, 'breaks' => ['out', 'in']]],
+    ]),
 ];

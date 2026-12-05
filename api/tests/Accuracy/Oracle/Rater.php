@@ -127,8 +127,9 @@ final class Rater
         // AR-SPLIT-04: a record checked in before split_out, and its first return at or after split_out.
         $returnLate = false;
         if ($in < $splitOut) {
-            foreach ($absences as [, $back]) {
-                if ($back >= $splitOut) {
+            foreach ($absences as [$from, $back]) {
+                // AR-SPLIT-04: only an absence that began before split_in closes a return from the gap; one that begins at or after split_in is an ordinary break.
+                if ($from < $splitIn && $back >= $splitOut) {
                     $this->trace->decided('AR-SPLIT-04');
                     if (! $within($back, $splitIn)) {
                         $returnLate = true;
