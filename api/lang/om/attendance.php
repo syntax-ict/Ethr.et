@@ -15,6 +15,7 @@ return [
     'lateness_basis_required' => 'Hir\'isa barfachuu banuu keessan dura, bu\'uura isaa ibsaa, kan akka seera hojii ykn keewwata waliigaltee waloo.',
     'payroll_period_closed' => 'Guyyaan kun kaffaltii mindaa raggaasifame keessa jira, kanaaf argamni isaa jijjiiramuu hin danda\'u. Irra deebi\'anii banuuf, jalqaba raawwii kaffaltii mindaa sana haqaa.',
     'import_row_payroll_closed' => 'Toora :row: guyyaan kun kaffaltii mindaa raggaasifame keessa jira, kanaaf hin galfamne.',
+    'import_row_no_length' => 'Toora :row: yeroon bahuu yeroo galuu waliin tokkuma, kanaaf galmeen dheerina hin qabne hin galfamne.',
     'offline_not_own' => 'Argama keessan qofa walsimsiisuu dandeessu.',
     'offline_outside_window' => 'Galmeen argamaa kun guyyoota :days caalaa dura ykn gara fuulduraatti qabame, kanaaf walsimsiifamuu hin danda\'u. Akka galchu Qabeenya Namaa (HR) gaafadhaa.',
     'auto_checkout' => [
