@@ -543,3 +543,91 @@ it('still rates a genuine late return at 14:30 as 30 late after a gap absence', 
         sseRecord('2026-10-12 08:00', '2026-10-12 18:00', 'late', 450, 30, 0),
     ]);
 });
+
+/**
+ * A record on the split shift written straight to the table, so its metadata and its seconds are exactly as given.
+ *
+ * @param  mixed  $metadata  what the metadata column holds, any JSON value
+ */
+function sseStoredRecord(string $checkIn, string $checkOut, mixed $metadata): AttendanceRecord
+{
+    [$tenant, $employee, $shift] = sseSetup();
+    $record = AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'shift_id' => $shift->id,
+        'date' => '2026-10-12',
+        'check_in' => Carbon::parse('2026-10-12 08:00', SSE_ZONE)->utc(),
+        'check_out' => Carbon::parse('2026-10-12 18:00', SSE_ZONE)->utc(),
+        'status' => AttendanceStatus::PRESENT,
+    ]);
+    DB::table('attendance_records')->where('id', $record->id)->update([
+        'check_in' => Carbon::parse($checkIn, SSE_ZONE)->utc()->format('Y-m-d H:i:s'),
+        'check_out' => Carbon::parse($checkOut, SSE_ZONE)->utc()->format('Y-m-d H:i:s'),
+        'metadata' => json_encode($metadata),
+    ]);
+
+    return AttendanceRecord::withoutGlobalScopes()->with('shift')->findOrFail($record->id);
+}
+
+describe('mutation survivors, overtime group: what a record\'s breaks may hold (AR-SPLIT-02, AR-SPLIT-15)', function () {
+    it('reads an in with no out before it as no absence', function () {
+        $at = Carbon::parse('2026-10-12 14:30', SSE_ZONE)->utc()->toIso8601String();
+
+        $record = sseStoredRecord('2026-10-12 08:00', '2026-10-12 18:00', ['breaks' => [['type' => 'in', 'at' => $at]]]);
+
+        expect($record->workedMinutes())->toBe(480);
+    });
+
+    it('cuts a record stored with seconds down, not up, when the gap meets its end (AR-CLOCK-04, AR-CLOCK-06)', function () {
+        $record = sseStoredRecord('2026-10-12 08:00:00', '2026-10-12 13:00:59', []);
+
+        expect($record->workedMinutes())->toBe(240);
+    });
+
+    it('reads breaks that are not a list as no absence', function () {
+        $record = sseStoredRecord('2026-10-12 08:00', '2026-10-12 18:00', ['breaks' => 'x']);
+
+        expect($record->workedMinutes())->toBe(480)
+            ->and(AttendanceRecord::absencesIn(['breaks' => 'x'], 0, PHP_INT_MAX))->toBe([]);
+    });
+
+    it('reads an entry without a time as no absence', function () {
+        $metadata = ['breaks' => [['type' => 'out'], ['type' => 'in', 'at' => '2026-10-12T08:00:00+00:00']]];
+
+        expect(AttendanceRecord::absencesIn($metadata, 0, PHP_INT_MAX))->toBe([])
+            ->and(AttendanceRecord::absencesIn(['breaks' => [['at' => '2026-10-12T08:00:00+00:00'], ['type' => 'in', 'at' => '2026-10-12T09:00:00+00:00']]], 0, PHP_INT_MAX))->toBe([]);
+    });
+
+    it('reads metadata that is a JSON scalar as no absence', function () {
+        $record = sseStoredRecord('2026-10-12 08:00', '2026-10-12 18:00', 'x');
+
+        expect($record->workedMinutes())->toBe(480);
+    });
+});
+
+// An absence that begins exactly when the gap ends does not overlap it (AR-SPLIT-02), so it is an ordinary break: 600 - 120 = 480.
+// AR-SPLIT-04's parenthetical (an absence that begins at or after split_in_time is an ordinary break, not a return from the gap) gives late 0.
+it('keeps an absence that begins when the gap ends out of the union, and reads no late return (AR-SPLIT-02, AR-SPLIT-04)', function () {
+    $run = sseRun([['check_in', '08:00'], ['check_out', '14:00'], ['check_in', '14:30'], ['check_out', '18:00']]);
+
+    expect($run['records'])->toHaveCount(1)
+        ->and($run['records'][0]['worked'])->toBe(480)
+        ->and($run['records'][0]['late'])->toBe(0);
+});
+
+// Characterisation of an ambiguity in the register (waiting-list item 23): AR-SPLIT-02 says an absence joins the gap's union when it
+// "overlaps" the gap, AR-MIN-04 and its tea-break sentence say "touches". Today an absence that ends exactly when the gap begins shares no
+// time with it and is not in the union: 480. Read as "touches" it would be 450. If the owner rules the other way this test changes.
+it('keeps an absence that ends when the gap begins out of the union (characterisation, AR-SPLIT-02 against AR-MIN-04)', function () {
+    $run = sseRun([['check_in', '08:00'], ['check_out', '11:30'], ['check_in', '12:00'], ['check_out', '18:00']]);
+
+    expect($run['records'])->toHaveCount(1)
+        ->and($run['records'][0]['worked'])->toBe(480)
+        ->and($run['records'][0]['late'])->toBe(0);
+});
+it('never reads a split shift record below zero minutes (AR-MIN-04)', function () {
+    $run = sseRun([['check_in', '08:00'], ['check_out', '08:10']], ['break_minutes' => 30]);
+
+    expect($run['records'][0]['worked'])->toBe(0);
+});

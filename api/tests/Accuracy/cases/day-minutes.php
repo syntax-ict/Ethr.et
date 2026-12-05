@@ -419,4 +419,22 @@ return [
                 ]]],
         ];
     })(),
+    // Mutation survivors, overtime group (TRIAGE 2026-12-04, G3). S1, entries 17:00 to 17:50 and 17:45 to 22:00 (45 minutes between check-ins: two records).
+    //   pre   AR-OT-07: the longer (255 against 50) pays its own span, from the later of 17:30 and its check-in 17:45 to 22:00: 255 normal.
+    //   post  AR-OT-14: one group, 17:00 to 22:00; the carrier is the longest with a shift, 17:45 to 22:00. Overtime from the later of 17:30 and the
+    //         GROUP's check-in 17:00, to 22:00: 270 normal, none of it night (the window starts at 22:00). The shorter record is counted on place 2.
+    ...$pair('GC-OT-024', ['AR-OT-14', 'AR-OT-07', 'AR-OT-01', 'AR-MIN-19', 'AR-MIN-18', 'AR-DAY-07'], 'S1',
+        [$manual('17:00', '17:50'), $manual('17:45', '22:00')],
+        ['live' => 2, 'days' => [$d => ['live' => 2, 'overtime' => ['normal' => 255]]]],
+        ['live' => 2, 'days' => [$e => ['live' => 2, 'overtime' => ['normal' => 270], 'records' => [['overtime_counted_on' => 2], ['overtime' => ['normal' => 270], 'overtime_counted_on' => null]]]]]),
+
+    // G5. S2 (every day of the week), Monday 2027-01-11: in 22:00, out 06:30 the next day, then an entry dated Tuesday 2027-01-12, 06:30 to 10:00.
+    // The earlier record ends exactly when the entry begins. Touching is not overlap (AR-OT-07), so AR-MIN-17's clip does not apply and the
+    // Tuesday is not flagged. Monday's overtime is 06:00 to 06:30, 30 normal (AR-OT-01; the Tuesday is a working day, so AR-OT-13 is not in play).
+    ['id' => 'GC-OT-026', 'day' => '2027-01-11', 'rule' => ['AR-MIN-17', 'AR-OT-07', 'AR-OT-01', 'AR-MIN-19'], 'source' => 'register', 'shift' => 'S2',
+        'punches' => [$in('22:00'), $out('+1 06:30'), $manual('+1 06:30', '+1 10:00', 'manual', '2027-01-12')],
+        'expect' => ['live' => 2, 'days' => [
+            '2027-01-11' => ['live' => 1, 'overtime' => ['normal' => 30]],
+            '2027-01-12' => ['live' => 1, 'cross_date_overlap' => false],
+        ]]],
 ];

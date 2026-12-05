@@ -147,4 +147,9 @@ return [
         'conflicts' => 0,
         'days' => [$d => ['live' => 1, 'status' => 'present', 'late' => 0, 'early' => 0, 'worked' => 480, 'breaks' => [], 'overtime' => []]],
     ]),
+    // Mutation survivors, overtime group (TRIAGE 2026-12-04, G2).
+    // A record shorter than the break: 10 minutes less the break 30 is -20, never below zero (AR-MIN-04, AR-SPLIT-02): 0.
+    $case('GC-SPLIT-025', ['AR-MIN-04', 'AR-SPLIT-02'], 'register', 'SP6', [$in('08:00'), $out('08:10')], [
+        'days' => [$d => ['live' => 1, 'worked' => 0]],
+    ]),
 ];

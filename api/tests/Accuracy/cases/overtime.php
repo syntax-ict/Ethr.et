@@ -60,4 +60,8 @@ return [
     // A manual entry on a rest day is rated as a day off, not as a late arrival: present, nothing late, nothing
     // early (AR-STATUS-08, AR-STATUS-05).
     $case('GC-REST-003', ['AR-STATUS-08', 'AR-STATUS-05', 'AR-MIN-06', 'AR-ABS-02'], 'register', 'S1', [$manual('09:00', '13:00')], ['status' => 'present', 'late' => 0, 'early' => 0], ['day' => '2026-10-17'], '2026-10-17'),
+    // Mutation survivors, overtime group (TRIAGE 2026-12-04, G4). AR-OT-07 before the day reading: records that overlap pay once, the longest
+    // pays, the lowest id on a tie. 14:00 to 20:00 (created first, lowest id) and 13:00 to 19:00 are both 360 minutes, so the first pays its own
+    // span: from 17:30 to 20:00, 150 normal minutes. (The earlier check-in would pay 17:30 to 19:00, 90.)
+    $case('GC-OT-025', ['AR-OT-07', 'AR-OT-01'], 'register', 'S1', [$manual('14:00', '20:00'), $manual('13:00', '19:00')], ['live' => 2, 'overtime' => ['normal' => 150]]),
 ];

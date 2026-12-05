@@ -21,7 +21,7 @@ A number for one of them says nothing about the others. A conformance figure of 
 | Layer | What it does | Measure | Status |
 |---|---|---|---|
 | Rule register | Every rule with an id, a source and a state: Decided, Implemented or Undecided | all | Built: [ATTENDANCE-RULES.md](../ATTENDANCE-RULES.md) |
-| Golden cases | Hand-typed expected values, run through the engine | Conformance | Built: 219 cases (unique ids in `api/tests/Accuracy/cases/*.php`, the attendance cases; leave and payroll keep their own), sections 3 to 5 |
+| Golden cases | Hand-typed expected values, run through the engine | Conformance | Built: 224 cases (unique ids in `api/tests/Accuracy/cases/*.php`, the attendance cases; leave and payroll keep their own), sections 3 to 5 |
 | Independent oracle | A second implementation of the rules, written from the register alone, run on the same cases | Conformance | Built: section 3a |
 | Generated run | Seeded employee-months, engine against oracle, every field of every day | Conformance | Built: section 3b |
 | Properties | Replay, zone, delayed arrival and method do not change the answer; invariants on every day | Robustness | Built: section 3c (methods through the engine, not through each HTTP channel: that is the simulated month) |
@@ -168,7 +168,7 @@ Real punches from a customer's terminal are not in the repository and do not ent
 
 ## 8. Traceability
 
-Generated from the case files and the register on 2026-11-28, regenerated on 2026-11-30 after the sixteen cases of the mutation triage; the AR-ABS-04, AR-ABS-10 and AR-ABS-11 rows were edited by hand on 2026-12-01 for the four cases `GC-ABS-010` to `013`. The State column is the rule's state in the register: a case on an Implemented rule shows the behaviour is stable, not that it was chosen. A case on an Undecided rule is not asserted.
+Generated from the case files and the register on 2026-11-28, regenerated on 2026-11-30 after the sixteen cases of the mutation triage; the AR-ABS-04, AR-ABS-10 and AR-ABS-11 rows were edited by hand on 2026-12-01 for the four cases `GC-ABS-010` to `013`, and on 2026-12-05 the AR-OT-14, AR-OT-07 and AR-SPLIT-02 rows and the no-case list for the overtime survivors (BASELINE 25dd). The State column is the rule's state in the register: a case on an Implemented rule shows the behaviour is stable, not that it was chosen. A case on an Undecided rule is not asserted.
 
 | Rule | State | Golden cases | QA pack case | File |
 |---|---|---|---|---|
@@ -210,19 +210,21 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-MIN-07 | Decided | GC-STATUS-008 | register only | `cases/status.php` |
 | AR-MIN-08 | Decided from 2027-01-01 | GC-DAYMIN-001 to GC-DAYMIN-027 (the engine's own pins are `tests/Feature/Attendance/DayMinutesTest.php`) | register only | `cases/day-minutes.php` |
 | AR-MIN-09 | Decided from 2027-01-01 | GC-DAY-016, GC-DAYMIN-002, GC-DAYMIN-005, GC-DAYMIN-008 to GC-DAYMIN-027 | register only | `cases/day.php`, `cases/day-minutes.php` |
-| AR-OT-14 | Decided from 2027-01-01 | GC-OT-017 to GC-OT-023 (engine pins in `DayMinutesTest.php` and `DayReadingOvertimeTest.php`) | register only | `cases/overtime.php` |
+| AR-OT-14 | Decided from 2027-01-01 | GC-OT-017 to GC-OT-024 (engine pins in `DayMinutesTest.php` and `DayReadingOvertimeTest.php`) | register only | `cases/day-minutes.php` |
 | AR-MIN-13 | Decided from 2027-01-01 | GC-DAYMIN-001, GC-DAYMIN-003, GC-DAYMIN-004, GC-DAYMIN-005, GC-DAYMIN-012, GC-DAYMIN-013 | register only | `cases/day-minutes.php` |
 | AR-MIN-14 | Decided from 2027-01-01 | GC-DAYMIN-003, GC-DAYMIN-012 | register only | `cases/day-minutes.php` |
 | AR-MIN-16 | Decided from 2027-01-01 | GC-DAYMIN-001 to GC-DAYMIN-027, GC-OT-017 to GC-OT-021 | register only | `cases/day-minutes.php` |
-| AR-MIN-17 | Decided from 2027-01-01 | GC-OT-022, GC-OT-023 | register only | `cases/day-minutes.php` |
-| AR-MIN-18 | Decided | GC-DAYMIN-001 to GC-DAYMIN-027, GC-OT-017 to GC-OT-023 (the before-the-date side of each pair) | register only | `cases/day-minutes.php` |
-| AR-MIN-19 | Decided | GC-DAYMIN-001 to GC-DAYMIN-027, GC-OT-017 to GC-OT-023 | register only | `cases/day-minutes.php` |
+| AR-MIN-17 | Decided from 2027-01-01 | GC-OT-022, GC-OT-023, GC-OT-026 | register only | `cases/day-minutes.php` |
+| AR-MIN-18 | Decided | GC-DAYMIN-001 to GC-DAYMIN-027, GC-OT-017 to GC-OT-024 (the before-the-date side of each pair) | register only | `cases/day-minutes.php` |
+| AR-MIN-19 | Decided | GC-DAYMIN-001 to GC-DAYMIN-027, GC-OT-017 to GC-OT-024 | register only | `cases/day-minutes.php` |
 | AR-SPLIT-14 | Decided from 2027-01-01 | GC-DAYMIN-006 to GC-DAYMIN-009, GC-DAYMIN-011, GC-DAYMIN-015 to GC-DAYMIN-027 | register only | `cases/day-minutes.php` |
 | AR-NIGHT-01 | Decided | GC-CHAN-001, GC-CHAN-002, GC-CHAN-003, GC-NIGHT-001, GC-NIGHT-002, GC-NIGHT-005, GC-OT-005, GC-OT-013 | 05 SHF-003; 05 SHF-004; 05 CAP-001; 05 CAP-001, MAN-002; 05 CAP-001, AIMP-002 | `cases/night.php`, `cases/overtime.php` |
 | AR-NIGHT-02 | Decided | GC-NIGHT-003, GC-NIGHT-004, GC-NIGHT-005, GC-NIGHT-006, GC-NIGHT-007 | 05 SHF-013 | `cases/night.php` |
 | AR-NIGHT-03 | Decided | GC-NIGHT-008 | register only | `cases/night.php` |
 | AR-NIGHT-04 | Decided | GC-CHAN-002, GC-CHAN-003 | 05 CAP-001, MAN-002; 05 CAP-001, AIMP-002 | `cases/night.php` |
 | AR-NIGHT-05 | Decided | GC-AUTO-004, GC-AUTO-007, GC-AUTO-008, GC-AUTO-010, GC-AUTO-011, GC-NIGHT-009, GC-NIGHT-010, GC-NIGHT-011, GC-NIGHT-012, GC-NIGHT-013, GC-NIGHT-014 | register only | `cases/day.php`, `cases/night.php` |
+| AR-OT-07 | Decided | GC-OT-017 to GC-OT-021, GC-OT-024, GC-OT-025, GC-OT-026 (`GC-OT-025` and the `-pre` side of the pairs read the earlier reading) | register only | `cases/day-minutes.php`, `cases/overtime.php` |
+| AR-SPLIT-02 | Decided | GC-SPLIT-001, GC-SPLIT-002, GC-SPLIT-003, GC-SPLIT-004, GC-SPLIT-008, GC-SPLIT-009, GC-SPLIT-010, GC-SPLIT-014, GC-SPLIT-018, GC-SPLIT-019, GC-SPLIT-021, GC-SPLIT-023, GC-SPLIT-024, GC-SPLIT-025, and the GC-DAYMIN pairs that cite it | PLAN R1 | `cases/split.php`, `cases/day-minutes.php` |
 | AR-OT-01 | Decided | GC-AUTO-005, GC-AUTO-006, GC-DAY-017, GC-NIGHT-005, GC-NIGHT-006, GC-OT-001, GC-OT-002, GC-OT-003, GC-OT-004, GC-OT-005, GC-OT-008, GC-OT-010, GC-OT-011 | 07 PAY-031; 05 PUNCH-012 | `cases/day.php`, `cases/night.php`, `cases/overtime.php` |
 | AR-OT-02 | Decided | GC-OT-006, GC-OT-007, GC-OT-009, GC-OT-014, GC-OT-015, GC-REST-001, GC-REST-002 | register only | `cases/overtime.php` |
 | AR-OT-03 | Decided | GC-AUTO-005, GC-DAY-017, GC-NIGHT-005, GC-OT-004, GC-OT-012, GC-OT-013 | register only | `cases/day.php`, `cases/night.php`, `cases/overtime.php` |
@@ -239,4 +241,4 @@ Generated from the case files and the register on 2026-11-28, regenerated on 202
 | AR-STATUS-07 | Decided | GC-STATUS-005, GC-STATUS-010 | register only | `cases/status.php` |
 | AR-STATUS-08 | Implemented | GC-REST-003 | register only | `cases/overtime.php` |
 
-Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-07, AR-OT-13 (undecided), AR-OT-14 (undecided), AR-OT-10, AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-STATUS-09, AR-MIN-11, AR-ABS-09, AR-ABS-10 (undecided).
+Rules with no golden case yet: AR-CLOCK-03, AR-CLOCK-05, AR-SHIFT-01, AR-SHIFT-02, AR-SHIFT-03, AR-SHIFT-04, AR-STATUS-02, AR-STATUS-06, AR-DAY-10, AR-BREAK-04, AR-BREAK-05, AR-ABS-06, AR-ABS-07 (undecided), AR-ABS-08 (undecided), AR-OT-04, AR-OT-05, AR-OT-06, AR-OT-13 (undecided), AR-OT-10, AR-LATE-01, AR-LATE-02, AR-LATE-03, AR-MIN-10 (undecided), AR-DAY-11 (undecided), AR-DAY-13 (undecided), AR-DAY-14 (undecided), AR-BREAK-06 (undecided), AR-STATUS-09, AR-MIN-11, AR-ABS-09, AR-ABS-10 (undecided), AR-OT-15 (Implemented; `DayReadingOvertimeTest.php` pins it), AR-SPLIT-15 (Implemented; `SplitShiftEngineTest.php` pins it), AR-MIN-20 (undecided), AR-MIN-21 (undecided). The AR-SPLIT-02 and AR-MIN-04 wording on a touching absence is an owner question (register waiting-list item 23); no golden case asserts either reading, and a Pest test in `SplitShiftEngineTest.php` pins today's answer.
