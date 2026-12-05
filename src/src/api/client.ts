@@ -315,7 +315,13 @@ apiClient.interceptors.response.use(
       });
     }
 
-    if (typeof window !== "undefined" && !redirectingToEnrolment) {
+    // A request that owns its refusals (`skipAuthRefresh`) is never the reason
+    // to move the reader: a public page asking quietly must stay where it is.
+    if (
+      typeof window !== "undefined" &&
+      !redirectingToEnrolment &&
+      !originalRequest?.skipAuthRefresh
+    ) {
       // The password comes first: the API asks for it before it asks about
       // two-factor, and the change screen is the one place both let through.
       const target =
@@ -381,7 +387,11 @@ declare module "axios" {
     _busyRetries?: number;
   }
   interface AxiosRequestConfig {
-    /** Hand a 401 to the caller instead of refreshing the session. */
+    /**
+     * Hand a 401 to the caller instead of refreshing the session. It also
+     * suppresses the password-change and two-factor redirects on a 403: the
+     * caller owns every refusal and the page never moves.
+     */
     skipAuthRefresh?: boolean;
     /**
      * The organisation a sign-in call names, sent as `X-Tenant` in place of
