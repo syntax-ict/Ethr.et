@@ -174,6 +174,11 @@ final class AttendanceEngine
                 }
             }
 
+            // AR-DAY-16: a retry of a same-minute check-out is the double tap again.
+            if ($input->type === 'check_out' && ($existing = $this->findSameMinuteCheckOutByKey($input)) !== null) {
+                return new AttendanceResult($existing, wasDuplicate: true, outcome: $this->alreadyIn($existing));
+            }
+
             // A punch that reopened the day moved the key of the check-out it
             // undid, and its own, into the day's breaks (rejoinDay). A terminal
             // that resends the morning's check-out after the return must be
@@ -414,24 +419,28 @@ final class AttendanceEngine
      * this is the rest of the story. Capped, because a device that re-sends
      * all day must not grow the row without end.
      */
-    private function punchLog(array $metadata, AttendanceInput $input, string $kind, Carbon $at, string $outcome): array
+    private function punchLog(array $metadata, AttendanceInput $input, string $kind, Carbon $at, string $outcome, ?string $key = null): array
     {
         $punches = $metadata['punches'] ?? [];
-        $punches[] = [
+        $entry = [
             'kind' => $kind,
             'source' => $input->source->value,
             // The device's raw time, seconds included (AR-CLOCK-06); the record stores it cut.
             'at' => $this->rawMoment($input)->toIso8601String(),
             'outcome' => $outcome,
         ];
+        if ($key !== null) {
+            $entry['key'] = $key;
+        }
+        $punches[] = $entry;
         $metadata['punches'] = array_slice($punches, -30);
 
         return $metadata;
     }
 
-    private function logPunch(AttendanceRecord $record, AttendanceInput $input, string $kind, Carbon $at, string $outcome): void
+    private function logPunch(AttendanceRecord $record, AttendanceInput $input, string $kind, Carbon $at, string $outcome, ?string $key = null): void
     {
-        $record->update(['metadata' => $this->punchLog($record->metadata ?? [], $input, $kind, $at, $outcome)]);
+        $record->update(['metadata' => $this->punchLog($record->metadata ?? [], $input, $kind, $at, $outcome, $key)]);
     }
 
     /**
@@ -505,6 +514,32 @@ final class AttendanceEngine
         ], fn ($value) => $value !== null);
 
         return $breaks;
+    }
+
+    /**
+     * The record of this person's whose punch log holds this key against a
+     * same-minute check-out answered as a duplicate (AR-DAY-16). That tap left
+     * the record open and is not kept in `checkout_idempotency_key`, which
+     * would answer "already checked out" on an open day; a phone that retries
+     * it minutes later, dated by server time, must hear the first answer
+     * again instead of closing the day. Filtered in PHP, as findByRejoinKey
+     * does, because JSON predicates differ between SQLite, MySQL and MariaDB.
+     */
+    private function findSameMinuteCheckOutByKey(AttendanceInput $input): ?AttendanceRecord
+    {
+        $moment = $this->resolveMoment($input);
+
+        return AttendanceRecord::withoutGlobalScope('tenant')
+            ->where('tenant_id', $input->tenantId)
+            ->where('employee_id', $input->employeeId)
+            ->whereDate('date', '>=', $moment->copy()->subDays(2)->format('Y-m-d'))
+            ->whereDate('date', '<=', $moment->copy()->addDay()->format('Y-m-d'))
+            ->get()
+            ->first(fn (AttendanceRecord $r) => collect((array) ($r->metadata['punches'] ?? []))->contains(
+                fn ($entry) => ($entry['key'] ?? null) === $input->idempotencyKey
+                    && ($entry['kind'] ?? null) === 'check_out'
+                    && ($entry['outcome'] ?? null) === 'duplicate'
+            ));
     }
 
     /**
@@ -1033,6 +1068,22 @@ final class AttendanceEngine
             }
 
             throw new NoOpenCheckIn(__('attendance.no_open_check_in'));
+        }
+
+        // AR-DAY-16: a check-out in the same cut minute as the open record's check-in is a double tap,
+        // not a departure. It is answered as the arrival again and the record stays open, so the
+        // person's real departure closes this record instead of opening a second one. Both times are
+        // cut (AR-CLOCK-06), so they are compared as they are. Live punches only: a typed or imported
+        // entry is a time somebody chose. The key is kept on the punch log so a retry minutes later is
+        // recognised (findSameMinuteCheckOutByKey). The minute
+        // is tested whatever `check_out` holds: a record automatic check-out closed is still found
+        // here, and a late-synced same-minute tap must not overwrite that close with a record of no
+        // length, so it is answered as a duplicate and the automatic close stays untouched.
+        $live = ! in_array($input->source, [AttendanceSource::MANUAL, AttendanceSource::CSV], true);
+        if ($live && $record->check_in->equalTo($now)) {
+            $this->logPunch($record, $input, 'check_out', $now, 'duplicate', $input->idempotencyKey);
+
+            return new AttendanceResult($record, wasDuplicate: true, outcome: $this->alreadyIn($record));
         }
 
         // A required geofence asks the phone and a QR scan for a location at

@@ -17,6 +17,7 @@ use App\Models\Shift;
 use App\Services\Attendance\AttendanceEngine;
 use App\Services\Attendance\AttendanceInput;
 use App\Services\Attendance\Device\AttendanceDeviceGate;
+use App\Services\Attendance\PunchOutcome;
 use App\Services\Attendance\QrCodeService;
 use App\Services\CurrentTenant;
 use App\Support\PunchSignals;
@@ -99,7 +100,7 @@ class QrAttendanceController extends Controller
             ], 422)->header('Content-Type', 'application/problem+json');
         }
 
-        $refusal = $this->redeem($payload, $employee->id, $tenant->id, (string) $request->validated('type'), $request->validated('idempotency_key'));
+        [$refusal, $release] = $this->redeem($payload, $employee->id, $tenant->id, (string) $request->validated('type'), $request->validated('idempotency_key'));
         if ($refusal !== null) {
             return response()->json([
                 'type' => 'https://ethr.et/errors/invalid-qr',
@@ -149,6 +150,14 @@ class QrAttendanceController extends Controller
             ], 422)->header('Content-Type', 'application/problem+json');
         }
 
+        // A check-out answered as the arrival again (AR-DAY-16) was a double tap, not a departure: it
+        // gives the redemption back, so the person's real check-out with the same code is not refused
+        // and a retry of the double tap is answered again instead of 422.
+        if ($release !== null && $request->validated('type') === 'check_out' && $result->wasDuplicate
+            && $result->outcome?->code === PunchOutcome::ALREADY_CHECKED_IN) {
+            $release();
+        }
+
         $result->record->load('employee', 'shift');
 
         $punch = new AttendancePunchResource($result->record, $result->wasDuplicate, outcome: $result->outcome);
@@ -169,26 +178,32 @@ class QrAttendanceController extends Controller
      * A retried request (same idempotency key, already recorded) is not a
      * second use: the engine returns the first punch.
      *
+     * Returns the refusal (null when the scan is accepted) and a closure that
+     * gives the redemption back (null when nothing was reserved).
+     *
      * @param  array<string, mixed>  $payload
+     * @return array{0: ?string, 1: ?\Closure}
      */
-    private function redeem(array $payload, int $employeeId, int $tenantId, string $type, ?string $idempotencyKey): ?string
+    private function redeem(array $payload, int $employeeId, int $tenantId, string $type, ?string $idempotencyKey): array
     {
         $nonce = $payload['nonce'] ?? null;
         if (! is_string($nonce) || $nonce === '') {
-            return null;
+            return [null, null];
         }
 
         if ($idempotencyKey !== null && AttendanceRecord::query()
             ->where(fn ($q) => $q->where('idempotency_key', $idempotencyKey)
                 ->orWhere('metadata->checkout_idempotency_key', $idempotencyKey))
             ->exists()) {
-            return null;
+            return [null, null];
         }
 
         $ttl = now()->addDay();
-        if (! Cache::add("qr:{$tenantId}:{$nonce}:{$employeeId}:{$type}", true, $ttl)) {
-            return __('attendance.qr_already_used');
+        $useKey = "qr:{$tenantId}:{$nonce}:{$employeeId}:{$type}";
+        if (! Cache::add($useKey, true, $ttl)) {
+            return [__('attendance.qr_already_used'), null];
         }
+        $countKey = null;
 
         // A code on a kiosk screen is for the one person standing at it: the
         // organisation's limit (0 = unlimited) does not apply, one use does.
@@ -199,10 +214,15 @@ class QrAttendanceController extends Controller
             $countKey = "qr:{$tenantId}:{$nonce}:count";
             Cache::add($countKey, 0, $ttl);
             if (Cache::increment($countKey) > $limit) {
-                return __('attendance.qr_use_limit_reached');
+                return [__('attendance.qr_use_limit_reached'), null];
             }
         }
 
-        return null;
+        return [null, function () use ($useKey, $countKey): void {
+            Cache::forget($useKey);
+            if ($countKey !== null) {
+                Cache::decrement($countKey);
+            }
+        }];
     }
 }
