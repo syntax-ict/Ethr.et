@@ -6602,3 +6602,22 @@ Two ids are added to that by the lower-id half of P4 (c) in `OverlappingAttendan
 **Not verified.** The mutation job was not re-run on this branch when this section was written, so the 42 ids are shown by hand, not by the plugin. The count of mutants the plugin then lists as surviving is not known. The day-minutes section of this document that main labels `25da` is the first of the two `### 25da` headings (the second is the notice acknowledgement); the anchor `25da` reaches only the first.
 
 The 70 add up: 42 killed here, 21 equivalent or accepted as above, 4 model attributes accepted, 5df7fcdf accepted, 5c3d2937 already killed, and 1 left (81f745ff, waiting on AR-MIN-21).
+
+### 25de. Overlapping records are read in one order: a record of no length is not grouped by its id, and a tie of check-outs names one record (2026-12-05)
+
+**What changed.** `OverlappingAttendance` only, a few lines. Findings F1 and F2 of §25dd, closed.
+
+- **F1.** `skipped()` and `dayPlan()` sorted spans on (check-in, id). A record of no length at another record's check-in (09:00 to 09:00 and 09:00 to 17:00) was grouped with it only when it had the higher id: it sat inside the other's span, was listed as skipped and carried the timesheet's duplicate mark. AR-OT-07 says a record ending exactly when the next begins does not overlap. The sort is now (check-in, check-out, id), so the record of no length comes first whatever its id, ends where the other begins, and is grouped with nothing. The skipped list is empty, there is no duplicate mark, and the longer record is neither skipped nor clipped.
+- **F2.** `dayPlan()` walked each work date's records in the order the query returned them, and kept the first record with the latest check-out as the one a clipped or passed-over later record names. Payroll (`gatherOvertimeByType`), `TimesheetLedger` and `RecordDayShares` query with no `ORDER BY`, so the named record could differ between the calculation log, the timesheet and the record screen. Each date's records are now sorted by (check-in, id) before they are used, so on a tie the named record is the one with the earliest check-in, then the lowest id. The same kind of drift was fixed for the skipped list's order in `PeriodOvertime` (AR-OT-15).
+
+**Zero minutes move.** Pay, worked minutes and overtime are unchanged in both cases; what moves is which records are listed as skipped, the duplicate mark, and which record a clipped record names. Every other caller of `skipped()` (`PeriodOvertime`) and `dayPlan()` (`PeriodOvertime`, `RecordDayShares`) reads the same result except in those two cases.
+
+**The ruling.** AR-MIN-21 is Implemented, no longer Undecided, and its waiting-list item (22) is removed; item 23 keeps its number. Decided 2026-12-05 by the development session at the owner's instruction "decide for me"; no accountant has signed, and it is recorded as that, not as an outside signature. AR-OT-07 gains one sentence for the record of no length; its state is unchanged.
+
+**Tests.** Each was written first and shown to fail on the unfixed code, then to pass.
+
+- `tests/Unit/OverlappingAttendanceTest.php`: a record of no length with the HIGHER id at another's check-in, in both input orders, through `skipped()` and through `dayPlan()`. It completes the lower-id test of §25dd (a39330a7, 242aed00).
+- `tests/Feature/Payroll/DayReadingOvertimeTest.php`: the N3 case (Monday 22:00 to 07:00 and 23:00 to 07:00, Tuesday 06:00 to 10:00) names the 22:00 record; the same with the creation order swapped, so the 23:00 record has the lower id, still names the 22:00 record; with equal check-ins the lowest id is named. This also closes mutant 81f745ff.
+- **No golden case.** One was tried (S1, a manual 08:30 to 20:00 and a manual 08:30 to 08:30; hand value `live` 2, overtime normal 150) and the oracle disagreed on `live` (it counted 1: it does not count a record of no length). The register does not say whether such a record is live, and the golden fields show neither the skipped list nor the duplicate mark, so the case was dropped and the oracle left alone. Overtime was 150 on both sides.
+
+**Deploy.** No migration, no queue drain, nothing in `docs/DEPLOYMENT.md`.

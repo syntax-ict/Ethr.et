@@ -281,3 +281,42 @@ it('does not read a record from an earlier date whose check-out is exactly its c
     expect($tally['clipped'])->toBe([])
         ->and($tally['skipped'])->toBe([]);
 });
+
+describe('which earlier record a clipped record names when two end at the same minute (AR-MIN-21)', function () {
+    // A1 Monday 22:00 to Tuesday 07:00, A2 Monday 23:00 to Tuesday 07:00, C Tuesday 06:00 to 10:00.
+    function tiedMonday(bool $a2First, string $a1In = '22:00'): array
+    {
+        ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
+        $make = fn (string $in) => dayRecordAcross($tenant, $employee, $s1, '2027-01-11', '2027-01-11', $in, '2027-01-12', '07:00');
+        if ($a2First) {
+            $a2 = $make('23:00');
+            $a1 = $make($a1In);
+        } else {
+            $a1 = $make($a1In);
+            $a2 = $make('23:00');
+        }
+        $c = dayRecord($tenant, $employee, $s1, '2027-01-12', '06:00', '10:00');
+
+        return [dayTally($tenant, $employee, '2027-01-11', '2027-01-12'), $a1, $a2, $c];
+    }
+
+    it('names the record with the earliest check-in', function () {
+        [$tally, $a1, , $c] = tiedMonday(false);
+
+        expect($tally['clipped'])->toBe([['record' => $c->public_id, 'kept' => $a1->public_id, 'date' => '2027-01-12']]);
+    });
+
+    it('names the record with the earliest check-in even when it has the higher id', function () {
+        [$tally, $a1, $a2, $c] = tiedMonday(true);
+
+        expect($a2->id)->toBeLessThan($a1->id)
+            ->and($tally['clipped'])->toBe([['record' => $c->public_id, 'kept' => $a1->public_id, 'date' => '2027-01-12']]);
+    });
+
+    it('names the lowest id when check-in and check-out are both equal', function () {
+        [$tally, $a1, $a2, $c] = tiedMonday(true, '23:00');
+
+        expect($a2->id)->toBeLessThan($a1->id)
+            ->and($tally['clipped'])->toBe([['record' => $c->public_id, 'kept' => $a2->public_id, 'date' => '2027-01-12']]);
+    });
+});
