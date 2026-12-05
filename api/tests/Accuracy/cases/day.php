@@ -182,6 +182,55 @@ return [
         'days' => [$d => ['live' => 1, 'check_in' => '08:25', 'check_out' => null]],
     ]),
 
+    // Ruled 2026-12-05 (AR-DAY-16 widened): a check-out is a double tap when it is in the same cut minute as ANY
+    // check-in tap the open record carries, not only the record's own check-in. A kiosk tap at 08:00:10 and a
+    // phone tap at 08:03:20 are one arrival (AR-DAY-03), the record stays 08:00; a phone check-out at 08:03:50 is
+    // in the phone tap's minute (08:03), so a duplicate and the record stays open. The departure at 17:00:20
+    // closes the one record from 08:00 to 17:00.
+    $case('GC-DAY-033', ['AR-DAY-16', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10', 'kiosk'), $in('08:03:20', 'mobile'), $out('08:03:50', 'mobile'), $out('17:00:20', 'kiosk')], [
+        'outcomes' => ['ok', 'ok', 'duplicate', 'ok'],
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '17:00']],
+    ]),
+    // The boundary: a check-out at 08:04:00 is one cut minute after the merged tap (08:03), so a departure and it
+    // closes the record at 08:04.
+    $case('GC-DAY-034', ['AR-DAY-16', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10', 'kiosk'), $in('08:03:20', 'mobile'), $out('08:04:00', 'mobile')], [
+        'outcomes' => ['ok', 'ok', 'ok'],
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '08:04']],
+    ]),
+    // A return from a break is a check-in tap the record carries (AR-BREAK-01: out 12:00, back 13:00 is a gap of
+    // 60 minutes, inside 180, before the shift's end). Back at 13:00:10 and out at 13:00:45 are the same cut
+    // minute, so the check-out is a double tap and the record stays open; the departure at 17:00:20 closes one
+    // record from 08:00 to 17:00 with the one break.
+    $case('GC-DAY-035', ['AR-DAY-16', 'AR-BREAK-01', 'AR-CLOCK-06'], 'register', [$in('08:00:10'), $out('12:00:20'), $in('13:00:10'), $out('13:00:45'), $out('17:00:20')], [
+        'outcomes' => ['ok', 'ok', 'ok', 'duplicate', 'ok'],
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '17:00', 'breaks' => ['out', 'in']]],
+    ]),
+    // The boundary after a return: out at 13:01:05 is one cut minute after the return (13:00), a departure.
+    $case('GC-DAY-036', ['AR-DAY-16', 'AR-BREAK-01', 'AR-CLOCK-06'], 'register', [$in('08:00:10'), $out('12:00:20'), $in('13:00:10'), $out('13:01:05')], [
+        'outcomes' => ['ok', 'ok', 'ok', 'ok'],
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '13:01', 'breaks' => ['out', 'in']]],
+    ]),
+    // A repeat answered "already checked in": the same method taps again in another cut minute within 5 minutes
+    // (AR-DAY-03), and the check-out falls in that repeat's minute (08:03).
+    $case('GC-DAY-037', ['AR-DAY-16', 'AR-DAY-03', 'AR-CLOCK-06'], 'register', [$in('08:00:10'), $in('08:03:30'), $out('08:03:50'), $out('17:00:20')], [
+        'outcomes' => ['ok', 'ok', 'duplicate', 'ok'],
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '17:00']],
+    ]),
+    // A check-in tap more than 5 minutes after the record's check-in, answered "already checked in" (AR-DAY-02), is
+    // not an arrival and is not compared (AR-DAY-16): in at 08:00:10, an IN by mistake at 17:00:05, then the OUT at
+    // 17:00:30 is the person's departure and closes the record at 17:00. The wrong-button IN is answered as a
+    // duplicate and adds nothing.
+    $case('GC-DAY-038', ['AR-DAY-16', 'AR-DAY-02', 'AR-CLOCK-06'], 'register', [$in('08:00:10'), $in('17:00:05'), $out('17:00:30')], [
+        'outcomes' => ['ok', 'duplicate', 'ok'],
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '17:00']],
+    ]),
+
     // Automatic check-out at the end of the shift (05 AUTO-001, AUTO-002).
     $case('GC-AUTO-001', ['AR-AUTO-01', 'AR-MIN-04'], '05 AUTO-001', [$in('08:30')], [
         'days' => [$d => ['live' => 1, 'check_out' => '17:30', 'worked' => 480, 'metadata' => ['auto_checkout' => true]]],
