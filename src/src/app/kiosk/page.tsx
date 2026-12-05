@@ -320,7 +320,7 @@ export default function KioskPage() {
         data.employee_name ??
         data.employee?.name ??
         t("kiosk_page.default_employee");
-      const punched = type === "auto" ? data.punch : type;
+      const punched = type === "auto" || data.was_duplicate ? data.punch : type;
       setLastPunch(
         data.public_id
           ? {

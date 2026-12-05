@@ -14,6 +14,8 @@ import { addisDate, as, employeeId, live, origin, recordsOf, statePath } from ".
  * person nobody else touches has a day this one can say starts empty.
  */
 test("a phone punch is one tap, one record, in and out", async ({ browser }) => {
+  // The departure may wait up to about a minute for the next clock minute.
+  test.setTimeout(240000);
   const context = await browser.newContext({
     baseURL: origin("e2e-att"),
     storageState: statePath("e2e-att", "emp4"),
@@ -78,6 +80,15 @@ test("a phone punch is one tap, one record, in and out", async ({ browser }) => 
     expect(live(opened)).toHaveLength(1);
     expect(opened[0].check_in).not.toBeNull();
     expect(opened[0].source).toBe("mobile");
+
+    // AR-DAY-16: a check-out in the check-in's minute is a double tap, so the
+    // departure waits until the clock is past that minute (plus a margin for
+    // skew between this runner and the server), then the screen is reloaded.
+    const nextMinute = Math.floor(Date.parse(opened[0].check_in!) / 60000) * 60000 + 60000;
+    const wait = nextMinute + 2000 - Date.now();
+    if (wait > 0) {
+      await page.waitForTimeout(wait);
+    }
 
     // Later in the day: the button now says what it will do.
     await page.reload();
