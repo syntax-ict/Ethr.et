@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { DateTimeInput } from "@/components/shared/date-time-input";
 import {
+  useAnnouncement,
   useCreateAnnouncement,
   useRemoveAnnouncementCover,
   useRemoveAnnouncementFile,
@@ -172,8 +173,12 @@ export function AnnouncementEditor({
   const coverInput = useRef<HTMLInputElement>(null);
   const serverLimit = useUploadLimit();
   // Once anyone has acknowledged this text the server refuses any change to
-  // it. `reach` is sent to managers only; absent, the server still guards.
-  const textLocked = (editing?.reach?.acknowledged ?? 0) > 0;
+  // it. The list rows carry no `reach`; only the notice's own endpoint does
+  // (managers only), so it is read here. While it loads the fields stay
+  // editable, and the server still guards a real change.
+  const detail = useAnnouncement(editing?.public_id ?? null);
+  const textLocked =
+    (detail.data?.reach?.acknowledged ?? editing?.reach?.acknowledged ?? 0) > 0;
 
   /** A file over the server's limit, said plainly before it is sent. */
   function refuseOverServer(file: File, formMax: number): boolean {

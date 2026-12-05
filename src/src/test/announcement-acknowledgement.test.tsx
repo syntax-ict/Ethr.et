@@ -290,22 +290,31 @@ describe("the editor once the text has been acknowledged", () => {
   const HINT =
     "People have acknowledged this text, so it can no longer change. Take the notice down and post a new one.";
 
+  /** The list row: it carries no `reach`, only the notice's own endpoint does. */
   function open(acknowledged: number | null) {
-    const notice = {
-      ...NOTICE,
-      reach:
-        acknowledged === null
-          ? undefined
-          : { audience: 12, read: 7, acknowledged },
-    } as unknown as Announcement;
-    withQuery(<AnnouncementEditor editing={notice} onClose={() => {}} />);
+    const requests: string[] = [];
+    server.use(
+      http.get("*/api/v1/announcements/ANN2", () => {
+        requests.push("detail");
+        return HttpResponse.json({
+          ...NOTICE,
+          reach:
+            acknowledged === null
+              ? undefined
+              : { audience: 12, read: 7, acknowledged },
+        });
+      }),
+    );
+    withQuery(<AnnouncementEditor editing={NOTICE} onClose={() => {}} />);
+    return requests;
   }
 
-  it("locks the title and content and says why", () => {
+  it("locks the title and content, read from the notice's own reach", async () => {
+    expect(NOTICE).not.toHaveProperty("reach");
     open(3);
     const title = screen.getByLabelText("Title");
     const body = screen.getByLabelText("Content");
-    expect(title).toHaveAttribute("readonly");
+    await waitFor(() => expect(title).toHaveAttribute("readonly"));
     expect(body).toHaveAttribute("readonly");
     expect(title).toHaveAttribute("aria-readonly", "true");
     expect(body).toHaveAttribute("aria-readonly", "true");
@@ -318,16 +327,40 @@ describe("the editor once the text has been acknowledged", () => {
     );
   });
 
-  it("leaves them editable when nobody has acknowledged", () => {
-    open(0);
+  it("leaves them editable when nobody has acknowledged", async () => {
+    const requests = open(0);
+    await waitFor(() => expect(requests).toHaveLength(1));
     expect(screen.getByLabelText("Title")).not.toHaveAttribute("readonly");
     expect(screen.getByLabelText("Content")).not.toHaveAttribute("readonly");
     expect(screen.queryByText(HINT)).not.toBeInTheDocument();
   });
 
-  it("leaves them editable when the reach is not sent", () => {
-    open(null);
+  it("leaves them editable when the reach is not sent", async () => {
+    const requests = open(null);
+    await waitFor(() => expect(requests).toHaveLength(1));
     expect(screen.getByLabelText("Title")).not.toHaveAttribute("readonly");
     expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
+  it("stays editable while the notice is still loading", () => {
+    server.use(
+      http.get("*/api/v1/announcements/ANN2", () => new Promise(() => {})),
+    );
+    withQuery(<AnnouncementEditor editing={NOTICE} onClose={() => {}} />);
+    expect(screen.getByLabelText("Title")).not.toHaveAttribute("readonly");
+  });
+
+  it("makes no detail request for a new notice", async () => {
+    const requests: string[] = [];
+    server.use(
+      http.get("*/api/v1/announcements/*", () => {
+        requests.push("detail");
+        return HttpResponse.json(NOTICE);
+      }),
+    );
+    withQuery(<AnnouncementEditor editing={null} onClose={() => {}} />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(requests).toHaveLength(0);
+    expect(screen.getByLabelText("Title")).not.toHaveAttribute("readonly");
   });
 });
