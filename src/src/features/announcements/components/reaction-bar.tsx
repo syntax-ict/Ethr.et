@@ -28,8 +28,9 @@ const ICONS: Record<AnnouncementReactionValue, LucideIcon> = {
  * Three answers to a notice: an icon and a word each, never a glyph. One per
  * person, pressing the chosen one takes it back. The counts are shown to
  * everyone who may open the notice and never say who; a manager it is not
- * addressed to sees the counts and no buttons. Not on cards, and never on the
- * public news page, whose readers are anonymous.
+ * addressed to sees the counts and no buttons. Not on cards. On the public
+ * news page an anonymous reader sees nothing at all; a reader signed in to the
+ * organisation sees the bar there too (`StoryReactions`).
  */
 export function ReactionBar({ announcement }: { announcement: Announcement }) {
   const { t } = useT();
