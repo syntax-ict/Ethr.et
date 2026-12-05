@@ -5,6 +5,7 @@ import { QueryBoundary } from "@/components/patterns/QueryBoundary";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { SimpleTable } from "@/components/shared/simple-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCurrentUser } from "@/features/auth/api";
 import { useT } from "@/lib/i18n/useT";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import {
@@ -104,6 +105,29 @@ function ReadersList({
   const { t } = useT();
   const { formatDateTime } = useDateFormatters();
   const query = useAnnouncementReaders(publicId, state, page);
+  const { data: me } = useCurrentUser();
+
+  /**
+   * The server sends no name for an account with neither an employee record
+   * nor a display name, rather than leak the login. Say so, and say "you" for
+   * the signed-in person's own row.
+   */
+  function nameCell(person: { public_id: string; name: string | null }) {
+    const isMe = !!me?.public_id && person.public_id === me.public_id;
+    if (isMe) {
+      return person.name
+        ? t("announcements.readers_you_named", ":name (you)", {
+            name: person.name,
+          })
+        : t("announcements.readers_you", "You");
+    }
+    if (person.name) return person.name;
+    return (
+      <span className="text-muted-foreground">
+        {t("announcements.readers_no_name", "No name on record")}
+      </span>
+    );
+  }
 
   return (
     <div className="mt-3">
@@ -125,7 +149,7 @@ function ReadersList({
               rows={result.data.map((person) => ({
                 key: person.public_id,
                 cells: [
-                  person.name ?? "",
+                  nameCell(person),
                   person.department ?? "",
                   person.read_at ? formatDateTime(person.read_at) : "",
                   person.acknowledged_at
