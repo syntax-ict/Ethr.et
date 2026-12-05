@@ -305,18 +305,19 @@ it('answers a check-out in the minute of a same-method repeat as a duplicate (AR
         ->and(smLive($employee)->sole()->check_out)->toBeNull();
 });
 
-it('answers a check-out in the minute of a far tap answered already in as a duplicate (AR-DAY-16)', function () {
+it('closes the record on a check-out in the minute of a far tap answered already in (AR-DAY-16)', function () {
     [$tenant, $employee] = smSetUp();
 
     smPunch($tenant, $employee, AttendanceSource::WEB, 'check_in', '05:00:10', 'w-in-1');
-    $far = smPunch($tenant, $employee, AttendanceSource::WEB, 'check_in', '06:00:10', 'w-in-2');
-    expect($far->wasDuplicate)->toBeTrue();
+    $far = smPunch($tenant, $employee, AttendanceSource::WEB, 'check_in', '14:00:05', 'w-in-2');
+    expect($far->wasDuplicate)->toBeTrue()
+        ->and($far->outcome->code)->toBe(PunchOutcome::ALREADY_CHECKED_IN);
 
-    $out = smPunch($tenant, $employee, AttendanceSource::WEB, 'check_out', '06:00:40', 'w-out');
+    $out = smPunch($tenant, $employee, AttendanceSource::WEB, 'check_out', '14:00:30', 'w-out');
 
-    expect($out->wasDuplicate)->toBeTrue()
-        ->and($out->outcome->code)->toBe(PunchOutcome::ALREADY_CHECKED_IN)
-        ->and(smLive($employee)->sole()->check_out)->toBeNull();
+    expect($out->wasDuplicate)->toBeFalse();
+    expect(smLive($employee)->count())->toBe(1)
+        ->and(smLive($employee)->sole()->check_out->format('H:i'))->toBe('14:00');
 });
 
 it('answers a check-out in the same minute as a return from a break as a duplicate and keeps the record open (AR-DAY-16)', function () {

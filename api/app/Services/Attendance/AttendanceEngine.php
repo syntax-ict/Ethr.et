@@ -1038,16 +1038,38 @@ final class AttendanceEngine
     }
 
     /**
-     * Whether the day's record has a check-in tap in the same cut minute (AR-DAY-02), from its punch log; by this
-     * method only, or by any method when `$source` is null (AR-DAY-16).
+     * Whether this method already tapped in at the same cut minute on the day's record (AR-DAY-02), from the
+     * punch log (it keeps every method's taps, but a merge that keeps the newer record leaves the older one's on the voided record).
      */
-    private function tappedInMinute(AttendanceRecord $record, ?AttendanceSource $source, Carbon $now): bool
+    private function tappedInMinute(AttendanceRecord $record, AttendanceSource $source, Carbon $now): bool
     {
         foreach ((array) ($record->metadata['punches'] ?? []) as $punch) {
-            if (($punch['kind'] ?? null) !== 'check_in' || ($source !== null && ($punch['source'] ?? null) !== $source->value) || empty($punch['at'])) {
+            if (($punch['kind'] ?? null) !== 'check_in' || ($punch['source'] ?? null) !== $source->value || empty($punch['at'])) {
                 continue;
             }
             if (Carbon::parse($punch['at'])->startOfMinute()->equalTo($now)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the open record carries an arrival tap in the same cut minute, by any method (AR-DAY-16): its own
+     * check-in and every check-in entry of the punch log, except a far tap, one answered already in beyond the merge
+     * window, so a wrong-button IN at departure does not swallow the real OUT.
+     */
+    private function arrivalTappedInMinute(AttendanceRecord $record, Carbon $now): bool
+    {
+        foreach ((array) ($record->metadata['punches'] ?? []) as $punch) {
+            if (($punch['kind'] ?? null) !== 'check_in' || empty($punch['at'])) {
+                continue;
+            }
+            $at = Carbon::parse($punch['at'])->startOfMinute();
+            $far = ($punch['outcome'] ?? null) === 'duplicate'
+                && $record->check_in->diffInMinutes($at, absolute: true) > AttendanceRules::MERGE_WINDOW_MINUTES;
+            if (! $far && $at->equalTo($now)) {
                 return true;
             }
         }
@@ -1070,10 +1092,11 @@ final class AttendanceEngine
             throw new NoOpenCheckIn(__('attendance.no_open_check_in'));
         }
 
-        // AR-DAY-16: a check-out in the same cut minute as any check-in tap the open record carries is a
+        // AR-DAY-16: a check-out in the same cut minute as any arrival tap the open record carries is a
         // double tap, not a departure: the record's own check-in, and every check-in tap its punch log keeps,
-        // whatever the method, a tap merged into the record, a tap answered as already in, and a return from a
-        // break (the log keeps the last 30 entries). It is answered as the arrival again and the record stays
+        // whatever the method: a tap merged or repeated within 5 minutes, and a return from a break (the log
+        // keeps the last 30 entries). A far tap answered already in is not compared: it is a wrong-button IN at
+        // departure, and it must not swallow the real OUT. It is answered as the arrival again and the record stays
         // open, so the person's real departure closes this record instead of opening a second one. All the
         // times are cut (AR-CLOCK-06), so they are compared as they are. Live punches only: a typed or imported
         // entry is a time somebody chose. The key is kept on the punch log so a retry minutes later is
@@ -1082,7 +1105,7 @@ final class AttendanceEngine
         // that close with a record of no length, so it is answered as a duplicate and the automatic close
         // stays untouched.
         $live = ! in_array($input->source, [AttendanceSource::MANUAL, AttendanceSource::CSV], true);
-        if ($live && ($record->check_in->equalTo($now) || $this->tappedInMinute($record, null, $now))) {
+        if ($live && ($record->check_in->equalTo($now) || $this->arrivalTappedInMinute($record, $now))) {
             $this->logPunch($record, $input, 'check_out', $now, 'duplicate', $input->idempotencyKey);
 
             return new AttendanceResult($record, wasDuplicate: true, outcome: $this->alreadyIn($record));
