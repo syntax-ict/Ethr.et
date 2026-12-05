@@ -58,6 +58,9 @@ test('a check-out selfie is kept without overwriting the check-in one', function
         ->where('employee_id', $employee->id)
         ->value('photo_path');
 
+    // A check-out in the check-in's minute is a double tap (AR-DAY-16), so the departure comes later.
+    test()->travel(2)->minutes();
+
     test()->postJson("http://{$tenant->subdomain}.ethr.test/api/v1/attendance/mobile/check-out", [
         'idempotency_key' => (string) Str::uuid(),
         'latitude' => 9.0192,

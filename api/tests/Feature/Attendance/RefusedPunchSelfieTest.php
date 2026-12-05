@@ -76,6 +76,8 @@ it('keeps only the first photo when a check-out is retried', function () {
     [$tenant, $employee] = refusedSelfieSetUp();
     refusedSelfiePunch($tenant, 'check-in', (string) Str::uuid())->assertStatus(201);
     $key = (string) Str::uuid();
+    // A check-out in the check-in's minute is a double tap (AR-DAY-16), so the departure comes later.
+    test()->travel(2)->minutes();
 
     refusedSelfiePunch($tenant, 'check-out', $key)->assertOk();
     refusedSelfiePunch($tenant, 'check-out', $key)->assertOk();
