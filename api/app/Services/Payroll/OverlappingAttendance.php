@@ -124,6 +124,9 @@ final class OverlappingAttendance
         $holder = null;
 
         foreach ($byDate as $items) {
+            // Read in one order whatever the query returned: the record named on a tie is the earliest check-in, then the lowest id.
+            usort($items, static fn (array $a, array $b): int => [$a['in'], $a['id']] <=> [$b['in'], $b['id']]);
+
             $live = [];
             foreach ($items as $item) {
                 if (! $item['reads']) {
