@@ -11,6 +11,11 @@ declare(strict_types=1);
  * It does **not** claim these 158 bypasses are correct. Auditing each one is a
  * human job and this file is not the record of it.
  *
+ * (2026-12-05, a double tap at check-out (AR-DAY-16): one more in
+ * `AttendanceEngine`, 206/80. `findSameMinuteCheckOutByKey()` finds the
+ * record whose punch log holds a retried same-minute check-out's key; it
+ * states `tenant_id` and `employee_id` from the punch, as `findByRejoinKey()`
+ * beside it does, because a queued device punch resolves no tenant.)
  * (2026-11-23, one lookup for "this organisation's users holding these roles":
  * the four listeners that each wrote it (`NotifyDeviceOffline`,
  * `NotifyDeviceSyncFailed`, `NotifyPayrollProcessed`, `NotifyPayrollRunFailed`)
@@ -370,7 +375,7 @@ return [
     'Services/Analytics/BranchAnalyticsService.php' => 5,
     'Services/Analytics/DepartmentAnalyticsService.php' => 5,
     'Services/Analytics/ExecutiveDashboardService.php' => 17,
-    'Services/Attendance/AttendanceEngine.php' => 6,
+    'Services/Attendance/AttendanceEngine.php' => 7,
     // Retention sweep: deletes expired passkey challenges across every
     // organisation from the scheduler; selects and returns nothing.
     'Services/Attendance/Device/DeviceChallenges.php' => 1,
