@@ -244,10 +244,11 @@ describe('records the method itself leaves out (guards no caller reaches today)'
     });
 });
 
-describe('a later-dated record with nothing left after the clip (AR-MIN-20, Undecided)', function () {
-    // Characterisation of an Undecided row, not a specification: AR-MIN-17 says the pair is flagged for HR, and the code
-    // lists a record that ends at or before the earlier record's check-out under the records passed over, not the ones read
-    // from an earlier check-out, so cross_date_overlap stays false. If the owner rules the other way this test changes.
+describe('a later-dated record with nothing left after the clip (AR-MIN-20, Implemented)', function () {
+    // Pins AR-MIN-20, ruled 2026-12-05 by the development session at the owner's instruction "decide for me" (no accountant has
+    // signed): a record that ends at or before the earlier record's check-out has nothing left to read, so it is listed with the
+    // records passed over, which is how HR sees it, and not with the ones read from an earlier check-out. cross_date_overlap marks
+    // only a pair whose clip leaves minutes (AR-MIN-17).
     it('lists it as passed over and not as clipped', function () {
         ['tenant' => $tenant, 'employee' => $employee, 's1' => $s1] = dayWorld();
         $monday = dayRecordAcross($tenant, $employee, $s1, '2027-01-11', '2027-01-11', '22:00', '2027-01-12', '07:00');
