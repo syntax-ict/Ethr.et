@@ -155,6 +155,8 @@ it('refuses a check-out selfie from someone who has not agreed, and takes it onc
     expect(Storage::disk('local')->allFiles())->toBe([]);
 
     PhotoConsent::give($user);
+    // A check-out in the check-in's minute is a double tap (AR-DAY-16), so the departure comes later.
+    test()->travel(2)->minutes();
     $checkOut()->assertOk();
     expect(AttendanceRecord::query()->where('employee_id', $employee->id)->sole()->metadata['checkout_photo_path'] ?? null)->toBeString();
 });

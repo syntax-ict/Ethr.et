@@ -108,7 +108,7 @@ class AttendanceController extends Controller
 
         $result->record->load('employee', 'shift');
 
-        return (new AttendancePunchResource($result->record, $result->wasDuplicate, punch: 'check_out', outcome: $result->outcome))
+        return (new AttendancePunchResource($result->record, $result->wasDuplicate, punch: $result->punch, outcome: $result->outcome))
             ->response()
             ->setStatusCode(200);
     }

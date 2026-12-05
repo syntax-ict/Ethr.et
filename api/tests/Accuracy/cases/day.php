@@ -162,6 +162,26 @@ return [
         'outcomes' => ['ok', 'ok'],
         'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => null]],
     ]),
+    // Ruled 2026-12-05 (AR-DAY-16): a check-out in the same cut minute as the open record's check-in is a double
+    // tap, answered as a duplicate; the day stays open. 08:25:10 and 08:25:40 are both 08:25 (AR-CLOCK-06), so the
+    // second punch is a duplicate; the real departure at 17:30:20 is cut to 17:30 and closes the one record.
+    $case('GC-DAY-030', ['AR-DAY-16', 'AR-CLOCK-06'], 'register', [$in('08:25:10'), $out('08:25:40'), $out('17:30:20')], [
+        'outcomes' => ['ok', 'duplicate', 'ok'],
+        'conflicts' => 0,
+        'days' => [$d => ['live' => 1, 'check_in' => '08:25', 'check_out' => '17:30']],
+    ]),
+    // One cut minute later is a departure, not a double tap: 08:00:50 and 08:01:05 are 08:00 and 08:01 (AR-CLOCK-06),
+    // different minutes, so the record closes at 08:01 (AR-CLOCK-04: a span of 1 minute).
+    $case('GC-DAY-031', ['AR-DAY-16', 'AR-CLOCK-06', 'AR-CLOCK-04'], 'register', [$in('08:00:50'), $out('08:01:05')], [
+        'outcomes' => ['ok', 'ok'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '08:01']],
+    ]),
+    // The double tap with nothing after it: the record is left open, not closed at its own check-in.
+    $case('GC-DAY-032', ['AR-DAY-16', 'AR-CLOCK-06'], 'register', [$in('08:25:10'), $out('08:25:40')], [
+        'outcomes' => ['ok', 'duplicate'],
+        'days' => [$d => ['live' => 1, 'check_in' => '08:25', 'check_out' => null]],
+    ]),
+
     // Automatic check-out at the end of the shift (05 AUTO-001, AUTO-002).
     $case('GC-AUTO-001', ['AR-AUTO-01', 'AR-MIN-04'], '05 AUTO-001', [$in('08:30')], [
         'days' => [$d => ['live' => 1, 'check_out' => '17:30', 'worked' => 480, 'metadata' => ['auto_checkout' => true]]],

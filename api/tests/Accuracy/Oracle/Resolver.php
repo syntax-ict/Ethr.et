@@ -200,6 +200,14 @@ final class Resolver
         $wd = $this->workDateOf($ts);
         $open = $this->openForCheckOut($ts, $wd);
         if ($open !== null) {
+            // AR-DAY-16: a check-out in the same cut minute as the open record's check-in is a double tap, not a
+            // departure: answered as a duplicate, the record stays open.
+            if ($ts === $this->records[$open]['in']) {
+                $this->hit($this->records[$open]['wd'], 'AR-DAY-16');
+
+                return 'duplicate';
+            }
+
             $this->hit($this->records[$open]['wd'], 'AR-NIGHT-02');
             $this->records[$open]['out'] = $ts;
 
