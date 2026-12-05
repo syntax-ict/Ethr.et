@@ -146,3 +146,21 @@ test('a record of no length at the start of another does not overlap it, in eith
         overlapRecord(1, '2026-06-01 09:00', '2026-06-01 09:00'),
     ]))->toBe([]);
 });
+
+test('the day plan names the same earlier record on a tie of check-outs whatever order the records are read in (AR-MIN-21)', function () {
+    foreach ([false, true] as $reverse) {
+        $records = [
+            overlapRecord(2, '2027-01-11 23:00', '2027-01-12 07:00'),
+            overlapRecord(1, '2027-01-11 22:00', '2027-01-12 07:00'),
+            overlapRecord(3, '2027-01-12 06:00', '2027-01-12 10:00'),
+        ];
+        foreach ($records as $record) {
+            $record->forceFill(['date' => $record->id === 3 ? '2027-01-12' : '2027-01-11']);
+            $record->setRelation('shift', null);
+        }
+        $plan = OverlappingAttendance::dayPlan(new Collection($reverse ? array_reverse($records) : $records), fn () => true);
+
+        // Record 1 has the earliest check-in of the tied pair (22:00), so it is named, though record 2 is read first.
+        expect($plan['clipped'])->toBe([3 => 1]);
+    }
+});

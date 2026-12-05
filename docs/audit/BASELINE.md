@@ -6603,6 +6603,30 @@ Two ids are added to that by the lower-id half of P4 (c) in `OverlappingAttendan
 
 The 70 add up: 42 killed here, 21 equivalent or accepted as above, 4 model attributes accepted, 5df7fcdf accepted, 5c3d2937 already killed, and 1 left (81f745ff, waiting on AR-MIN-21).
 
+### 25de. A tie of latest check-outs names one record whatever the read order; the zero-length record question is raised, not fixed (2026-12-05)
+
+**What changed.** `OverlappingAttendance::dayPlan()` only: one `usort`, at the top of the per-date loop. Finding F2 of §25dd, closed. Finding F1 is not fixed, see below.
+
+- **F2.** `dayPlan()` walked each work date's records in the order the query returned them, and kept the first record with the latest check-out as the one a clipped or passed-over later record names. Payroll (`gatherOvertimeByType`), `TimesheetLedger` and `RecordDayShares` query with no `ORDER BY`, so the named record could differ between the calculation log, the timesheet and the record screen. Each date's records are now sorted by (check-in, id) before they are used, so on a tie the named record is the one with the earliest check-in, then the lowest id. The same kind of drift was fixed for the skipped list's order in `PeriodOvertime` (AR-OT-15).
+- **No minute moves.** An Opus review brute-forced every set of three records, two dates, shift and reads flags, every input order, old against new: the record named is the only thing that changes, and no span, clipped time or skipped id depends on which record is named. `PeriodOvertime` uses the holder only for the `kept` public id, `RecordDayShares` only whether there is one, `TimesheetLedger` only the `record` keys.
+
+**The ruling.** AR-MIN-21 is Implemented, no longer Undecided, and its waiting-list item (22) is removed; item 23 keeps its number. Decided 2026-12-05 by the development session at the owner's instruction "decide for me"; no accountant has signed, and it is recorded as that, not as an outside signature. It also closes mutant 81f745ff of §25dd.
+
+**F1 was tried and taken out: it moves minutes.** The first version of this change also sorted spans on (check-in, check-out, id) in `skipped()` and `dayPlan()`, so that a record of no length never joined the record that starts when it does. The review found that it is not only a list:
+
+- For work dates read as a day, a record of no length on a shift could be the carrier of the group (AR-OT-14, the carrier must have a shift). A 08:30 to 20:00 record without a shift and a 08:30 to 08:30 record on S1, the first with the lower id: before, the zero-length record joined and carried, 150 minutes of normal overtime; after, the long record pays alone and earns 0 (AR-OT-08). Whether the day is a rest day also comes from the carrier's shift. 4,188 of the brute-force evaluations differed in rated minutes, all of this kind.
+- On the earlier reading (live for every date before 2027-01-01) the timesheet takes the records `skipped()` returns out of the records it counts. A zero-length record that stops being skipped starts to count, so its late and early minutes show and can set the day's code to late or early. Shown on the timesheet only; `missedByDate` reads only dates read as a day, so it is not a deduction.
+
+The new behaviour is the one the old code already gave when the zero-length record had the lower id, and it matches AR-OT-07, but it is a change of figures, so it is a ruling and not a tidy-up. It is recorded as **AR-OT-16, Undecided** (waiting-list item 24): grouped never, always or by the ids as today, and whether a record of no length counts for late and early at all. Until then the code is as before. Mutants a39330a7 and 242aed00 stay killed by the lower-id test of §25dd.
+
+**Tests.** Each was shown to fail on the unfixed code, then to pass.
+
+- `tests/Unit/OverlappingAttendanceTest.php`: the day plan fed the same records in both input orders names the 22:00 record when two earlier records end together (record 1 at 22:00, record 2 at 23:00, both to 07:00, the later-dated record 06:00 to 10:00). This is the proof that the named record does not depend on the read order, which the Feature test cannot give because `dayTally` always reads in id order.
+- `tests/Feature/Payroll/DayReadingOvertimeTest.php`: the N3 case names the 22:00 record; with the creation order swapped, so the 23:00 record has the lower id, it still does; with equal check-ins the lowest id is named.
+- **No golden case, for F2 or F1.** The golden fields show neither the skipped list nor the named record. An F1 case was tried (S1, a manual 08:30 to 20:00 and a manual 08:30 to 08:30) and the oracle disagreed on `live` (it counted 1: it does not count a record of no length); the register does not say whether such a record is live. The case was dropped and the oracle left alone.
+
+**Deploy.** No migration, no queue drain, nothing in `docs/DEPLOYMENT.md`.
+
 ### 25df. The oracle reads a late return only from an absence that began before `split_in_time`; `GC-SPLIT-026` is added (2026-12-05)
 
 **The defect.** AR-SPLIT-04 reads the late return from an `in` at or after `split_out_time` that closes an absence which began before `split_in_time`, and says an absence that begins at or after `split_in_time` is an ordinary break. `Rater::splitStatusAndMinutes` (the per-record path of the oracle) took the first absence with `$back >= $splitOut` and never looked at where it began; `DayReader::returnFromGap` (the day path) already did, with `$from < $splitIn`. The two paths of the oracle therefore disagreed with each other and, on one input, with the register. The input is SP1 with live punches in 08:00, out 14:00, in 14:30, out 18:00: the absence begins exactly at `split_in_time`, so the register says late 0 and the engine says 0, and the oracle answered 30.
