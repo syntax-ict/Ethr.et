@@ -159,6 +159,8 @@ final class Resolver
                 return null;
             }
 
+            // Answered "already checked in", and still a check-in tap the record carries (AR-DAY-16).
+            $this->records[$open]['taps'][] = [$method, $ts];
             $this->hit($wd, 'AR-DAY-02');
 
             return 'duplicate';
@@ -200,9 +202,14 @@ final class Resolver
         $wd = $this->workDateOf($ts);
         $open = $this->openForCheckOut($ts, $wd);
         if ($open !== null) {
-            // AR-DAY-16: a check-out in the same cut minute as the open record's check-in is a double tap, not a
-            // departure: answered as a duplicate, the record stays open.
-            if ($ts === $this->records[$open]['in']) {
+            // AR-DAY-16: a check-out in the same cut minute as any check-in tap the open record carries (its own
+            // check-in, a merged tap, a tap answered "already checked in", a return from a break) is a double
+            // tap, not a departure: answered as a duplicate, the record stays open.
+            $minutes = [$this->records[$open]['in']];
+            foreach ($this->records[$open]['taps'] as [, $tapTs]) {
+                $minutes[] = $tapTs;
+            }
+            if (in_array($ts, $minutes, true)) {
                 $this->hit($this->records[$open]['wd'], 'AR-DAY-16');
 
                 return 'duplicate';
