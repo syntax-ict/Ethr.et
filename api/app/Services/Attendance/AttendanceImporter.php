@@ -83,6 +83,10 @@ final class AttendanceImporter
                 $rowErrors[] = 'Invalid check_out_time (expected HH:MM)';
             }
 
+            if (empty($rowErrors) && ! empty($row['check_out_time']) && $row['check_out_time'] === $row['check_in_time']) {
+                $rowErrors[] = 'check_out_time must differ from check_in_time, a record of no length cannot be recorded';
+            }
+
             if (empty($rowErrors)) {
                 $employee = $this->employees($by)->where('employee_code', $row['employee_code'])->first();
                 if (! $employee) {
@@ -143,6 +147,12 @@ final class AttendanceImporter
             }
             if ($by !== null && $employee->id === $by->employee_id) {
                 $errors[] = __('attendance.import_row_self', ['row' => $i]);
+
+                continue;
+            }
+
+            if (! empty($row['check_out']) && $row['check_out'] === $row['check_in']) {
+                $errors[] = __('attendance.import_row_no_length', ['row' => $i]);
 
                 continue;
             }

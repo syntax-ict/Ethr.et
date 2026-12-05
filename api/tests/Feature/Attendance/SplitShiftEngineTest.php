@@ -616,10 +616,10 @@ it('keeps an absence that begins when the gap ends out of the union, and reads n
         ->and($run['records'][0]['late'])->toBe(0);
 });
 
-// Characterisation of an ambiguity in the register (waiting-list item 23): AR-SPLIT-02 says an absence joins the gap's union when it
-// "overlaps" the gap, AR-MIN-04 and its tea-break sentence say "touches". Today an absence that ends exactly when the gap begins shares no
-// time with it and is not in the union: 480. Read as "touches" it would be 450. If the owner rules the other way this test changes.
-it('keeps an absence that ends when the gap begins out of the union (characterisation, AR-SPLIT-02 against AR-MIN-04)', function () {
+// Pins the ruling of 2026-12-05 (AR-SPLIT-02 against AR-MIN-04, BASELINE 25dg): "overlaps" means shares time, so an absence that only
+// touches the gap, here one that ends exactly when the gap begins, is not in the union and stays covered by break_minutes: 480, not 450.
+// Decided by the development session at the owner's instruction "decide for me"; no accountant has signed.
+it('keeps an absence that ends when the gap begins out of the union (AR-SPLIT-02, AR-MIN-04)', function () {
     $run = sseRun([['check_in', '08:00'], ['check_out', '11:30'], ['check_in', '12:00'], ['check_out', '18:00']]);
 
     expect($run['records'])->toHaveCount(1)
