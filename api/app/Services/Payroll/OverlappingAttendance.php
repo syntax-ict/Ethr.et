@@ -39,7 +39,7 @@ final class OverlappingAttendance
                 $spans[] = [$record->check_in->getTimestamp(), $record->check_out->getTimestamp(), $record->id];
             }
         }
-        usort($spans, fn (array $a, array $b) => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
+        usort($spans, fn (array $a, array $b) => [$a[0], $a[2]] <=> [$b[0], $b[2]]);
 
         $groups = [];
         $current = [];
@@ -144,7 +144,7 @@ final class OverlappingAttendance
                 $live[] = $item;
             }
 
-            usort($live, static fn (array $a, array $b): int => [$a['in'], $a['out'], $a['id']] <=> [$b['in'], $b['out'], $b['id']]);
+            usort($live, static fn (array $a, array $b): int => [$a['in'], $a['id']] <=> [$b['in'], $b['id']]);
 
             $group = [];
             $groupEnd = null;

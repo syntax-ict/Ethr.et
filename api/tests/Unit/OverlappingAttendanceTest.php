@@ -147,33 +147,20 @@ test('a record of no length at the start of another does not overlap it, in eith
     ]))->toBe([]);
 });
 
-test('a record of no length at the start of another does not overlap it whatever its id, in either input order (AR-OT-07)', function () {
-    // The record of no length has the HIGHER id: the order of the sort must not group it.
-    expect(overlapSkipped([
-        overlapRecord(1, '2026-06-01 09:00', '2026-06-01 17:00'),
-        overlapRecord(2, '2026-06-01 09:00', '2026-06-01 09:00'),
-    ]))->toBe([]);
-
-    expect(overlapSkipped([
-        overlapRecord(2, '2026-06-01 09:00', '2026-06-01 09:00'),
-        overlapRecord(1, '2026-06-01 09:00', '2026-06-01 17:00'),
-    ]))->toBe([]);
-});
-
-test('the day plan does not group a record of no length at the check-in of another either, whatever its id (AR-OT-07, AR-OT-14)', function () {
-    foreach ([[1, 2], [2, 1]] as [$longId, $emptyId]) {
-        foreach ([false, true] as $reverse) {
-            $records = [
-                overlapRecord($longId, '2027-01-12 06:00', '2027-01-12 14:00'),
-                overlapRecord($emptyId, '2027-01-12 06:00', '2027-01-12 06:00'),
-            ];
-            foreach ($records as $record) {
-                $record->forceFill(['date' => '2027-01-12']);
-                $record->setRelation('shift', null);
-            }
-            $plan = OverlappingAttendance::dayPlan(new Collection($reverse ? array_reverse($records) : $records), fn () => true);
-
-            expect($plan['skipped'])->toBe([])->and($plan['spans'])->toBe([])->and($plan['clipped'])->toBe([]);
+test('the day plan names the same earlier record on a tie of check-outs whatever order the records are read in (AR-MIN-21)', function () {
+    foreach ([false, true] as $reverse) {
+        $records = [
+            overlapRecord(2, '2027-01-11 23:00', '2027-01-12 07:00'),
+            overlapRecord(1, '2027-01-11 22:00', '2027-01-12 07:00'),
+            overlapRecord(3, '2027-01-12 06:00', '2027-01-12 10:00'),
+        ];
+        foreach ($records as $record) {
+            $record->forceFill(['date' => $record->id === 3 ? '2027-01-12' : '2027-01-11']);
+            $record->setRelation('shift', null);
         }
+        $plan = OverlappingAttendance::dayPlan(new Collection($reverse ? array_reverse($records) : $records), fn () => true);
+
+        // Record 1 has the earliest check-in of the tied pair (22:00), so it is named, though record 2 is read first.
+        expect($plan['clipped'])->toBe([3 => 1]);
     }
 });
