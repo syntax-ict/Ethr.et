@@ -5,6 +5,7 @@ import { ArrowLeft, FileQuestion } from "lucide-react";
 import { useT } from "@/lib/i18n/useT";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useRouteId } from "@/lib/hooks/useRouteId";
 import { useLandingAnnouncement } from "@/features/auth/landing-feed";
 import { PortalChrome } from "@/features/auth/components/portal-chrome";
@@ -16,6 +17,19 @@ import {
 import { ArticleView } from "./article-view";
 import { NewsCard } from "./news-card";
 import { NewsBoundary, NewsState } from "./news-state";
+import { ShareStory } from "./share-story";
+import { StoryReactions } from "./story-reactions";
+
+/**
+ * The absolute address of a page of this portal, for sharing. Known only in
+ * the browser (the page is a static export), so it is null until mounted.
+ */
+function useAbsoluteUrl(path: string | null): string | null {
+  const hydrated = useHydrated();
+  return hydrated && path
+    ? new URL(path, window.location.origin).toString()
+    : null;
+}
 
 /**
  * One story's page (`/news/{id}`): the story in full, then up to three
@@ -32,6 +46,9 @@ export function NewsArticle({ routeId }: { routeId: string }) {
   const { host, links, paused } = page;
   const article = useLandingAnnouncement(host.tenantRequest, id);
   usePortalTitle(article.data?.title, host.tenantName);
+  const shareUrl = useAbsoluteUrl(
+    article.data ? links.article(article.data.public_id) : null,
+  );
 
   const notFound =
     (!host.tenantContextLoading && host.context !== "tenant") ||
@@ -98,6 +115,11 @@ export function NewsArticle({ routeId }: { routeId: string }) {
             {(data) => (
               <>
                 <ArticleView article={data} />
+                {shareUrl && <ShareStory title={data.title} url={shareUrl} />}
+                <StoryReactions
+                  publicId={data.public_id}
+                  organisation={host.tenantSlug}
+                />
                 <div className="mt-10">
                   <Button asChild variant="ghost" className="-ml-3">
                     <a href={newsHref}>

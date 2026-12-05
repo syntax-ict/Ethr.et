@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "@/api/client";
+import axios from "axios";
+import { apiClient, refreshSessionQuietly } from "@/api/client";
 import type { components, operations } from "@/api/generated";
 import type { PaginatedResponse } from "@/api/types";
 import type { AnnouncementReactionValue } from "@/lib/options/announcement";
@@ -76,12 +77,33 @@ export function useAnnouncements(params?: { page?: number }) {
  * what stops a public id being confirmed across that line. A manager may read
  * every one, since they write and edit them.
  */
-export function useAnnouncement(publicId: string | null) {
+export function useAnnouncement(
+  publicId: string | null,
+  options: { quiet?: boolean; enabled?: boolean } = {},
+) {
+  const { quiet = false, enabled = true } = options;
   return useQuery<Announcement>({
     queryKey: [...keys.all, "one", publicId],
-    queryFn: async () =>
-      (await apiClient.get(`/announcements/${publicId}`)).data,
-    enabled: publicId !== null,
+    queryFn: async () => {
+      if (!quiet)
+        return (await apiClient.get(`/announcements/${publicId}`)).data;
+
+      // A public page that only offers more to a signed-in reader: a 401 is
+      // "not signed in", never a reason to clear the session or leave the
+      // page. One quiet renewal, one retry, then the failure is the answer.
+      const read = () =>
+        apiClient.get(`/announcements/${publicId}`, { skipAuthRefresh: true });
+      try {
+        return (await read()).data;
+      } catch (error) {
+        if (!axios.isAxiosError(error) || error.response?.status !== 401) {
+          throw error;
+        }
+        if (!(await refreshSessionQuietly())) throw error;
+        return (await read()).data;
+      }
+    },
+    enabled: publicId !== null && enabled,
     // A story the reader may not see is a settled answer, not a hiccup.
     retry: false,
   });

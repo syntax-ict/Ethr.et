@@ -239,6 +239,32 @@ function problemType(data: unknown): string | undefined {
 /** The refresh in flight, shared by every 401 that arrives while it runs. */
 let refreshing: Promise<unknown> | null = null;
 
+/** Starts the refresh, or joins the one already running. */
+function sharedRefresh(): Promise<unknown> {
+  refreshing ??= axios
+    .post("/api/v1/auth/refresh", {}, { withCredentials: true })
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+/**
+ * Try to renew the session without any consequence for a failure: nothing is
+ * cleared and nobody is sent to /login. For a page that is public and only
+ * *offers* more to a signed-in reader (the reactions on a news story), where a
+ * lapsed 15-minute session must read as "not signed in", not as an error.
+ * Shares the one refresh the 401 handler uses, so a page never runs two.
+ */
+export async function refreshSessionQuietly(): Promise<boolean> {
+  try {
+    await sharedRefresh();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiError>) => {
@@ -289,7 +315,13 @@ apiClient.interceptors.response.use(
       });
     }
 
-    if (typeof window !== "undefined" && !redirectingToEnrolment) {
+    // A request that owns its refusals (`skipAuthRefresh`) is never the reason
+    // to move the reader: a public page asking quietly must stay where it is.
+    if (
+      typeof window !== "undefined" &&
+      !redirectingToEnrolment &&
+      !originalRequest?.skipAuthRefresh
+    ) {
       // The password comes first: the API asks for it before it asks about
       // two-factor, and the change screen is the one place both let through.
       const target =
@@ -327,12 +359,7 @@ apiClient.interceptors.response.use(
         // parallel calls each started their own, and the first to land
         // revoked the token the others were refreshing (production QA
         // 2026-10-11 saw four at once).
-        refreshing ??= axios
-          .post("/api/v1/auth/refresh", {}, { withCredentials: true })
-          .finally(() => {
-            refreshing = null;
-          });
-        await refreshing;
+        await sharedRefresh();
 
         return apiClient(originalRequest);
       } catch {
@@ -360,7 +387,11 @@ declare module "axios" {
     _busyRetries?: number;
   }
   interface AxiosRequestConfig {
-    /** Hand a 401 to the caller instead of refreshing the session. */
+    /**
+     * Hand a 401 to the caller instead of refreshing the session. It also
+     * suppresses the password-change and two-factor redirects on a 403: the
+     * caller owns every refusal and the page never moves.
+     */
     skipAuthRefresh?: boolean;
     /**
      * The organisation a sign-in call names, sent as `X-Tenant` in place of
