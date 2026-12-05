@@ -221,11 +221,12 @@ return [
         'conflicts' => 0,
         'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '17:00']],
     ]),
-    // A tap answered "already checked in" beyond the 5 minutes (AR-DAY-02: a second check-in while the day is
-    // open adds nothing) is still a check-in tap the record carries, by AR-DAY-16's own list: out in its minute
-    // (09:00) is a double tap.
-    $case('GC-DAY-038', ['AR-DAY-16', 'AR-DAY-02', 'AR-CLOCK-06'], 'register', [$in('08:00:10'), $in('09:00:10'), $out('09:00:40'), $out('17:00:20')], [
-        'outcomes' => ['ok', 'duplicate', 'duplicate', 'ok'],
+    // A check-in tap more than 5 minutes after the record's check-in, answered "already checked in" (AR-DAY-02), is
+    // not an arrival and is not compared (AR-DAY-16): in at 08:00:10, an IN by mistake at 17:00:05, then the OUT at
+    // 17:00:30 is the person's departure and closes the record at 17:00. The wrong-button IN is answered as a
+    // duplicate and adds nothing.
+    $case('GC-DAY-038', ['AR-DAY-16', 'AR-DAY-02', 'AR-CLOCK-06'], 'register', [$in('08:00:10'), $in('17:00:05'), $out('17:00:30')], [
+        'outcomes' => ['ok', 'duplicate', 'ok'],
         'conflicts' => 0,
         'days' => [$d => ['live' => 1, 'check_in' => '08:00', 'check_out' => '17:00']],
     ]),
