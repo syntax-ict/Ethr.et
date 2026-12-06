@@ -481,7 +481,7 @@ export const SHOTS = [
     fullPage: true,
     markers: [
       { target: text("ሕጋዊ ስም", { exact: true }) },
-      { target: text("የባንክ ሒሳብ ቁጥር", { exact: true }) },
+      { target: text("የባንክ ሂሳብ ቁጥር", { exact: true }) },
       { target: button("ለግምገማ ላክ") },
     ],
   },
@@ -611,8 +611,8 @@ export const SHOTS = [
       {
         target: (page) =>
           page
-            .getByRole("button", { name: "ፈቃዶችን ገምግም" })
-            .or(page.getByRole("link", { name: "ፈቃዶችን ገምግም" }))
+            .getByRole("button", { name: "ማጽደቂያዎችን ገምግም" })
+            .or(page.getByRole("link", { name: "ማጽደቂያዎችን ገምግም" }))
             .first(),
         pin: "below",
       },
@@ -805,7 +805,7 @@ export const SHOTS = [
       { target: tab("አወቃቀር"), pin: "below" },
       { target: tab("ቅርንጫፎች"), pin: "below" },
       { target: tab("ክፍሎች"), pin: "below" },
-      { target: tab("የስራ መደቦች"), pin: "below" },
+      { target: tab("የሥራ መደቦች"), pin: "below" },
       { target: tab("ደረጃዎች"), pin: "below" },
     ],
   },
@@ -819,8 +819,8 @@ export const SHOTS = [
         target: (page) =>
           page
             .locator("main")
-            .getByRole("button", { name: "ሰራተኛ ጨምር" })
-            .or(page.locator("main").getByRole("link", { name: "ሰራተኛ ጨምር" })),
+            .getByRole("button", { name: "ሠራተኛ ጨምር" })
+            .or(page.locator("main").getByRole("link", { name: "ሠራተኛ ጨምር" })),
         pin: "below",
       },
       { target: (page) => page.locator("main").getByText("ሁሉም ሁኔታዎች").first() },
@@ -993,7 +993,7 @@ export const SHOTS = [
       { target: text("የሥራ ሳምንት", { exact: true }) },
       {
         target: (page) =>
-          page.locator("main").getByRole("button", { name: "የፈቃድ አይነት ጨምር" }),
+          page.locator("main").getByRole("button", { name: "የፈቃድ ዓይነት ጨምር" }),
         pin: "below",
       },
     ],
@@ -1176,7 +1176,7 @@ export const SHOTS = [
     // Step 1 is the button that opened this dialog.
     markers: [
       {
-        target: (page) => dialog(page).getByText("የእርምጃ አይነት", { exact: true }),
+        target: (page) => dialog(page).getByText("የእርምጃ ዓይነት", { exact: true }),
         n: 2,
       },
       {
@@ -1239,7 +1239,7 @@ export const SHOTS = [
     markers: [
       {
         target: (page) =>
-          page.locator("main").getByRole("button", { name: "ክፍት የስራ ቦታ ለጥፍ" }),
+          page.locator("main").getByRole("button", { name: "ክፍት የሥራ ቦታ ለጥፍ" }),
         pin: "below",
       },
       { target: tab("ክፍት"), pin: "below" },

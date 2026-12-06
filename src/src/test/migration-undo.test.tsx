@@ -551,7 +551,7 @@ describe("In Amharic", () => {
     renderButton(COMMITTED, "am");
 
     const button = await screen.findByRole("button", {
-      name: "የዚህን ዝርዝር ጭማሪ ይቀልብሱ",
+      name: "የዚህን ዝርዝር ጭማሪ ቀልብስ",
     });
     await userEvent.click(button);
     const dialog = await screen.findByRole("dialog");

@@ -6,7 +6,7 @@ return [
     'not_pending' => 'Gaaffiin boqonnaa kun amma eegamaa hin jiru.',
     'sick_beyond_six_months' => 'Boqonnaan dhukkubaa guyyaa dhukkubaa jalqabaa irraa lakkaa\'ee ji\'oota kudha lama keessatti ji\'a jaha hin caalu (Labsii Hojjetaa Kew. 85). Guyyoonni kunniin sana ni darbu.',
     'sick_spans_probation' => 'Boqonnaan dhukkubaa kun guyyaa dhumaa yeroo qormaataa ni qaxxaamura. Gaaffii lama godhaatii galchaa, tokko hanga guyyaa sanaa, kaan immoo isa booda.',
-    'not_approved' => 'Boqonnaa raggaasifame qofatu haqamuu ykn dursee xumuramuu danda\'a.',
+    'not_approved' => 'Boqonnaa raggaasifame qofatu haqamuu yookaan dursee xumuramuu danda\'a.',
     'cannot_recall_own' => 'Boqonnaa keessan jijjiiruu hin dandeessan. Bulchaan biraa jijjiiruu qaba.',
     'recall_end_date' => 'Guyyaan xumuraa haaraan guyyaa jalqabaa irraa eegalee fi guyyaa xumuraa ammaa dura ta\'uu qaba.',
     'recall_no_days' => 'Boqonnaa guyyaa sanatti xumuruun guyyaa hojii tokkollee hin hambisu. Kanaa mannaa boqonnaa haqaa.',

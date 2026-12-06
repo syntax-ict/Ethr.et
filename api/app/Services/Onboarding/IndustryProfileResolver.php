@@ -269,7 +269,7 @@ final class IndustryProfileResolver
             'source' => ConfigurationSource::HEURISTIC,
             'items' => [[
                 'name' => 'Headquarters',
-                'name_am' => 'ዋና መስሪያ ቤት',
+                'name_am' => 'ዋና መሥሪያ ቤት',
                 'name_om' => 'Waajjira Guddaa',
                 'city' => $region,
                 'code' => 'HQ',
