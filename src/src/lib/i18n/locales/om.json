@@ -1588,6 +1588,7 @@
   "attendance.source_manual": "Harkaan",
   "attendance.source_mobile": "Moobaayilii",
   "attendance.source_offline": "Toora ala",
+  "attendance.source_offline_mobile": "Toora ala",
   "attendance.source_qr": "QR",
   "attendance.source_web": "Weebii",
   "attendance.status_absent": "Hin argamne",
