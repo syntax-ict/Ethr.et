@@ -714,7 +714,7 @@ function FlagCard({
             {punchLabel}
             {punchAt && ` · ${formatDate(punchAt)} ${formatTime(punchAt)}`}
             {record?.source &&
-              ` · ${t(`attendance.source_${record.source === "offline_mobile" ? "offline" : record.source}`, record.source)}`}
+              ` · ${t(`attendance.source_${record.source}`, record.source)}`}
           </p>
           {record?.latitude != null && record.longitude != null && (
             <a
