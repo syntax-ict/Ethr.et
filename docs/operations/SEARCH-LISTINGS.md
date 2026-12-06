@@ -233,9 +233,13 @@ Then Search Console → that property → URL Inspection → the `/login` addres
 **Request indexing**. A rejection with *indexing issues were detected* means the
 `noindex` is still in the DOM.
 
-### One residual, not fixed here
+### One residual, fixed later
 
-The portal's rendered `<title>` is not the one the server writes. The head
+*Fixed 2026-12-06 (#1066): the page now sets the same title the server writes.
+Since the PR after it, both are the organisation's name alone, with no
+"| ETHR", so a search result leads with the organisation and nothing else.*
+
+As it stood on 2026-11-11: the portal's rendered `<title>` was not the one the server wrote. The head
 says `Habru Woreda Administration | ETHR`; after hydration the document title
 is `ግባ · Habru Woreda Administration` — "Sign in ·" and the organisation's
 name, set by the page itself once it knows which organisation it is. Google may
