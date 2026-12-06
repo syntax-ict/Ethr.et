@@ -52,7 +52,7 @@ final class PortalHead
         // The organisation's canonical sign-in address: its own host when it
         // has one, else ethr.et/{slug}; the same address the sitemap lists.
         $url = FrontendUrl::at($tenant, 'login');
-        $title = $name.' | ETHR';
+        $title = $name;
         $description = self::description($landing, $name);
         $image = FrontendUrl::to(route('organisation.preview', [$tenant->public_id, PortalPreviewImage::version($tenant)], absolute: false));
         $icon = $brand['mark_url'] === null ? null : FrontendUrl::to($brand['mark_url']);

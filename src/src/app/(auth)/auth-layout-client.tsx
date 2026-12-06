@@ -130,7 +130,7 @@ export function AuthLayoutClient({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!organisation || !tenantName || news) return;
     const previous = document.title;
-    document.title = `${tenantName} | ETHR`;
+    document.title = tenantName;
     return () => {
       document.title = previous;
     };
