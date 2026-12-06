@@ -14,8 +14,8 @@ return [
     'feature_unavailable' => 'Dhaabbanni keessan amma :feature fayyadamuu hin danda\'u.',
     'feature_paused' => 'ETHR yeroof :feature cufeera. Booda irra deebi\'aa yaalaa.',
 
-    'feature_not_overridable' => 'Amalli kun dhaabbilee hundaaf yeroo tokkotti murtaa\'a; dhaabbata tokkoof kennamuu ykn fudhatamuu hin danda\'u.',
-    'feature_no_rollout' => 'Amalli kun dhaabbilee itti babal\'atu hin qabu. Banameera ykn Cufameera filadhaa.',
+    'feature_not_overridable' => 'Amalli kun dhaabbilee hundaaf yeroo tokkotti murtaa\'a; dhaabbata tokkoof kennamuu yookaan fudhatamuu hin danda\'u.',
+    'feature_no_rollout' => 'Amalli kun dhaabbilee itti babal\'atu hin qabu. Banameera yookaan Cufameera filadhaa.',
     'feature_core' => 'Kun amala bu\'uuraa karoorri hundi of keessaa qabu dha; koonsooliin hin banu, hin cufus.',
     'features' => [
         'attendance' => 'hordoffii argamaa',

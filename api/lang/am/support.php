@@ -14,7 +14,7 @@ return [
         'payroll' => 'ደመወዝ እና የደመወዝ ወረቀት',
         'employees' => 'የሠራተኛ መዛግብት',
         'devices' => 'መሣሪያዎች እና ስልኮች',
-        'billing' => 'ክፍያ እና እቅድ',
+        'billing' => 'ክፍያ እና ዕቅድ',
         'other' => 'ሌላ ጉዳይ',
     ],
     'notify' => [

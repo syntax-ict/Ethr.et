@@ -23,7 +23,7 @@ return [
         'employer_tin' => 'የአሠሪ የግብር ከፋይ መለያ ቁጥር',
         'tax_center' => 'የግብር ማዕከል',
         'pension_scheme' => 'የጡረታ ዕቅድ',
-        'employee_number_format' => 'የሰራተኛ ቁጥር ቅርጸት',
+        'employee_number_format' => 'የሠራተኛ ቁጥር ቅርጸት',
         'letterhead_address' => 'በሰነዶች ላይ የሚታተም አድራሻ',
         'letterhead_phone' => 'በሰነዶች ላይ የሚታተም ስልክ',
         'letterhead_email' => 'በሰነዶች ላይ የሚታተም ኢሜይል',

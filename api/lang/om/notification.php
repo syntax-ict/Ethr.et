@@ -21,7 +21,7 @@ return [
     // Approval reminders
     'approval_reminder_subject' => 'Raggaasisoota Isin Eegaa Jiran',
     'approval_escalated_subject' => 'Raggaasisni tokko yeroon isaa darbeera',
-    'approval_escalated_hint' => 'Maaloo isaan hordofaa, ykn yoo hin jiraanne akka murteessu Qabeenya Namaa (HR) gaafadhaa.',
+    'approval_escalated_hint' => 'Maaloo isaan hordofaa, yookaan yoo hin jiraanne akka murteessu Qabeenya Namaa (HR) gaafadhaa.',
     'approval_escalated_action' => 'Raggaasisoota bani',
 
     // Approval routing
@@ -30,7 +30,7 @@ return [
     'device_silent_adms_subject' => 'Meeshaan baayoometrikii hin wal-qunnamne: :name',
     'device_silent_push_subject' => 'Har\'a meeshaa baayoometrikii irraa galmeen tokkollee hin dhufne: :name',
     'device_sync_failed_subject' => 'Walsimsiisni meeshaa baayoometrikii hin milkoofne: :name',
-    'device_sync_failed_body' => 'Walsimsiisni meeshaa ":name" erga irra deebi\'amee yaalamee booda hin milkoofne, taateewwan argamaa tokkollee isa irraa sassaabamaa hin jiran. Meeshaan kana gabaase: :reason',
+    'device_sync_failed_body' => 'Walsimsiisni meeshaa “:name” erga irra deebi\'amee yaalamee booda hin milkoofne, taateewwan argamaa tokkollee isa irraa sassaabamaa hin jiran. Meeshaan kana gabaase: :reason',
     'device_action' => 'Haala meeshaa ilaali',
 
     // Billing
@@ -54,9 +54,9 @@ return [
         'phone_rejected_reason' => 'Bilbilli argamaa keessan hin raggaasifamne: :reason',
         'phone_revoked' => 'Bilbilli argamaa keessan haqameera. Bilbila amma fayyadamtan galmeessaa.',
         'phone_revoked_reason' => 'Bilbilli argamaa keessan haqameera: :reason. Bilbila amma fayyadamtan galmeessaa.',
-        'device_offline' => 'Meeshaan ":name" toora ala ta\'eera.',
-        'device_silent_adms' => 'Meeshaan ":name" hin wal-qunnamne.',
-        'device_silent_push' => 'Har\'a meeshaa ":name" irraa galmeen tokkollee hin dhufne.',
+        'device_offline' => 'Meeshaan “:name” toora ala ta\'eera.',
+        'device_silent_adms' => 'Meeshaan “:name” hin wal-qunnamne.',
+        'device_silent_push' => 'Har\'a meeshaa “:name” irraa galmeen tokkollee hin dhufne.',
         'title_access_held' => 'Herregni :count gita hojii isaanii hordofan gahee gitni hojii kennu eegaa jiru.',
         'leave_approved' => 'Gaaffiin boqonnaa keessan raggaasifameera.',
         'leave_changed' => 'Boqonnaan keessan raggaasifame HR\'n jijjiirameera.',
@@ -75,10 +75,10 @@ return [
     'approval_reminder_line' => 'Gaaffiiwwan raggaasisaa :count isin eegaa jiru.',
     'approval_reminder_oldest' => 'Inni hunda caalaa turee sa\'aatii :hours eegaa ture.',
     'approval_reminder_action' => 'Raggaasisoota ilaali',
-    'device_offline_line' => 'Meeshaan ":name" :location jiru toora ala ta\'eera.',
+    'device_offline_line' => 'Meeshaan “:name” :location jiru toora ala ta\'eera.',
     'device_offline_action' => 'Haala meeshaa ilaali',
-    'device_silent_adms_line' => 'Meeshaan ":name" :location jiru yeroo hojii keessatti yeroo muraasaaf ETHR waliin hin wal-qunnamne.',
-    'device_silent_push_line' => 'Meeshaan ":name" :location jiru har\'a galmee tokkollee hin erginne; namoonni achi hojjatan garuu lakkoofsa baajii qabu.',
+    'device_silent_adms_line' => 'Meeshaan “:name” :location jiru yeroo hojii keessatti yeroo muraasaaf ETHR waliin hin wal-qunnamne.',
+    'device_silent_push_line' => 'Meeshaan “:name” :location jiru har\'a galmee tokkollee hin erginne; namoonni achi hojjatan garuu lakkoofsa baajii qabu.',
     'device_silent_hint' => 'Har\'a waajjirri cufaa yoo ta\'e, wanti gochuu qabdan hin jiru. Yoo kanaan alatti ta\'e, meeshaan banamee jiraachuu fi interneetii argachuu isaa mirkaneessaa.',
     'device_silent_action' => 'Meeshaa ilaalaa',
     'title_access_held_subject' => 'Herregni :count gita hojii isaanii hordofan gahee gitni hojii kennu eegaa jiru',

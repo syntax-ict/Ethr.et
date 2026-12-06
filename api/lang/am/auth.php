@@ -20,7 +20,7 @@ return [
 
     // Account lockout alerting
     'lockout_alert_title' => 'ተደጋጋሚ ያልተሳኩ የመግቢያ ሙከራዎች በኋላ መለያ ተቆልፏል',
-    'lockout_alert_body' => 'መለያ ":identifier" ከIP :ip ተደጋጋሚ ያልተሳኩ የመግቢያ ሙከራዎች በኋላ ለ :minutes ደቂቃዎች ተቆልፏል።',
+    'lockout_alert_body' => 'መለያ «:identifier» ከIP :ip ተደጋጋሚ ያልተሳኩ የመግቢያ ሙከራዎች በኋላ ለ :minutes ደቂቃዎች ተቆልፏል።',
 
     // Session management
     'session_revoked' => 'ክፍለ ጊዜ ተሰርዟል።',
@@ -37,9 +37,9 @@ return [
     // OTP
     'otp_sent' => 'መለያው ካለ የማረጋገጫ ኮድ ተልኳል።',
     'otp_invalid' => 'ያ የማረጋገጫ ኮድ ልክ ያልሆነ ወይም ጊዜው ያለፈበት ነው።',
-    'otp_unavailable' => 'የማረጋገጫ ኮዶች ሊላኩ አይችሉም — የSMS መተላለፊያ አልተዋቀረም።',
+    'otp_unavailable' => 'የማረጋገጫ ኮዶች ሊላኩ አይችሉም፤ የSMS መተላለፊያ አልተዋቀረም።',
     'otp_message' => 'የእርስዎ ETHR ማረጋገጫ ኮድ :code ነው። በ :minutes ደቂቃዎች ውስጥ ጊዜው ያበቃል።',
-    'otp_email_unavailable' => 'የመግቢያ ኮዶች በኢሜይል ሊላኩ አይችሉም — የኢሜይል አገልጋይ አልተዋቀረም።',
+    'otp_email_unavailable' => 'የመግቢያ ኮዶች በኢሜይል ሊላኩ አይችሉም፤ የኢሜይል አገልጋይ አልተዋቀረም።',
     'otp_email_paused' => 'በኢሜይል የመግቢያ ኮዶች ለጊዜው ተዘግተዋል። በይለፍ ቃልዎ ይግቡ።',
     'sms_mobile_only' => 'የጽሑፍ መልዕክት ኮዶች የሚላኩት ወደ ሞባይል ቁጥሮች (በ9 ወይም በ7 የሚጀምሩ) ብቻ ነው። የሞባይል ቁጥርዎን ይጠቀሙ፣ ወይም ኮዱን በኢሜይል ያግኙ።',
     'otp_email_subject' => 'የእርስዎ ETHR የመግቢያ ኮድ፦ :code',
@@ -85,7 +85,7 @@ return [
         'mail_subject' => ':org በETHR ላይ ዝግጁ ነው',
         'mail_greeting' => 'ወደ ETHR እንኳን በደህና መጡ',
         'mail_intro' => 'የETHR ድርጅት :org በዚህ ኢሜይል አድራሻ አስተዳዳሪነት ተፈጥሯል።',
-        'mail_address' => 'ድርጅትዎ የሚገባው በ :url ነው — ያስቀምጡት።',
+        'mail_address' => 'ድርጅትዎ የሚገባው በ :url ነው፤ ያስቀምጡት።',
         'mail_action' => 'ወደ :org ይግቡ',
         'mail_not_you' => 'ይህን ድርጅት እርስዎ ካልፈጠሩት፣ በ :contact ያሳውቁን፤ እናስወግደዋለን።',
     ],

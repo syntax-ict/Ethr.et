@@ -71,7 +71,7 @@ it('renders the organisation into the page head, with its own title, description
     $html = servePortal()->assertOk()->getContent();
 
     expect($html)
-        ->toContain('<title>Acme Manufacturing | ETHR</title>')
+        ->toContain('<title>Acme Manufacturing</title>')
         ->not->toContain('Sign in | ETHR')
         ->toContain('<meta name="description" content="Check in when you arrive at the plant.">')
         ->not->toContain('Sign in to your ETHR workspace.')
@@ -202,7 +202,7 @@ it('escapes what the organisation wrote so it cannot leave its tag', function ()
         ->not->toContain('<script>alert(1)</script>')
         ->toContain('&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;')
         ->not->toContain('Acme </script><b>')
-        ->toContain('<title>Acme &lt;/script&gt;&lt;b&gt; | ETHR</title>')
+        ->toContain('<title>Acme &lt;/script&gt;&lt;b&gt;</title>')
         ->toContain('</script>');
 });
 
@@ -289,7 +289,7 @@ it('renders the head on the organisation subdomain, with that host as the canoni
         ->getContent();
 
     expect($html)
-        ->toContain('<title>Acme Manufacturing | ETHR</title>')
+        ->toContain('<title>Acme Manufacturing</title>')
         ->toContain('<link rel="canonical" href="https://acme.ethr.et/login">')
         ->toContain('<link rel="alternate" hreflang="am" href="https://acme.ethr.et/login?lang=am">')
         ->toContain('<meta property="og:url" content="https://acme.ethr.et/login">')
@@ -302,7 +302,7 @@ it('renders the head on a verified custom domain, and not on one still pending',
 
     $html = servePortal('http://hr.acme.com/login')->assertOk()->getContent();
     expect($html)
-        ->toContain('<title>Acme Manufacturing | ETHR</title>')
+        ->toContain('<title>Acme Manufacturing</title>')
         ->toContain('<link rel="canonical" href="https://hr.acme.com/login">');
 
     Tenant::factory()->create(['subdomain' => 'pending', 'name' => 'Pending Ltd', 'custom_domain' => 'hr.pending.com', 'landing' => ['background' => 'brand']]);
