@@ -627,10 +627,7 @@ export default function ShiftsPage() {
 
               {/* Times, in the order the day runs. The Ethiopian clock's hour, minute and period need a full row. */}
               <div
-                className={cn(
-                  "grid gap-3",
-                  clock === "24h" && "grid-cols-2",
-                )}
+                className={cn("grid gap-3", clock === "24h" && "grid-cols-2")}
               >
                 <div>
                   <Label htmlFor="start-time-required">
