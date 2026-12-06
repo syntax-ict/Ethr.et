@@ -206,7 +206,11 @@ dataset('rst-examples', [
         fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '10:00'], ['check_in', '10:15'], ['check_out', '12:30'], ['check_in', '13:30'], ['check_out', '17:30']])[1]),
         rstExpect([[['08:30', '10:00'], ['10:15', '12:30'], ['13:30', '17:30']], ['08:30', '12:30', '13:30', '17:30']]),
     ],
-    'E5 a break after the second segment starts' => [
+    // MARKED: the plan's table (2c) says "four spans" for E5, but 2a on its own
+    // punches gives three: 15:00 to 15:15 is the only absence, so 13:30-17:30 splits
+    // into two spans and the day has 08:30-12:30, 13:30-15:00 and 15:15-17:30.
+    // The algorithm is kept and the table is reported (PR 1 report, BASELINE 25dj).
+    'E5 a break after the second segment starts (plan table says four spans, 2a gives three)' => [
         fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:30'], ['check_out', '15:00'], ['check_in', '15:15'], ['check_out', '17:30']])[1]),
         rstExpect([[['08:30', '12:30'], ['13:30', '15:00'], ['15:15', '17:30']], ['08:30', '12:30', '13:30', '17:30']]),
     ],
@@ -214,7 +218,10 @@ dataset('rst-examples', [
         fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '11:30'], ['check_in', '13:45'], ['check_out', '17:30']])[1]),
         rstExpect([[['08:30', '11:30'], ['13:45', '17:30']], ['08:30', '11:30', '13:45', '17:30']]),
     ],
-    'E7 a second absence after the return' => [
+    // MARKED: as E5, the plan's table says "four spans"; 2a gives three: the
+    // absences are 12:30-12:45 and 12:50-13:30, so the spans are
+    // 08:30-12:30, 12:45-12:50 and 13:30-17:30. The segments agree with the table.
+    'E7 a second absence after the return (plan table says four spans, 2a gives three)' => [
         fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '12:45'], ['check_out', '12:50'], ['check_in', '13:30'], ['check_out', '17:30']])[1]),
         rstExpect([[['08:30', '12:30'], ['12:45', '12:50'], ['13:30', '17:30']], ['08:30', '12:30', '12:45', '17:30']]),
     ],
