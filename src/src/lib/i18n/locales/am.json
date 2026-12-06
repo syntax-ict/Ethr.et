@@ -1589,6 +1589,7 @@
   "attendance.source_manual": "የእጅ",
   "attendance.source_mobile": "ሞባይል",
   "attendance.source_offline": "ከመስመር ውጭ",
+  "attendance.source_offline_mobile": "ከመስመር ውጭ",
   "attendance.source_qr": "QR",
   "attendance.source_web": "ድር",
   "attendance.status_absent": "ቀርቷል",
