@@ -1588,6 +1588,7 @@
   "attendance.source_manual": "Manual",
   "attendance.source_mobile": "Mobile",
   "attendance.source_offline": "Offline",
+  "attendance.source_offline_mobile": "Offline",
   "attendance.source_qr": "QR",
   "attendance.source_web": "Web",
   "attendance.status_absent": "Absent",
