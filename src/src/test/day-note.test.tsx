@@ -1,6 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { DayNote } from "@/features/attendance/components/day-note";
+
+vi.mock("@/features/auth/api", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useCurrentTenant: () => ({ data: { timezone: "Africa/Addis_Ababa" } }),
+}));
 
 /**
  * Every way of punching says what the day is: a holiday by name, the weekend,
@@ -79,6 +84,61 @@ describe("DayNote", () => {
     expect(container).toBeEmptyDOMElement();
 
     rerender(<DayNote day={undefined} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("says the person checked in when the weekend note shows and they are in", () => {
+    render(
+      <DayNote
+        day={day({ kind: "rest_day", weekend: true })}
+        checkedInAt="2026-12-06T13:12:00+00:00"
+      />,
+    );
+
+    const note = screen.getByRole("status");
+    expect(note).toHaveTextContent("No shift is expected today.");
+    expect(note).toHaveTextContent(/You checked in at .*16:12/);
+  });
+
+  it("says it on a holiday and on a day off too", () => {
+    const { rerender } = render(
+      <DayNote
+        day={day({ kind: "holiday", holiday: { name: "Meskel" } })}
+        checkedInAt="2026-12-06T13:12:00+00:00"
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("You checked in at");
+
+    rerender(
+      <DayNote
+        day={day({ kind: "rest_day", weekend: false })}
+        checkedInAt="2026-12-06T13:12:00+00:00"
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("You checked in at");
+  });
+
+  it("leaves the note as it was when no check-in time is passed", () => {
+    render(
+      <DayNote
+        day={day({ kind: "rest_day", weekend: true })}
+        checkedInAt={null}
+      />,
+    );
+
+    expect(screen.getByRole("status")).not.toHaveTextContent("checked in");
+  });
+
+  it("leaves leave and a working day alone even when checked in", () => {
+    const { container, rerender } = render(
+      <DayNote
+        day={day({ kind: "on_leave" })}
+        checkedInAt="2026-12-06T13:12:00+00:00"
+      />,
+    );
+    expect(screen.getByRole("status")).not.toHaveTextContent("checked in");
+
+    rerender(<DayNote day={day()} checkedInAt="2026-12-06T13:12:00+00:00" />);
     expect(container).toBeEmptyDOMElement();
   });
 });
