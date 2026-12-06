@@ -17,6 +17,7 @@
     "test:e2e:responsive": "playwright test responsive.spec.ts",
     "test:e2e:theme": "playwright test theme-switching.spec.ts",
     "test:e2e:amharic": "playwright test amharic-layout.spec.ts",
+    "test:e2e:oromo": "playwright test oromo-layout.spec.ts",
     "test:e2e:ux": "playwright test ux-audit.spec.ts",
     "test:e2e:production": "playwright test -c playwright.production.config.ts",
     "test:e2e:production:offline": "playwright test -c playwright.production.config.ts --project=production-offline",
