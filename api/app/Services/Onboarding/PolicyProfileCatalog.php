@@ -51,7 +51,7 @@ final class PolicyProfileCatalog
         'ethiopia_private' => [
             'label' => 'Ethiopian private sector',
             'label_am' => 'የኢትዮጵያ የግል ዘርፍ',
-            'label_om' => 'Kutaa Dhuunfaa Itoophiyaa',
+            'label_om' => 'Damee Dhuunfaa Itoophiyaa',
             'description' => 'Starts from Labour Proclamation 1156/2019. Fiscal year from Meskerem.',
             'description_am' => 'ከሠራተኛ አዋጅ ቁጥር 1156/2011 ይጀምራል። የበጀት ዓመት ከመስከረም።',
             'description_om' => 'Labsii Hojjetaa Lakk. 1156/2019 irraa jalqaba. Bara baajetaa Fulbaana irraa eegala.',
@@ -67,7 +67,7 @@ final class PolicyProfileCatalog
         'ethiopia_public' => [
             'label' => 'Ethiopian public sector (civil service)',
             'label_am' => 'የኢትዮጵያ የመንግሥት ዘርፍ (ሲቪል ሰርቪስ)',
-            'label_om' => 'Kutaa Mootummaa Itoophiyaa (Tajaajila Siivilii)',
+            'label_om' => 'Damee Mootummaa Itoophiyaa (Tajaajila Siivilii)',
             'description' => 'For civil servants, who are outside the Labour Proclamation. Fiscal year from Hamle.',
             'description_am' => 'ከሠራተኛ አዋጁ ውጪ ለሆኑ የመንግሥት ሠራተኞች። የበጀት ዓመት ከሐምሌ።',
             'description_om' => 'Hojjettoota mootummaa Labsii Hojjetaa alatti argaman kanaaf. Bara baajetaa Adoolessa irraa eegala.',
@@ -83,7 +83,7 @@ final class PolicyProfileCatalog
         'custom' => [
             'label' => 'Set my own policies',
             'label_am' => 'የራሴን ፖሊሲ አዘጋጃለሁ',
-            'label_om' => 'Imaammata koo ofiin qopheessa',
+            'label_om' => 'Imaammata koo ofiin nan qopheessa',
             'description' => 'Only annual, sick and unpaid leave as a starting point. Fiscal year from Meskerem.',
             'description_am' => 'እንደ መነሻ ዓመታዊ፣ የሕመምና ያለክፍያ ፈቃድ ብቻ። የበጀት ዓመት ከመስከረም።',
             'description_om' => 'Jalqabaaf boqonnaa waggaa, dhukkubaa fi mindaa malee qofa. Bara baajetaa Fulbaana irraa eegala.',

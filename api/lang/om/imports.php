@@ -15,7 +15,7 @@ return [
         'used_exceeds' => 'used_days entitled_days fi carried_days walitti ida\'aman caala.',
         'whole_year_figure' => 'Kun haftee boqonnaa osoo hin taane, mirga waggaa guutuu (guyyaa :yearly) fakkaata. Kaayyoon ji\'a kanaa guyyaa :target dha; guyyoonni isaa ol jiran hundi ni eegamu, kuufamuunis itti fufa.',
         'duplicate_row' => 'Hojjetaan, gosni boqonnaa fi waggaan wal fakkaatan duraan toora :line irra jiru.',
-        'invalid_amount' => ':field hanga birrii, kan akka 12500 ykn 12500.50, ta\'uu qaba.',
+        'invalid_amount' => ':field hanga birrii, kan akka 12500 yookaan 12500.50, ta\'uu qaba.',
         'principal_positive' => 'principal_etb zeeroo caaluu qaba.',
         'remaining_exceeds' => 'remaining_etb principal_etb caala.',
         'deduction_positive' => 'Utuu hafteen jiruu monthly_deduction_etb zeeroo caaluu qaba.',

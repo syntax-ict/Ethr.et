@@ -51,7 +51,7 @@ final class IndustryCatalog
     private const INDUSTRIES = [
         // ── Public sector → government ──────────────────────────────
         'federal_government' => [
-            'label' => 'Federal Government', 'label_am' => 'የፌዴራል መንግስት', 'label_om' => 'Mootummaa Federaalaa',
+            'label' => 'Federal Government', 'label_am' => 'የፌዴራል መንግሥት', 'label_om' => 'Mootummaa Federaalaa',
             'base' => 'government', 'icon' => 'landmark', 'group' => 'public_sector',
             'profile' => 'standard_office', 'policy' => 'ethiopia_public',
         ],
@@ -76,7 +76,7 @@ final class IndustryCatalog
             ],
         ],
         'regional_government' => [
-            'label' => 'Regional Government', 'label_am' => 'የክልል መንግስት', 'label_om' => 'Mootummaa Naannoo',
+            'label' => 'Regional Government', 'label_am' => 'የክልል መንግሥት', 'label_om' => 'Mootummaa Naannoo',
             'base' => 'government', 'icon' => 'map', 'group' => 'public_sector',
             'profile' => 'standard_office', 'policy' => 'ethiopia_public',
         ],
@@ -186,7 +186,7 @@ final class IndustryCatalog
 
         // ── Nonprofit → ngo ──────────────────────────────────────────
         'ngo' => [
-            'label' => 'NGO / International Organization', 'label_am' => 'መንግስታዊ ያልሆነ ድርጅት', 'label_om' => 'Dhaabbata Miti-Mootummaa',
+            'label' => 'NGO / International Organization', 'label_am' => 'መንግሥታዊ ያልሆነ ድርጅት', 'label_om' => 'Dhaabbata Miti-Mootummaa',
             'base' => 'ngo', 'icon' => 'globe', 'group' => 'nonprofit',
             'profile' => 'standard_office', 'policy' => 'ethiopia_private',
         ],
@@ -208,7 +208,7 @@ final class IndustryCatalog
             ],
         ],
         'microfinance' => [
-            'label' => 'Microfinance Institution', 'label_am' => 'የአነስተኛ ብድር ተቋም', 'label_om' => 'Dhaabbata Maayikiroofaayinaansii',
+            'label' => 'Microfinance Institution', 'label_am' => 'አነስተኛ የፋይናንስ ተቋም', 'label_om' => 'Dhaabbata Maayikiroofaayinaansii',
             'base' => 'bank', 'icon' => 'coins', 'group' => 'financial',
             'profile' => 'six_day_week', 'policy' => 'ethiopia_private',
             'overrides' => [
@@ -220,12 +220,12 @@ final class IndustryCatalog
 
         // ── Industrial → manufacturing ───────────────────────────────
         'manufacturing' => [
-            'label' => 'Manufacturing / Factory', 'label_am' => 'ማምረቻ / ፋብሪካ', 'label_om' => 'Oomishtummaa / Warshaa',
+            'label' => 'Manufacturing / Factory', 'label_am' => 'ማምረቻ / ፋብሪካ', 'label_om' => 'Oomisha / Warshaa',
             'base' => 'manufacturing', 'icon' => 'building-factory', 'group' => 'industrial',
             'profile' => 'rotating_three_shift', 'policy' => 'ethiopia_private',
         ],
         'construction' => [
-            'label' => 'Construction / Engineering projects', 'label_am' => 'ግንባታ / የምሕንድስና ፕሮጀክቶች', 'label_om' => 'Ijaarsa / Pirojeektoota Injinariingii',
+            'label' => 'Construction / Engineering projects', 'label_am' => 'ግንባታ / የምህንድስና ፕሮጀክቶች', 'label_om' => 'Ijaarsa / Pirojektoota Injinariingii',
             'base' => 'manufacturing', 'icon' => 'hard-hat', 'group' => 'industrial',
             'profile' => 'six_day_week', 'policy' => 'ethiopia_private',
             'overrides' => [
@@ -317,7 +317,7 @@ final class IndustryCatalog
             ],
         ],
         'telecom' => [
-            'label' => 'Telecommunications', 'label_am' => 'ቴሌኮሙኒኬሽን', 'label_om' => 'Telekoominikeeshinii',
+            'label' => 'Telecommunications', 'label_am' => 'ቴሌኮሙኒኬሽን', 'label_om' => 'Telekoomunikeeshinii',
             'base' => 'general', 'icon' => 'signal', 'group' => 'services_tech',
             'profile' => 'standard_office', 'policy' => 'ethiopia_private',
             'overrides' => [
@@ -337,7 +337,7 @@ final class IndustryCatalog
             ],
         ],
         'bpo' => [
-            'label' => 'Customer Support / Contact Center', 'label_am' => 'የደንበኞች አገልግሎት / ጥሪ ማዕከል', 'label_om' => 'Tajaajila Maamiltootaa / Wiirtuu Bilbilaa',
+            'label' => 'Customer Support / Contact Center', 'label_am' => 'የደንበኞች አገልግሎት / የጥሪ ማዕከል', 'label_om' => 'Tajaajila Maamiltootaa / Giddugala Bilbilaa',
             'base' => 'general', 'icon' => 'headset', 'group' => 'services_tech',
             'profile' => 'extended_hours_two_shift', 'policy' => 'ethiopia_private',
             'overrides' => [
@@ -347,7 +347,7 @@ final class IndustryCatalog
             ],
         ],
         'technology_company' => [
-            'label' => 'Technology / Software Company', 'label_am' => 'የቴክኖሎጂ / ሶፍትዌር ድርጅት', 'label_om' => 'Dhaabbata Teekinoolojii / Sooftiweerii',
+            'label' => 'Technology / Software Company', 'label_am' => 'የቴክኖሎጂ / ሶፍትዌር ድርጅት', 'label_om' => 'Dhaabbata Teeknooloojii / Sooftiweerii',
             'base' => 'general', 'icon' => 'cpu', 'group' => 'services_tech',
             'profile' => 'flexible_hybrid', 'policy' => 'ethiopia_private',
             'overrides' => [

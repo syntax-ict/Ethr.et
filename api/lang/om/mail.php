@@ -8,5 +8,5 @@ return [
     'greeting' => 'Akkam,',
     'greeting_error' => 'Wanti xiyyeeffannaa keessan barbaadu jira',
     'regards' => 'Kabaja wajjin,',
-    'subcopy' => 'Yoo tuqaan ":actionText" hojjechuu baate, teessoo kana kopii godhaatii biraawzarii keessan keessa maxxansaa:',
+    'subcopy' => 'Yoo tuqaan “:actionText” hojjechuu baate, teessoo kana kopii godhaatii biraawzarii keessan keessa maxxansaa:',
 ];
