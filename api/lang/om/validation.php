@@ -19,7 +19,7 @@ return [
     'accepted_if' => ':other :value yeroo ta\'u, :attribute fudhatamuu qaba.',
     'active_url' => ':attribute URL sirrii ta\'uu qaba.',
     'after' => ':attribute guyyaa :date booda ta\'uu qaba.',
-    'after_or_equal' => ':attribute guyyaa :date ykn isa booda ta\'uu qaba.',
+    'after_or_equal' => ':attribute guyyaa :date yookaan isa booda ta\'uu qaba.',
     'alpha' => ':attribute qubee qofa qabaachuu qaba.',
     'alpha_dash' => ':attribute qubee, lakkoofsa, sarara gabaabaa (-) fi sarara jalaa (_) qofa qabaachuu qaba.',
     'alpha_num' => ':attribute qubee fi lakkoofsa qofa qabaachuu qaba.',
@@ -27,14 +27,14 @@ return [
     'array' => ':attribute tarree (array) ta\'uu qaba.',
     'ascii' => ':attribute qubeewwan fi mallattoolee baayitii tokkoo qofa qabaachuu qaba.',
     'before' => ':attribute guyyaa :date dura ta\'uu qaba.',
-    'before_or_equal' => ':attribute guyyaa :date ykn isa dura ta\'uu qaba.',
+    'before_or_equal' => ':attribute guyyaa :date yookaan isa dura ta\'uu qaba.',
     'between' => [
         'array' => ':attribute wantoota :min fi :max gidduu qabaachuu qaba.',
         'file' => ':attribute kilobaayitii :min fi :max gidduu ta\'uu qaba.',
         'numeric' => ':attribute :min fi :max gidduu ta\'uu qaba.',
         'string' => ':attribute qubee :min fi :max gidduu ta\'uu qaba.',
     ],
-    'boolean' => ':attribute dhugaa ykn soba ta\'uu qaba.',
+    'boolean' => ':attribute dhugaa yookaan soba ta\'uu qaba.',
     'can' => ':attribute gatii hin hayyamamne qaba.',
     'confirmed' => 'Mirkaneessi :attribute wal hin simu.',
     'contains' => ':attribute gatii barbaachisaa tokko dhabeera.',
@@ -58,7 +58,7 @@ return [
     'ends_with' => ':attribute kanneen armaan gadii keessaa tokkoon xumuramuu qaba: :values.',
     'enum' => ':attribute filatame sirrii miti.',
     'exists' => ':attribute filatame sirrii miti.',
-    'extensions' => ':attribute dheerina faayilii (extension) armaan gadii keessaa tokko qabaachuu qaba: :values.',
+    'extensions' => ':attribute dhuma maqaa faayilii (extension) armaan gadii keessaa tokko qabaachuu qaba: :values.',
     'file' => ':attribute faayilii ta\'uu qaba.',
     'filled' => ':attribute gatii qabaachuu qaba.',
     'gt' => [
@@ -68,10 +68,10 @@ return [
         'string' => ':attribute qubee :value caaluu qaba.',
     ],
     'gte' => [
-        'array' => ':attribute wantoota :value ykn isaa ol qabaachuu qaba.',
-        'file' => ':attribute kilobaayitii :value ykn isaa ol ta\'uu qaba.',
-        'numeric' => ':attribute :value ykn isaa ol ta\'uu qaba.',
-        'string' => ':attribute qubee :value ykn isaa ol ta\'uu qaba.',
+        'array' => ':attribute wantoota :value yookaan isaa ol qabaachuu qaba.',
+        'file' => ':attribute kilobaayitii :value yookaan isaa ol ta\'uu qaba.',
+        'numeric' => ':attribute :value yookaan isaa ol ta\'uu qaba.',
+        'string' => ':attribute qubee :value yookaan isaa ol ta\'uu qaba.',
     ],
     'hex_color' => ':attribute halluu heksaadesimaalaa sirrii ta\'uu qaba.',
     'image' => ':attribute suuraa ta\'uu qaba.',
@@ -93,9 +93,9 @@ return [
     ],
     'lte' => [
         'array' => ':attribute wantoota :value caalaa qabaachuu hin qabu.',
-        'file' => ':attribute kilobaayitii :value ykn isaa gadi ta\'uu qaba.',
-        'numeric' => ':attribute :value ykn isaa gadi ta\'uu qaba.',
-        'string' => ':attribute qubee :value ykn isaa gadi ta\'uu qaba.',
+        'file' => ':attribute kilobaayitii :value yookaan isaa gadi ta\'uu qaba.',
+        'numeric' => ':attribute :value yookaan isaa gadi ta\'uu qaba.',
+        'string' => ':attribute qubee :value yookaan isaa gadi ta\'uu qaba.',
     ],
     'mac_address' => ':attribute teessoo MAC sirrii ta\'uu qaba.',
     'max' => [
@@ -195,7 +195,7 @@ return [
             'digits' => 'Lakkoofsi herregaa lakkoofsota, iddoo duwwaa fi sararoota qofa qabaachuu danda\'a; lakkoofsaan jalqabee lakkoofsaan xumuramuu qaba.',
         ],
         'sign_in' => [
-            'in' => 'Kutaa Seensaa keessatti Eeyyee yookaan Lakki qofa barreessi, yookaan duwwaa dhiisi.',
+            'in' => 'Kolomii Seensaa keessatti Eeyyee yookaan Lakki qofa barreessaa, yookaan duwwaa dhiisaa.',
         ],
     ],
 
@@ -233,14 +233,14 @@ return [
     'cover_too_narrow' => 'Suuraan haguuggii yoo xiqqaate bal\'ina piikseelii :width qabaachuu qaba.',
     'landing_cover_missing' => 'Duubbee suuraa filachuu dura suuraa haguuggii olfe\'aa.',
     'landing_link_host' => 'Liinkiin kun :hosts irratti ta\'uu qaba.',
-    'landing_faq_question' => 'Gaaffii sana Afaan Ingiliffaa, Afaan Amaaraa ykn Afaan Oromootiin barreessaa.',
-    'landing_faq_answer' => 'Deebii sana Afaan Ingiliffaa, Afaan Amaaraa ykn Afaan Oromootiin barreessaa.',
-    'landing_service_title' => 'Tajaajilichaaf Afaan Ingiliffaa, Afaan Amaaraa ykn Afaan Oromootiin maqaa kennaa.',
+    'landing_faq_question' => 'Gaaffii sana Afaan Ingiliffaa, Afaan Amaaraa yookaan Afaan Oromootiin barreessaa.',
+    'landing_faq_answer' => 'Deebii sana Afaan Ingiliffaa, Afaan Amaaraa yookaan Afaan Oromootiin barreessaa.',
+    'landing_service_title' => 'Tajaajilichaaf Afaan Ingiliffaa, Afaan Amaaraa yookaan Afaan Oromootiin maqaa kennaa.',
     'announcement_files_max' => 'Oduun tokko yoo baay\'ate sanadoota :max qabaachuu danda\'a.',
     // AppRulesPermittedMarketingClaim: the public site may not make this claim.
     'marketing_claim' => 'Barreeffamni kun ibsa marsariitiin ummataa gochuu hin dandeenye qaba. Tarreeffama isaatiif qajeelfama qabiyyee gabaa ilaalaa.',
     'marketing_field_unused' => 'Kutaan :kind dirree kana hin fayyadamu.',
-    'marketing_items_max' => 'Kutaan :kind yoo baay\'ate toora :max qabata.',
+    'marketing_items_max' => 'Kutaan :kind yoo baay\'ate sarara :max qabata.',
 
     // App\Http\Requests\Admin\UpdateTenantDomainRequest: a host ETHR already owns.
     'custom_domain_reserved' => 'Domeeniin dhuunfaa domeenii mataa dhaabbatichaa ta\'uu qaba, kan :root jala jiru miti.',
@@ -251,7 +251,7 @@ return [
     'custom_domain_cname_missing' => ':domain CNAME gara :target miti.',
     'custom_domain_none' => 'Dhaabbanni kun domeenii dhuunfaa mirkanaa\'u hin qabu.',
     // UpdateSubdomainRequest and TenantAddressService::changeSubdomain: renaming the address.
-    'subdomain_format' => 'Qubee xiqqaa, lakkoofsa fi sarara gabaabaa (-) fayyadamaa; maqaan qubee ykn lakkoofsaan jalqabee xumuramuu qaba.',
+    'subdomain_format' => 'Qubee xiqqaa, lakkoofsa fi sarara gabaabaa (-) fayyadamaa; maqaan qubee yookaan lakkoofsaan jalqabee xumuramuu qaba.',
     'subdomain_reserved' => 'Maqaan sun ETHR\'n qabameera. Maaloo kan biraa filadhaa.',
     'subdomain_taken' => 'Maqaan sun duraan itti fayyadamamaa jira. Maaloo kan biraa filadhaa.',
 
@@ -259,8 +259,8 @@ return [
     'holiday_duplicate' => 'Ayyaanni kun guyyaa sanaaf duraan dhaha irra jira.',
     'leave_paid_needs_days' => 'Gosni boqonnaa kaffaltii qabu yoo xiqqaate mirga walakkaa guyyaa barbaada. 0 boqonnaa kaffaltii malee qofaaf fayyadamaa.',
     'leave_below_statutory_floor' => 'Seerri boqonnaa kanaaf yoo xiqqaate guyyaa :days kenna (:reference). Gosni boqonnaa kana caalaa kennuu danda\'a, gadi aanaa garuu hin danda\'u.',
-    'leave_seniority_below_statutory_floor' => 'Seerri waggoota tajaajilaa xumuraman :year booda yoo xiqqaate guyyaa :law kenna; gosni kun garuu guyyaa :days kenna, kunis :short gadi. Guyyoota ol guddisaa, ykn dabalata tajaajilaa guddaa ykn yeroo yeroon dabalamu itti dabaluu.',
+    'leave_seniority_below_statutory_floor' => 'Seerri waggoota tajaajilaa xumuraman :year booda yoo xiqqaate guyyaa :law kenna; gosni kun garuu guyyaa :days kenna, kunis :short gadi. Guyyoota ol guddisaa, yookaan dabalata tajaajilaa guddaa yookaan yeroo yeroon dabalamu itti dabalaa.',
     'employment_framework_locked' => 'ETHR seera hojii gosa dhaabbata kanaaf kan hin jijjiiramne godhee qabeera; kanaaf as irratti jijjiiramuu hin danda\'u.',
-    'organization_type_change_future' => 'Kaffaltiin mindaa gosa dhaabbataa amma jiruun mirkanaa\'eera; kanaaf jijjiiramni guyyaa booda irraa hojiirra oola: :date ykn sana booda.',
+    'organization_type_change_future' => 'Kaffaltiin mindaa gosa dhaabbataa amma jiruun mirkanaa\'eera; kanaaf jijjiiramni guyyaa booda irraa hojiirra oola: :date yookaan sana booda.',
     'organization_type_change_month_start' => 'Jijjiiramni gosa dhaabbataa guyyaa jalqabaa ji\'aa irraa jalqaba.',
 ];
