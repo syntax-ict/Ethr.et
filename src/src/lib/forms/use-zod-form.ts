@@ -6,6 +6,7 @@ import {
   type DefaultValues,
   type FieldValues,
   type Path,
+  type Resolver,
   type UseFormProps,
   type UseFormReturn,
 } from "react-hook-form";
@@ -79,7 +80,7 @@ export function useZodForm<TSchema extends FieldValues>({
   const form = useForm<TSchema>({
     // `as never` only bridges zodResolver's generic to RHF's; the schema and
     // the form share one type parameter, so the values stay checked.
-    resolver: zodResolver(schema as never),
+    resolver: zodResolver(schema as never) as unknown as Resolver<TSchema>,
     defaultValues,
     mode: "onTouched",
     ...options,
