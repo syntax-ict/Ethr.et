@@ -2300,7 +2300,7 @@
   "dashboard.payroll_gross": "ደመወዝ (ጠቅላላ)",
   "dashboard.payroll_none_hint": "በዚህ ወርም ሆነ ባለፈው ወር ደመወዝ አልተሠራም",
   "dashboard.payroll_not_run": "ገና አልተካሄደም",
-  "dashboard.pending_approvals": "በመጠባበቅ ላይ ያሉ ማጽደቂያዎች",
+  "dashboard.pending_approvals": "ማጽደቅ የሚጠብቁ",
   "dashboard.pending_split": ":leave ፈቃድ · :corrections ማስተካከያዎች",
   "dashboard.present": "የገቡ",
   "dashboard.present_today": "ዛሬ የገቡ",

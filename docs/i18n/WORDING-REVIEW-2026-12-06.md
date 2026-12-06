@@ -65,6 +65,8 @@ These are the ones where the reader was told something the English does not say.
 - **Amharic, `validation.php`** said "encrypted" for "encoded", and "data flow" for "data leak".
 - **Both languages, `onboarding.php`** said "deleted from ETHR" in eight messages whose English says "archived".
 - **Amharic, approvals** were called ፈቃዶች, the word for leave and permissions, in four strings.
+  The dashboard card that counts them says ማጽደቅ የሚጠብቁ (awaiting approval), the wording the devices page
+  already had: the longer በመጠባበቅ ላይ ያሉ ማጽደቂያዎች was cut off at a 1280px window, and the layout test said so.
 - **Amharic, leave** was called እረፍት (rest) in the leave steps of Next Steps.
 
 ### Terms settled
