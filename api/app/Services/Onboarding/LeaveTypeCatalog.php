@@ -102,7 +102,7 @@ final class LeaveTypeCatalog
         ],
         'sabbatical' => [
             'name' => 'Sabbatical Leave',
-            'name_am' => 'የምርምር እረፍት',
+            'name_am' => 'የምርምር ዕረፍት',
             'name_om' => 'Boqonnaa Qorannoo',
             'default_days' => 180,
             'accrual_type' => 'one_time',
@@ -123,7 +123,7 @@ final class LeaveTypeCatalog
         ],
         'r_and_r' => [
             'name' => 'Rest & Recuperation',
-            'name_am' => 'የእረፍትና ማገገሚያ ፈቃድ',
+            'name_am' => 'የዕረፍትና ማገገሚያ ፈቃድ',
             'name_om' => 'Boqonnaa Boqachuu fi Fayyuu',
             'default_days' => 5,
             'accrual_type' => 'annual',

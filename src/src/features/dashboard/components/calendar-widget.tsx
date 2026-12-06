@@ -24,7 +24,7 @@ import { ErrorState } from "@/components/shared/error-state";
 import { intlLocale } from "@/lib/i18n/config";
 
 const WEEKDAYS_EN = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-const WEEKDAYS_AM = ["እሁድ", "ሰኞ", "ማክሰ", "ረቡዕ", "ሐሙስ", "አርብ", "ቅዳሜ"];
+const WEEKDAYS_AM = ["እሑድ", "ሰኞ", "ማክሰ", "ረቡዕ", "ሐሙስ", "ዓርብ", "ቅዳሜ"];
 // Dilbata, Wiixata, Kibxata, Roobii, Kamiisa, Jimaata, Sanbata.
 const WEEKDAYS_OM = ["Dil", "Wix", "Kib", "Rob", "Kam", "Jim", "San"];
 const WEEKDAYS: Record<string, string[]> = {

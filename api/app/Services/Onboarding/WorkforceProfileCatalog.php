@@ -52,7 +52,7 @@ final class WorkforceProfileCatalog
             'label_am' => 'መደበኛ የቢሮ ሰዓት',
             'label_om' => 'Sa\'aatii Waajjiraa Idilee',
             'description' => 'Monday to Friday, 08:30–17:30 with an hour for lunch.',
-            'description_am' => 'ከሰኞ እስከ ዓርብ፣ 08:30–17:30፣ የአንድ ሰዓት የምሳ እረፍት።',
+            'description_am' => 'ከሰኞ እስከ ዓርብ፣ 08:30–17:30፣ የአንድ ሰዓት የምሳ ዕረፍት።',
             'description_om' => 'Wiixata hanga Jimaata, 08:30–17:30, nyaata saafaaf boqonnaa sa\'aatii tokko.',
             'shifts' => [
                 ['name' => 'Regular', 'name_am' => 'መደበኛ', 'name_om' => 'Idilee', 'start_time' => '08:30', 'end_time' => '17:30', 'working_days' => '1,2,3,4,5', 'break_minutes' => 60],

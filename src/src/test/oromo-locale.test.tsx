@@ -111,6 +111,23 @@ describe("dates and times for an Oromo reader", () => {
     ).toBe("Onkololeessa 22, 2019, 1:30 ganama");
   });
 
+  it("names the weekday in Oromo whether or not Intl has the names", () => {
+    // 2026-11-01 is a Sunday. Chrome has no Oromo weekday names, so these
+    // come from the app's own table and never fall back to English.
+    const long = ["Dilbata", "Wiixata", "Kibxata", "Roobii", "Kamiisa"];
+    const short = ["Dil", "Wix", "Kib", "Rob", "Kam", "Jim", "San"];
+    long.forEach((name, i) =>
+      expect(
+        formatCalendarWeekday(`2026-11-0${i + 1}`, ADDIS, "om", "long"),
+      ).toBe(name),
+    );
+    short.forEach((name, i) =>
+      expect(formatCalendarWeekday(`2026-11-0${i + 1}`, ADDIS, "om")).toBe(
+        name,
+      ),
+    );
+  });
+
   it("uses Oromo names on the Gregorian calendar where Intl has them", () => {
     if (intlLocale("om") !== "om-ET") return; // a reduced-ICU runtime
     expect(formatCalendarWeekday("2026-11-02", ADDIS, "om", "long")).toBe(
