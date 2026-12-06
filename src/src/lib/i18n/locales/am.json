@@ -1349,6 +1349,7 @@
   "attendance.punch.cannot_confirm_offline": "ይህ ስልክ አሁን ያለ ኢንተርኔት መገኘትዎን ማረጋገጥ አይችልም። ከኢንተርኔት ጋር ይገናኙና እንደገና ይሞክሩ፣ ወይም የሰው ሀብት ይህን መገኘት እንዲያስገባልዎ ይጠይቁ።",
   "attendance.punch.checking_shift": "ፈረቃዎን በመፈተሽ ላይ…",
   "attendance.punch.confirming": "እርስዎ መሆንዎን በማረጋገጥ ላይ…",
+  "attendance.punch.day_checked_in_at": "ሰዓት :time ላይ ገብተዋል።",
   "attendance.punch.day_holiday": "ዛሬ :name ነው",
   "attendance.punch.day_holiday_hint": "የሕዝብ በዓል ነው። ዛሬ ሥራ አይጠበቅብዎትም።",
   "attendance.punch.day_no_shift": "ዛሬ ሥራ አይጠበቅብዎትም።",
