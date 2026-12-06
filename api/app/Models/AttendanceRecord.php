@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\AttendanceSource;
 use App\Enums\AttendanceStatus;
+use App\Services\Attendance\DayMinutes;
 use App\Support\TenantTime;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasPublicId;
@@ -210,8 +211,9 @@ class AttendanceRecord extends Model
     /**
      * The recorded absences (a `breaks` out and the in that follows it) in a
      * record's metadata that overlap the span [$from, $to], as timestamp pairs,
-     * not cut to anything. The one reader of them, for a record's own split gap
-     * and for a day's (DayMinutes).
+     * not cut to anything. A record's own split gap and a day's (DayMinutes)
+     * read them through here; the engine's returnFromGap() and a few other
+     * readers parse `breaks` on their own (display plan 2026-12-06, section 0).
      *
      * @param  array<string, mixed>  $metadata
      * @return list<array{0: int, 1: int}>
@@ -220,23 +222,197 @@ class AttendanceRecord extends Model
     {
         $absences = [];
         $open = null;
-        foreach ((array) ($metadata['breaks'] ?? []) as $entry) {
-            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
-                continue;
-            }
-
-            $at = Carbon::parse((string) $entry['at'])->getTimestamp();
+        foreach (self::breakEntries($metadata) as $entry) {
             if ($entry['type'] === 'out') {
-                $open = $at;
+                $open = $entry['at'];
             } elseif ($entry['type'] === 'in' && $open !== null) {
-                if ($open < $to && $at > $from) {
-                    $absences[] = [$open, $at];
+                if ($open < $to && $entry['at'] > $from) {
+                    $absences[] = [$open, $entry['at']];
                 }
                 $open = null;
             }
         }
 
         return $absences;
+    }
+
+    /**
+     * The usable entries of a record's `breaks`, in stored order: those that
+     * are arrays with both a type and a moment. `type` is the stored one when
+     * it is a string and '' otherwise (neither is `out` or `in`).
+     *
+     * @param  array<string, mixed>  $metadata
+     * @return list<array{type: string, at: int}>
+     */
+    private static function breakEntries(array $metadata): array
+    {
+        $entries = [];
+        foreach ((array) ($metadata['breaks'] ?? []) as $entry) {
+            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
+                continue;
+            }
+
+            $entries[] = [
+                'type' => is_string($entry['type']) ? $entry['type'] : '',
+                'at' => Carbon::parse((string) $entry['at'])->getTimestamp(),
+            ];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The moment of a trailing `out` with no `in` after it (a terminal's break
+     * button pressed and not yet answered), or null.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    private static function unpairedOut(array $metadata): ?int
+    {
+        $open = null;
+        foreach (self::breakEntries($metadata) as $entry) {
+            if ($entry['type'] === 'out') {
+                $open = $entry['at'];
+            } elseif ($entry['type'] === 'in') {
+                $open = null;
+            }
+        }
+
+        return $open;
+    }
+
+    /**
+     * When the person was at work, as recorded: check-in to check-out less
+     * every recorded absence (gap or tea break, on any shift), each absence cut
+     * to the record's own span. Display only; pay is AR-MIN-04 and AR-SPLIT-02
+     * (AR-SPLIT-16). An open record's last span has `out` null, unless a break
+     * `out` is still waiting for its `in`, which ends it. An orphan check-out
+     * is one span with `in` null. No punches, no spans. A voided record reads
+     * as it was punched.
+     *
+     * @return list<array{in: string|null, out: string|null}>
+     */
+    public function presenceSpans(): array
+    {
+        $format = static fn (?int $t): ?string => $t === null || $t === PHP_INT_MAX
+            ? null
+            : Carbon::createFromTimestamp($t, 'UTC')->toIso8601String();
+
+        return array_map(
+            static fn (array $span): array => ['in' => $format($span[0]), 'out' => $format($span[1])],
+            $this->spanStamps(),
+        );
+    }
+
+    /**
+     * The same spans as timestamps; a null `in` is an orphan check-out, and an
+     * open end is PHP_INT_MAX.
+     *
+     * @return list<array{0: int|null, 1: int}>
+     */
+    private function spanStamps(): array
+    {
+        $in = $this->check_in?->getTimestamp();
+        $out = $this->check_out?->getTimestamp();
+
+        if ($in === null) {
+            return $out === null ? [] : [[null, $out]];
+        }
+
+        $metadata = (array) ($this->metadata ?? []);
+        $to = $out ?? PHP_INT_MAX;
+        $spans = DayMinutes::subtract([[$in, $to]], DayMinutes::union(self::absencesIn($metadata, $in, $to)));
+
+        // An open record whose last break `out` has no `in` yet is away, not
+        // present: its last span ends there. On a closed record the trailing
+        // `out` is ignored, as absencesIn ignores it.
+        $waiting = $out === null ? self::unpairedOut($metadata) : null;
+        if ($waiting !== null && $waiting > $in) {
+            $spans = array_values(array_filter(
+                array_map(static fn (array $span): array => [$span[0], min($span[1], $waiting)], $spans),
+                static fn (array $span): bool => $span[1] > $span[0],
+            ));
+        }
+
+        return $spans;
+    }
+
+    /**
+     * On a split shift, the recorded spans assigned to its two scheduled
+     * segments (AR-SPLIT-16): first in and out, second in and out. Null when
+     * the record is voided, its shift is not loaded (never lazy-loaded here),
+     * the shift is missing or not split, or it has no punch. A segment time
+     * with nothing recorded is null, never a guessed time.
+     *
+     * @return array{first_in: string|null, first_out: string|null, second_in: string|null, second_out: string|null}|null
+     */
+    public function segmentTimes(): ?array
+    {
+        if ($this->status === AttendanceStatus::VOIDED || ! $this->relationLoaded('shift')) {
+            return null;
+        }
+
+        $shift = $this->shift;
+        if ($shift === null || $shift->trashed() || ! $shift->isSplit()) {
+            return null;
+        }
+
+        $spans = $this->spanStamps();
+        if ($spans === []) {
+            return null;
+        }
+
+        $zone = $this->tenantZone();
+        [[, $gapStart], [$gapEnd]] = $shift->segmentsOn($this->workDate($zone), $zone);
+        $gapStart = $gapStart->getTimestamp();
+        $gapEnd = $gapEnd->getTimestamp();
+
+        $firstIn = $firstOut = $secondIn = $secondOut = null;
+        $last = $spans[array_key_last($spans)][1];
+        $lastOut = $last === PHP_INT_MAX ? null : $last;
+
+        if ($spans[0][0] === null) {
+            // Only the check-out is known.
+            if ($last <= $gapEnd) {
+                $firstOut = $last;
+            } else {
+                $secondOut = $last;
+            }
+        } elseif ($spans[0][0] >= $gapStart) {
+            $secondIn = $spans[0][0];
+            $secondOut = $lastOut;
+        } else {
+            $firstIn = $spans[0][0];
+
+            $return = null;
+            for ($k = 0; $k < count($spans) - 1; $k++) {
+                if ($spans[$k][1] < $gapEnd && $spans[$k + 1][0] >= $gapStart) {
+                    $return = $k;
+                    break;
+                }
+            }
+
+            if ($return !== null) {
+                $firstOut = $spans[$return][1];
+                $secondIn = $spans[$return + 1][0];
+                $secondOut = $lastOut;
+            } elseif ($lastOut !== null) {
+                if ($lastOut <= $gapEnd) {
+                    $firstOut = $lastOut;
+                } else {
+                    $secondOut = $lastOut;
+                }
+            }
+        }
+
+        $format = static fn (?int $t): ?string => $t === null ? null : Carbon::createFromTimestamp($t, 'UTC')->toIso8601String();
+
+        return [
+            'first_in' => $format($firstIn),
+            'first_out' => $format($firstOut),
+            'second_in' => $format($secondIn),
+            'second_out' => $format($secondOut),
+        ];
     }
 
     /**
