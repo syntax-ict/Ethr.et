@@ -225,7 +225,14 @@ export default function QrScanPage() {
             )}
           </Alert>
         )}
-        <DayNote day={shift?.day} />
+        <DayNote
+          day={shift?.day}
+          checkedInAt={
+            shift?.attendance.status === "checked_in"
+              ? shift.attendance.check_in
+              : null
+          }
+        />
         {/* Type selector */}
         <div className="flex rounded-xl border-2 p-1">
           <button

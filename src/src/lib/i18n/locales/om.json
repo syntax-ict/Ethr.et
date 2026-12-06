@@ -1349,6 +1349,7 @@
   "attendance.punch.cannot_confirm_offline": "Bilbilli kun yeroo ammaa walqunnamtii interneetii malee argamuu mirkaneessuu hin danda'u. Interneetiin wal qabsiifatii deebi'ii yaalaa, yookaan Qabeenya Namaa (HR) argama kana akka galmeessu gaafadhaa.",
   "attendance.punch.checking_shift": "Shiftii keessan ilaaluu jira…",
   "attendance.punch.confirming": "Isin ta'uu keessan mirkaneessaa jira…",
+  "attendance.punch.day_checked_in_at": "Sa'aatii :time irratti seentaniirtu.",
   "attendance.punch.day_holiday": "Har'a :name dha",
   "attendance.punch.day_holiday_hint": "Ayyaana uummataati. Har'a hojiin hin eegamu.",
   "attendance.punch.day_no_shift": "Har'a hojiin hin eegamu.",
