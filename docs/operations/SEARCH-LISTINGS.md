@@ -233,13 +233,32 @@ Then Search Console → that property → URL Inspection → the `/login` addres
 **Request indexing**. A rejection with *indexing issues were detected* means the
 `noindex` is still in the DOM.
 
-### One residual, not fixed here
+### What the head says about the organisation (2026-12-06)
 
-The portal's rendered `<title>` is not the one the server writes. The head
-says `Habru Woreda Administration | ETHR`; after hydration the document title
-is `ግባ · Habru Woreda Administration` — "Sign in ·" and the organisation's
-name, set by the page itself once it knows which organisation it is. Google may
-use either. It is a different mechanism from the robots tag (a client-side
+- **Title:** `{name} | ETHR`, from the server and, since #1066, from the page
+  after it loads as well. The residual below is closed.
+- **Description:** the organisation's *About* paragraph, shortened to 160
+  characters; with none, its welcome message; with neither, a line saying what
+  the page is for. Until 2026-12-06 the welcome message came first, so a portal
+  with both was described by its greeting ("Welcome ...") and not by what it is.
+- **Structured data:** the organisation record carries the About paragraph in
+  every language it was written in, and the headline in every language as
+  `slogan`. A search engine reads the head and not the language switch, so this
+  is the only place the Amharic and Afaan Oromoo wording is stated to it.
+
+None of this is a ranking promise. Google does not rank on the description or
+on structured data; they decide how the listing reads and what the organisation
+is understood to be. Position comes from what is written on the portal and from
+other sites linking to it.
+
+### One residual, closed 2026-12-06 (#1066)
+
+As measured on 2026-11-11, before the fix: the portal's rendered `<title>` was
+not the one the server wrote. The head
+said `Habru Woreda Administration | ETHR`; after hydration the document title
+was `ግባ · Habru Woreda Administration` — "Sign in ·" and the organisation's
+name, set by the page itself once it knows which organisation it is. Google
+could use either. It is a different mechanism from the robots tag (a client-side
 title, not page metadata, and the organisation's name is something a shared
 static export cannot know), so it was left alone. Worth deciding on
 separately: a search result reading "Sign in · Habru Woreda Administration" is
