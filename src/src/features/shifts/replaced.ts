@@ -16,6 +16,11 @@ export interface Replacement {
   by: ShiftAssignment;
   /** The replacing assignment has already begun, so it governs today. */
   started: boolean;
+  /**
+   * Set when the replacing assignment has a last day and this one runs past
+   * it: this one governs again afterwards, so it is covered, not over.
+   */
+  until: string | null;
 }
 
 /** An assignment points at something the engine will use: ShiftMatcher::candidates() drops the rest. */
@@ -72,7 +77,16 @@ export function replacementOf(
       (a.effective_from ?? "").localeCompare(b.effective_from ?? ""),
     )[0];
 
-  return by ? { by, started: (by.effective_from ?? "") <= today } : null;
+  if (!by) return null;
+
+  const covered =
+    !!by.effective_to && (!x.effective_to || x.effective_to > by.effective_to);
+
+  return {
+    by,
+    started: (by.effective_from ?? "") <= today,
+    until: covered ? by.effective_to : null,
+  };
 }
 
 export interface PlannedChange {

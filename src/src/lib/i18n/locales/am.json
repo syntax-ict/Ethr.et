@@ -6979,6 +6979,7 @@
   "shift_assignments_page.assign_to_required": "መድብ ለ *",
   "shift_assignments_page.assigned_success": "ፈረቃ በተሳካ ሁኔታ ተመድቧል",
   "shift_assignments_page.branch_lowest": "ቅርንጫፍ (ዝቅተኛ ቅድሚያ)",
+  "shift_assignments_page.covered_by": "ከ :from እስከ :to በ :shift ተሸፍኗል",
   "shift_assignments_page.delete_confirm": "ይህን መጪ ምደባ ይሰርዙ?",
   "shift_assignments_page.delete_failed": "ምደባውን መሰረዝ አልተቻለም",
   "shift_assignments_page.deleted": "ምደባው ተሰርዟል",

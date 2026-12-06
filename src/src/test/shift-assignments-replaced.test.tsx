@@ -197,6 +197,27 @@ describe("replacementOf", () => {
     ).toBeNull();
   });
 
+  it("is covered, not replaced, when the later one ends inside this one's span", () => {
+    const x = assignment();
+    const y = later({ effective_to: "2026-10-31" });
+    expect(replacementOf(x, [x, y], T)).toMatchObject({
+      started: true,
+      until: "2026-10-31",
+    });
+    const bounded = assignment({ effective_to: "2026-12-31" });
+    expect(replacementOf(bounded, [bounded, y], T)?.until).toBe("2026-10-31");
+  });
+
+  it("is replaced when the later one ends on or after this one ends", () => {
+    const x = assignment({ effective_to: "2026-10-31" });
+    expect(
+      replacementOf(x, [x, later({ effective_to: "2026-10-31" })], T)?.until,
+    ).toBeNull();
+    expect(
+      replacementOf(x, [x, later({ effective_to: "2026-12-31" })], T)?.until,
+    ).toBeNull();
+  });
+
   it("ignores a replacement that starts after this one has ended", () => {
     const x = assignment({ effective_to: "2026-09-30" });
     expect(replacementOf(x, [x, later()], T)).toBeNull();
@@ -290,6 +311,19 @@ describe("Shift assignments page: replaced", () => {
     const current = await cardOf("Night");
     expect(within(current).getByText("Active")).toBeInTheDocument();
     expect(within(current).queryByText("Replaced")).not.toBeInTheDocument();
+  });
+
+  it("keeps Active and says it is covered while a dated assignment runs", async () => {
+    today();
+    serve([assignment(), later({ effective_to: "2026-10-31" })]);
+    renderPage(<ShiftAssignmentsPage />);
+
+    const old = await cardOf("Morning");
+    expect(within(old).getByText("Active")).toBeInTheDocument();
+    expect(within(old).queryByText("Replaced")).not.toBeInTheDocument();
+    expect(
+      within(old).getByText(/^Covered by Night from .+ to /),
+    ).toBeInTheDocument();
   });
 
   it("keeps Active and says when a later start will replace it", async () => {

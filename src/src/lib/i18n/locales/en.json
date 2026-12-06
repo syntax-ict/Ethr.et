@@ -6979,6 +6979,7 @@
   "shift_assignments_page.assign_to_required": "Assign To *",
   "shift_assignments_page.assigned_success": "Shift assigned successfully",
   "shift_assignments_page.branch_lowest": "Branch (lowest priority)",
+  "shift_assignments_page.covered_by": "Covered by :shift from :from to :to",
   "shift_assignments_page.delete_confirm": "Delete this upcoming assignment?",
   "shift_assignments_page.delete_failed": "Could not delete the assignment",
   "shift_assignments_page.deleted": "Assignment deleted",

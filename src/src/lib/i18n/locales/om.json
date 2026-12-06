@@ -6979,6 +6979,7 @@
   "shift_assignments_page.assign_to_required": "Kan itti ramadamu *",
   "shift_assignments_page.assigned_success": "Shiftiin milkaa'inaan ramadameera",
   "shift_assignments_page.branch_lowest": "Damee (dursa gadi aanaa)",
+  "shift_assignments_page.covered_by": ":from irraa hanga :to :shift'n uwwiseera",
   "shift_assignments_page.delete_confirm": "Ramaddii dhufu kana haa haqnu?",
   "shift_assignments_page.delete_failed": "Ramaddii haquun hin danda'amne",
   "shift_assignments_page.deleted": "Ramaddiin haqameera",

@@ -321,25 +321,35 @@ function AssignmentsContent() {
             const replacement = isActive
               ? replacementOf(a, assignments, today)
               : null;
-            const replacedNow = !!replacement?.started;
+            const replacedNow = !!replacement?.started && !replacement.until;
             const replacerText = replacement
-              ? replacement.started
+              ? replacement.until
                 ? t(
-                    "shift_assignments_page.replaced_by",
-                    "By :shift from :date",
+                    "shift_assignments_page.covered_by",
+                    "Covered by :shift from :from to :to",
                     {
                       shift: nameOf(replacement.by),
-                      date: showDate(replacement.by.effective_from),
+                      from: showDate(replacement.by.effective_from),
+                      to: showDate(replacement.until),
                     },
                   )
-                : t(
-                    "shift_assignments_page.replaced_by_later",
-                    "Replaced by :shift from :date",
-                    {
-                      shift: nameOf(replacement.by),
-                      date: showDate(replacement.by.effective_from),
-                    },
-                  )
+                : replacement.started
+                  ? t(
+                      "shift_assignments_page.replaced_by",
+                      "By :shift from :date",
+                      {
+                        shift: nameOf(replacement.by),
+                        date: showDate(replacement.by.effective_from),
+                      },
+                    )
+                  : t(
+                      "shift_assignments_page.replaced_by_later",
+                      "Replaced by :shift from :date",
+                      {
+                        shift: nameOf(replacement.by),
+                        date: showDate(replacement.by.effective_from),
+                      },
+                    )
               : null;
             return (
               <Card key={a.public_id}>
