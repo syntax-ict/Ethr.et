@@ -629,10 +629,7 @@ export default function ShiftsPage() {
               <div
                 className={cn(
                   "grid gap-3",
-                  clock === "24h" &&
-                    (form.split_enabled
-                      ? "grid-cols-2 sm:grid-cols-4"
-                      : "grid-cols-2"),
+                  clock === "24h" && "grid-cols-2",
                 )}
               >
                 <div>
