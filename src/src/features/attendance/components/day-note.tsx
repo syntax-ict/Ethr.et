@@ -30,6 +30,8 @@ export interface DayNoteText {
   kind: "holiday" | "weekend" | "day_off" | "on_leave";
   title: string;
   hint: string;
+  /** A whole sentence of its own, shown after the hint. */
+  checkedIn?: string;
 }
 
 /** The sentence for a day, or null on a working day (and where unknown). */
@@ -43,14 +45,11 @@ export function dayNoteText(
 
   // A holiday or rest day on which the person is already checked in: say so,
   // so the note does not read as if nobody were at work.
-  const withCheckIn = (hint: string) =>
-    checkedIn?.at
-      ? `${hint} ${t(
-          "attendance.punch.day_checked_in_at",
-          "You checked in at :time.",
-          { time: checkedIn.formatTime(checkedIn.at) },
-        )}`
-      : hint;
+  const checkedInSentence = checkedIn?.at
+    ? t("attendance.punch.day_checked_in_at", "You checked in at :time.", {
+        time: checkedIn.formatTime(checkedIn.at),
+      })
+    : undefined;
 
   const noShift = t(
     "attendance.punch.day_no_shift",
@@ -63,12 +62,11 @@ export function dayNoteText(
       title: t("attendance.punch.day_holiday", "Today is :name", {
         name: localizedName(day.holiday, locale) || "-",
       }),
-      hint: withCheckIn(
-        t(
-          "attendance.punch.day_holiday_hint",
-          "A public holiday. No shift is expected today.",
-        ),
+      hint: t(
+        "attendance.punch.day_holiday_hint",
+        "A public holiday. No shift is expected today.",
       ),
+      checkedIn: checkedInSentence,
     };
   }
 
@@ -77,12 +75,14 @@ export function dayNoteText(
       ? {
           kind: "weekend",
           title: t("attendance.punch.day_weekend", "Happy weekend"),
-          hint: withCheckIn(noShift),
+          hint: noShift,
+          checkedIn: checkedInSentence,
         }
       : {
           kind: "day_off",
           title: t("attendance.punch.day_off", "Today is your day off"),
-          hint: withCheckIn(noShift),
+          hint: noShift,
+          checkedIn: checkedInSentence,
         };
   }
 
@@ -164,6 +164,9 @@ function DayNoteBody({
           <AlertTitle className="mb-0 text-base">{note.title}</AlertTitle>
           <AlertDescription className="opacity-90">
             {note.hint}
+            {note.checkedIn ? (
+              <span className="mt-1 block">{note.checkedIn}</span>
+            ) : null}
           </AlertDescription>
         </div>
       </div>
