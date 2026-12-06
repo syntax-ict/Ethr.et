@@ -38,6 +38,8 @@ import {
   type ShiftAssignment,
 } from "@/features/shifts/api";
 import { todayIso } from "@/features/shifts/dates";
+import { planAssignment, replacementOf } from "@/features/shifts/replaced";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 import { usePermissions } from "@/lib/hooks/usePermissions";
 import { useT } from "@/lib/i18n/useT";
@@ -91,6 +93,10 @@ function AssignmentsContent() {
     Department: t("shifts_settings_page.department"),
     Branch: t("shifts_settings_page.branch"),
   };
+  const nameOf = (a: ShiftAssignment) =>
+    a.shift?.name ??
+    a.rotation?.name ??
+    t("shift_assignments_page.unknown_shift");
   const searchParams = useSearchParams();
   const preselectedShift = searchParams.get("shift") ?? "";
 
@@ -116,6 +122,10 @@ function AssignmentsContent() {
   const { hasPermission } = usePermissions();
   const canEnd = hasPermission("shift.update");
   const canDelete = hasPermission("shift.delete");
+
+  // Existing assignments the new one replaces, by public_id. Unset means the
+  // default: ticked, unless the new assignment has a last day of its own.
+  const [endChoice, setEndChoice] = useState<Record<string, boolean>>({});
 
   const [ending, setEnding] = useState<ShiftAssignment | null>(null);
   const [lastDay, setLastDay] = useState("");
@@ -167,6 +177,11 @@ function AssignmentsContent() {
   }
 
   function submit() {
+    // Read now: the list refetches once the new assignment is saved.
+    const toEnd = plan.replaced.filter((r) =>
+      isEndChecked(r.assignment.public_id),
+    );
+
     assign.mutate(
       {
         shift_public_id: form.shift_public_id,
@@ -179,7 +194,9 @@ function AssignmentsContent() {
         onSuccess: () => {
           setShowDialog(false);
           setForm(emptyForm());
+          setEndChoice({});
           toast.success(t("shift_assignments_page.assigned_success"));
+          if (toEnd.length > 0) void endReplaced(toEnd);
         },
         onError: (err: unknown) =>
           toast.error(
@@ -189,8 +206,42 @@ function AssignmentsContent() {
     );
   }
 
+  // The new assignment stays whatever happens here; a refused end is reported
+  // and the person can end that one from the list.
+  async function endReplaced(list: typeof plan.replaced) {
+    const results = await Promise.allSettled(
+      list.map((r) =>
+        endAssignment.mutateAsync({
+          publicId: r.assignment.public_id,
+          payload: { effective_to: r.endOn },
+        }),
+      ),
+    );
+    const failed = results.find((r) => r.status === "rejected");
+    if (failed && failed.status === "rejected") {
+      toast.error(
+        apiErrorMessage(failed.reason, t("shift_assignments_page.end_failed")),
+      );
+    } else {
+      toast.success(t("shift_assignments_page.ended_success"));
+    }
+  }
+
   const assignments = schedule?.data ?? [];
   const shiftList = shifts?.data ?? [];
+
+  const chosenShift = shiftList.find(
+    (s) => s.public_id === form.shift_public_id,
+  );
+  const plan = planAssignment(
+    assignments,
+    { type: form.assignable_type, publicId: form.assignable_public_id },
+    form.effective_from,
+    form.effective_to,
+    todayIso(),
+    !!chosenShift && chosenShift.is_active,
+  );
+  const isEndChecked = (id: string) => endChoice[id] ?? !form.effective_to;
 
   // Assignable options based on type
   const assignableOptions: { public_id: string; name: string }[] =
@@ -265,6 +316,31 @@ function AssignmentsContent() {
             const isUpcoming = !!a.effective_from && a.effective_from > today;
             const assigneeName =
               a.assignee.name ?? t("shift_assignments_page.unknown_assignee");
+            // Another assignment for the same assignee starts later and takes
+            // over (the engine lets the latest start win within a level).
+            const replacement = isActive
+              ? replacementOf(a, assignments, today)
+              : null;
+            const replacedNow = !!replacement?.started;
+            const replacerText = replacement
+              ? replacement.started
+                ? t(
+                    "shift_assignments_page.replaced_by",
+                    "By :shift from :date",
+                    {
+                      shift: nameOf(replacement.by),
+                      date: showDate(replacement.by.effective_from),
+                    },
+                  )
+                : t(
+                    "shift_assignments_page.replaced_by_later",
+                    "Replaced by :shift from :date",
+                    {
+                      shift: nameOf(replacement.by),
+                      date: showDate(replacement.by.effective_from),
+                    },
+                  )
+              : null;
             return (
               <Card key={a.public_id}>
                 <CardContent className="flex items-center gap-4 p-4">
@@ -286,14 +362,18 @@ function AssignmentsContent() {
                         {TYPE_LABEL[a.assignable_type] ?? a.assignable_type}
                       </Badge>
                       <Badge
-                        variant={isActive ? "success" : "secondary"}
+                        variant={
+                          isActive && !replacedNow ? "success" : "secondary"
+                        }
                         className="text-xs"
                       >
                         {!isActive
                           ? t("shift_assignments_page.expired")
-                          : isUpcoming
-                            ? t("shift_assignments_page.upcoming")
-                            : t("webhooks_page.active")}
+                          : replacedNow
+                            ? t("shift_assignments_page.replaced")
+                            : isUpcoming
+                              ? t("shift_assignments_page.upcoming")
+                              : t("webhooks_page.active")}
                       </Badge>
                     </div>
                     <p className="mt-0.5 text-sm text-muted-foreground">
@@ -307,6 +387,11 @@ function AssignmentsContent() {
                           })}`
                         : ` (${t("shift_assignments_page.no_end_date")})`}
                     </p>
+                    {replacerText && (
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {replacerText}
+                      </p>
+                    )}
                   </div>
                   {isActive && (canEnd || (canDelete && isUpcoming)) && (
                     <div className="flex shrink-0 items-center gap-2">
@@ -474,6 +559,54 @@ function AssignmentsContent() {
                 </p>
               </div>
             </div>
+
+            {(plan.replaced.length > 0 || plan.blocked.length > 0) && (
+              <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
+                {plan.replaced.length > 0 && (
+                  <p className="font-medium">
+                    {t(
+                      "shift_assignments_page.replaces_heading",
+                      "This new assignment replaces",
+                    )}
+                  </p>
+                )}
+                {plan.replaced.map((r) => {
+                  const id = r.assignment.public_id;
+                  const label = t(
+                    "shift_assignments_page.end_previous",
+                    "End :shift on :date",
+                    { shift: nameOf(r.assignment), date: showDate(r.endOn) },
+                  );
+                  return canEnd ? (
+                    <div key={id} className="flex items-start gap-2">
+                      <Checkbox
+                        id={`end-${id}`}
+                        checked={isEndChecked(id)}
+                        onCheckedChange={(v) =>
+                          setEndChoice((c) => ({ ...c, [id]: v === true }))
+                        }
+                      />
+                      <Label htmlFor={`end-${id}`} className="font-normal">
+                        {label}
+                      </Label>
+                    </div>
+                  ) : (
+                    <p key={id} className="text-muted-foreground">
+                      {label}
+                    </p>
+                  );
+                })}
+                {plan.blocked.map((b) => (
+                  <p key={b.public_id} className="text-muted-foreground">
+                    {t(
+                      "shift_assignments_page.starts_same_or_later",
+                      "':shift' starts on the same day or later. End or remove it in the list.",
+                      { shift: nameOf(b) },
+                    )}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
 
           <DialogFooter>
