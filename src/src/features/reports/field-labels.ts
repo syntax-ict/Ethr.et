@@ -144,10 +144,7 @@ export function reportValueLabel(t: T, field: string, value: unknown): unknown {
         : value;
     }
     case "source":
-      return t(
-        `attendance.source_${value === "offline_mobile" ? "offline" : value}`,
-        value,
-      );
+      return t(`attendance.source_${value}`, value);
     default:
       return value;
   }
