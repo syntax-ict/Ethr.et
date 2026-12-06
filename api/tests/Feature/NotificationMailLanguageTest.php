@@ -28,7 +28,7 @@ it('writes the approval reminder and the device alert in the reader\'s language'
 })->with([
     'Amharic' => ['am',
         ['3 የሚጠብቁዎት የማጽደቅ ጥያቄዎች አሉ።', 'በጣም የቆየው ለ30 ሰዓት ሲጠብቅ ቆይቷል።', 'ማጽደቂያዎችን ይመልከቱ'],
-        ['በBole ያለው "Gate 1" መሣሪያ ከመስመር ውጭ ሆኗል።', 'የመሣሪያውን ሁኔታ ይመልከቱ'],
+        ['በBole ያለው «Gate 1» መሣሪያ ከመስመር ውጭ ሆኗል።', 'የመሣሪያውን ሁኔታ ይመልከቱ'],
     ],
     'English' => ['en',
         ['You have 3 approval requests waiting for you.', 'The oldest has been waiting 30 hours.', 'Review approvals'],

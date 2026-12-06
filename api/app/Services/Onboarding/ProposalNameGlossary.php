@@ -28,7 +28,7 @@ final class ProposalNameGlossary
 {
     /** @var array<string, array{0: string, 1: string}> English => [Amharic, Afaan Oromoo] */
     private const DEPARTMENTS = [
-        "Minister's Office" => ['የሚኒስትር ጽሕፈት ቤት', 'Waajjira Ministeeraa'],
+        "Minister's Office" => ['የሚኒስትር ጽሕፈት ቤት', 'Waajjira Ministiraa'],
         "State Ministers' Offices" => ['የሚኒስትር ዴኤታዎች ጽሕፈት ቤቶች', 'Waajjiraalee Ministir Deetaa'],
         'Policy & Planning' => ['ፖሊሲና ዕቅድ', 'Imaammataa fi Karoora'],
         'Finance & Procurement' => ['ፋይናንስና ግዥ', 'Faayinaansii fi Bittaa'],
@@ -86,7 +86,7 @@ final class ProposalNameGlossary
         'Cooperative Training' => ['የትብብር ሥልጠና', 'Leenjii Waloo'],
         'Student Services' => ['የተማሪዎች አገልግሎት', 'Tajaajila Barattootaa'],
         'Registrar' => ['ሬጅስትራር', 'Galmeessaa (Rejistraara)'],
-        'HR' => ['የሰው ኃይል', 'Qabeenya Namaa (HR)'],
+        'HR' => ['የሰው ሀብት', 'Qabeenya Namaa (HR)'],
         'Facilities' => ['ፋሲሊቲዎች', 'Faasilitii'],
         'Academics' => ['አካዳሚክ', 'Akkaadaamii'],
         'Student Affairs' => ['የተማሪዎች ጉዳይ', 'Dhimma Barattootaa'],
@@ -166,7 +166,7 @@ final class ProposalNameGlossary
         'Finance & Administration' => ['ፋይናንስና አስተዳደር', 'Faayinaansii fi Bulchiinsa'],
         'Executive Office' => ['የሥራ አስፈጻሚ ጽሕፈት ቤት', 'Waajjira Hojii Raawwachiisaa'],
         'Regional Coordination' => ['የክልል ማስተባበሪያ', 'Qindeessa Naannoo'],
-        'Human Resources' => ['የሰው ኃይል', 'Qabeenya Namaa'],
+        'Human Resources' => ['የሰው ሀብት', 'Qabeenya Namaa'],
         'Procurement & Logistics' => ['ግዥና ሎጂስቲክስ', 'Bittaa fi Loojistiksii'],
         'Legal' => ['ሕግ', 'Seera'],
         'Planning & Development' => ['ዕቅድና ልማት', 'Karooraa fi Misooma'],
@@ -185,7 +185,7 @@ final class ProposalNameGlossary
         'Maintenance' => ['ጥገና', 'Suphaa'],
         'Programs' => ['ፕሮግራሞች', 'Sagantaalee'],
         'Finance & Grants' => ['ፋይናንስና ግራንት', 'Faayinaansii fi Deeggarsa Maallaqaa'],
-        'HR & Admin' => ['የሰው ኃይልና አስተዳደር', 'Qabeenya Namaa fi Bulchiinsa'],
+        'HR & Admin' => ['የሰው ሀብትና አስተዳደር', 'Qabeenya Namaa fi Bulchiinsa'],
         'M&E' => ['ክትትልና ግምገማ', 'Hordoffii fi Gamaaggama'],
         'Communications' => ['ኮሙኒኬሽን', 'Kominikeeshinii'],
         'Field Operations' => ['የመስክ ሥራዎች', 'Hojii Dirree'],
@@ -199,7 +199,7 @@ final class ProposalNameGlossary
 
     /** @var array<string, array{0: string, 1: string}> English => [Amharic, Afaan Oromoo] */
     private const POSITIONS = [
-        'Minister' => ['ሚኒስትር', 'Ministeera'],
+        'Minister' => ['ሚኒስትር', 'Ministira'],
         'State Minister' => ['ሚኒስትር ዴኤታ', 'Ministir Deetaa'],
         'Chief Executive Officer' => ['ዋና ሥራ አስፈጻሚ', 'Hojii Raawwachiisaa Olaanaa'],
         'Director General' => ['ዋና ዳይሬክተር', 'Daarektara Olaanaa'],

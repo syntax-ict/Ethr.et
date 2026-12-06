@@ -6,9 +6,9 @@ return [
 
     // Scheduled report delivery
     'scheduled_subject' => 'Gabaasa sagantaa\'e: :name',
-    'scheduled_body' => 'Gabaasni sagantaa\'e keessan ":name" toora :rows waliin uumameera.',
+    'scheduled_body' => 'Gabaasni sagantaa\'e keessan “:name” toora :rows waliin uumameera.',
     'scheduled_failed_subject' => 'Gabaasni sagantaa\'e HIN MILKOOFNE: :name',
-    'scheduled_failed_body' => 'Gabaasni sagantaa\'e keessan ":name" uumamuu hin dandeenye, daataan tokkollee hin ergamne. Raawwiin isaa itti aanu akkuma idileetti sagantaa\'eera. Yoo itti fufee hin milkoofne, bulchaa quunnamaa.',
+    'scheduled_failed_body' => 'Gabaasni sagantaa\'e keessan “:name” uumamuu hin dandeenye, daataan tokkollee hin ergamne. Raawwiin isaa itti aanu akkuma idileetti sagantaa\'eera. Yoo itti fufee hin milkoofne, bulchaa quunnamaa.',
 
     // Report files (CSV, PDF and scheduled deliveries), in the reader's language.
     'ethiopian_column' => ':label (Dhaha Itoophiyaa)',
@@ -144,8 +144,8 @@ return [
         'filters' => 'Calleessitoota',
         'section_days' => 'Guyyoota',
         'section_summary' => 'Cuunfaa',
-        'too_many_for_pdf' => 'Sagantaan maxxanfame namoota :max hanga qabata. Tarree gabaabsuuf damee, gamoo ykn shiftii filadhu.',
-        'too_many_for_excel' => 'Faayilii Excel sagantaa hanga namoota :max qabata. Tarree gabaabsuuf damee, gamoo ykn shiftii filadhu.',
+        'too_many_for_pdf' => 'Sagantaan maxxanfame namoota :max hanga qabata. Tarree gabaabsuuf damee, gamoo yookaan shiftii filadhu.',
+        'too_many_for_excel' => 'Faayilii Excel sagantaa hanga namoota :max qabata. Tarree gabaabsuuf damee, gamoo yookaan shiftii filadhu.',
         'payable_note' => 'Guyyoonni kaffalaman guyyoota qacaramanii, eeyyama kaffalamuu hin qabnee fi guyyoota dhukkubaa kaffalamuu hin qabne hir\'isee dha. Hin argamuun hin hir\'ifamu.',
     ],
     'signatures' => [
