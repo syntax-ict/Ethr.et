@@ -8,6 +8,25 @@ reader — and **must be reviewed by one** (plan owner action O7). Change the va
 `src/src/lib/i18n/locales/am.json` or the `api/lang/am/*.php` file; the gates check only
 that a value exists and differs from English, never its wording.
 
+## Read in full on 2026-12-06, accepted by the owner in the native reader's place
+
+**No native speaker has read anything on this list.** On 2026-12-06 the owner decided that Claude's review
+stands in the native reader's place for all of it, in Amharic and in Afaan Oromoo, and the whole list was read
+against the English that day: 1,243 interface keys, 457 backend messages and 425 setup wizard names, each in
+both languages. The record of that review is [`WORDING-REVIEW-2026-12-06.md`](WORDING-REVIEW-2026-12-06.md):
+how it was done, the errors of meaning it found, the terms and spellings it settled, what it decided to leave,
+and the open points a native reader should start from.
+
+What this means for the sections below:
+
+- **They are the record of what was drafted and when, and are not rewritten.** Where one says a string is
+  awaiting a native reading, the reading it got is the one of 2026-12-06. Where one quotes a string, the
+  string may since have changed; the locale file is the source.
+- **The request for a native speaker stands.** It is no longer a condition of anything, because the owner has
+  accepted the wording as it is. A native reader who changes a value should add a line to the review record.
+- **A new string still goes on this list** when it is written without a native speaker, with its date, as
+  before.
+
 ## Backend
 
 - `api/lang/am/validation.php` — **the whole file**: all framework validation messages
@@ -294,7 +313,7 @@ The setup wizard shows catalogue text that comes from the backend, not from the 
 
 `OnboardingCatalogCopyTest` fails when an `_am` text has no `_om`, an empty one, or one equal to the English or the Amharic.
 
-Terms to check first, because the English has no settled Oromo equivalent in the product yet: *Sektara Mootummaa* (government sector), *Telekoominikeeshinii*, *Boqonnaa Qorannoo* (sabbatical), *Boqonnaa Gaddaa* (bereavement), *Boqonnaa Gaa'elaa* (marriage), *Hafuu Hayyamamaa* (excused absence), *Waaree Booda* (afternoon and swing shift) and *Torban Guyyaa Jahaa* (six-day week).
+Terms to check first, because the English has no settled Oromo equivalent in the product yet: *Sektara Mootummaa* (government sector), *Telekoomunikeeshinii*, *Boqonnaa Qorannoo* (sabbatical), *Boqonnaa Gaddaa* (bereavement), *Boqonnaa Gaa'elaa* (marriage), *Hafiinsa Hayyamame* (excused absence), *Waaree Booda* (afternoon and swing shift) and *Torban Guyyaa Jahaa* (six-day week).
 
 ### Proposal names and kinds in law (2026-11-15)
 

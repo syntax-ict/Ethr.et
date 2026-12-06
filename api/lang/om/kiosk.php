@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 return [
     'token_required' => 'Tokeniin seshinii kiyoskii barbaachisaadha.',
-    'invalid_token' => 'Seshiniin kiyoskii sirrii miti ykn hojii irra hin jiru.',
+    'invalid_token' => 'Seshiniin kiyoskii sirrii miti yookaan hojii irra hin jiru.',
     'code_ambiguous' => 'Lakkoofsi kun nama tokkoo ol waliin wal sima. Furtuu ABC fayyadamuun koodii keessan guutuu barreessaa.',
     'pin_required' => 'Seensa kiyoskiitiif PIN hojjetaa barbaachisaadha.',
     'invalid_pin' => 'PIN hojjetaa sirrii miti.',
     'invalid_admin_pin' => 'PIN bulchaa sirrii miti.',
-    'pin_locked' => 'Hojjetaa kanaaf PIN dogoggoraa baay\'eetu galfame. Daqiiqaa 15 booda irra deebi\'aa yaalaa ykn Qabeenya Namaa (HR) gaafadhaa.',
+    'pin_locked' => 'Hojjetaa kanaaf PIN dogoggoraa baay\'eetu galfame. Daqiiqaa 15 booda irra deebi\'aa yaalaa yookaan Qabeenya Namaa (HR) gaafadhaa.',
     'offline_unreadable' => 'Galmeen argamaa toora ala kun dubbifamuu hin dandeenye. Irra deebi\'aa galmeessaa.',
     'offline_failed' => 'Galmeen argamaa toora ala kun galmaa\'uu hin dandeenye. Akka galchu Qabeenya Namaa (HR) gaafadhaa.',
     'offline_switched_off' => 'Galmeen kiyooskii dhaabbateera; galmeen argamaa toora ala kun osoo hin dhaabbatin dura akka taasifame mirkaneessuun hin danda\'amu. Akka galchu Qabeenya Namaa (HR) gaafadhaa.',

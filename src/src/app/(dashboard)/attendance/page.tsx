@@ -365,7 +365,14 @@ export default function AttendancePage() {
         }
       />
 
-      <DayNote day={shift?.day} />
+      <DayNote
+        day={shift?.day}
+        checkedInAt={
+          shift?.attendance.status === "checked_in"
+            ? shift.attendance.check_in
+            : null
+        }
+      />
 
       <div className="no-print">
         <MyExceptionsCard />

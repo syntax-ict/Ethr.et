@@ -15,7 +15,7 @@ return [
     'missed_punch_no_employee' => 'Argamni kun kan eenyuu akka ta\'e filadhaa.',
     'check_out_before_check_in' => 'Bahiinsi seensa booda ta\'uu qaba.',
     'lateness_disabled' => 'Dhaabbanni keessan hir\'isa barfachuu hin banne.',
-    'lateness_not_late' => 'Galmeen kun barfachuu ykn dafanii bahuu miti.',
+    'lateness_not_late' => 'Galmeen kun barfachuu yookaan dafanii bahuu miti.',
     'lateness_too_many_minutes' => 'Galmee kanaaf yoo baay\'ate daqiiqaa :minutes qofatu hir\'ifamuu danda\'a.',
     'lateness_too_many_minutes_day' => 'Guyyaa kanaaf yoo baay\'ate daqiiqaa :minutes qofatu hir\'ifamuu danda\'a.',
     'lateness_day_busy' => 'Murtoon biraa nama kanaa fi guyyaa kanaaf amma ni mirkanaa\'aa jira. Yeroo gabaabaa booda irra deebi\'ii yaalaa.',

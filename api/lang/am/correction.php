@@ -20,5 +20,5 @@ return [
     'lateness_too_many_minutes_day' => 'ለዚህ ቀን ቢበዛ :minutes ደቂቃ ብቻ ሊቀነስ ይችላል።',
     'lateness_day_busy' => 'ለዚህ ሰው እና ቀን ሌላ ውሳኔ አሁን እየጸደቀ ነው። ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ።',
     'lateness_pending' => 'ለዚህ መዝገብ የቀረበ የማርፈድ ውሳኔ እየጠበቀ ነው።',
-    'lateness_needs_payroll' => 'የማርፈድ ተቀናሽ ደመወዝን ስለሚቀይር ደመወዝ በሚያሰራ ሰው መፅደቅ አለበት።',
+    'lateness_needs_payroll' => 'የማርፈድ ተቀናሽ ደመወዝን ስለሚቀይር ደመወዝ በሚያሠራ ሰው መፅደቅ አለበት።',
 ];

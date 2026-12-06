@@ -71,7 +71,7 @@ it('renders the organisation into the page head, with its own title, description
     $html = servePortal()->assertOk()->getContent();
 
     expect($html)
-        ->toContain('<title>Acme Manufacturing | ETHR</title>')
+        ->toContain('<title>Acme Manufacturing</title>')
         ->not->toContain('Sign in | ETHR')
         ->toContain('<meta name="description" content="Check in when you arrive at the plant.">')
         ->not->toContain('Sign in to your ETHR workspace.')
@@ -194,7 +194,7 @@ it('describes the organisation and its public vacancies as structured data, and 
 });
 
 it('escapes what the organisation wrote so it cannot leave its tag', function () {
-    portalTenant(['message' => '"><script>alert(1)</script></head>', 'about' => 'x'], ['name' => 'Acme </script><b>']);
+    portalTenant(['about' => '"><script>alert(1)</script></head>', 'message' => 'x'], ['name' => 'Acme </script><b>']);
 
     $html = servePortal()->getContent();
 
@@ -202,8 +202,42 @@ it('escapes what the organisation wrote so it cannot leave its tag', function ()
         ->not->toContain('<script>alert(1)</script>')
         ->toContain('&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;')
         ->not->toContain('Acme </script><b>')
-        ->toContain('<title>Acme &lt;/script&gt;&lt;b&gt; | ETHR</title>')
+        ->toContain('<title>Acme &lt;/script&gt;&lt;b&gt;</title>')
         ->toContain('</script>');
+});
+
+it('describes the organisation by what it is before how it greets, and says its wording in every language it wrote', function () {
+    portalTenant([
+        'message' => 'Welcome to the plant.',
+        'about' => "Acme makes pumps\nin Adama.",
+        'about_am' => 'አክሜ በአዳማ ፓምፖችን ያመርታል።',
+        'about_om' => 'Acme makes pumps in Adama.',
+        'headline_am' => 'አክሜ ማኑፋክቸሪንግ',
+    ]);
+
+    $html = servePortal()->getContent();
+    preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+    $organisation = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
+
+    expect($html)
+        ->toContain('<meta name="description" content="Acme makes pumps in Adama.">')
+        ->toContain('<meta property="og:description" content="Acme makes pumps in Adama.">')
+        ->not->toContain('content="Welcome to the plant.">')
+        ->and($organisation['description'])->toBe(['Acme makes pumps in Adama.', 'አክሜ በአዳማ ፓምፖችን ያመርታል።'])
+        ->and($organisation['slogan'])->toBe('አክሜ ማኑፋክቸሪንግ')
+        ->and(PortalHead::description(['about' => ' ', 'message' => 'Welcome to the plant.'], 'Acme'))->toBe('Welcome to the plant.');
+});
+
+it('describes an organisation with no about paragraph by its welcome message, and states no slogan it did not write', function () {
+    portalTenant(['message' => 'Welcome to the plant.']);
+
+    $html = servePortal()->getContent();
+    preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+    $organisation = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR);
+
+    expect($html)->toContain('<meta name="description" content="Welcome to the plant.">')
+        ->and($organisation['description'])->toBe('Welcome to the plant.')
+        ->and($organisation)->not->toHaveKey('slogan');
 });
 
 it('falls back to a plain description and the ETHR mark when the organisation wrote nothing', function () {
@@ -289,7 +323,7 @@ it('renders the head on the organisation subdomain, with that host as the canoni
         ->getContent();
 
     expect($html)
-        ->toContain('<title>Acme Manufacturing | ETHR</title>')
+        ->toContain('<title>Acme Manufacturing</title>')
         ->toContain('<link rel="canonical" href="https://acme.ethr.et/login">')
         ->toContain('<link rel="alternate" hreflang="am" href="https://acme.ethr.et/login?lang=am">')
         ->toContain('<meta property="og:url" content="https://acme.ethr.et/login">')
@@ -302,7 +336,7 @@ it('renders the head on a verified custom domain, and not on one still pending',
 
     $html = servePortal('http://hr.acme.com/login')->assertOk()->getContent();
     expect($html)
-        ->toContain('<title>Acme Manufacturing | ETHR</title>')
+        ->toContain('<title>Acme Manufacturing</title>')
         ->toContain('<link rel="canonical" href="https://hr.acme.com/login">');
 
     Tenant::factory()->create(['subdomain' => 'pending', 'name' => 'Pending Ltd', 'custom_domain' => 'hr.pending.com', 'landing' => ['background' => 'brand']]);
