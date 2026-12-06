@@ -968,7 +968,7 @@ export const SHOTS = [
       },
       {
         target: (page) =>
-          page.locator("main").getByText("ዙር ፈረቃዎች", { exact: true }).first(),
+          page.locator("main").getByText("የፈረቃ ዙሮች", { exact: true }).first(),
         pin: "below",
       },
       {

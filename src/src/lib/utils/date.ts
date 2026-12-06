@@ -316,6 +316,23 @@ function intlLocale(locale: string): string {
 }
 
 /**
+ * Oromo weekday names, Sunday first, as the `weekday.*` strings have them.
+ * Chrome ships without Oromo names, so `Intl` would answer in English.
+ */
+const OROMO_WEEKDAYS: Record<"long" | "short", readonly string[]> = {
+  long: [
+    "Dilbata",
+    "Wiixata",
+    "Kibxata",
+    "Roobii",
+    "Kamiisa",
+    "Jimaata",
+    "Sanbata",
+  ],
+  short: ["Dil", "Wix", "Kib", "Rob", "Kam", "Jim", "San"],
+};
+
+/**
  * The weekday a date or instant falls on, in the reader's language. The
  * weekday is the same in both calendars; only its name changes.
  */
@@ -327,9 +344,12 @@ export function formatCalendarWeekday(
 ): string {
   const day = calendarDayParts(dateStr, timeZone);
   if (!day) return "";
-  return new Date(
-    Date.UTC(day.year, day.month - 1, day.day),
-  ).toLocaleDateString(intlLocale(locale), { weekday: style, timeZone: "UTC" });
+  const date = new Date(Date.UTC(day.year, day.month - 1, day.day));
+  if (locale === "om") return OROMO_WEEKDAYS[style][date.getUTCDay()];
+  return date.toLocaleDateString(intlLocale(locale), {
+    weekday: style,
+    timeZone: "UTC",
+  });
 }
 
 /**

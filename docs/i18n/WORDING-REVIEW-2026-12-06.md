@@ -111,6 +111,46 @@ double quotes and the Amharic `« »` that had been copied into a few strings.
 - **Amharic text that is an organisation's own content** (taglines, FAQ answers in tests and in the site
   content snapshot) is not respelled.
 
+## Read on the live site, signed in
+
+After the change went live, the same day, the signed-in pages of the sample organisation were read on
+production in both languages, as an HR administrator: the dashboard, approvals, leave, shifts, employees, the
+employee import page, attendance, devices and reports. Payroll and settings were not read; that role may not
+open them. A page shows what a list of strings cannot: which word sits beside which, and what does not fit.
+
+**Found and corrected.**
+
+- **Amharic.** A device that is offline read መስመር ውጭ, without the ከ every other page has. "Never" on a
+  device read በፍጹም where the rest say በጭራሽ. Scheduled reports were የተያዘ (held), on the reports page and in
+  the report emails; they are now በመርሐግብር የተያዙ. The Rotations button and page name read ዙር ፈረቃዎች beside a
+  page titled የፈረቃ ዙሮች. "0 used of 4" had lost its ውስጥ. The devices page described time clocks as time
+  displays. The attendance tab Intelligence was ብልህነት (cleverness) on the tab and ኢንተለጀንስ in the page name;
+  both are ግንዛቤዎች, the word its own description uses. እረፍት and ዕረፍት were both in use for a break; ዕረፍት it
+  is, in eight strings and three wizard names. Friday was አርብ in the short form and ዓርብ in the long one, and
+  the dashboard calendar carried its own spellings of Sunday and Friday.
+- **Afaan Oromoo.** Two dashboard cards cut their labels off: Raggaasisa Eegamaa Jiru is now Raggaasisa
+  Eegan, and Kaffaltii mindaa (waliigalaa) is Mindaa (waliigalaa). The dashboard link to ask for leave said
+  Hojiirra oolchi (put into effect); it says Iyyadhu. Rotations had three names (Marsaalee, Naanna'iinsa,
+  Jijjiirraa); all are Jijjiirraa now, and Marsaa is kept for a cycle. Columns were Utubaalee on the reports
+  page and in every table menu, and filters Calallii on the reports page; they are Kolomiiwwan and Calaltuu
+  as elsewhere. A shift was Dabaree in three strings beside Shiftii in 120. The attendance page Hubannoo was
+  Sammuu (Intelligence) in the page name. One line spoke to the reader in the singular (si) on a page that
+  uses isin.
+- **Weekday names in Afaan Oromoo were English** on the shifts page, the roster, the kiosk and the phone
+  punch screen. Chrome carries no Oromo weekday names, and the date formatter asked it for them. It now uses
+  the names the interface already has (Dilbata to Sanbata).
+
+**Seen and left.**
+
+- Worked time on a shift card reads `8h` and `5h 50m` in every language, from one formatter.
+- A device card joins a label and its value with a plain colon in code, so the Amharic `፦` does not appear
+  there.
+- A shift's Amharic name shows in the coverage chart and its English name on the card below it.
+- Walqunnamtii (a connection) is written with a short u and quunnamtii (contact) with a long one, each
+  consistently.
+- The Amharic layout test covers fifteen pages; there is no such test for Afaan Oromoo, which is how the two
+  cut-off dashboard labels went unseen.
+
 ## Open points
 
 Nothing below is known to be wrong. Each is a place where a reader was not sure, or where the product has
