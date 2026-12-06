@@ -369,8 +369,8 @@ test('a blank sign-in cell stays blank and a value that is not yes or no is a pr
         ->toBe([['column' => 'sign_in', 'code' => 'in', 'message' => $message]]);
 })->with([
     ['en', 'Sign in must be yes or no, or left empty.'],
-    ['am', 'የመግቢያ ዓምድ አዎ ወይም አይ መሆን አለበት፤ ወይም ባዶ ሊተው ይችላል።'],
-    ['om', 'Kutaa Seensaa keessatti Eeyyee yookaan Lakki qofa barreessi, yookaan duwwaa dhiisi.'],
+    ['am', 'የመግቢያ አምድ አዎ ወይም አይ መሆን አለበት፤ ወይም ባዶ ሊተው ይችላል።'],
+    ['om', 'Kolomii Seensaa keessatti Eeyyee yookaan Lakki qofa barreessaa, yookaan duwwaa dhiisaa.'],
 ]);
 
 test('a staged row keeps the sign-in answer and nothing about a person reads it', function () {

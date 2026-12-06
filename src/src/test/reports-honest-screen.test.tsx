@@ -272,7 +272,7 @@ describe("Reports, result on paper", () => {
       { wrapper: Wrap },
     );
     expect(heading()).toHaveTextContent(am["reports_page.sources.timesheet"]);
-    expect(heading()).toHaveTextContent("ጊዜ:");
+    expect(heading()).toHaveTextContent("ጊዜ፦");
     expect(heading()).toHaveTextContent("እስከ");
   });
 

@@ -839,7 +839,7 @@ function ProductMarkForm({ settings }: { settings: PlatformSettings }) {
             label={t("product_mark.label_am", "Wording (Amharic)")}
             value={form.product_mark_label_am}
             onChange={set("product_mark_label_am")}
-            placeholder="በETHR የሚሰራ"
+            placeholder="በETHR የሚሠራ"
           />
           <TextField
             label={t("product_mark.label_om", "Wording (Afaan Oromo)")}

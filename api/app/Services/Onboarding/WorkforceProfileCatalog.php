@@ -141,8 +141,8 @@ final class WorkforceProfileCatalog
             'label_am' => 'ሌት ተቀን (24/7)',
             'label_om' => 'Halkanii fi Guyyaa (24/7)',
             'description' => 'Morning, afternoon and night every day, covered by four crews on a 2-2-2-2 rotation.',
-            'description_am' => 'ጠዋት፣ ከሰዓትና ሌሊት በየቀኑ፣ በ2-2-2-2 ሽክርክሪት በአራት ቡድኖች የሚሸፈን።',
-            'description_om' => 'Ganama, waaree booda fi halkan guyyaa guyyaan, gareewwan afuriin jijjiirama 2-2-2-2 tiin kan haguugamu.',
+            'description_am' => 'ጠዋት፣ ከሰዓትና ሌሊት በየቀኑ፣ በ2-2-2-2 የፈረቃ ዙር በአራት ቡድኖች የሚሸፈን።',
+            'description_om' => 'Ganama, waaree booda fi halkan guyyaa guyyaan, gareewwan afuriin jijjiirraa 2-2-2-2 tiin kan haguugamu.',
             'shifts' => [
                 ['name' => 'Morning', 'name_am' => 'ጠዋት', 'name_om' => 'Ganama', 'start_time' => '06:00', 'end_time' => '14:00', 'working_days' => '1,2,3,4,5,6,7', 'break_minutes' => 30],
                 ['name' => 'Afternoon', 'name_am' => 'ከሰዓት', 'name_om' => 'Waaree Booda', 'start_time' => '14:00', 'end_time' => '22:00', 'working_days' => '1,2,3,4,5,6,7', 'break_minutes' => 30],
@@ -225,7 +225,7 @@ final class WorkforceProfileCatalog
         'seasonal_agricultural' => [
             'label' => 'Seasonal / agricultural',
             'label_am' => 'ወቅታዊ / ግብርና',
-            'label_om' => 'Yeroo Isaa Eegu / Qonna',
+            'label_om' => 'Hojii Waqtii / Qonna',
             'description' => 'An early field shift, 06:30–14:30, Monday to Saturday.',
             'description_am' => 'ማለዳ የሚጀምር የመስክ ፈረቃ፣ 06:30–14:30፣ ከሰኞ እስከ ቅዳሜ።',
             'description_om' => 'Shiftii dirree barii jalqabu, 06:30–14:30, Wiixata hanga Sanbata.',

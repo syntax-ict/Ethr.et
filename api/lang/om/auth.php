@@ -20,7 +20,7 @@ return [
 
     // Account lockout alerting
     'lockout_alert_title' => 'Herregni Erga Seensi Irra Deddeebiin Hin Milkoofne Booda Cufame',
-    'lockout_alert_body' => 'Herregni ":identifier" erga IP :ip irraa yaaliin seenuu irra deddeebiin hin milkoofne booda daqiiqaa :minutes cufameera.',
+    'lockout_alert_body' => 'Herregni “:identifier” erga IP :ip irraa yaaliin seenuu irra deddeebiin hin milkoofne booda daqiiqaa :minutes cufameera.',
 
     // Session management
     'session_revoked' => 'Seshiniin haqameera.',
@@ -36,12 +36,12 @@ return [
 
     // OTP
     'otp_sent' => 'Herregni yoo jiraate, koodiin mirkaneessaa ergameera.',
-    'otp_invalid' => 'Koodiin mirkaneessaa sun sirrii miti ykn yeroon isaa darbeera.',
-    'otp_unavailable' => 'Koodiiwwan mirkaneessaa erguun hin danda\'amu — karri SMS hin qindoofne.',
+    'otp_invalid' => 'Koodiin mirkaneessaa sun sirrii miti yookaan yeroon isaa darbeera.',
+    'otp_unavailable' => 'Koodiiwwan mirkaneessaa erguun hin danda\'amu; karri SMS hin qindoofne.',
     'otp_message' => 'Koodiin mirkaneessaa ETHR keessanii :code. Daqiiqaa :minutes keessatti yeroon isaa darba.',
-    'otp_email_unavailable' => 'Koodiiwwan seensaa imeeliin erguun hin danda\'amu — sarvarri imeelii hin qindoofne.',
+    'otp_email_unavailable' => 'Koodiiwwan seensaa imeeliin erguun hin danda\'amu; sarvarri imeelii hin qindoofne.',
     'otp_email_paused' => 'Koodiiwwan seensaa imeeliin ergaman yeroof cufamaniiru. Jecha icciitii keessaniin seenaa.',
-    'sms_mobile_only' => 'Koodiiwwan ergaa barreeffamaa lakkoofsa bilbila harkaa (9 ykn 7 kan jalqaban) qofaaf ergamu. Lakkoofsa bilbila harkaa keessanii fayyadamaa, ykn koodii imeeliin argadhaa.',
+    'sms_mobile_only' => 'Koodiiwwan ergaa barreeffamaa lakkoofsa bilbila harkaa (9 yookaan 7 kan jalqaban) qofaaf ergamu. Lakkoofsa bilbila harkaa keessanii fayyadamaa, yookaan koodii imeeliin argadhaa.',
     'otp_email_subject' => 'Koodii seensaa ETHR keessanii: :code',
     'otp_email_intro' => 'ETHR irratti :organisation seenuuf koodii kana fayyadamaa:',
     'otp_email_expiry' => 'Daqiiqaa :minutes keessatti yeroon isaa darba, al tokko qofas hojjeta.',
@@ -85,7 +85,7 @@ return [
         'mail_subject' => ':org ETHR irratti qophaa\'eera',
         'mail_greeting' => 'Baga gara ETHR dhuftan',
         'mail_intro' => 'Dhaabbanni ETHR, :org, teessoo imeelii kanaan akka bulchaatti uumameera.',
-        'mail_address' => 'Dhaabbanni keessan :url irratti seena — kuusadhaa (bookmark).',
+        'mail_address' => 'Dhaabbanni keessan :url irratti seena; kuusadhaa (bookmark).',
         'mail_action' => ':org seeni',
         'mail_not_you' => 'Yoo dhaabbata kana hin uumne, :contact irratti nutti himaa, nuti ni haqna.',
     ],
@@ -95,12 +95,12 @@ return [
         'tenant' => 'Hojjetaan sun dhaabbata kana keessa hin jiru.',
         'document' => 'Sanada eenyummaa mirkaneessitan filadhaa.',
         'self' => 'Herrega mataa keessaniif koodii kakaasaa kennuu hin dandeessan.',
-        'role' => 'Herrega sadarkaa keessan irra ykn ol jiruuf koodii kakaasaa kennuu hin dandeessan.',
-        'status' => 'Herregni kun haala amma irra jirutti kakaafamuu ykn deebifamuu hin danda\'u.',
-        'contact' => 'Hojjetaan kun imeeliin ykn ergaa barreeffamaatiin argamuu danda\'a. Affeerraa idilee ykn jecha icciitii haaromsuu fayyadamaa.',
+        'role' => 'Herrega sadarkaa keessan irra yookaan ol jiruuf koodii kakaasaa kennuu hin dandeessan.',
+        'status' => 'Herregni kun haala amma irra jirutti kakaafamuu yookaan deebifamuu hin danda\'u.',
+        'contact' => 'Hojjetaan kun imeeliin yookaan ergaa barreeffamaatiin argamuu danda\'a. Affeerraa idilee yookaan jecha icciitii haaromsuu fayyadamaa.',
         'identifier' => 'Hojjetaan kun karaa itti seenu hin qabaatu. Jalqaba qindaa\'ina keessatti seensa koodii hojjetaatiin banaa.',
     ],
-    'phone_invalid' => 'Lakkoofsa bilbilaa Itoophiyaa galchi, fakkeenyaaf 0912345678 ykn +251912345678.',
-    'phone_any_invalid' => 'Lakkoofsa bilbilaa galchi, fakkeenyaaf 0912345678 ykn +251912345678. Lakkoofsi biyya biraa koodii biyyaa isaa gaafata, fakkeenyaaf +44 20 7946 0958.',
-    'accept_terms_required' => 'Dhaabbata kee uumuuf Haalota Tajaajilaa fi Imaammata Dhuunfaa fudhadhu.',
+    'phone_invalid' => 'Lakkoofsa bilbilaa Itoophiyaa galchaa, fakkeenyaaf 0912345678 yookaan +251912345678.',
+    'phone_any_invalid' => 'Lakkoofsa bilbilaa galchaa, fakkeenyaaf 0912345678 yookaan +251912345678. Lakkoofsi biyya biraa koodii biyyaa isaa gaafata, fakkeenyaaf +44 20 7946 0958.',
+    'accept_terms_required' => 'Dhaabbata keessan uumuuf Haalota Tajaajilaa fi Imaammata Dhuunfaa fudhadhaa.',
 ];

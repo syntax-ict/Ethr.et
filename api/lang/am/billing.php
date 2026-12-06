@@ -5,8 +5,8 @@ declare(strict_types=1);
 return [
     'plan_changed' => 'የምዝገባ ዕቅድ ወደ :plan ተለውጧል።',
     'invoice_paid' => 'ደረሰኝ ተከፍሏል ተብሎ ምልክት ተደርጎበታል።',
-    'employee_limit_reached' => 'ለዕቅድዎ የሰራተኛ ገደብ ደርሰዋል።',
-    'limit_check_busy' => 'ሌላ የሰራተኞች ቁጥር ለውጥ በመቀመጥ ላይ ነው። ትንሽ ቆይተው እንደገና ይሞክሩ።',
+    'employee_limit_reached' => 'ለዕቅድዎ የሠራተኛ ገደብ ደርሰዋል።',
+    'limit_check_busy' => 'ሌላ የሠራተኞች ቁጥር ለውጥ በመቀመጥ ላይ ነው። ትንሽ ቆይተው እንደገና ይሞክሩ።',
     'branch_limit_reached' => 'ለዕቅድዎ የቅርንጫፍ ገደብ ደርሰዋል።',
     'device_limit_reached' => 'ለዕቅድዎ የመሣሪያ ገደብ ደርሰዋል።',
 
@@ -20,7 +20,7 @@ return [
     'features' => [
         'attendance' => 'የመገኘት ክትትል',
         'leave' => 'የፈቃድ አስተዳደር',
-        'employee_management' => 'የሰራተኛ አስተዳደር',
+        'employee_management' => 'የሠራተኛ አስተዳደር',
         'payroll' => 'የደመወዝ ክፍያ',
         'reports' => 'ሪፖርቶች',
         'notifications' => 'ማሳወቂያዎች',

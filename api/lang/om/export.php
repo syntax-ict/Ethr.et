@@ -10,6 +10,6 @@ return [
     'ready_subject' => 'Baasiin daataa keessanii qophaa\'eera',
     'ready_body' => 'Baasiin daataa dhaabbata keessanii qophaa\'eera. Guyyoota :days keessatti Qindaa\'ina, Baasii daataa irraa buusaa.',
     'failed_subject' => 'Baasiin daataa keessanii qophaa\'uu hin dandeenye',
-    'failed_body' => 'Baasiin daataa dhaabbata keessanii qophaa\'uu hin dandeenye. Qindaa\'ina, Baasii daataa irraa irra deebi\'aa gaafadhaa, ykn yoo kun itti fufe deeggarsa quunnamaa.',
+    'failed_body' => 'Baasiin daataa dhaabbata keessanii qophaa\'uu hin dandeenye. Qindaa\'ina, Baasii daataa irraa irra deebi\'aa gaafadhaa, yookaan yoo kun itti fufe deeggarsa quunnamaa.',
     'open' => 'Baasii daataa bani',
 ];

@@ -113,7 +113,7 @@ final class LeaveTypeCatalog
         ],
         'injury' => [
             'name' => 'Work Injury Leave',
-            'name_am' => 'የስራ ላይ አደጋ ፈቃድ',
+            'name_am' => 'የሥራ ላይ ጉዳት ፈቃድ',
             'name_om' => 'Boqonnaa Miidhaa Hojii',
             'default_days' => 30,
             'accrual_type' => 'one_time',
@@ -157,7 +157,7 @@ final class LeaveTypeCatalog
         'excused' => [
             'name' => 'Excused Absence',
             'name_am' => 'የተፈቀደ መቅረት',
-            'name_om' => 'Hafuu Hayyamamaa',
+            'name_om' => 'Hafiinsa Hayyamame',
             'kind' => 'excused',
             'default_days' => 0,
             'accrual_type' => 'annual',
