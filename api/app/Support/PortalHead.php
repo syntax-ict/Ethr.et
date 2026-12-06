@@ -625,21 +625,55 @@ final class PortalHead
     }
 
     /**
-     * What a search result or a shared link says under the name: the welcome
-     * message, else the about paragraph shortened, else a line that says what
-     * the page is for.
+     * What a search result or a shared link says under the name: the about
+     * paragraph shortened, because it says what the organisation is; else the
+     * welcome message, which only greets; else a line that says what the page
+     * is for.
      *
      * @param  array<string, mixed>  $landing
      */
     public static function description(array $landing, string $name): string
     {
-        $text = $landing['message'] ?? $landing['about'] ?? null;
-        if (! is_string($text) || trim($text) === '') {
-            return "Sign in to {$name} on ETHR: attendance, leave and payslips.";
+        foreach (['about', 'message'] as $field) {
+            $text = $landing[$field] ?? null;
+            if (is_string($text) && trim($text) !== '') {
+                return Str::limit(self::flat($text), self::DESCRIPTION_MAX, '…');
+            }
         }
-        $flat = trim((string) preg_replace('/\s+/u', ' ', $text));
 
-        return Str::limit($flat, self::DESCRIPTION_MAX, '…');
+        return "Sign in to {$name} on ETHR: attendance, leave and payslips.";
+    }
+
+    private static function flat(string $text): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
+    }
+
+    /**
+     * One of the portal's texts in every language the organisation wrote it
+     * in: the first one, then Amharic, then Afaan Oromoo, each said once. A
+     * search engine reads the page's head and not the language switch, so
+     * this is how the Amharic and Afaan Oromoo wording reaches it.
+     *
+     * @param  array<string, mixed>  $landing
+     * @return string|list<string>|null one text as itself, several as a list
+     */
+    private static function written(array $landing, string $field): string|array|null
+    {
+        $texts = [];
+        foreach (['', '_am', '_om'] as $language) {
+            $text = $landing[$field.$language] ?? null;
+            if (is_string($text) && trim($text) !== '') {
+                $texts[] = self::flat($text);
+            }
+        }
+        $texts = array_values(array_unique($texts));
+
+        return match (count($texts)) {
+            0 => null,
+            1 => $texts[0],
+            default => $texts,
+        };
     }
 
     /**
@@ -665,7 +699,8 @@ final class PortalHead
             'url' => $url,
             'logo' => is_string($brand['logo_url'] ?? null) ? self::absolute($brand['logo_url']) : null,
             'image' => FrontendUrl::to(route('organisation.preview', [$tenant->public_id, PortalPreviewImage::version($tenant)], absolute: false)),
-            'description' => self::description($landing, $tenant->name),
+            'slogan' => self::written($landing, 'headline'),
+            'description' => self::written($landing, 'about') ?? self::description($landing, $tenant->name),
             'sameAs' => $sameAs === [] ? null : $sameAs,
             'address' => is_string($landing['address'] ?? null) ? [
                 '@type' => 'PostalAddress',
