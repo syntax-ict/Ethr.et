@@ -235,8 +235,8 @@ Then Search Console → that property → URL Inspection → the `/login` addres
 
 ### What the head says about the organisation (2026-12-06)
 
-- **Title:** `{name} | ETHR`, from the server and, since #1066, from the page
-  after it loads as well. The residual below is closed.
+- **Title:** written by the server and, since #1066, set to the same text by
+  the page after it loads. The residual below says what that text is.
 - **Description:** the organisation's *About* paragraph, shortened to 160
   characters; with none, its welcome message; with neither, a line saying what
   the page is for. Until 2026-12-06 the welcome message came first, so a portal
@@ -251,14 +251,17 @@ on structured data; they decide how the listing reads and what the organisation
 is understood to be. Position comes from what is written on the portal and from
 other sites linking to it.
 
-### One residual, closed 2026-12-06 (#1066)
+### One residual, fixed later
 
-As measured on 2026-11-11, before the fix: the portal's rendered `<title>` was
-not the one the server wrote. The head
-said `Habru Woreda Administration | ETHR`; after hydration the document title
-was `ግባ · Habru Woreda Administration` — "Sign in ·" and the organisation's
-name, set by the page itself once it knows which organisation it is. Google
-could use either. It is a different mechanism from the robots tag (a client-side
+*Fixed 2026-12-06 (#1066): the page now sets the same title the server writes.
+Since the PR after it, both are the organisation's name alone, with no
+"| ETHR", so a search result leads with the organisation and nothing else.*
+
+As it stood on 2026-11-11: the portal's rendered `<title>` was not the one the server wrote. The head
+says `Habru Woreda Administration | ETHR`; after hydration the document title
+is `ግባ · Habru Woreda Administration` — "Sign in ·" and the organisation's
+name, set by the page itself once it knows which organisation it is. Google may
+use either. It is a different mechanism from the robots tag (a client-side
 title, not page metadata, and the organisation's name is something a shared
 static export cannot know), so it was left alone. Worth deciding on
 separately: a search result reading "Sign in · Habru Woreda Administration" is
