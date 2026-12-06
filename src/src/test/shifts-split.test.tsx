@@ -18,6 +18,7 @@ import ShiftsPage from "@/app/(dashboard)/shifts/page";
 import { DayStrip } from "@/features/attendance/components/mobile/day-strip";
 import type { MyShift } from "@/features/attendance/api";
 import { buildRoster, entryHours } from "@/features/shifts/roster";
+import { shiftsMissingFromCoverage } from "@/features/shifts/components/shift-coverage-charts";
 import {
   formatShiftHours,
   shiftWorkedMinutes,
@@ -59,6 +60,8 @@ function shift(overrides: Partial<Shift> = {}): Shift {
     ...overrides,
   };
 }
+
+const SPLIT_ID = "01HZSHIFT00000000000000001";
 
 /** 08:00 to 18:00 with 12:00 to 14:00 unpaid: eight paid hours, not ten. */
 const SPLIT = {
@@ -499,5 +502,330 @@ describe("Phone day strip", () => {
   it("shows an ordinary shift as one range, as before", () => {
     strip(myShift({}));
     expect(screen.getByText("08:00–18:00")).toBeInTheDocument();
+  });
+});
+
+function usageBody(over: Record<string, unknown> = {}) {
+  return {
+    data: {
+      assignments: { employees: 0, departments: 0, branches: 0 },
+      people_up_to: 0,
+      rotations: [],
+      is_default: false,
+      attendance_records: 0,
+      ...over,
+    },
+  };
+}
+
+function serveUsage(over: Record<string, unknown> = {}) {
+  server.use(
+    http.get("*/api/v1/shifts/:id/usage", () =>
+      HttpResponse.json(usageBody(over)),
+    ),
+  );
+}
+
+function serveCoverage(rows: Array<Record<string, unknown>> = []) {
+  server.use(
+    http.get("*/api/v1/shifts/coverage", () =>
+      HttpResponse.json({ days: [], shifts: rows }),
+    ),
+  );
+}
+
+describe("Shift cards say who a shift reaches", () => {
+  it("adds the people to the assignment count, from the usage", async () => {
+    serve([shift({ assignments_count: 4 })]);
+    serveUsage({ people_up_to: 3 });
+    serveCoverage();
+    renderPage(<ShiftsPage />);
+
+    expect(
+      await screen.findByText("4 assignments · up to 3 people"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the count alone while the usage fails, and asks nothing for a card without assignments", async () => {
+    serve([
+      shift({ assignments_count: 2 }),
+      shift({
+        public_id: "01HZSHIFT00000000000000002",
+        name: "Evening",
+        assignments_count: 0,
+      }),
+    ]);
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/shifts/:id/usage", ({ params }) => {
+        asked.push(String(params.id));
+        return HttpResponse.json({ title: "boom" }, { status: 500 });
+      }),
+    );
+    serveCoverage();
+    renderPage(<ShiftsPage />);
+
+    expect(await screen.findByText("2 assignments")).toBeInTheDocument();
+    expect(screen.getByText("0 assignments")).toBeInTheDocument();
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked).not.toContain("01HZSHIFT00000000000000002");
+  });
+
+  it("says what the default shift is for instead of 0 assignments", async () => {
+    serve([shift({ is_default: true, assignments_count: 0 })]);
+    serveCoverage();
+    renderPage(<ShiftsPage />);
+
+    expect(
+      await screen.findByText(
+        "Default for everyone without a shift of their own",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0 assignments/)).not.toBeInTheDocument();
+  });
+
+  it("keeps both for a default shift that has assignments", async () => {
+    serve([shift({ is_default: true, assignments_count: 1 })]);
+    serveUsage({ people_up_to: 1 });
+    serveCoverage();
+    renderPage(<ShiftsPage />);
+
+    expect(
+      await screen.findByText(
+        "Default for everyone without a shift of their own · 1 assignment · up to 1 person",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the unpaid gap on a split shift's detail line", async () => {
+    serve([shift(SPLIT)]);
+    serveCoverage();
+    renderPage(<ShiftsPage />);
+
+    expect(
+      await screen.findByText(
+        (_, el) =>
+          el?.tagName === "P" &&
+          el.textContent?.trim() ===
+            "8h worked · 2h unpaid between · 15 min grace",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not add a gap to an ordinary shift", async () => {
+    serve([shift()]);
+    serveCoverage();
+    renderPage(<ShiftsPage />);
+
+    await screen.findByText("Morning");
+    expect(screen.queryByText(/unpaid between/)).not.toBeInTheDocument();
+  });
+});
+
+describe("Coverage charts name a shift they leave out", () => {
+  it("lists an active shift with assignments that is not in this week's data", async () => {
+    serve([
+      shift({ assignments_count: 2 }),
+      shift({
+        public_id: "01HZSHIFT00000000000000002",
+        name: "Retired",
+        is_active: false,
+        assignments_count: 5,
+      }),
+      shift({
+        public_id: "01HZSHIFT00000000000000003",
+        name: "Idle",
+        assignments_count: 0,
+      }),
+    ]);
+    serveUsage();
+    serveCoverage();
+    renderPage(<ShiftsPage />);
+
+    expect(
+      await screen.findByText(
+        "Not on this week's charts: Morning. No one is scheduled on it this week.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("matches by public id and says nothing when nothing is missing", () => {
+    const listed = [
+      {
+        public_id: "A",
+        name: "Morning",
+        is_active: true,
+        assignments_count: 2,
+      },
+      { public_id: "B", name: "Night", is_active: true, assignments_count: 1 },
+      { public_id: "C", name: "Idle", is_active: true, assignments_count: 0 },
+    ];
+    expect(
+      shiftsMissingFromCoverage(listed, [{ public_id: "A" }]).map(
+        (s) => s.name,
+      ),
+    ).toEqual(["Night"]);
+    expect(
+      shiftsMissingFromCoverage(listed, [
+        { public_id: "A" },
+        { public_id: "B" },
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe("Shift form, segments with attendance", () => {
+  it("locks the segments and a split shift's bounds once it has attendance", async () => {
+    serve([shift(SPLIT)]);
+    serveUsage({ attendance_records: 3 });
+    serveCoverage();
+    const user = userEvent.setup();
+    renderPage(<ShiftsPage />);
+
+    await openEdit(user, "Clinic");
+
+    expect(
+      await screen.findByText(
+        /This shift has 3 attendance records, so its segments cannot change/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("switch", { name: "Second segment" }),
+    ).toBeDisabled();
+    expect(screen.getByLabelText("First segment ends")).toBeDisabled();
+    expect(screen.getByLabelText("Second segment starts")).toBeDisabled();
+    expect(screen.getByLabelText(/^Start Time/)).toBeDisabled();
+    expect(screen.getByLabelText(/^End Time/)).toBeDisabled();
+    expect(
+      screen.queryByText("The time between the segments is not paid."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves Start and End free on an ordinary shift, as the server does", async () => {
+    serve([shift()]);
+    serveUsage({ attendance_records: 1 });
+    serveCoverage();
+    const user = userEvent.setup();
+    renderPage(<ShiftsPage />);
+
+    await openEdit(user, "Morning");
+
+    expect(
+      await screen.findByText(/This shift has 1 attendance record, so/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("switch", { name: "Second segment" }),
+    ).toBeDisabled();
+    expect(screen.getByLabelText(/^Start Time/)).toBeEnabled();
+    expect(screen.getByLabelText(/^End Time/)).toBeEnabled();
+  });
+
+  it("does not lock without attendance, and shrinks the warning", async () => {
+    serve([shift(SPLIT)]);
+    serveUsage({ attendance_records: 0 });
+    serveCoverage();
+    const user = userEvent.setup();
+    renderPage(<ShiftsPage />);
+
+    await openEdit(user, "Clinic");
+
+    expect(
+      await screen.findByText("The time between the segments is not paid."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("switch", { name: "Second segment" }),
+    ).toBeEnabled();
+    expect(screen.getByLabelText("First segment ends")).toBeEnabled();
+    expect(screen.getByLabelText(/^Start Time/)).toBeEnabled();
+    expect(screen.queryByText(/attendance record/)).not.toBeInTheDocument();
+  });
+
+  it("does not lock while the usage is still loading", async () => {
+    serve([shift(SPLIT)]);
+    server.use(
+      http.get("*/api/v1/shifts/:id/usage", async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        return HttpResponse.json(usageBody({ attendance_records: 3 }));
+      }),
+    );
+    serveCoverage();
+    const user = userEvent.setup();
+    renderPage(<ShiftsPage />);
+
+    await openEdit(user, "Clinic");
+
+    expect(
+      screen.getByRole("switch", { name: "Second segment" }),
+    ).toBeEnabled();
+    expect(screen.getByLabelText("First segment ends")).toBeEnabled();
+  });
+
+  it("duplicates the shift from the note and closes the dialog", async () => {
+    serve([shift(SPLIT)]);
+    serveUsage({ attendance_records: 3 });
+    serveCoverage();
+    let duplicated: string | null = null;
+    server.use(
+      http.post("*/api/v1/shifts/:id/duplicate", ({ params }) => {
+        duplicated = String(params.id);
+        return HttpResponse.json(shift({ name: "Clinic (copy)" }));
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(<ShiftsPage />);
+
+    await openEdit(user, "Clinic");
+    await user.click(
+      await screen.findByRole("button", { name: "Duplicate shift" }),
+    );
+
+    await waitFor(() => expect(duplicated).toBe(SPLIT_ID));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+});
+
+describe("Shift form, layout of the day", () => {
+  it("puts Start, First segment ends, Second segment starts and End in order, with the preview under them", async () => {
+    serve([shift(SPLIT)]);
+    serveUsage();
+    serveCoverage();
+    const user = userEvent.setup();
+    renderPage(<ShiftsPage />);
+
+    await openEdit(user, "Clinic");
+
+    const order = [
+      screen.getByLabelText(/^Start Time/),
+      screen.getByLabelText("First segment ends"),
+      screen.getByLabelText("Second segment starts"),
+      screen.getByLabelText(/^End Time/),
+      screen.getByText(/Worked/),
+    ];
+    for (let i = 0; i < order.length - 1; i++) {
+      expect(
+        order[i].compareDocumentPosition(order[i + 1]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    expect(screen.getByText(/after a 120 min unpaid gap/)).toBeInTheDocument();
+  });
+
+  it("hints that the break is taken once a day, only while the second segment is on", async () => {
+    serve([shift()]);
+    serveUsage();
+    serveCoverage();
+    const user = userEvent.setup();
+    renderPage(<ShiftsPage />);
+
+    await openEdit(user, "Morning");
+    const hint =
+      "Taken once a day, besides the unpaid time between the segments.";
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("switch", { name: "Second segment" }));
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(screen.getByLabelText("Break length")).toBeEnabled();
   });
 });
