@@ -789,3 +789,104 @@ The drafts:
 Both come from the existing archive vocabulary (`employees.archive.col_archived`, `employees.archive.done_one`).
 
 What to check first: that "ወደ ማህደር የተወሰደ" reads as "moved to the archive, can be brought back", not as removed for good, and that "kuufame" is the word the Archived view already uses. The Afaan Oromoo line is a draft and unread.
+
+### Announcement acknowledgement, reactions and news sharing (2026-12-06)
+
+47 strings drafted in Amharic and Afaan Oromoo without a native speaker. They shipped
+with the read receipts and acknowledgement work (#1047), reactions (#1049) and the share
+row on the public story page (#1059):
+
+| What | Where | Strings |
+|---|---|---|
+| Read receipts, acknowledgement, the readers list and reactions on a notice | `src/src/lib/i18n/locales/{am,om}.json`, 35 `announcements.*` keys | 35 each |
+| The share row on a public story | `src/src/lib/i18n/locales/{am,om}.json`, `news.share_label`, `news.share`, `news.copy_link`, `news.link_copied`, `news.link_copy_failed` | 5 each |
+| The server's refusals and the acknowledgement reminder | `api/lang/{am,om}/announcements.php` | 7 each |
+
+**These have been reviewed once by Claude, not by a native speaker** (#1061, 2026-12-05).
+That review compared each string with the words the locale files already use. It kept
+all the Amharic and changed 10 Afaan Oromoo strings: `announcements.acknowledged_on`,
+`acknowledge_offline`, `readers_pending` (Eegaa jira to Eegamaa jira),
+`readers_department` (Kutaa to Muummee), `readers_you` and `readers_you_named` (ati to
+isin), `allow_reactions` (Deebiin haa jiraatu to Deebii hayyami),
+`ask_to_acknowledge_hint`, and in the PHP file `reaction_not_addressed` and
+`delete_locked`. A consistency check is not a native read, so every row below is still
+a draft.
+
+What to check first:
+
+- **Afaan Oromoo, `ask_to_acknowledge_hint`.** The second sentence was rewritten and is the
+  least sure line here. It also says "ni argita", the singular "you see", where the rest
+  of the app addresses the reader in the polite plural.
+- **Afaan Oromoo, the reaction names.** "Galatoomaa" for Thanks and "Bu'a qabeessa" for
+  Helpful were left as first written. Check that each reads as a one-word answer under a
+  notice.
+- **Afaan Oromoo, two pairs that should probably be one.** "kuufamuu" in
+  `acknowledge_failed` and "olkaa'amuu" in `reaction_failed` both stand for "saved", and
+  `acknowledge_failed` says "Irra deebi'ii yaalaa" where the others say "Irra deebi'aa
+  yaalaa".
+- **Both languages, the word for a reaction.** ምላሽ and Deebii also mean a reply. Check that
+  "Allow reactions" cannot be read as "allow replies", since nobody can write one.
+- **Amharic, ሊንክ.** The share row uses the loan word. Check that it is the word a reader
+  expects, not አገናኝ.
+
+Seen on production in Afaan Oromoo on 2026-12-06, on the QA Audit organisation: the
+acknowledgement line, the readers list with its tabs and columns, and the share row and
+reaction buttons on a public story. Not seen on screen: the offline notes and the
+server's refusals.
+
+Frontend keys:
+
+| Key | English | Amharic | Afaan Oromoo |
+|---|---|---|---|
+| `news.share_label` | Share this story | ይህን ዜና አጋራ | Oduu kana qooddadhu |
+| `news.share` | Share | አጋራ | Qooddadhu |
+| `news.copy_link` | Copy link | ሊንኩን ቅዳ | Linkii garagalchi |
+| `news.link_copied` | Link copied | ሊንኩ ተቀድቷል | Linkiin garagalfameera |
+| `news.link_copy_failed` | The link could not be copied. Copy it from the address bar. | ሊንኩን መቅዳት አልተቻለም። ከአድራሻ መስመሩ ይቅዱት። | Linkii garagalchuun hin danda'amne. Iddoo teessoo irraa garagalchaa. |
+| `announcements.acknowledged_on` | You acknowledged this on :when | ይህንን ያረጋገጡት :when ነው | Kana :when mirkaneessitan |
+| `announcements.needs_acknowledgement_note` | This notice asks you to confirm that you have read it. | ይህ ማስታወቂያ እንዳነበቡት እንዲያረጋግጡ ይጠይቃል። | Beeksisni kun akka dubbiftan mirkaneessitan isin gaafata. |
+| `announcements.acknowledge` | I have read and understood this | አንብቤ ተረድቻለሁ | Dubbiseen hubadheera |
+| `announcements.acknowledge_failed` | Your acknowledgement could not be saved. Try again. | ማረጋገጫዎ አልተቀመጠም። እንደገና ይሞክሩ። | Mirkaneessi keessan kuufamuu hin dandeenye. Irra deebi'ii yaalaa. |
+| `announcements.acknowledge_offline` | You need a connection to acknowledge. Try again when you are back online. | ለማረጋገጥ ግንኙነት ያስፈልጋል። ወደ መስመር ሲመለሱ እንደገና ይሞክሩ። | Mirkaneessuuf walqunnamtii barbaachisa. Yeroo toora irratti deebitan irra deebi'aa yaalaa. |
+| `announcements.unread` | New | አዲስ | Haaraa |
+| `announcements.needs_acknowledgement` | Needs your acknowledgement | ማረጋገጫዎን ይፈልጋል | Mirkaneessa keessan barbaada |
+| `announcements.reach_line_ack` | Read by :read of :audience · Acknowledged :acknowledged | ከ:audience ውስጥ :read አንብበዋል · :acknowledged አረጋግጠዋል | :audience keessaa :read dubbisaniiru · :acknowledged mirkaneessaniiru |
+| `announcements.reach_line` | Read by :read of :audience | ከ:audience ውስጥ :read አንብበዋል | :audience keessaa :read dubbisaniiru |
+| `announcements.reach_title` | Who has read this | ማን እንዳነበበው | Eenyutu dubbise |
+| `announcements.readers_pending` | Pending | በመጠባበቅ ላይ | Eegamaa jira |
+| `announcements.readers_read` | Read | ያነበቡ | Dubbisan |
+| `announcements.readers_acknowledged` | Acknowledged | ያረጋገጡ | Mirkaneessan |
+| `announcements.readers_caption` | People and what they did with this notice | ሰዎችና በዚህ ማስታወቂያ ያደረጉት | Namoonni fi waan beeksisa kana waliin godhan |
+| `announcements.readers_name` | Name | ስም | Maqaa |
+| `announcements.readers_department` | Department | ክፍል | Muummee |
+| `announcements.readers_read_at` | Read | ያነበበበት | Yeroo dubbise |
+| `announcements.readers_acknowledged_at` | Acknowledged | ያረጋገጠበት | Yeroo mirkaneesse |
+| `announcements.readers_empty` | Nobody here | እዚህ ማንም የለም | Asitti nama hin jiru |
+| `announcements.readers_you` | You | እርስዎ | Isin |
+| `announcements.readers_you_named` | :name (you) | :name (እርስዎ) | :name (isin) |
+| `announcements.readers_no_name` | No name on record | ስም አልተመዘገበም | Maqaan galmaa'ee hin jiru |
+| `announcements.text_locked_hint` | People have acknowledged this text, so it can no longer change. Take the notice down and post a new one. | ሰዎች ይህን ጽሑፍ አረጋግጠዋል፣ ስለዚህ ከዚህ በኋላ መቀየር አይችልም። ማስታወቂያውን አውርደው አዲስ ይለጥፉ። | Namoonni barreeffama kana mirkaneessaniiru, kanaaf amma jijjiiramuu hin danda'u. Beeksisicha kana buusaatii isa haaraa maxxansaa. |
+| `announcements.ask_to_acknowledge` | Ask people to acknowledge | ሰዎች እንዲያረጋግጡ ይጠይቁ | Namoonni akka mirkaneessan gaafadhaa |
+| `announcements.ask_to_acknowledge_hint` | Each person confirms they have read it, and you see who has. Once someone has, the text can no longer change. | እያንዳንዱ ሰው እንዳነበበው ያረጋግጣል፣ ማን እንዳረጋገጠም ያያሉ። አንድ ሰው ካረጋገጠ በኋላ ጽሑፉ መቀየር አይችልም። | Nama hundi dubbisuu isaa ni mirkaneessa; eenyu akka mirkaneesse ni argita. Yoo nama tokkoon mirkaneeffame, barreeffamni deebi'ee jijjiiramuu hin danda'u. |
+| `announcements.allow_reactions` | Allow reactions | ምላሾችን ፍቀድ | Deebii hayyami |
+| `announcements.allow_reactions_hint` | People can answer with thanks, helpful or congratulations. Turn it off for a condolence or a disciplinary notice. | ሰዎች በምስጋና፣ በጠቃሚ ወይም በእንኳን ደስ አለዎት ሊመልሱ ይችላሉ። ለሐዘን ወይም ለዲሲፕሊን ማስታወቂያ ያጥፉት። | Namoonni galataan, bu'a qabeessa ykn baga gammaddan jedhanii deebisuu ni danda'u. Gaddaaf ykn beeksisa adabbii cufaa. |
+| `announcements.reaction_thanks` | Thanks | አመሰግናለሁ | Galatoomaa |
+| `announcements.reaction_helpful` | Helpful | ጠቃሚ | Bu'a qabeessa |
+| `announcements.reaction_congratulations` | Congratulations | እንኳን ደስ አለዎት | Baga gammaddan |
+| `announcements.reactions_label` | React to this notice | ለዚህ ማስታወቂያ ምላሽ ይስጡ | Beeksisa kanaaf deebii kennaa |
+| `announcements.reactions_counts` | Reactions: :counts | ምላሾች፦ :counts | Deebiiwwan: :counts |
+| `announcements.reaction_count` | :label :count | :label :count | :label :count |
+| `announcements.reactions_offline` | You need a connection to react. Try again when you are back online. | ምላሽ ለመስጠት ግንኙነት ያስፈልግዎታል። ወደ መስመር ሲመለሱ እንደገና ይሞክሩ። | Deebii kennuuf walqunnamtii barbaachisa. Yeroo toora irratti deebitan irra deebi'aa yaalaa. |
+| `announcements.reaction_failed` | Your reaction could not be saved. Try again. | ምላሽዎ ሊቀመጥ አልቻለም። እንደገና ይሞክሩ። | Deebiin keessan olkaa'amuu hin dandeenye. Irra deebi'aa yaalaa. |
+
+Backend keys, `api/lang/{am,om}/announcements.php`:
+
+| Key | English | Amharic | Afaan Oromoo |
+|---|---|---|---|
+| `acknowledgement_not_requested` | This notice does not ask for an acknowledgement. | ይህ ማስታወቂያ ማረጋገጫ አይጠይቅም። | Beeksisni kun mirkaneessa hin gaafatu. |
+| `acknowledgement_not_addressed` | This notice is not addressed to you, so you cannot acknowledge it. | ይህ ማስታወቂያ ለእርስዎ የተላከ አይደለም፣ ስለዚህ ማረጋገጥ አይችሉም። | Beeksisni kun isiniif hin ergamne, kanaaf mirkaneessuu hin dandeessan. |
+| `text_locked` | People have acknowledged this text. Take the notice down and post a new one. | ሰዎች ይህንን ጽሑፍ አረጋግጠዋል። ማስታወቂያውን አውርደው አዲስ ይለጥፉ። | Namoonni barreeffama kana mirkaneessaniiru. Beeksisicha gadi buusaatii kan haaraa maxxansaa. |
+| `delete_locked` | People have acknowledged this notice, so it cannot be deleted. Archive it instead by setting its expiry. | ሰዎች ይህንን ማስታወቂያ አረጋግጠዋል፣ ስለዚህ ሊሰረዝ አይችልም። በምትኩ የማብቂያ ጊዜ በማዘጋጀት በማህደር ያስቀምጡት። | Namoonni beeksisa kana mirkaneessaniiru, kanaaf haquun hin danda'amu. Yeroo dhumaa isaa kaa'uudhaan kuusaa keessa kaa'aa. |
+| `needs_acknowledgement` | Needs your acknowledgement: :title | የእርስዎን ማረጋገጫ ይፈልጋል፦ :title | Mirkaneessa keessan barbaada: :title |
+| `reactions_not_allowed` | This notice does not take reactions. | ይህ ማስታወቂያ ምላሾችን አይቀበልም። | Beeksisni kun deebii hin fudhatu. |
+| `reaction_not_addressed` | This notice is not addressed to you, so you cannot react to it. | ይህ ማስታወቂያ ለእርስዎ የተላከ አይደለም፣ ስለዚህ ምላሽ መስጠት አይችሉም። | Beeksisni kun isiniif hin ergamne, kanaaf deebii kennuu hin dandeessan. |
