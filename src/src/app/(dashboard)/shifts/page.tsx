@@ -15,6 +15,7 @@ import {
   Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -156,6 +157,14 @@ export default function ShiftsPage() {
   const deleteShift = useDeleteShift();
   const duplicateShift = useDuplicateShift();
   const saving = createShift.isPending || updateShift.isPending;
+  // What ShiftController::update refuses once a shift has attendance. While the
+  // usage is loading nothing is locked: the server still refuses, and its
+  // field errors show as before.
+  const usage = useShiftUsage(editing?.public_id ?? null);
+  const attendanceRecords = editing ? (usage.data?.attendance_records ?? 0) : 0;
+  const segmentsLocked = attendanceRecords > 0;
+  const wasSplit = Boolean(editing?.split_out_time && editing?.split_in_time);
+  const boundsLocked = segmentsLocked && wasSplit;
 
   const shifts = data?.data ?? [];
   const filtered = search
@@ -382,7 +391,7 @@ export default function ShiftsPage() {
           />
         </FilterBar>
 
-        <ShiftCoverageCharts />
+        <ShiftCoverageCharts shifts={shifts} />
 
         {/* Shift list */}
         {isLoading ? (
@@ -469,6 +478,8 @@ export default function ShiftsPage() {
                         {t("shifts_page.worked")}
                         {shift.break_minutes > 0 &&
                           ` · ${t("shifts_page.break_minutes", ":minutes min break", { minutes: shift.break_minutes })}`}
+                        {shiftGapMinutes(shift) > 0 &&
+                          ` · ${t("shifts_page.unpaid_between", ":time unpaid between", { time: formatMinutesAsHours(shiftGapMinutes(shift)) })}`}
                         {` · ${t("shifts_page.grace_minutes", ":minutes min grace", { minutes: shift.grace_minutes })}`}
                       </p>
                     </div>
@@ -553,14 +564,7 @@ export default function ShiftsPage() {
                         </span>
                       );
                     })}
-                    {shift.assignments_count !== undefined && (
-                      <span className="ml-auto text-xs text-muted-foreground">
-                        {shift.assignments_count}{" "}
-                        {shift.assignments_count === 1
-                          ? t("shifts_page.assignment_singular")
-                          : t("shifts_page.assignment_plural")}
-                      </span>
-                    )}
+                    <ShiftReach shift={shift} />
                   </div>
                 </CardContent>
               </Card>
@@ -622,7 +626,7 @@ export default function ShiftsPage() {
                 </div>
               </div>
 
-              {/* Times. The Ethiopian clock's hour, minute and period need a full row. */}
+              {/* Times, in the order the day runs. The Ethiopian clock's hour, minute and period need a full row. */}
               <div
                 className={cn("grid gap-3", clock === "24h" && "grid-cols-2")}
               >
@@ -635,9 +639,58 @@ export default function ShiftsPage() {
                     aria-label={t("shifts_page.start_time_required")}
                     value={form.start_time}
                     onChange={(v) => setForm((f) => ({ ...f, start_time: v }))}
+                    disabled={boundsLocked}
                     className="mt-1"
                   />
                 </div>
+                {form.split_enabled && (
+                  <>
+                    <FormField
+                      id="split-out-time"
+                      label={t(
+                        "shifts_page.split_out_time",
+                        "First segment ends",
+                      )}
+                      error={splitOutError}
+                    >
+                      <ClockTimeInput
+                        id="split-out-time"
+                        aria-label={t(
+                          "shifts_page.split_out_time",
+                          "First segment ends",
+                        )}
+                        value={form.split_out_time}
+                        disabled={segmentsLocked}
+                        onChange={(v) => {
+                          setServerErrors({});
+                          setForm((f) => ({ ...f, split_out_time: v }));
+                        }}
+                      />
+                    </FormField>
+                    <FormField
+                      id="split-in-time"
+                      label={t(
+                        "shifts_page.split_in_time",
+                        "Second segment starts",
+                      )}
+                      error={splitInError}
+                    >
+                      <ClockTimeInput
+                        id="split-in-time"
+                        aria-label={t(
+                          "shifts_page.split_in_time",
+                          "Second segment starts",
+                        )}
+                        value={form.split_in_time}
+                        disabled={segmentsLocked}
+                        onChange={(v) => {
+                          setServerErrors({});
+                          setForm((f) => ({ ...f, split_in_time: v }));
+                        }}
+                      />
+                    </FormField>
+                  </>
+                )}
                 <div>
                   <Label htmlFor="end-time-required">
                     {t("shifts_page.end_time_required")}
@@ -647,6 +700,7 @@ export default function ShiftsPage() {
                     aria-label={t("shifts_page.end_time_required")}
                     value={form.end_time}
                     onChange={(v) => setForm((f) => ({ ...f, end_time: v }))}
+                    disabled={boundsLocked}
                     className="mt-1"
                   />
                 </div>
@@ -662,6 +716,86 @@ export default function ShiftsPage() {
                   {previewTakenOff && ` (${previewTakenOff})`}
                 </p>
               )}
+
+              {/* Second segment */}
+              <div className="space-y-3 rounded-lg border p-3">
+                <SettingRow
+                  id="second-segment"
+                  title={t("shifts_page.second_segment", "Second segment")}
+                  description={t(
+                    "shifts_page.second_segment_help",
+                    "Split the day in two, with unpaid time between.",
+                  )}
+                  details={t(
+                    "shifts_page.second_segment_details",
+                    "The first segment runs from the start time to the time you set here, and the second from its own start to the end time. People check out at the end of the first and back in at the start of the second. Arriving late for the second segment counts as late, as for the first.",
+                  )}
+                  warning={
+                    segmentsLocked
+                      ? undefined
+                      : t(
+                          "shifts_page.second_segment_warning",
+                          "The time between the segments is not paid.",
+                        )
+                  }
+                >
+                  <Switch
+                    disabled={segmentsLocked}
+                    checked={form.split_enabled}
+                    onCheckedChange={(v) => {
+                      setServerErrors({});
+                      setForm((f) => ({ ...f, split_enabled: v }));
+                    }}
+                  />
+                </SettingRow>
+                {segmentsLocked && (
+                  <Alert
+                    variant="warning"
+                    role="note"
+                    action={
+                      canCreate && editing ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={duplicateShift.isPending}
+                          onClick={() =>
+                            duplicateShift.mutate(editing.public_id, {
+                              onSuccess: (copy) => {
+                                setShowDialog(false);
+                                toast.success(
+                                  t(
+                                    "shifts_page.duplicated",
+                                    "Created :name. Edit it, then assign it.",
+                                    { name: copy.name },
+                                  ),
+                                );
+                              },
+                              onError: onSaveError,
+                            })
+                          }
+                        >
+                          <Copy className="mr-2 h-3.5 w-3.5" />{" "}
+                          {t("shifts_page.duplicate_shift", "Duplicate shift")}
+                        </Button>
+                      ) : undefined
+                    }
+                  >
+                    <AlertDescription>
+                      {attendanceRecords === 1
+                        ? t(
+                            "shifts_page.segments_locked_one",
+                            "This shift has 1 attendance record, so its segments cannot change. To change them, duplicate the shift and assign the copy.",
+                          )
+                        : t(
+                            "shifts_page.segments_locked_many",
+                            "This shift has :count attendance records, so its segments cannot change. To change them, duplicate the shift and assign the copy.",
+                            { count: attendanceRecords },
+                          )}
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
 
               {/* Minutes */}
               <div className="grid grid-cols-3 gap-3">
@@ -702,8 +836,22 @@ export default function ShiftsPage() {
                     }
                     min={0}
                     max={180}
+                    aria-describedby={
+                      form.split_enabled ? "break-min-hint" : undefined
+                    }
                     className="mt-1 w-full"
                   />
+                  {form.split_enabled && (
+                    <p
+                      id="break-min-hint"
+                      className="mt-1 text-xs text-muted-foreground"
+                    >
+                      {t(
+                        "shifts_page.break_hint_split",
+                        "Taken once a day, besides the unpaid time between the segments.",
+                      )}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="early-leave-min">
@@ -725,85 +873,6 @@ export default function ShiftsPage() {
                     className="mt-1 w-full"
                   />
                 </div>
-              </div>
-
-              {/* Second segment */}
-              <div className="space-y-3 rounded-lg border p-3">
-                <SettingRow
-                  id="second-segment"
-                  title={t("shifts_page.second_segment", "Second segment")}
-                  description={t(
-                    "shifts_page.second_segment_help",
-                    "Split the day in two, with unpaid time between.",
-                  )}
-                  details={t(
-                    "shifts_page.second_segment_details",
-                    "The first segment runs from the start time to the time you set here, and the second from its own start to the end time. People check out at the end of the first and back in at the start of the second. Arriving late for the second segment counts as late, as for the first.",
-                  )}
-                  warning={t(
-                    "shifts_page.second_segment_warning",
-                    "The time between the segments is not paid. A shift that already has attendance cannot change its segments: create a new shift and assign it instead.",
-                  )}
-                >
-                  <Switch
-                    checked={form.split_enabled}
-                    onCheckedChange={(v) => {
-                      setServerErrors({});
-                      setForm((f) => ({ ...f, split_enabled: v }));
-                    }}
-                  />
-                </SettingRow>
-                {form.split_enabled && (
-                  <div
-                    className={cn(
-                      "grid gap-3",
-                      clock === "24h" && "grid-cols-2",
-                    )}
-                  >
-                    <FormField
-                      id="split-out-time"
-                      label={t(
-                        "shifts_page.split_out_time",
-                        "First segment ends",
-                      )}
-                      error={splitOutError}
-                    >
-                      <ClockTimeInput
-                        id="split-out-time"
-                        aria-label={t(
-                          "shifts_page.split_out_time",
-                          "First segment ends",
-                        )}
-                        value={form.split_out_time}
-                        onChange={(v) => {
-                          setServerErrors({});
-                          setForm((f) => ({ ...f, split_out_time: v }));
-                        }}
-                      />
-                    </FormField>
-                    <FormField
-                      id="split-in-time"
-                      label={t(
-                        "shifts_page.split_in_time",
-                        "Second segment starts",
-                      )}
-                      error={splitInError}
-                    >
-                      <ClockTimeInput
-                        id="split-in-time"
-                        aria-label={t(
-                          "shifts_page.split_in_time",
-                          "Second segment starts",
-                        )}
-                        value={form.split_in_time}
-                        onChange={(v) => {
-                          setServerErrors({});
-                          setForm((f) => ({ ...f, split_in_time: v }));
-                        }}
-                      />
-                    </FormField>
-                  </div>
-                )}
               </div>
 
               {/* Working days */}
@@ -900,6 +969,54 @@ export default function ShiftsPage() {
       </div>
       {confirmDialog}
     </RoleGate>
+  );
+}
+
+/**
+ * What a card says about who a shift reaches: the default shift's reach, then
+ * the assignment count and, from the usage endpoint, the people it comes to.
+ * Usage is asked only for a card with assignments; while it loads, or if it
+ * fails, the count stands alone.
+ */
+function ShiftReach({ shift }: { shift: Shift }) {
+  const { t } = useT();
+  const count = shift.assignments_count;
+  const usage = useShiftUsage(count && count > 0 ? shift.public_id : null);
+  const people = usage.data?.people_up_to ?? 0;
+
+  const parts: string[] = [];
+  if (shift.is_default) {
+    parts.push(
+      t(
+        "shifts_page.default_for_everyone",
+        "Default for everyone without a shift of their own",
+      ),
+    );
+  }
+  if (count !== undefined && (count > 0 || !shift.is_default)) {
+    parts.push(
+      `${count} ${
+        count === 1
+          ? t("shifts_page.assignment_singular")
+          : t("shifts_page.assignment_plural")
+      }`,
+    );
+    if (people > 0) {
+      parts.push(
+        people === 1
+          ? t("shifts_page.people_up_to_one", "up to 1 person")
+          : t("shifts_page.people_up_to_many", "up to :count people", {
+              count: people,
+            }),
+      );
+    }
+  }
+  if (parts.length === 0) return null;
+
+  return (
+    <span className="ml-auto text-right text-xs text-muted-foreground">
+      {parts.join(" · ")}
+    </span>
   );
 }
 
