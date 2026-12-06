@@ -330,6 +330,13 @@ export type AttendanceRow = {
   overtime_minutes: number;
   conflict: { action: string; with_record_public_id: string | null } | null;
   punches: Array<{ kind: string; source: string; at: string; outcome: string }>;
+  spans: Array<{ in: string | null; out: string | null }>;
+  segments: {
+    first_in: string | null;
+    first_out: string | null;
+    second_in: string | null;
+    second_out: string | null;
+  } | null;
 };
 
 /** The employee's public id, looked up by their code as an administrator. */

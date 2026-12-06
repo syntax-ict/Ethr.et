@@ -116,6 +116,19 @@ test("in, out, in, out from the terminal reads back as one record and no conflic
       "check_out:applied",
     ]);
 
+    // The times at work are the two sessions, the lunch between them left
+    // out; a plain shift has no segments (AR-SPLIT-16).
+    expect(
+      record.spans.map((span) => [
+        new Date(span.in!).getTime(),
+        new Date(span.out!).getTime(),
+      ]),
+    ).toEqual([
+      [cutToMinute(addis(date, "08:50")), cutToMinute(addis(date, "12:05"))],
+      [cutToMinute(addis(date, "13:55")), cutToMinute(addis(date, "17:00"))],
+    ]);
+    expect(record.segments).toBeNull();
+
     // Nothing is waiting for this person in Conflicts.
     const conflicts = await api(page, "GET", "/attendance/conflicts");
     expect(conflicts.status).toBe(200);

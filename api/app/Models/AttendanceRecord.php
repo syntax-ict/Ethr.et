@@ -6,10 +6,12 @@ namespace App\Models;
 
 use App\Enums\AttendanceSource;
 use App\Enums\AttendanceStatus;
+use App\Services\Attendance\DayMinutes;
 use App\Support\TenantTime;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasPublicId;
 use App\Traits\NeverDelete;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -210,8 +212,9 @@ class AttendanceRecord extends Model
     /**
      * The recorded absences (a `breaks` out and the in that follows it) in a
      * record's metadata that overlap the span [$from, $to], as timestamp pairs,
-     * not cut to anything. The one reader of them, for a record's own split gap
-     * and for a day's (DayMinutes).
+     * not cut to anything. A record's own split gap and a day's (DayMinutes)
+     * read them through here; the engine's returnFromGap() and a few other
+     * readers parse `breaks` on their own (display plan 2026-12-06, section 0).
      *
      * @param  array<string, mixed>  $metadata
      * @return list<array{0: int, 1: int}>
@@ -220,23 +223,240 @@ class AttendanceRecord extends Model
     {
         $absences = [];
         $open = null;
-        foreach ((array) ($metadata['breaks'] ?? []) as $entry) {
-            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
-                continue;
-            }
-
-            $at = Carbon::parse((string) $entry['at'])->getTimestamp();
+        foreach (self::breakEntries($metadata) as $entry) {
             if ($entry['type'] === 'out') {
-                $open = $at;
+                $open = $entry['at'];
             } elseif ($entry['type'] === 'in' && $open !== null) {
-                if ($open < $to && $at > $from) {
-                    $absences[] = [$open, $at];
+                if ($open < $to && $entry['at'] > $from) {
+                    $absences[] = [$open, $entry['at']];
                 }
                 $open = null;
             }
         }
 
         return $absences;
+    }
+
+    /**
+     * The usable entries of a record's `breaks`, in stored order: those that
+     * are arrays with both a type and a moment. `type` is the stored one when
+     * it is a string and '' otherwise (neither is `out` or `in`).
+     *
+     * @param  array<string, mixed>  $metadata
+     * @return list<array{type: string, at: int}>
+     */
+    private static function breakEntries(array $metadata): array
+    {
+        $entries = [];
+        foreach ((array) ($metadata['breaks'] ?? []) as $entry) {
+            if (! is_array($entry) || ! isset($entry['at'], $entry['type'])) {
+                continue;
+            }
+
+            $entries[] = [
+                'type' => is_string($entry['type']) ? $entry['type'] : '',
+                'at' => Carbon::parse((string) $entry['at'])->getTimestamp(),
+            ];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The moment of a trailing `out` with no `in` after it (a terminal's break
+     * button pressed and not yet answered), or null.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    private static function unpairedOut(array $metadata): ?int
+    {
+        $open = null;
+        foreach (self::breakEntries($metadata) as $entry) {
+            if ($entry['type'] === 'out') {
+                $open = $entry['at'];
+            } elseif ($entry['type'] === 'in') {
+                $open = null;
+            }
+        }
+
+        return $open;
+    }
+
+    /**
+     * When the person was at work, as recorded: check-in to check-out less
+     * every recorded absence (gap or tea break, on any shift), each absence cut
+     * to the record's own span. Display only; pay is AR-MIN-04 and AR-SPLIT-02
+     * (AR-SPLIT-16). An open record's last span has `out` null, unless a break
+     * `out` is still waiting for its `in`, which ends it. An orphan check-out
+     * is one span with `in` null. No punches, no spans. A voided record reads
+     * as it was punched. A check-out that is not after the check-in leaves
+     * no span (and so no segment times), never an error. A recorded absence whose end is not after its start, or whose
+     * time cannot be read, is ignored here; pay's own readers are unchanged.
+     *
+     * @return list<array{in: string|null, out: string|null}>
+     */
+    public function presenceSpans(): array
+    {
+        $spans = [];
+        foreach ($this->spanStamps() as [$from, $to]) {
+            $spans[] = [
+                'in' => $from === null ? null : Carbon::createFromTimestamp($from, 'UTC')->toIso8601String(),
+                'out' => $to === PHP_INT_MAX ? null : Carbon::createFromTimestamp($to, 'UTC')->toIso8601String(),
+            ];
+        }
+
+        return $spans;
+    }
+
+    /**
+     * The recorded absences of a record that has a check-in, as the display
+     * reads them: the pairs absencesIn() gives, each cut to the record's own
+     * span, those that are empty or inverted after cutting dropped, not merged.
+     * A break time that cannot be read means no recorded absence at all (this
+     * is display; absencesIn() itself still throws for its other callers).
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private function recordedAbsences(): array
+    {
+        $in = $this->check_in->getTimestamp();
+        $to = $this->check_out?->getTimestamp() ?? PHP_INT_MAX;
+
+        try {
+            $pairs = self::absencesIn((array) ($this->metadata ?? []), $in, $to);
+        } catch (InvalidFormatException) {
+            return [];
+        }
+
+        $cut = [];
+        foreach ($pairs as [$from, $until]) {
+            $from = max($from, $in);
+            $until = min($until, $to);
+            if ($until > $from) {
+                $cut[] = [$from, $until];
+            }
+        }
+
+        return $cut;
+    }
+
+    /**
+     * The same spans as timestamps; a null `in` is an orphan check-out, and an
+     * open end is PHP_INT_MAX.
+     *
+     * @return list<array{0: int|null, 1: int}>
+     */
+    private function spanStamps(): array
+    {
+        $in = $this->check_in?->getTimestamp();
+        $out = $this->check_out?->getTimestamp();
+
+        if ($in === null) {
+            return $out === null ? [] : [[null, $out]];
+        }
+
+        $to = $out ?? PHP_INT_MAX;
+        $spans = DayMinutes::subtract([[$in, $to]], DayMinutes::union($this->recordedAbsences()));
+
+        // An open record whose last break `out` has no `in` yet is away, not
+        // present: its last span ends there. On a closed record the trailing
+        // `out` is ignored, as absencesIn ignores it.
+        try {
+            $waiting = $out === null ? self::unpairedOut((array) ($this->metadata ?? [])) : null;
+        } catch (InvalidFormatException) {
+            $waiting = null;
+        }
+        if ($waiting !== null && $waiting > $in) {
+            $spans = array_values(array_filter(
+                array_map(static fn (array $span): array => [$span[0], min($span[1], $waiting)], $spans),
+                static fn (array $span): bool => $span[1] > $span[0],
+            ));
+        }
+
+        return $spans;
+    }
+
+    /**
+     * On a split shift, the recorded spans assigned to its two scheduled
+     * segments (AR-SPLIT-16): first in and out, second in and out. Null when
+     * the record is voided, its shift is not loaded (never lazy-loaded here),
+     * the shift is missing or not split, or it has no punch. A segment time
+     * with nothing recorded is null, never a guessed time.
+     *
+     * The return from the gap is picked as AttendanceEngine::returnFromGap()
+     * picks it, from the paired absences (the earliest end of one that began
+     * before `split_in_time` and ended at or after `split_out_time`), so the
+     * second in is the instant the late return is measured from.
+     *
+     * @return array{first_in: string|null, first_out: string|null, second_in: string|null, second_out: string|null}|null
+     */
+    public function segmentTimes(): ?array
+    {
+        if ($this->status === AttendanceStatus::VOIDED || ! $this->relationLoaded('shift')) {
+            return null;
+        }
+
+        $shift = $this->shift;
+        if ($shift === null || $shift->trashed() || ! $shift->isSplit()) {
+            return null;
+        }
+
+        $spans = $this->spanStamps();
+        if ($spans === []) {
+            return null;
+        }
+
+        $zone = $this->tenantZone();
+        [[, $gapStart], [$gapEnd]] = $shift->segmentsOn($this->workDate($zone), $zone);
+        $gapStart = $gapStart->getTimestamp();
+        $gapEnd = $gapEnd->getTimestamp();
+
+        $firstIn = $firstOut = $secondIn = $secondOut = null;
+        $last = $spans[array_key_last($spans)][1];
+        $lastOut = $last === PHP_INT_MAX ? null : $last;
+
+        if ($this->check_in === null) {
+            // Only the check-out is known.
+            if ($last <= $gapEnd) {
+                $firstOut = $last;
+            } else {
+                $secondOut = $last;
+            }
+        } elseif ($this->check_in->getTimestamp() >= $gapStart) {
+            $secondIn = $this->check_in->getTimestamp();
+            $secondOut = $lastOut;
+        } else {
+            $checkIn = $this->check_in->getTimestamp();
+            $firstIn = $checkIn;
+
+            $return = null;
+            foreach ($this->recordedAbsences() as $pair) {
+                if ($pair[0] < $gapEnd && $pair[1] >= $gapStart && ($return === null || $pair[1] < $return[1])) {
+                    $return = $pair;
+                }
+            }
+
+            if ($return !== null) {
+                $secondIn = $return[1];
+                $firstOut = $return[0] > $checkIn ? $return[0] : null;
+                $secondOut = $lastOut;
+            } elseif ($lastOut !== null) {
+                if ($lastOut <= $gapEnd) {
+                    $firstOut = $lastOut;
+                } else {
+                    $secondOut = $lastOut;
+                }
+            }
+        }
+
+        $format = static fn (?int $t): ?string => $t === null ? null : Carbon::createFromTimestamp($t, 'UTC')->toIso8601String();
+
+        return [
+            'first_in' => $format($firstIn),
+            'first_out' => $format($firstOut),
+            'second_in' => $format($secondIn),
+            'second_out' => $format($secondOut),
+        ];
     }
 
     /**

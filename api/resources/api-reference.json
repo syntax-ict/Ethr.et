@@ -50834,6 +50834,68 @@
                             "null"
                         ]
                     },
+                    "spans": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "in": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "out": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "in",
+                                "out"
+                            ]
+                        }
+                    },
+                    "segments": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "first_in": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "first_out": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "second_in": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "second_out": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "first_in",
+                            "first_out",
+                            "second_in",
+                            "second_out"
+                        ]
+                    },
                     "source": {
                         "type": "string"
                     },
@@ -51027,6 +51089,8 @@
                     "date",
                     "check_in",
                     "check_out",
+                    "spans",
+                    "segments",
                     "source",
                     "source_label",
                     "confidence_score",
@@ -51087,6 +51151,68 @@
                         "type": [
                             "string",
                             "null"
+                        ]
+                    },
+                    "spans": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "in": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "out": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "in",
+                                "out"
+                            ]
+                        }
+                    },
+                    "segments": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "first_in": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "first_out": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "second_in": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "second_out": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "first_in",
+                            "first_out",
+                            "second_in",
+                            "second_out"
                         ]
                     },
                     "source": {
@@ -51200,6 +51326,8 @@
                     "date",
                     "check_in",
                     "check_out",
+                    "spans",
+                    "segments",
                     "source",
                     "source_label",
                     "confidence_score",

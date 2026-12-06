@@ -46,6 +46,8 @@ class AttendanceRecordResource extends JsonResource
             'date' => $this->date?->format('Y-m-d'),
             'check_in' => $this->check_in?->toIso8601String(),
             'check_out' => $this->check_out?->toIso8601String(),
+            'spans' => $this->resource->presenceSpans(),
+            'segments' => $this->resource->segmentTimes(),
             'source' => $this->source?->value,
             'source_label' => $this->source?->label(),
             'confidence_score' => $this->confidence_score,
