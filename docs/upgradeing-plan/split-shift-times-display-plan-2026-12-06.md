@@ -57,6 +57,7 @@ Internally, `spanStamps(): list<array{0: int|null, 1: int|null}>` works on times
 - **Check-in null, check-out set** (an orphan check-out): `[{in: null, out: check_out}]`.
 - **Otherwise:** `DayMinutes::subtract([[CI, CO ?? PHP_INT_MAX]], DayMinutes::union(AttendanceRecord::absencesIn($metadata, CI, CO ?? PHP_INT_MAX)))`, with `PHP_INT_MAX` written back as `out: null`. Both helpers are already public static.
 - **Every recorded absence is a boundary**, gap or tea break, on any shift. The detail sheet is titled "Times at work", not "Paid time". Pay is still AR-MIN-04 and AR-SPLIT-02.
+- **A recorded absence whose end is not after its start is ignored** (an inverted pair, `out` 13:30 then `in` 12:30; pay ignores it too), so the spans can never overlap. **A break time that cannot be read** (`Carbon::parse` throws) means no recorded absence and no waiting break out for this record, in the display path only: `absencesIn()` itself still throws for its other callers, and one bad row must not 500 a page that lists every record.
 - **Absences are clipped to the record's own span**, as AR-SPLIT-02 clips them. A correction that moved the check-out before a stored break hides that break.
 - **Trailing unpaired `out` on an open record** (a terminal's break button, `processBreak`, before its `in` arrives): the last span ends at that `out`, and no open span follows. Otherwise someone who stepped out reads as present. On a closed record a trailing `out` is ignored, as `absencesIn` ignores it.
 - **Shared entry parser.** To spot that trailing `out` without a third parser, extract the validity loop from `absencesIn` into `private static function breakEntries(array $metadata): list<array{type: string, at: int}>`, which both methods use. `absencesIn`'s output does not change; `SplitShiftEngineTest`, `JoinSplitDayTest`, `RejoinSplitDayTest` and `gates.sh accuracy` pin it. This is the only line touched that the engine reads, and it is behaviour-identical. If the reviewer wants zero touch, the fallback is to read only the last entry in `presenceSpans()` with a call to the same validity check.
@@ -74,14 +75,16 @@ The columns are **not** the punches by position. Position puts 17:30 under "firs
 
 Otherwise, with spans S1..Sn and the gap G0 = `split_out_time`, G1 = `split_in_time` on the record's `workDate()` (from `Shift::segmentsOn()`, so night shifts work):
 
-1. **Check-in null:** only the check-out is placed. At or before G1 it is `first_out`; after G1 it is `second_out`.
-2. **Check-in at or after G0** (AR-SPLIT-03: rated against the second segment): `second_in` = check-in and `second_out` = the end of Sn. The first two are null.
-3. **Check-in before G0:** `first_in` = check-in. Find the first k with Sk.end < G1 and Sk+1.start >= G0. That is the absence that began before `split_in_time` and whose return is at or after `split_out_time`, AR-SPLIT-04's "return".
-   - **Found:** `first_out` = Sk.end, `second_in` = Sk+1.start, `second_out` = Sn.end.
-   - **Not found:** let E = Sn.end. If E is null (still open), nothing more is filled. If E <= G1 (left before or during the gap), `first_out` = E. If E > G1, `second_out` = E.
-4. An open last span leaves `second_out` null, shown as the empty marker, exactly as an open `check_out` is shown today.
+Let the **pairs** be the recorded absences as `absencesIn($metadata, check_in, check_out or open)` pairs them, each cut to the record's own span, those empty or inverted after cutting dropped, **not merged**. The return is picked the way `AttendanceEngine::returnFromGap()` picks it, from the pairs, not from the merged spans; the check-in is the check-in itself, not the first span's start (a correction can move it into a recorded absence).
 
-The 2027 day reading needs nothing extra. From 2027-01-01, `DayMinutes` reads one record's return from `spans()` built on `absencesIn`, so this definition agrees with it by construction. Before that date it agrees with `returnFromGap()` except in the two cases in section 8.
+1. **Check-in null:** only the check-out is placed. At or before G1 it is `first_out`; after G1 it is `second_out`.
+2. **Check-in at or after G0** (AR-SPLIT-03: rated against the second segment): `second_in` = check-in and `second_out` = the end of the last span, null when open. The first two are null.
+3. **Check-in before G0:** `first_in` = check-in. The return is the pair with the **earliest end** among the pairs whose start is before G1 and whose end is at or after G0 (`returnFromGap()`'s rule for paired absences).
+   - **Found:** `second_in` = that pair's end; `first_out` = that pair's start when it is later than the check-in, otherwise empty; `second_out` = the end of the last span, null when open.
+   - **Not found:** let E = the last span's end. If E is null (still open), nothing more is filled. If E <= G1 (left before or during the gap), `first_out` = E. If E > G1, `second_out` = E.
+4. An open last span leaves `second_out` null, shown as the empty marker, exactly as an open `check_out` is shown today. On an open record a waiting break `out` ends the last span, so it can fill `first_out` or `second_out` while `check_out` is empty (decision 5, decided: keep).
+
+The 2027 day reading needs nothing extra. From 2027-01-01, `DayMinutes` reads one record's return from `spans()` built on `absencesIn`, so this definition agrees with it by construction. Before that date it agrees with `returnFromGap()` on every paired absence, including touching absences and an out-of-order backlog; the two cases that remain are in section 8.
 
 ### 2c. Worked examples ("Morning" 08:30-12:30, 13:30-17:30, grace 10)
 
@@ -93,9 +96,9 @@ Times are wall clock (Addis). Columns are first in | first out | second in | sec
 | E2 | As E1, back at 13:50 (status Late, late 20, AR-SPLIT-04) | 08:30-12:30, 13:50-17:30 | 08:30, 12:30, 13:50, 17:30 |
 | E3 | No midday punches: in 08:30, out 17:30 (480, AR-SPLIT-10) | 08:30-17:30 | 08:30, ., ., 17:30 |
 | E4 | Tea break 10:00-10:15, then the gap as E1 | 08:30-10:00, 10:15-12:30, 13:30-17:30 | 08:30, 12:30, 13:30, 17:30. The tea break shows in the detail only (its return is before G0) |
-| E5 | As E1 plus a break 15:00-15:15 (it begins after `split_in_time`, so it is an ordinary break, AR-SPLIT-04) | four spans | 08:30, 12:30, 13:30, 17:30 |
+| E5 | As E1 plus a break 15:00-15:15 (it begins after `split_in_time`, so it is an ordinary break, AR-SPLIT-04) | 08:30-12:30, 13:30-15:00, 15:15-17:30 | 08:30, 12:30, 13:30, 17:30 |
 | E6 | Out 11:30, back 13:45 (AR-SPLIT-02 example) | 08:30-11:30, 13:45-17:30 | 08:30, 11:30, 13:45, 17:30 |
-| E7 | Out 12:30, in 12:45, out 12:50, in 13:30 | four spans | 08:30, 12:30, 12:45, 17:30. The first return, as AR-SPLIT-04 reads it; the second absence shows in the detail |
+| E7 | Out 12:30, in 12:45, out 12:50, in 13:30 | 08:30-12:30, 12:45-12:50, 13:30-17:30 | 08:30, 12:30, 12:45, 17:30. The first return, as AR-SPLIT-04 reads it; the second absence shows in the detail |
 | E8 | Between segments by web or phone: in 08:30, out 12:30, not back yet (the record is closed; status early leave until the return, AR-SPLIT-06). The same if they never return. True today and unchanged | 08:30-12:30 | 08:30, 12:30, ., . |
 | E9 | Back at 13:30, still in | 08:30-12:30, 13:30-open | 08:30, 12:30, 13:30, . |
 | E10 | Terminal break button on an open record: in 08:30, `break_out` 12:30, no `break_in` yet | 08:30-12:30 (the trailing `out` ends it) | 08:30, 12:30, ., . |
@@ -325,7 +328,7 @@ Each PR is independently shippable. There is no migration, and no queue drain be
 
 `AttendanceEngine::returnFromGap()` differs from `absencesIn()` in two ways:
 
-1. It counts an `in` with no `out` before it as a return. Only hand-written data does this.
+1. It counts an `in` with no `out` before it as a return. A terminal's `break_in` with no `break_out` before it writes exactly that (`processBreak` appends any `in` to an open record's `breaks`), so it is a live case, not only hand-written data. The display follows the paired absences, so that case still disagrees with the engine: in 08:30, `break_in` 13:50, out 17:30 counts a late return of 20 and shows `08:30, ., ., 17:30`. It is pinned by name in `RecordSegmentTimesTest` as this finding.
 2. It does not clip to the record's span. A correction that moves a split record's check-out before a stored late return (E18 with the return at 14:00) leaves the record `late` by a return that is outside it.
 
 In case 2 the second-segment column is empty and the Late cannot be explained on screen. It affects days before 2027-01-01 only; `DayMinutes` clips. Recommended: a `findings.php` entry and a separate engine ticket (Opus design, golden case first).
@@ -336,3 +339,4 @@ In case 2 the second-segment column is empty and the Late cannot be explained on
 2. **AR-SPLIT-16 as a Decided display rule** with an exemption and a Pest pin. Recommended yes: the register is where the screens' wording points.
 3. **PR 5 (profile timeline) now or later.** Recommended now; it is small and the request was for every screen.
 4. **The section 8 finding.** Recommended: triage it as an engine defect in its own ticket, outside this display work.
+5. **A waiting break out after the return, on an open record.** In 08:30, out 12:30, back 13:30, terminal `break_out` 15:00, still open: the display shows `08:30, 12:30, 13:30, 15:00` while `check_out` is empty, so 15:00 reads as the second out. **Decided by the owner 2026-12-06: keep.** On an open record a waiting break out after the return shows as second out while `check_out` is empty, the same reading as example E10.

@@ -10357,6 +10357,16 @@ export interface components {
             date: string | null;
             check_in: string | null;
             check_out: string | null;
+            spans: {
+                in: string | null;
+                out: string | null;
+            }[];
+            segments: {
+                first_in: string | null;
+                first_out: string | null;
+                second_in: string | null;
+                second_out: string | null;
+            } | null;
             source: string;
             /** @enum {string} */
             source_label: "Biometric Device" | "Mobile App" | "Web Portal" | "Manual Entry" | "CSV Import" | "Kiosk" | "QR Code" | "Offline Mobile";
@@ -10407,6 +10417,16 @@ export interface components {
             date: string | null;
             check_in: string | null;
             check_out: string | null;
+            spans: {
+                in: string | null;
+                out: string | null;
+            }[];
+            segments: {
+                first_in: string | null;
+                first_out: string | null;
+                second_in: string | null;
+                second_out: string | null;
+            } | null;
             source: string;
             /** @enum {string} */
             source_label: "Biometric Device" | "Mobile App" | "Web Portal" | "Manual Entry" | "CSV Import" | "Kiosk" | "QR Code" | "Offline Mobile";

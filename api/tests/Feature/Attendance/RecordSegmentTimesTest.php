@@ -21,6 +21,7 @@ use App\Services\Attendance\AttendanceInput;
 use App\Services\Attendance\SplitDayJoiner;
 use App\Services\CurrentTenant;
 use Carbon\Carbon;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,12 +39,38 @@ use Illuminate\Support\Facades\DB;
 const RST_ZONE = 'Africa/Addis_Ababa';
 const RST_DAY = '2026-12-07';
 
-afterEach(fn () => Carbon::setTestNow());
+afterEach(function () {
+    Carbon::setTestNow();
+    rstZone(RST_ZONE);
+});
+
+/** The zone the tenant of this test is in; Addis Ababa unless a test says otherwise. */
+function rstZone(?string $set = null): string
+{
+    static $zone = RST_ZONE;
+    if ($set !== null) {
+        $zone = $set;
+    }
+
+    return $zone;
+}
+
+/**
+ * AttendanceRecord caches a tenant's zone in a private static for the life of
+ * the process, and a rolled-back transaction can hand the next test the same
+ * tenant id. Forget it, from the test side, so each test reads its own zone.
+ */
+function rstForgetZones(): void
+{
+    $property = new ReflectionProperty(AttendanceRecord::class, 'zones');
+    $property->setValue(null, []);
+}
 
 /** @return array{0: Tenant, 1: Employee, 2: Shift|null} */
 function rstSetup(array $shift = [], bool $withShift = true): array
 {
-    $tenant = createTenant(['timezone' => RST_ZONE]);
+    rstForgetZones();
+    $tenant = createTenant(['timezone' => rstZone()]);
     AttendanceSetting::create([...AttendanceSetting::defaults(), 'tenant_id' => $tenant->id]);
     $employee = Employee::factory()->create(['tenant_id' => $tenant->id, 'hire_date' => '2025-01-01']);
 
@@ -74,9 +101,10 @@ function rstSetup(array $shift = [], bool $withShift = true): array
     return [$tenant, $employee, $model];
 }
 
+/** A wall-clock time on the day, or a full 'Y-m-d H:i' stamp, in the test's zone, as UTC. */
 function rstAt(string $time, string $day = RST_DAY): Carbon
 {
-    return Carbon::parse("{$day} {$time}", RST_ZONE)->utc();
+    return Carbon::parse(strlen($time) > 5 ? $time : "{$day} {$time}", rstZone())->utc();
 }
 
 function rstPunch(Tenant $tenant, Employee $employee, string $type, string $time): void
@@ -136,7 +164,7 @@ function rstRecords(Employee $employee): array
  */
 function rstView(AttendanceRecord $record): array
 {
-    $clock = fn (?string $iso): ?string => $iso === null ? null : Carbon::parse($iso)->setTimezone(RST_ZONE)->format('H:i');
+    $clock = fn (?string $iso): ?string => $iso === null ? null : Carbon::parse($iso)->setTimezone(rstZone())->format('H:i');
     $segments = $record->segmentTimes();
 
     return [
@@ -524,5 +552,235 @@ describe('on the attendance endpoints', function () {
         $many = $count(25);
 
         expect($many)->toBe($one);
+    });
+});
+
+/** One `breaks` entry as the engine writes it: type `out` or `in` at a wall-clock time. */
+function rstBreak(string $type, string $time): array
+{
+    return ['type' => $type, 'at' => rstAt($time)->toIso8601String()];
+}
+
+/**
+ * A closed record with `metadata.breaks` written by hand, shift loaded. Used
+ * only where no engine path writes the shape (an inverted pair, a pair that
+ * touches, a backlog out of time order, a time that cannot be read).
+ *
+ * @param  list<array<string, mixed>>  $breaks
+ * @param  array<string, mixed>  $shift
+ */
+function rstHand(array $breaks, string $in = '08:30', ?string $out = '17:30', array $shift = []): AttendanceRecord
+{
+    [$tenant, $employee, $model] = rstSetup($shift);
+    AttendanceRecord::factory()->create([
+        'tenant_id' => $tenant->id,
+        'employee_id' => $employee->id,
+        'shift_id' => $model->id,
+        'date' => RST_DAY,
+        'status' => AttendanceStatus::PRESENT,
+        'check_in' => rstAt($in),
+        'check_out' => $out === null ? null : rstAt($out),
+        'metadata' => ['breaks' => $breaks],
+    ]);
+
+    return rstRecords($employee)[0];
+}
+
+/** The ISO instant of a wall-clock time on the test day. */
+function rstIso(string $time): string
+{
+    return rstAt($time)->toIso8601String();
+}
+
+describe('review round: what the display ignores, and what it must not break on', function () {
+    it('ignores an inverted absence pair, so the spans never overlap, while absencesIn keeps reporting it', function () {
+        // Hand-written: the engine appends breaks in the order punched, and no path writes an `in` before its `out`.
+        $record = rstHand([rstBreak('out', '13:30'), rstBreak('in', '12:30')]);
+
+        expect(rstView($record)['spans'])->toBe([['08:30', '17:30']])
+            ->and(AttendanceRecord::absencesIn($record->metadata, $record->check_in->getTimestamp(), $record->check_out->getTimestamp()))
+            ->toBe([[rstAt('13:30')->getTimestamp(), rstAt('12:30')->getTimestamp()]]);
+    });
+
+    it('lists a plain-shift record whose break time cannot be read, with its one plain span', function () {
+        // Hand-written: nothing the engine writes is unparseable.
+        [$tenant, $employee, $shift] = rstSetup(['split_out_time' => null, 'split_in_time' => null]);
+        AttendanceRecord::factory()->create([
+            'tenant_id' => $tenant->id, 'employee_id' => $employee->id, 'shift_id' => $shift->id,
+            'date' => RST_DAY, 'status' => AttendanceStatus::PRESENT,
+            'check_in' => rstAt('08:30'), 'check_out' => rstAt('17:30'),
+            'metadata' => ['breaks' => [['type' => 'out', 'at' => 'not a time'], ['type' => 'in', 'at' => rstIso('13:00')]]],
+        ]);
+        actingAsUser(['role' => UserRole::HR_ADMIN], $tenant);
+
+        $row = test()->getJson(rstUrl($tenant, 'attendance?filter[date_from]='.RST_DAY))->assertOk()->json('data.0');
+
+        expect($row['spans'])->toBe([['in' => '2026-12-07T05:30:00+00:00', 'out' => '2026-12-07T14:30:00+00:00']])
+            ->and($row['segments'])->toBeNull();
+
+        $record = rstRecords($employee)[0];
+        expect(fn () => AttendanceRecord::absencesIn($record->metadata, 0, PHP_INT_MAX))->toThrow(InvalidFormatException::class);
+    });
+
+    it('reads an open record with an unreadable waiting break out as having none', function () {
+        $record = rstHand([['type' => 'out', 'at' => 'not a time']], out: null);
+
+        expect(rstView($record)['spans'])->toBe([['08:30', null]]);
+    });
+
+    it('gives a check-out that is not after the check-in no span and no segments, never an error', function () {
+        // Hand-written: the engine refuses such a pair; only a bad import or correction could leave one.
+        $record = rstHand([], in: '10:00', out: '09:00');
+
+        expect(rstView($record))->toBe(['spans' => [], 'segments' => null])
+            ->and(rstHand([], in: '10:00', out: '10:00')->presenceSpans())->toBe([]);
+    });
+});
+
+/** [type, 'HH:MM'] pairs as `breaks` entries. */
+function rstBreaks(array $pairs): array
+{
+    return array_map(fn (array $p): array => rstBreak($p[0], $p[1]), $pairs);
+}
+
+/** The record's late return and whether its second in sits exactly that far after split_in_time (13:30). */
+function rstSecondInIsSplitInPlusLate(AttendanceRecord $record, int $late): bool
+{
+    return Carbon::parse($record->segmentTimes()['second_in'])->equalTo(rstAt('13:30')->addMinutes($late));
+}
+
+describe('review round: the return is the one the engine measures', function () {
+    it('picks the engine\'s return on touching absences and on an out-of-order backlog', function (array $pairs) {
+        // Hand-written: neither shape is one the live punch path writes.
+        $record = rstHand(rstBreaks($pairs));
+        $late = app(AttendanceEngine::class)->lateReturnMinutes($record, RST_ZONE);
+
+        expect(rstView($record)['segments'])->toBe(['08:30', '12:00', '13:45', '17:30'])
+            ->and($late)->toBe(15)
+            ->and(rstSecondInIsSplitInPlusLate($record, $late))->toBeTrue();
+    })->with([
+        'touching absences' => [[['out', '12:00'], ['in', '13:45'], ['out', '13:45'], ['in', '14:00']]],
+        'an out-of-order backlog' => [[['out', '12:00'], ['in', '13:45'], ['out', '13:40'], ['in', '14:00']]],
+    ]);
+
+    it('shows a morning shift\'s return and an arrival in the gap', function (array $punches, array $segments) {
+        [, $employee] = rstLive($punches);
+        $records = rstRecords($employee);
+
+        expect($records)->toHaveCount(1)->and(rstView($records[0])['segments'])->toBe($segments);
+    })->with([
+        'out 11:30, back 12:45, out 13:00' => [[['check_in', '08:30'], ['check_out', '11:30'], ['check_in', '12:45'], ['check_out', '13:00']], ['08:30', '11:30', '12:45', '13:00']],
+        'arrives 12:40, out 13:00' => [[['check_in', '12:40'], ['check_out', '13:00']], [null, null, '12:40', '13:00']],
+    ]);
+
+    it('puts a check-out exactly at split_in_time first out, and a return exactly at split_out_time the return', function (array $punches, array $segments) {
+        [, $employee] = rstLive($punches);
+        $record = rstRecords($employee)[0];
+
+        expect(rstView($record)['segments'])->toBe($segments)
+            ->and(app(AttendanceEngine::class)->lateReturnMinutes($record, RST_ZONE))->toBe(0);
+    })->with([
+        'out at 13:30 and no return' => [[['check_in', '08:30'], ['check_out', '13:30']], ['08:30', '13:30', null, null]],
+        'back at 12:30 exactly' => [[['check_in', '08:30'], ['check_out', '11:30'], ['check_in', '12:30'], ['check_out', '17:30']], ['08:30', '11:30', '12:30', '17:30']],
+    ]);
+
+    it('moves the check-in of E2 into the recorded absence: only the second segment', function () {
+        $record = rstClosedDay([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:50'], ['check_out', '17:30']], in: '12:40')[0];
+
+        expect(rstView($record)['segments'])->toBe([null, null, '12:40', '17:30'])
+            ->and($record->status)->toBe(AttendanceStatus::PRESENT);
+    });
+
+    it('moves the check-in of a morning-out day to 12:00: the return is still 13:50, 20 minutes late', function () {
+        $record = rstClosedDay([['check_in', '08:30'], ['check_out', '11:30'], ['check_in', '13:50'], ['check_out', '17:30']], in: '12:00')[0];
+        $late = app(AttendanceEngine::class)->lateReturnMinutes($record, RST_ZONE);
+
+        expect(rstView($record)['segments'])->toBe(['12:00', null, '13:50', '17:30'])
+            ->and($late)->toBe(20)
+            ->and(rstSecondInIsSplitInPlusLate($record, $late))->toBeTrue();
+    });
+});
+
+dataset('rst-agreement-days', [
+    'E1 on time' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:30'], ['check_out', '17:30']])[1])],
+    'E2 back at 13:50' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:50'], ['check_out', '17:30']])[1])],
+    'out 11:30, back 14:05' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '11:30'], ['check_in', '14:05'], ['check_out', '17:30']])[1])],
+    'a tea break first, back at 13:45' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '10:00'], ['check_in', '10:15'], ['check_out', '12:30'], ['check_in', '13:45'], ['check_out', '17:30']])[1])],
+    'still in at 13:40' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:40']])[1])],
+    'two absences, the first return counts' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:45'], ['check_out', '14:00'], ['check_in', '14:10'], ['check_out', '17:30']])[1])],
+    'never back' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '11:00']])[1])],
+    'no midday punches' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '17:30']])[1])],
+    'back at 12:45, out 13:00' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '11:30'], ['check_in', '12:45'], ['check_out', '13:00']])[1])],
+    'back at exactly 12:30' => [fn () => rstRecords(rstLive([['check_in', '08:30'], ['check_out', '11:30'], ['check_in', '12:30'], ['check_out', '17:30']])[1])],
+    'touching absences (by hand)' => [fn () => [rstHand(rstBreaks([['out', '12:00'], ['in', '13:45'], ['out', '13:45'], ['in', '14:00']]))]],
+    'out-of-order backlog (by hand)' => [fn () => [rstHand(rstBreaks([['out', '12:00'], ['in', '13:45'], ['out', '13:40'], ['in', '14:00']]))]],
+    'correction B: check-in moved to 12:00' => [fn () => rstClosedDay([['check_in', '08:30'], ['check_out', '11:30'], ['check_in', '13:50'], ['check_out', '17:30']], in: '12:00')],
+    'correction A: check-in moved to 12:40' => [fn () => rstClosedDay([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:50'], ['check_out', '17:30']], in: '12:40')],
+]);
+
+describe('agreement with the engine, both directions', function () {
+    it('shows a second in after split_in_time exactly when the engine counts a late return, by that much', function (array $records) {
+        $engine = app(AttendanceEngine::class);
+        $splitIn = rstAt('13:30');
+        $splitOut = rstAt('12:30');
+
+        foreach ($records as $record) {
+            if ($record->check_in === null || $record->check_in->getTimestamp() >= $splitOut->getTimestamp()) {
+                continue;
+            }
+            $late = $engine->lateReturnMinutes($record, RST_ZONE);
+            $secondIn = $record->segmentTimes()['second_in'];
+            $shownLate = $secondIn !== null && Carbon::parse($secondIn)->gt($splitIn);
+
+            expect($shownLate)->toBe($late > 0);
+            if ($shownLate) {
+                expect((int) $splitIn->diffInMinutes(Carbon::parse($secondIn)))->toBe($late);
+            }
+        }
+    })->with('rst-agreement-days');
+
+    it('is the engine finding of plan section 8: a lone break_in with no break_out before it is a late return the display does not show', function () {
+        // processBreak appends any break_in to an open record's `breaks`, with no `out` before it.
+        [, $employee] = rstLive([['check_in', '08:30'], ['break_in', '13:50'], ['check_out', '17:30']]);
+        $record = rstRecords($employee)[0];
+
+        expect(array_column($record->metadata['breaks'], 'type'))->toBe(['in'])
+            ->and(app(AttendanceEngine::class)->lateReturnMinutes($record, RST_ZONE))->toBe(20)
+            ->and(rstView($record)['segments'])->toBe(['08:30', null, null, '17:30']);
+    });
+});
+
+describe('review round: shapes of day', function () {
+    it('shows a night split shift with all four punches', function () {
+        [, $employee] = rstLive(
+            [['check_in', '20:00'], ['check_out', '2026-12-08 00:00'], ['check_in', '2026-12-08 02:00'], ['check_out', '2026-12-08 06:00']],
+            ['start_time' => '20:00', 'end_time' => '06:00', 'split_out_time' => '00:00', 'split_in_time' => '02:00', 'working_days' => '1,2,3,4,5,6,7'],
+        );
+        $records = rstRecords($employee);
+
+        expect($records)->toHaveCount(1)
+            ->and(rstView($records[0])['segments'])->toBe(['20:00', '00:00', '02:00', '06:00'])
+            ->and($records[0]->segmentTimes()['second_in'])->toBe('2026-12-07T23:00:00+00:00');
+    });
+
+    it('reads the day in the tenant\'s own zone, not Addis Ababa\'s', function () {
+        rstZone('Asia/Dubai');
+        [, $employee] = rstLive([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:50'], ['check_out', '17:30']]);
+        $record = rstRecords($employee)[0];
+
+        expect(rstView($record)['segments'])->toBe(['08:30', '12:30', '13:50', '17:30'])
+            ->and($record->segmentTimes()['second_in'])->toBe('2026-12-07T09:50:00+00:00')
+            ->and(app(AttendanceEngine::class)->lateReturnMinutes($record, 'Asia/Dubai'))->toBe(20);
+    });
+
+    it('shows a waiting break out after the return as the second out while check_out is empty (owner decision of 2026-12-06: keep)', function () {
+        [, $employee] = rstLive([['check_in', '08:30'], ['check_out', '12:30'], ['check_in', '13:30'], ['break_out', '15:00']]);
+        $record = rstRecords($employee)[0];
+
+        expect($record->check_out)->toBeNull()
+            ->and(rstView($record))->toBe([
+                'spans' => [['08:30', '12:30'], ['13:30', '15:00']],
+                'segments' => ['08:30', '12:30', '13:30', '15:00'],
+            ]);
     });
 });

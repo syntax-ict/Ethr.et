@@ -11,6 +11,7 @@ use App\Support\TenantTime;
 use App\Traits\BelongsToTenant;
 use App\Traits\HasPublicId;
 use App\Traits\NeverDelete;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -288,20 +289,55 @@ class AttendanceRecord extends Model
      * (AR-SPLIT-16). An open record's last span has `out` null, unless a break
      * `out` is still waiting for its `in`, which ends it. An orphan check-out
      * is one span with `in` null. No punches, no spans. A voided record reads
-     * as it was punched.
+     * as it was punched. A check-out that is not after the check-in leaves
+     * no span (and so no segment times), never an error. A recorded absence whose end is not after its start, or whose
+     * time cannot be read, is ignored here; pay's own readers are unchanged.
      *
      * @return list<array{in: string|null, out: string|null}>
      */
     public function presenceSpans(): array
     {
-        $format = static fn (?int $t): ?string => $t === null || $t === PHP_INT_MAX
-            ? null
-            : Carbon::createFromTimestamp($t, 'UTC')->toIso8601String();
+        $spans = [];
+        foreach ($this->spanStamps() as [$from, $to]) {
+            $spans[] = [
+                'in' => $from === null ? null : Carbon::createFromTimestamp($from, 'UTC')->toIso8601String(),
+                'out' => $to === PHP_INT_MAX ? null : Carbon::createFromTimestamp($to, 'UTC')->toIso8601String(),
+            ];
+        }
 
-        return array_map(
-            static fn (array $span): array => ['in' => $format($span[0]), 'out' => $format($span[1])],
-            $this->spanStamps(),
-        );
+        return $spans;
+    }
+
+    /**
+     * The recorded absences of a record that has a check-in, as the display
+     * reads them: the pairs absencesIn() gives, each cut to the record's own
+     * span, those that are empty or inverted after cutting dropped, not merged.
+     * A break time that cannot be read means no recorded absence at all (this
+     * is display; absencesIn() itself still throws for its other callers).
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private function recordedAbsences(): array
+    {
+        $in = $this->check_in->getTimestamp();
+        $to = $this->check_out?->getTimestamp() ?? PHP_INT_MAX;
+
+        try {
+            $pairs = self::absencesIn((array) ($this->metadata ?? []), $in, $to);
+        } catch (InvalidFormatException) {
+            return [];
+        }
+
+        $cut = [];
+        foreach ($pairs as [$from, $until]) {
+            $from = max($from, $in);
+            $until = min($until, $to);
+            if ($until > $from) {
+                $cut[] = [$from, $until];
+            }
+        }
+
+        return $cut;
     }
 
     /**
@@ -319,14 +355,17 @@ class AttendanceRecord extends Model
             return $out === null ? [] : [[null, $out]];
         }
 
-        $metadata = (array) ($this->metadata ?? []);
         $to = $out ?? PHP_INT_MAX;
-        $spans = DayMinutes::subtract([[$in, $to]], DayMinutes::union(self::absencesIn($metadata, $in, $to)));
+        $spans = DayMinutes::subtract([[$in, $to]], DayMinutes::union($this->recordedAbsences()));
 
         // An open record whose last break `out` has no `in` yet is away, not
         // present: its last span ends there. On a closed record the trailing
         // `out` is ignored, as absencesIn ignores it.
-        $waiting = $out === null ? self::unpairedOut($metadata) : null;
+        try {
+            $waiting = $out === null ? self::unpairedOut((array) ($this->metadata ?? [])) : null;
+        } catch (InvalidFormatException) {
+            $waiting = null;
+        }
         if ($waiting !== null && $waiting > $in) {
             $spans = array_values(array_filter(
                 array_map(static fn (array $span): array => [$span[0], min($span[1], $waiting)], $spans),
@@ -343,6 +382,11 @@ class AttendanceRecord extends Model
      * the record is voided, its shift is not loaded (never lazy-loaded here),
      * the shift is missing or not split, or it has no punch. A segment time
      * with nothing recorded is null, never a guessed time.
+     *
+     * The return from the gap is picked as AttendanceEngine::returnFromGap()
+     * picks it, from the paired absences (the earliest end of one that began
+     * before `split_in_time` and ended at or after `split_out_time`), so the
+     * second in is the instant the late return is measured from.
      *
      * @return array{first_in: string|null, first_out: string|null, second_in: string|null, second_out: string|null}|null
      */
@@ -371,30 +415,30 @@ class AttendanceRecord extends Model
         $last = $spans[array_key_last($spans)][1];
         $lastOut = $last === PHP_INT_MAX ? null : $last;
 
-        if ($spans[0][0] === null) {
+        if ($this->check_in === null) {
             // Only the check-out is known.
             if ($last <= $gapEnd) {
                 $firstOut = $last;
             } else {
                 $secondOut = $last;
             }
-        } elseif ($spans[0][0] >= $gapStart) {
-            $secondIn = $spans[0][0];
+        } elseif ($this->check_in->getTimestamp() >= $gapStart) {
+            $secondIn = $this->check_in->getTimestamp();
             $secondOut = $lastOut;
         } else {
-            $firstIn = $spans[0][0];
+            $checkIn = $this->check_in->getTimestamp();
+            $firstIn = $checkIn;
 
             $return = null;
-            for ($k = 0; $k < count($spans) - 1; $k++) {
-                if ($spans[$k][1] < $gapEnd && $spans[$k + 1][0] >= $gapStart) {
-                    $return = $k;
-                    break;
+            foreach ($this->recordedAbsences() as $pair) {
+                if ($pair[0] < $gapEnd && $pair[1] >= $gapStart && ($return === null || $pair[1] < $return[1])) {
+                    $return = $pair;
                 }
             }
 
             if ($return !== null) {
-                $firstOut = $spans[$return][1];
-                $secondIn = $spans[$return + 1][0];
+                $secondIn = $return[1];
+                $firstOut = $return[0] > $checkIn ? $return[0] : null;
                 $secondOut = $lastOut;
             } elseif ($lastOut !== null) {
                 if ($lastOut <= $gapEnd) {
