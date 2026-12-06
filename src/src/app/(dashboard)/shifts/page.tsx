@@ -15,6 +15,7 @@ import {
   Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -748,11 +749,39 @@ export default function ShiftsPage() {
                   />
                 </SettingRow>
                 {segmentsLocked && (
-                  <div
+                  <Alert
+                    variant="warning"
                     role="note"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-edge bg-warning-soft p-3 text-sm text-warning-on-soft"
+                    action={
+                      canCreate && editing ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={duplicateShift.isPending}
+                          onClick={() =>
+                            duplicateShift.mutate(editing.public_id, {
+                              onSuccess: (copy) => {
+                                setShowDialog(false);
+                                toast.success(
+                                  t(
+                                    "shifts_page.duplicated",
+                                    "Created :name. Edit it, then assign it.",
+                                    { name: copy.name },
+                                  ),
+                                );
+                              },
+                              onError: onSaveError,
+                            })
+                          }
+                        >
+                          <Copy className="mr-2 h-3.5 w-3.5" />{" "}
+                          {t("shifts_page.duplicate_shift", "Duplicate shift")}
+                        </Button>
+                      ) : undefined
+                    }
                   >
-                    <p className="min-w-0 flex-1">
+                    <AlertDescription>
                       {attendanceRecords === 1
                         ? t(
                             "shifts_page.segments_locked_one",
@@ -763,34 +792,8 @@ export default function ShiftsPage() {
                             "This shift has :count attendance records, so its segments cannot change. To change them, duplicate the shift and assign the copy.",
                             { count: attendanceRecords },
                           )}
-                    </p>
-                    {canCreate && editing && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={duplicateShift.isPending}
-                        onClick={() =>
-                          duplicateShift.mutate(editing.public_id, {
-                            onSuccess: (copy) => {
-                              setShowDialog(false);
-                              toast.success(
-                                t(
-                                  "shifts_page.duplicated",
-                                  "Created :name. Edit it, then assign it.",
-                                  { name: copy.name },
-                                ),
-                              );
-                            },
-                            onError: onSaveError,
-                          })
-                        }
-                      >
-                        <Copy className="mr-2 h-3.5 w-3.5" />{" "}
-                        {t("shifts_page.duplicate_shift", "Duplicate shift")}
-                      </Button>
-                    )}
-                  </div>
+                    </AlertDescription>
+                  </Alert>
                 )}
               </div>
 
