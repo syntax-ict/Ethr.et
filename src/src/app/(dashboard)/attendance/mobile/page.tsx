@@ -858,7 +858,14 @@ export default function MobilePunchPage() {
       />
 
       {/* A holiday, the weekend, a day off or leave: said before the clock. */}
-      <DayNote day={shift?.day} />
+      <DayNote
+        day={shift?.day}
+        checkedInAt={
+          shift?.attendance.status === "checked_in"
+            ? shift.attendance.check_in
+            : null
+        }
+      />
 
       {/* Today: the date and clock, the status, the shift. */}
       <DayStrip

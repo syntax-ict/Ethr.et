@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CalendarOff, Gift, PartyPopper, Plane } from "lucide-react";
 import { localizedName } from "@/lib/i18n/localizedName";
 import { useT } from "@/lib/i18n/useT";
+import { useDateFormatters } from "@/lib/hooks/useTenantTimezone";
 
 /**
  * What the day is, as the API says it (`day` on `GET /attendance/my-shift` and
@@ -36,8 +37,20 @@ export function dayNoteText(
   day: DayInfo | null | undefined,
   t: Translate,
   locale: string,
+  checkedIn?: { at?: string | null; formatTime: (iso: string) => string },
 ): DayNoteText | null {
   if (!day) return null;
+
+  // A holiday or rest day on which the person is already checked in: say so,
+  // so the note does not read as if nobody were at work.
+  const withCheckIn = (hint: string) =>
+    checkedIn?.at
+      ? `${hint} ${t(
+          "attendance.punch.day_checked_in_at",
+          "You checked in at :time.",
+          { time: checkedIn.formatTime(checkedIn.at) },
+        )}`
+      : hint;
 
   const noShift = t(
     "attendance.punch.day_no_shift",
@@ -50,9 +63,11 @@ export function dayNoteText(
       title: t("attendance.punch.day_holiday", "Today is :name", {
         name: localizedName(day.holiday, locale) || "-",
       }),
-      hint: t(
-        "attendance.punch.day_holiday_hint",
-        "A public holiday. No shift is expected today.",
+      hint: withCheckIn(
+        t(
+          "attendance.punch.day_holiday_hint",
+          "A public holiday. No shift is expected today.",
+        ),
       ),
     };
   }
@@ -62,12 +77,12 @@ export function dayNoteText(
       ? {
           kind: "weekend",
           title: t("attendance.punch.day_weekend", "Happy weekend"),
-          hint: noShift,
+          hint: withCheckIn(noShift),
         }
       : {
           kind: "day_off",
           title: t("attendance.punch.day_off", "Today is your day off"),
-          hint: noShift,
+          hint: withCheckIn(noShift),
         };
   }
 
@@ -92,15 +107,44 @@ const ICONS = {
   on_leave: Plane,
 } as const;
 
-export function DayNote({
-  day,
-  className,
-}: {
+interface DayNoteProps {
   day: DayInfo | null | undefined;
+  /** When the person checked in today, if they are checked in now. */
+  checkedInAt?: string | null;
   className?: string;
-}) {
+}
+
+/**
+ * The time formatter needs the tenant's zone (a query), so only a note that
+ * has a check-in time to show pays for it: every other call, the kiosk
+ * included, renders without it.
+ */
+function CheckedInDayNote(props: DayNoteProps) {
+  const { formatTime } = useDateFormatters();
+  return <DayNoteBody {...props} formatTime={formatTime} />;
+}
+
+export function DayNote(props: DayNoteProps) {
+  return props.checkedInAt ? (
+    <CheckedInDayNote {...props} />
+  ) : (
+    <DayNoteBody {...props} />
+  );
+}
+
+function DayNoteBody({
+  day,
+  checkedInAt,
+  formatTime,
+  className,
+}: DayNoteProps & { formatTime?: (iso: string) => string }) {
   const { t, locale } = useT();
-  const note = dayNoteText(day, t, locale);
+  const note = dayNoteText(
+    day,
+    t,
+    locale,
+    formatTime ? { at: checkedInAt, formatTime } : undefined,
+  );
 
   if (!note) return null;
 
